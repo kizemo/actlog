@@ -21,16 +21,24 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'l10n_harness.dart';
 
-/// W1 已落地的 8 个表单键（本棒抽成共享组件后必须逐字保留）。
+/// 仍必须渲染的表单键（共享化后逐字保留；B21 只摘掉已下线的两栏）。
 const List<String> _formKeys = <String>[
   'goal-blueprint-form-title',
   'goal-blueprint-form-note',
-  'goal-blueprint-form-keywords',
   'goal-blueprint-form-domain',
   'goal-blueprint-form-horizon',
-  'goal-blueprint-form-due',
   'goal-blueprint-form-cancel',
   'goal-blueprint-form-save',
+];
+
+/// B21 下线的两栏（关键词 / 期限）：键名留在文档与源码注释里，但**不再渲染**。
+///
+/// 不删名字是因为**保存语义还在**：编辑态仍要把既有 `keywords` / `dueDate`
+/// 原样回传（见「编辑态」用例的 result 断言），否则用户改个标题就会把库里
+/// 已有的值抹掉。
+const List<String> _hiddenFormKeys = <String>[
+  'goal-blueprint-form-keywords',
+  'goal-blueprint-form-due',
 ];
 
 /// 编辑用例的既有目标：六个字段全给值，用来验预填。
@@ -136,7 +144,7 @@ String _resultText(WidgetTester tester) =>
     tester.widget<Text>(find.byKey(const ValueKey<String>('host-result'))).data!;
 
 void main() {
-  testWidgets('新建态：8 个键齐备，空标题时保存置灰，取消不产出结果', (
+  testWidgets('新建态：仍在的键齐备、下线的两栏不渲染，空标题时保存置灰，取消不产出结果', (
     WidgetTester tester,
   ) async {
     await _pumpHost(tester);
@@ -149,6 +157,13 @@ void main() {
         find.byKey(ValueKey<String>(key)),
         findsOneWidget,
         reason: 'W1 契约键 $key 必须仍然存在（共享化不得撕毁既有用例）',
+      );
+    }
+    for (final String key in _hiddenFormKeys) {
+      expect(
+        find.byKey(ValueKey<String>(key)),
+        findsNothing,
+        reason: 'B21：$key 已下线渲染（四页面视觉一致），不得被加回来',
       );
     }
 
@@ -201,27 +216,17 @@ void main() {
 
     expect(_fieldText(tester, 'goal-blueprint-form-title'), '旧标题');
     expect(_fieldText(tester, 'goal-blueprint-form-note'), '旧备注');
-    expect(_fieldText(tester, 'goal-blueprint-form-keywords'), 'a,b');
-    // B12 第 3 条：期限字段改**只读**（点它弹日期选择器）⇒ 断言「显示出来的
-    // 文本」+「只读」两件事（断言强度不降：仍要求既有期限以 YYYY-MM-DD 呈现）。
-    expect(
-      find.text('2026-12-31'),
-      findsOneWidget,
-      reason: '期限毫秒必须以 YYYY-MM-DD 显示在表单里，否则用户改别的字段就会把期限写坏',
-    );
-    final TextField dueField = tester.widget<TextField>(
-      find.byKey(const ValueKey<String>('goal-blueprint-form-due')),
-    );
-    expect(
-      dueField.readOnly,
-      isTrue,
-      reason: '期限字段必须只读：点击弹日期选择器，不再手打',
-    );
-    expect(
-      dueField.controller?.text,
-      '2026-12-31',
-      reason: '只读字段的文本仍由既有期限毫秒格式化而来',
-    );
+    // B21：关键词 / 期限两栏已下线渲染（用户反馈：期限与「起止日期」重复）。
+    // 断言强度不降：从「字段里能看见」改判「字段不在树上，但保存后既有值
+    // 原样回传」—— 下面 result 的 parts[2] / parts[5] 仍逐字钉死 `a,b` 与
+    // 既有 due 毫秒。
+    for (final String key in _hiddenFormKeys) {
+      expect(
+        find.byKey(ValueKey<String>(key)),
+        findsNothing,
+        reason: 'B21：$key 已下线渲染',
+      );
+    }
     expect(
       tester
           .widget<DropdownButtonFormField<String>>(
@@ -241,10 +246,18 @@ void main() {
         .split('|');
     expect(parts[0], '旧标题');
     expect(parts[1], '旧备注');
-    expect(parts[2], 'a,b');
+    expect(
+      parts[2],
+      'a,b',
+      reason: 'B21：关键词栏看不见 ⇒ 保存更不许把既有 keywords 清空',
+    );
     expect(parts[3], 'career');
     expect(parts[4], 'mid');
-    expect(parts[5], '${DateTime(2026, 12, 31).millisecondsSinceEpoch}');
+    expect(
+      parts[5],
+      '${DateTime(2026, 12, 31).millisecondsSinceEpoch}',
+      reason: 'B21：期限栏看不见 ⇒ 保存更不许把既有 due 清成 null 或改写成今天',
+    );
     // B17 波 B：三个新字段一并回传。
     // `_existing.domain == 'career'` 不是五个预设类别之一 ⇒ 类别回 null，
     // 不得把旧 domain 值硬塞进类别列。

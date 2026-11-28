@@ -18,13 +18,19 @@
 //     `goal-blueprint-delete-*` 是 W1 已落地的测试契约，名字带 `blueprint`
 //     但已由三页共用，**不改名**（改名会撕毁既有用例）。
 //
-// B12 第 3 条（用户反馈「结束日期点击请弹出日期选择框」）：
-//  * 期限字段（`goal-blueprint-form-due`）**改只读**，显示 `YYYY-MM-DD`；
-//    点它弹 `showDatePicker`（与 `goal_period_dialog.dart` 同一用法），
-//    选中后写入**本地午夜毫秒**（B11 裁决：蓝图目标的期限 = 本地午夜毫秒）。
-//  * 字段不再手打 ⇒ 不再需要「格式非法」提示与手打解析。
-//  * 保留一个「清除」入口（复用 `t.commonClear`，无新 l10n 键）⇒ 不丢原来
-//    「把期限清空」的能力。
+// B12 第 3 条（用户反馈「结束日期点击请弹出日期选择框」）当年把期限字段改成
+// 「只读 + 点开日期选择器」。**B21 起该字段已下线渲染**（用户反馈：期限与
+// 「起止日期」重复），因此：
+//  * 「关键词」与「期限」两栏在**任何版式**下都不再渲染 —— 蓝图 / 月 / 周 /
+//    年四个调用页面视觉一致，不留按页面分档的分支；
+//    `goal-blueprint-form-keywords` / `goal-blueprint-form-due` 两个 ValueKey
+//    也随之不出现在 widget 树上（测试按其不存在反向钉死）。
+//  * **状态与保存语义一律保留**：`_keywords` / `_due` 两个 controller 与
+//    `_dueMs` 仍按 `existing` 预填，`_submit` 原样回传 ⇒ 编辑既有目标时
+//    保存**不会**把库里已有的关键词 / 期限清空、也不会改写成今天；新建时
+//    两者仍按「未设置」落 null。
+//  * l10n 键（`goalBlueprintFieldKeywords` / `goalBlueprintFieldDue`）**只删
+//    渲染引用，不删键**（`l10n_harness.dart` 的全量键覆盖仍依赖它们）。
 //
 // ---------------------------------------------------------------------------
 // B17-W2（F 条）新增，**全部向后兼容**（新字段 / 新参数一律可选）：
@@ -246,12 +252,9 @@ class _GoalFormDialogState extends State<GoalFormDialog> {
 
   /// 期限（**本地午夜毫秒**；null = 未设置）。
   ///
-  /// 唯一真源；`_due` 控制器只是它的显示镜像（`YYYY-MM-DD`）。
+  /// B21 起期限栏不再渲染，但本值仍是**唯一真源**：编辑态由 `existing.dueDate`
+  /// 预填、`_submit` 原样回传 ⇒「字段看不见」不等于「把库里既有期限抹掉」。
   int? _dueMs;
-
-  /// 日期选择器的可选区间（与改期对话框 `goal_period_dialog.dart` 同口径）。
-  static final DateTime _pickerFirst = DateTime(2000);
-  static final DateTime _pickerLast = DateTime(2100);
 
   @override
   void initState() {
@@ -323,22 +326,15 @@ class _GoalFormDialogState extends State<GoalFormDialog> {
     final TextStyle? fieldStyle = widget.compact
         ? Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.35)
         : null;
-    // B14 补做 D3：备注 / 关键词只在**紧凑版**（蓝图页）折进「更多」里，
-    // 字段本身不删；周 / 月 / 年页（`compact == false`）仍原样平铺。
-    final List<Widget> noteAndKeywords = <Widget>[
-      TextField(
-        key: const ValueKey<String>('goal-blueprint-form-note'),
-        controller: _note,
-        style: fieldStyle,
-        decoration: _decoration(t.goalBlueprintFieldNote),
-      ),
-      TextField(
-        key: const ValueKey<String>('goal-blueprint-form-keywords'),
-        controller: _keywords,
-        style: fieldStyle,
-        decoration: _decoration(t.goalBlueprintFieldKeywords),
-      ),
-    ];
+    // B14 补做 D3：备注只在**紧凑版**（蓝图页）折进「更多」里；周 / 月 / 年页
+    // （`compact == false`）仍原样平铺。
+    // B21：关键词栏已下线渲染（`_keywords` 与保存语义保留，见文件头）。
+    final Widget noteField = TextField(
+      key: const ValueKey<String>('goal-blueprint-form-note'),
+      controller: _note,
+      style: fieldStyle,
+      decoration: _decoration(t.goalBlueprintFieldNote),
+    );
     return AlertDialog(
       title: Text(
         widget.existing == null ? t.goalBlueprintAddGoal : t.goalBlueprintEditGoal,
@@ -373,20 +369,17 @@ class _GoalFormDialogState extends State<GoalFormDialog> {
             if (widget.compact)
               ExpansionTile(
                 key: const ValueKey<String>('goal-blueprint-form-more'),
-                title: Text(
-                  '${t.goalBlueprintFieldNote} / '
-                  '${t.goalBlueprintFieldKeywords}',
-                  style: fieldStyle,
-                ),
+                // B21：关键词栏已下线 ⇒ 折叠区标题只留「备注」，不再误导。
+                title: Text(t.goalBlueprintFieldNote, style: fieldStyle),
                 // 去 M3 自带的上下分隔线与额外缩进，与相邻字段对齐。
                 tilePadding: const EdgeInsets.symmetric(horizontal: 12),
                 childrenPadding: const EdgeInsets.only(bottom: 8),
                 shape: const Border(),
                 collapsedShape: const Border(),
-                children: noteAndKeywords,
+                children: <Widget>[noteField],
               )
             else
-              ...noteAndKeywords,
+              noteField,
             DropdownButtonFormField<String>(
               key: const ValueKey<String>('goal-blueprint-form-domain'),
               initialValue: _domain,
@@ -419,34 +412,9 @@ class _GoalFormDialogState extends State<GoalFormDialog> {
                   setState(() => _horizon = value ?? _horizon),
             ),
             // 起止日期（B17 F 条）：点整行弹共享的起止日期对话框。
+            // B21：期限栏紧随其后 ⇒ 与「起止日期」重复，整块不再渲染；
+            // `_dueMs` 仍由 `existing.dueDate` 预填并原样回传（见文件头）。
             if (widget.showPeriod) _periodField(t),
-            // 期限（B12 第 3 条）：只读字段，点一下弹日期选择器。
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Expanded(
-                  child: TextField(
-                    key: const ValueKey<String>('goal-blueprint-form-due'),
-                    controller: _due,
-                    readOnly: true,
-                    style: fieldStyle,
-                    onTap: _pickDue,
-                    decoration: _decoration(
-                      t.goalBlueprintFieldDue,
-                      hintText: 'YYYY-MM-DD',
-                    ),
-                  ),
-                ),
-                if (_dueMs != null)
-                  TextButton(
-                    key: const ValueKey<String>(
-                      'goal-blueprint-form-due-clear',
-                    ),
-                    onPressed: _clearDue,
-                    child: Text(t.commonClear),
-                  ),
-              ],
-            ),
           ],
         ),
       ),
@@ -579,28 +547,6 @@ class _GoalFormDialogState extends State<GoalFormDialog> {
     );
   }
 
-  /// 弹日期选择器；选中的是**本地**某日 00:00（毫秒口径同 B11 裁决）。
-  Future<void> _pickDue() async {
-    final DateTime now = DateTime.now();
-    final DateTime initial = _dueMs == null
-        ? now
-        : DateTime.fromMillisecondsSinceEpoch(_dueMs!);
-    final DateTime? picked = await showDatePicker(
-      context: context,
-      initialDate: _clampToPickerRange(initial),
-      firstDate: _pickerFirst,
-      lastDate: _pickerLast,
-    );
-    if (picked == null || !mounted) {
-      return;
-    }
-    setState(() {
-      // `showDatePicker` 给的是本地 `DateTime`（00:00）⇒ 取毫秒即本地午夜毫秒。
-      _dueMs = picked.millisecondsSinceEpoch;
-      _due.text = _formatDay(_dueMs);
-    });
-  }
-
   /// 弹共享的起止日期对话框，并把结果写回表单状态（本函数不写库）。
   Future<void> _pickPeriod() async {
     final GoalPeriodResult? result = await showGoalPeriodDialog(
@@ -615,25 +561,6 @@ class _GoalFormDialogState extends State<GoalFormDialog> {
     setState(() {
       _periodStartMs = result.startMs;
       _periodEndMs = result.endMs;
-    });
-  }
-
-  /// 既有期限可能落在选择器区间之外（别的来源写的）⇒ 先夹进区间再打开。
-  DateTime _clampToPickerRange(DateTime value) {
-    if (value.isBefore(_pickerFirst)) {
-      return _pickerFirst;
-    }
-    if (value.isAfter(_pickerLast)) {
-      return _pickerLast;
-    }
-    return value;
-  }
-
-  /// 清空期限（保留原来「把期限清掉」的能力）。
-  void _clearDue() {
-    setState(() {
-      _dueMs = null;
-      _due.text = '';
     });
   }
 
@@ -693,13 +620,16 @@ class _GoalFormDialogState extends State<GoalFormDialog> {
 
 /// 目标行尾的「编辑 / 删除」紧凑图标按钮（蓝图页之外的三页共用）。
 ///
-/// 宽度固定 [width]（= 两个 28 的点击区），与表头预留的空列同宽 —— 行与表头
-/// 必须用同一个常量，否则列会错位。
+/// 宽度按 [widthFor] 求值：铅笔在时是 [width]（= 两个 28 的点击区），铅笔关掉后
+/// 只剩删除的 28；与表头预留的空列同宽 —— 行与表头必须用同一个值，否则列会错位。
 ///
 /// B17 F 条：新增**可选**的完成单选 —— [onToggleDone] 为 null 时该按钮**不
 /// 渲染**，宽度仍为 [width]（蓝图矩阵 `shrinkWrap` 布局与既有断言依赖 56）。
 /// 传了回调时总宽 = [width] + [doneWidth]（见 [totalWidth]），波 C 的表头预留
 /// 列必须跟着用 [totalWidth]，否则列错位。
+///
+/// B20：新增 [showEditButton]（默认 true）。月 / 年页传 false 关掉铅笔、改由
+/// 点标题就地编辑，宽度按 [widthFor] 求值；周页与蓝图矩阵不传 ⇒ 行为不变。
 class GoalRowActions extends StatelessWidget {
   /// 构造。
   const GoalRowActions({
@@ -711,6 +641,7 @@ class GoalRowActions extends StatelessWidget {
     this.goalId,
     this.isDone = false,
     this.onToggleDone,
+    this.showEditButton = true,
     super.key,
   });
 
@@ -719,6 +650,13 @@ class GoalRowActions extends StatelessWidget {
 
   /// 完成单选的宽度（仅 [onToggleDone] 非 null 时占用）。
   static const double doneWidth = 24;
+
+  /// 操作列在给定开关下的宽度：表头预留列与行尾按钮组必须用同一个值。
+  ///
+  /// B20：铅笔关掉后只剩删除按钮的 28（见 [showEditButton]）；完成单选另加
+  /// [doneWidth]（见 [totalWidth]）。
+  static double widthFor({required bool showEditButton}) =>
+      showEditButton ? width : 28;
 
   /// 编辑按钮的 ValueKey（如 `goal-month-row-edit-<id>`）。
   final String editKey;
@@ -744,8 +682,16 @@ class GoalRowActions extends StatelessWidget {
   /// 点完成单选；null ⇒ 不渲染该按钮（蓝图矩阵走这条路径）。
   final VoidCallback? onToggleDone;
 
-  /// 这一行操作列的实际宽度：没有完成单选时仍是 [width]。
-  double get totalWidth => onToggleDone == null ? width : width + doneWidth;
+  /// 是否渲染行尾铅笔（默认 true）。
+  ///
+  /// B20：月 / 年页传 false（改由点标题就地编辑），周页与蓝图矩阵不传 ⇒
+  /// 行为不变。
+  final bool showEditButton;
+
+  /// 这一行操作列的实际宽度：铅笔关掉时按 [widthFor] 求值，完成单选再加宽。
+  double get totalWidth =>
+      widthFor(showEditButton: showEditButton) +
+      (onToggleDone == null ? 0 : doneWidth);
 
   @override
   Widget build(BuildContext context) {
@@ -766,15 +712,19 @@ class GoalRowActions extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            IconButton(
-              key: ValueKey<String>(editKey),
-              onPressed: onEdit,
-              icon: const Icon(Icons.edit_outlined),
-              iconSize: 16,
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints.tightFor(width: 28, height: 28),
-              tooltip: t.goalBlueprintEditGoal,
-            ),
+            if (showEditButton)
+              IconButton(
+                key: ValueKey<String>(editKey),
+                onPressed: onEdit,
+                icon: const Icon(Icons.edit_outlined),
+                iconSize: 16,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints.tightFor(
+                  width: 28,
+                  height: 28,
+                ),
+                tooltip: t.goalBlueprintEditGoal,
+              ),
             IconButton(
               key: ValueKey<String>(deleteKey),
               onPressed: onDelete,

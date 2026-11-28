@@ -174,6 +174,18 @@ abstract class TimelineL10n {
 
   /// 悬停卡片：级别行。
   String timelineHoverLevel(String level);
+
+  /// 待办行的日期前缀（如「截止」）。
+  String get timelineTodoDueLabel;
+
+  /// 待办行动作：勾选完成。
+  String get timelineTodoDoneAction;
+
+  /// 时间轴把手：拖动上边界调整开始时间。
+  String get timelineSlotResizeStartHint;
+
+  /// 时间轴把手：拖动下边界调整结束时间。
+  String get timelineSlotResizeEndHint;
 }
 
 /// 方格时间轴文案：简体中文。
@@ -353,6 +365,18 @@ mixin TimelineZhL10n implements TimelineL10n {
   /// 旧代码：`widgets\timeline\slot_hover_card.dart:445`。
   @override
   String timelineHoverLevel(String level) => '级别：$level';
+
+  @override
+  String get timelineTodoDueLabel => '截止';
+
+  @override
+  String get timelineTodoDoneAction => '勾选完成';
+
+  @override
+  String get timelineSlotResizeStartHint => '拖动上边界调整开始时间';
+
+  @override
+  String get timelineSlotResizeEndHint => '拖动下边界调整结束时间';
 }
 
 /// 方格时间轴文案：English。
@@ -485,4 +509,18 @@ mixin TimelineEnL10n implements TimelineL10n {
 
   @override
   String timelineHoverLevel(String level) => 'Level: $level';
+
+  @override
+  String get timelineTodoDueLabel => 'Due';
+
+  @override
+  String get timelineTodoDoneAction => 'Mark done';
+
+  @override
+  String get timelineSlotResizeStartHint =>
+      'Drag the top edge to change the start time';
+
+  @override
+  String get timelineSlotResizeEndHint =>
+      'Drag the bottom edge to change the end time';
 }

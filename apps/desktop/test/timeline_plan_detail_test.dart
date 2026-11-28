@@ -171,9 +171,19 @@ Finder _entryOf(String planItemId) =>
     find.byKey(ValueKey<String>('day-grid-entry-$planItemId'));
 
 /// 点条目 → 等详情窗动画走完。
+///
+/// B23 D6-2 起是两段式：第一次点只选中（加高亮环 + 拖拽把手），
+/// 已选中块再点一次才开详情。所以这里按「点一下，没开窗就再点一下」来写：
+/// 已经处于选中态时一次就够，硬点两次反而会点到弹窗的遮罩上把它关掉。
+/// 两次点击之间必须越过双击竞技场的超时，否则会被 `onDoubleTap` 判成双击改时段。
 Future<void> _openDetail(WidgetTester tester, String planItemId) async {
-  await tester.tap(_entryOf(planItemId));
+  final Finder entry = _entryOf(planItemId);
+  await tester.tap(entry);
   await _settle(tester);
+  if (find.text('任务详情').evaluate().isEmpty) {
+    await tester.tap(entry);
+    await _settle(tester);
+  }
   expect(
     find.text('任务详情'),
     findsOneWidget,
@@ -492,7 +502,10 @@ void main() {
       reason: '未来日的勾选框必须保持禁用（本修复不放开「完成」）',
     );
 
-    // 左键点条目：旧实现 `onTap` 为 null，这一步什么也不会发生。
+    // 左键点条目：B23 D6-2 起是两段式点击（第一次选中、再点一次开详情），
+    // 中间隔够双击竞技场超时。
+    await tester.tap(_entryOf(plan.id));
+    await _settle(tester);
     await tester.tap(_entryOf(plan.id));
     await _settle(tester);
 
@@ -552,6 +565,9 @@ void main() {
     final Finder entry = _entryOf(plan.id);
     expect(entry, findsOneWidget);
 
+    await tester.tap(entry);
+    await _settle(tester);
+    // B23 D6-2：两段式点击（先选中、再点一次开详情）。
     await tester.tap(entry);
     await _settle(tester);
     expect(find.text('任务详情'), findsOneWidget);

@@ -458,6 +458,10 @@ class _GoalBlueprintMatrixState extends State<GoalBlueprintMatrix> {
         ?.copyWith(color: tokens.ink);
     final TextStyle? metaStyle = Theme.of(context).textTheme.labelSmall
         ?.copyWith(color: tokens.meta);
+    // B19：起止日期是**次级信息** ⇒ 只换字号角色（labelSmall 12/12.5），
+    // 颜色取 `tokens.ink` 保持可读（不复用 `metaStyle` 的弱化色）。
+    final TextStyle? dateStyle = Theme.of(context).textTheme.labelSmall
+        ?.copyWith(color: tokens.ink);
     final TextStyle? tabStyle = Theme.of(context).textTheme.labelLarge;
 
     return Column(
@@ -479,6 +483,11 @@ class _GoalBlueprintMatrixState extends State<GoalBlueprintMatrix> {
         // 由 `yyyy-MM-dd` 全量日期自带的年份承担，不再单摆一行刻度。
         Table(
           columnWidths: GoalBlueprintMatrix.columnWidths,
+          // B21 第 3 条：起止日期要「垂直居中，和其他单元格内文字垂直对齐」。
+          // 表格单元格只拿 tight 宽度、高度不受限（rendering/table.dart 里
+          // 子项纵向收缩），所以格内套 `Align(center)` 不会产生任何纵向居中
+          // 效果 —— 必须由表格层按行高把每个单元格摆到中线上。
+          defaultVerticalAlignment: TableCellVerticalAlignment.middle,
           border: TableBorder(
             horizontalInside: BorderSide(color: tokens.hairSoft, width: 1),
             verticalInside: BorderSide(color: tokens.hairSoft, width: 1),
@@ -520,8 +529,8 @@ class _GoalBlueprintMatrixState extends State<GoalBlueprintMatrix> {
                     padding: GoalBlueprintMatrix.cellPadding,
                     child: _dates(
                       goals: row.cells[_selected] ?? const <GoalRow>[],
-                      bodyStyle: bodyStyle,
                       metaStyle: metaStyle,
+                      dateStyle: dateStyle,
                     ),
                   ),
                 ],
@@ -942,21 +951,25 @@ class _GoalBlueprintMatrixState extends State<GoalBlueprintMatrix> {
   /// 日期列（B10-B4）：每行目标一条 `起始 ~ 结束`，已完成追加完成日。
   Widget _dates({
     required List<GoalRow> goals,
-    required TextStyle? bodyStyle,
     required TextStyle? metaStyle,
+    required TextStyle? dateStyle,
   }) {
     if (goals.isEmpty) {
       return const SizedBox.shrink();
     }
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      // B21 第 3 条：日期列在单元格里**水平居中**。外层拿到的是整格拉满的
+      // 宽度（`Padding` 只削掉 `cellPadding`），`center` 才能真在整格宽度内
+      // 居中；若用 `Align` 包一层，`Column` 仍会按自身松约束收缩，看不出效果。
+      crossAxisAlignment: CrossAxisAlignment.center,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         for (final GoalRow goal in goals)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 2),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              // 内层同理：完成日文案比日期行更宽时，日期行也要落在同一中线上。
+              crossAxisAlignment: CrossAxisAlignment.center,
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
                 // B14 第 2 条：起止日期**单行不折行**。
@@ -979,10 +992,10 @@ class _GoalBlueprintMatrixState extends State<GoalBlueprintMatrix> {
                       goal.periodStart,
                       goal.periodEnd,
                     ),
-                    child: _periodLine(goal, bodyStyle),
+                    child: _periodLine(goal, dateStyle),
                   )
                 else
-                  _periodLine(goal, bodyStyle),
+                  _periodLine(goal, dateStyle),
                 // B19：日期条（起止日期下方那条整列宽的横线）整条下线 ——
                 // 日期列只保留起止日期文本，不再画任何轨道。
                 if (goal.isDone)
@@ -1003,38 +1016,33 @@ class _GoalBlueprintMatrixState extends State<GoalBlueprintMatrix> {
   ///
   /// 23 个字符（`yyyy-MM-dd ~ yyyy-MM-dd`）在窄视口等比缩字，不截年份、
   /// 不省略号；`maxLines: 1` + `softWrap: false` 保证永不折行。
-  Widget _periodLine(GoalRow goal, TextStyle? bodyStyle) {
+  Widget _periodLine(GoalRow goal, TextStyle? dateStyle) {
     return FittedBox(
       fit: BoxFit.scaleDown,
-      alignment: Alignment.centerLeft,
+      // B21 第 3 条：缩字兜底时也从中间缩，避免窄视口下日期被推到格左。
+      alignment: Alignment.center,
       child: Text(
         _periodText(goal),
         key: ValueKey<String>('goal-blueprint-period-text-${goal.id}'),
         maxLines: 1,
         softWrap: false,
         // 等宽数字（`tabularFigures`）：日期列纵向对齐，不抖动。
-        style: bodyStyle?.copyWith(
+        style: dateStyle?.copyWith(
           fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
         ),
       ),
     );
   }
 
-  /// 目标卡片右侧的操作区（铅笔 + 拆分 + 删除，三个都是图标按钮）。
+  /// 目标卡片右侧的操作区（拆分 + 删除，两个都是图标按钮）。
+  ///
+  /// **B20-W2**：铅笔图标已下线 —— 就地编辑统一由标题文字承担
+  /// （`goal-blueprint-goal-text-<id>` ⇒ `_startInline`），卡片右侧不再重复
+  /// 放一个等价入口。`Row` 是 `MainAxisSize.min`，按钮组随之自动收窄 28。
   Widget _actions(GoalRow goal) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        if (widget.onEditGoal != null)
-          _compactButton(
-            key: ValueKey<String>('goal-blueprint-edit-${goal.id}'),
-            // B14 第 2 条：点铅笔 ⇒ **格内就地编辑**（不再弹全量表单弹窗）。
-            // `onRenameGoal` 为 null 的既有调用点仍走旧弹窗（坑 48）。
-            onPressed: () => _startInline(goal),
-            tooltip: widget.t.goalBlueprintEditGoal,
-            child: const Icon(Icons.edit_outlined),
-            iconSize: 16,
-          ),
         _compactButton(
           key: ValueKey<String>('goal-blueprint-split-${goal.id}'),
           onPressed: () => widget.onSplitTodos(goal),

@@ -13,14 +13,29 @@
 //      比对时忽略「主键列的 notnull」。
 //   2. 外键出现两次：drift 的 references() 生成列级 REFERENCES，具名约束又生成
 //      表级 FOREIGN KEY —— 两者是同一条关系，比对时按关系集合去重。
+//   3. v4 的增量列（project_milestone.start_date）不属于 v1，无法与
+//      schema_v1.sql 逐字对上。它不是「表示差异」，所以**不放宽比较逻辑**，
+//      而是登记在精确白名单里按清单放行（见 _schemaV4AllowedColumnAdditions）。
 // =============================================================================
 
 import 'package:core_db/core_db.dart';
-import 'package:drift/drift.dart' show Variable;
+import 'package:drift/drift.dart' show DriftSqlType, Variable;
 import 'package:sqlite3/sqlite3.dart' as sqlite;
 import 'package:test/test.dart';
 
 import 'support/schema_source.dart';
+
+/// v4 相对 schema_v1.sql 的**精确增量清单**：表名 → 多出来的列名。
+///
+/// 白名单 ≠ 放宽比较：比对时先断言
+/// `drift 实际列数 == v1 列数 + 清单长度`，再按名把清单里的列摘掉后逐项比对。
+/// 因此任何**未登记**的多余列、缺失列、改类型都仍然报红。
+/// `v4 增量列…` 用例会反向核对：清单里的列在 drift 表定义与真实 sqlite 表里都
+/// 存在且可空，同时 schema_v1.sql（FROZEN）里确实没有。
+const Map<String, List<String>> _schemaV4AllowedColumnAdditions =
+    <String, List<String>>{
+      'project_milestone': <String>['start_date'],
+    };
 
 void main() {
   group('drift 生成的 schema ↔ docs/schema_v1.sql', () {
@@ -64,13 +79,10 @@ void main() {
     });
 
     test('v2 新表的索引都已建出（迁移里手工建的那 4 个）', () async {
-      expect(
-        (await _indexes(driftDb, 'recurring_task')).keys.toSet(),
-        <String>{
-          'idx_recurring_task_active',
-          'idx_recurring_task_updated_at',
-        },
-      );
+      expect((await _indexes(driftDb, 'recurring_task')).keys.toSet(), <String>{
+        'idx_recurring_task_active',
+        'idx_recurring_task_updated_at',
+      });
       expect(
         (await _indexes(driftDb, 'recurring_occurrence')).keys.toSet(),
         <String>{
@@ -81,27 +93,36 @@ void main() {
     });
 
     test('v3 新表的索引都已建出（迁移里手工建的那 5 个偏索引）', () async {
-      expect(
-        (await _indexes(driftDb, 'goal')).keys.toSet(),
-        <String>{
-          'idx_goal_kind_period',
-          'idx_goal_parent',
-          'idx_goal_domain',
-        },
-      );
-      expect(
-        (await _indexes(driftDb, 'goal_link')).keys.toSet(),
-        <String>{
-          'idx_goal_link_goal',
-          'idx_goal_link_target',
-        },
-      );
+      expect((await _indexes(driftDb, 'goal')).keys.toSet(), <String>{
+        'idx_goal_kind_period',
+        'idx_goal_parent',
+        'idx_goal_domain',
+      });
+      expect((await _indexes(driftDb, 'goal_link')).keys.toSet(), <String>{
+        'idx_goal_link_goal',
+        'idx_goal_link_target',
+      });
     });
 
-    test('每张表的列完全一致', () async {
+    test('每张表的列完全一致（v4 增量列按白名单精确放行）', () async {
       for (final table in await _userTables(referenceDb)) {
+        final additions =
+            _schemaV4AllowedColumnAdditions[table] ?? const <String>[];
         final expected = await _columns(referenceDb, table);
-        final actual = await _columns(driftDb, table);
+        final actualAll = await _columns(driftDb, table);
+
+        // 列数先对账：多一列、少一列都算漂移，别让「忽略多余列」混进来。
+        expect(
+          actualAll.length,
+          expected.length + additions.length,
+          reason:
+              '表 $table 的列数与 schema_v1.sql 不一致'
+              '（白名单增量 ${additions.length} 个）',
+        );
+
+        final actual = actualAll
+            .where((c) => !additions.contains(c['name'] as String))
+            .toList();
 
         expect(
           actual.map(_columnSignature).toList(),
@@ -111,17 +132,49 @@ void main() {
       }
     });
 
+    test('v4 增量列：drift 表定义与真实库里都有，schema_v1.sql 里没有', () async {
+      // 1) schema_v1.sql（FROZEN）里确实没有。
+      final reference = await _columns(referenceDb, 'project_milestone');
+      expect(
+        reference.map((c) => c['name']),
+        isNot(contains('start_date')),
+        reason: 'schema_v1.sql 是冻结件，不应含 v4 增量列',
+      );
+
+      // 2) 真实 drift 建出来的表里有，且是可空 TEXT、排在最后一列
+      //    （ALTER TABLE ADD COLUMN 只能追加，末列位置才能让新建库与升级库
+      //    的物理列序逐字一致）。
+      final actual = await _columns(driftDb, 'project_milestone');
+      final startDates = actual
+          .where((c) => c['name'] == 'start_date')
+          .toList();
+      expect(startDates, hasLength(1));
+      expect(
+        _columnSignature(startDates.single),
+        'start_date | TEXT | default=null | pk=0 notnull=0',
+      );
+      expect(actual.last['name'], 'start_date');
+
+      // 3) drift 的 Dart 表定义里也有（否则上面的 DDL 只可能是历史残留）。
+      final fromTable = driftDb.projectMilestone.$columns
+          .where((c) => c.$name == 'start_date')
+          .toList();
+      expect(
+        fromTable,
+        hasLength(1),
+        reason: 'ProjectMilestone 应声明 startDate 列',
+      );
+      expect(fromTable.single.$nullable, isTrue);
+      expect(fromTable.single.type, DriftSqlType.string);
+    });
+
     test('具名约束（CHECK / UNIQUE / FOREIGN KEY）完全一致', () async {
       var total = 0;
       for (final table in await _userTables(referenceDb)) {
         final expected = await _namedConstraints(referenceDb, table);
         final actual = await _namedConstraints(driftDb, table);
 
-        expect(
-          actual,
-          expected,
-          reason: '表 $table 的具名约束与 schema_v1.sql 不一致',
-        );
+        expect(actual, expected, reason: '表 $table 的具名约束与 schema_v1.sql 不一致');
         total += expected.length;
       }
       expect(total, greaterThanOrEqualTo(40), reason: '具名约束总数不应这么少');
@@ -165,10 +218,12 @@ Future<List<Map<String, Object?>>> _query(
   List<Object?> params = const <Object?>[],
 ]) async {
   if (db is ActLogDatabase) {
-    final rows = await db.customSelect(
-      sql,
-      variables: [for (final p in params) Variable<String>(p! as String)],
-    ).get();
+    final rows = await db
+        .customSelect(
+          sql,
+          variables: [for (final p in params) Variable<String>(p! as String)],
+        )
+        .get();
     return rows.map((r) => r.data).toList();
   }
   final raw = (db as sqlite.Database).select(sql, params);

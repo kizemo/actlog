@@ -12,13 +12,13 @@
 //       `projectDomainLabel` 对它们给非空且互不相同的译名，空串 ⇒ 未分类文案，
 //       未知 key ⇒ 原样返回 key。
 //
-// 界面层（`testWidgets`）钉三条：
-//   T5：项目卡片内有「所属领域」内联编辑行（`ChipRow` 从 1 排变 2 排），
-//       点「事业」⇒ 落库 `domain == 'career'` ⇒ 卡片选中态与分布面板同步刷新；
-//   T6：未知 key 的项目 ⇒ 分布面板单独成桶、原样显示 key（不吞成「未分类」），
-//       卡片的 7 枚芯片里没有那一枚，但选中集合仍记着原值；
-//   T7：**再点一次**已选中的「事业」⇒ 清除领域（界面点选路径；T2 只钉了数据
-//       层直接传空串），选中态与分布面板双双回落「未分类」。
+// 界面层（`testWidgets`）钉三条（B22 起改为「组件级 + 页面负控」）：
+//   T5（负控）：项目页卡片内不再有领域编辑行 —— 零 `ChipRow`、零「所属领域」
+//       标签、零分布面板，且库里那行的 `domain` 一分不改；
+//   T6（组件级）：未知 key 的项目 ⇒ 分布面板单独成桶、原样显示 key
+//       （不吞成「未分类」）。面板已不在页面上，改为组件级直挂；
+//   T7（负控）：清除领域只剩数据层路径（T2 直接传空串）—— 页面没有芯片可点，
+//       两个项目的 `domain` 原样留在库里。
 //
 // 异常分支（60.4c 的另一半，`project_store.dart:503-506` 那道守卫）钉两条：
 //   T8：**不存在**的项目 id ⇒ 抛 `MissingEntityException`（kind=project），且不留下项目行、不落 oplog；
@@ -102,6 +102,24 @@ Future<void> _settle(WidgetTester tester) async {
     );
     await tester.pump(const Duration(milliseconds: 30));
   }
+}
+
+/// 组件级直挂分布面板：B22 起页面不再挂它，面板口径单独钉。
+Future<void> _mountPanel(WidgetTester tester, List<ProjectRow> rows) async {
+  final AppLocalizations t = AppLocalizations.zh;
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: ProjectDomainStatsPanel(
+          title: t.projectsDomainStatsTitle,
+          stats: projectDomainStats(rows),
+          labelOf: t.projectDomainLabel,
+          countText: t.projectsDomainStatsCount,
+        ),
+      ),
+    ),
+  );
+  await tester.pump();
 }
 
 void main() {
@@ -363,7 +381,7 @@ void main() {
   });
 
   group('界面层 · 卡片内的领域编辑', () {
-    testWidgets('T5：卡片内联「所属领域」行，点「事业」⇒ 落库并刷新选中态', (
+    testWidgets('T5（负控）：B22 起卡片内不再有领域编辑行', (
       WidgetTester tester,
     ) async {
       _useTallSurface(tester);
@@ -374,82 +392,41 @@ void main() {
 
       final AppLocalizations t = AppLocalizations.zh;
 
-      // 两排芯片：新建表单（前）+ 唯一一张项目卡片的内联编辑行（后）。
-      final Finder chipRows = find.byType(ChipRow);
-      expect(
-        chipRows,
-        findsNWidgets(2),
-        reason: '卡片里没有编辑行 ⇒ 只剩表单那一排',
-      );
-      final Finder cardChipRow = chipRows.last;
-      expect(
-        find.text(t.projectsDomainFieldLabel),
-        findsNWidgets(2),
-        reason: '「所属领域」行标签在表单与卡片各出现一次',
-      );
-      expect(
-        tester.widget<ChipRow>(cardChipRow).selected,
-        <String>{''},
-        reason: '未分类项目选中的是「未设置」那枚（空串）：选中集恒等于 `{project.domain}`',
-      );
+      // 自证页面真渲染（否则下面全是「什么都没画」的假绿）。
+      expect(find.text('甲'), findsWidgets, reason: '项目卡片已渲染，负控才有意义');
 
-      await tester.tap(
-        find.descendant(
-          of: cardChipRow,
-          matching: find.text(t.projectsDomainCareer),
-        ),
+      // B22 契约：下线领域面板与领域编辑 ⇒ 页面上没有任何芯片 / 领域行 / 面板。
+      expect(
+        find.byType(ChipRow),
+        findsNothing,
+        reason: '卡片内联的领域编辑行已下线（连表单那一排也没有了）',
       );
-      await _settle(tester);
+      expect(find.text(t.projectsDomainFieldLabel), findsNothing);
+      expect(find.text(t.projectsDomainStatsTitle), findsNothing);
+      expect(find.byType(ProjectDomainStatsPanel), findsNothing);
 
+      // 界面没有入口 ⇒ 库里的值一分不改（改领域只剩数据层 T1/T2 两条路）。
       final List<ProjectRow> rows =
           await tester.runAsync(() => harness.store.listProjects()) ??
           const <ProjectRow>[];
       expect(rows, hasLength(1));
-      expect(
-        rows.single.domain,
-        'career',
-        reason: '点芯片必须一路走到 setProjectDomain 并写库',
-      );
-
-      expect(
-        tester.widget<ChipRow>(find.byType(ChipRow).last).selected,
-        <String>{'career'},
-        reason: '写完 `_reload()` ⇒ 卡片的选中态跟着变（断言 widget 属性，不看像素）',
-      );
-      expect(
-        tester.widget<ChipRow>(find.byType(ChipRow).first).selected,
-        <String>{''},
-        reason: '表单那一排独立：仍停在「未设置」那枚（空串），没有被卡片那边的「事业」污染',
-      );
-
-      final Finder panel = find.byType(ProjectDomainStatsPanel);
-      expect(
-        find.descendant(of: panel, matching: find.text(t.projectsDomainCareer)),
-        findsOneWidget,
-        reason: '分布面板同源刷新：career 桶出现，未分类桶消失',
-      );
-      expect(
-        find.descendant(
-          of: panel,
-          matching: find.text(t.projectsDomainStatsUncategorized),
-        ),
-        findsNothing,
-      );
+      expect(rows.single.domain, '', reason: '没有芯片可点 ⇒ domain 保持空串');
     });
 
-    testWidgets('T6：未知 key 的项目 ⇒ 面板单独成桶并原样显示 key', (
+    testWidgets('T6（组件级）：未知 key ⇒ 面板单独成桶并原样显示 key', (
       WidgetTester tester,
     ) async {
-      _useTallSurface(tester);
       final _Harness harness = _Harness.create();
       // 6 个固定 key 之外的取值（同步进来的历史 key 就长这样）。
       await harness.store.createProject(name: '甲', domain: 'legacy-y');
-      await harness.mount(tester);
-      await _settle(tester);
+      final List<ProjectRow> rows =
+          await tester.runAsync(() => harness.store.listProjects()) ??
+          const <ProjectRow>[];
+      await _mountPanel(tester, rows);
 
       final AppLocalizations t = AppLocalizations.zh;
       final Finder panel = find.byType(ProjectDomainStatsPanel);
-      expect(panel, findsOneWidget, reason: '有项目就该有分布面板');
+      expect(panel, findsOneWidget);
 
       expect(
         find.descendant(of: panel, matching: find.text('legacy-y')),
@@ -464,116 +441,50 @@ void main() {
         findsNothing,
         reason: '未知 key ≠ 未分类：两者被并桶就意味着信息丢失',
       );
-
-      // 卡片那排只有「未设置 + 6 个固定领域」⇒ 没有任何一枚能表示 legacy-y，
-      // 但选中集合必须原样留着它（不许被清成空、也不许当成未分类）。
-      final ChipRow cardRow = tester.widget<ChipRow>(
-        find.byType(ChipRow).last,
-      );
-      expect(
-        cardRow.options.map((ChipOption o) => o.key),
-        isNot(contains('legacy-y')),
-        reason: '编辑行只给固定领域，历史 key 不在可选项里',
-      );
-      expect(
-        cardRow.selected,
-        <String>{'legacy-y'},
-        reason: '选中集合照实反映库里的值：读一眼就知道当前是历史 key',
-      );
     });
 
-    testWidgets('T7：再点一次已选中的「事业」⇒ 清除领域，选中态与面板回落未分类', (
+    testWidgets('T7（负控）：清除领域只剩数据层路径，页面无芯片可点', (
       WidgetTester tester,
     ) async {
       _useTallSurface(tester);
       final _Harness harness = _Harness.create();
-      // 两个项目：甲是要被清除的那个（career ⇒ 空串），乙一直留在 family。
-      // 有乙在，「未分类恒排最后」才是一条能证伪的断言（同数量也不许跑上来）。
+      // 两个项目：甲是未分类，乙留在 family。B22 之后页面上没有任何入口能
+      // 改它们 —— 这条用例钉的就是「界面侧没有第二条写路径」。
       await harness.store.createProject(name: '甲');
       await harness.store.createProject(name: '乙', domain: 'family');
-
-      final AppLocalizations t = AppLocalizations.zh;
-
-      // 卡片顺序 = `listProjects()` 顺序，表单那排芯片是第 0 枚 `ChipRow`
-      // ⇒ 目标卡片内联行的下标能先在库里算出来，两次点击都打在**同一张卡片**上。
-      final List<ProjectRow> seeded = await harness.store.listProjects();
-      final int targetIndex = seeded.indexWhere(
-        (ProjectRow p) => p.name == '甲',
-      );
-      expect(targetIndex, greaterThanOrEqualTo(0), reason: '前提：目标项目在库里');
-      final Finder cardRow = find.byType(ChipRow).at(1 + targetIndex);
-
       await harness.mount(tester);
       await _settle(tester);
 
-      // 两次点击复用同一个 Finder：第 2 次必须还是同一枚「事业」。换成
-      // 「未设置」也能清空 domain，那就测不出「再点已选中即清除」这条规则。
-      final Finder careerChip = find.descendant(
-        of: cardRow,
-        matching: find.text(t.projectsDomainCareer),
-      );
-      expect(careerChip, findsOneWidget, reason: '目标卡片里有一枚「事业」芯片');
+      final AppLocalizations t = AppLocalizations.zh;
 
-      // 第 1 次点：未分类 ⇒ career（这是清除那条分支的前置状态）。
-      await tester.tap(careerChip);
-      await _settle(tester);
+      // 自证页面真渲染（两张卡都在）。
+      expect(find.text('甲'), findsWidgets);
+      expect(find.text('乙'), findsWidgets);
 
-      List<ProjectRow> rows =
-          await tester.runAsync(() => harness.store.listProjects()) ??
-          const <ProjectRow>[];
+      // 没有芯片 ⇒ 既点不出「改成事业」，也点不出「再点一次清除」。
       expect(
-        rows.firstWhere((ProjectRow p) => p.name == '甲').domain,
-        'career',
-        reason: '第 1 次点要真写进库，否则第 2 次点的还是未分类态，等于没测',
+        find.byType(ChipRow),
+        findsNothing,
+        reason: 'B22 下线卡片内联领域编辑 ⇒ 清除领域的界面路径不存在',
       );
-      expect(tester.widget<ChipRow>(cardRow).selected, <String>{'career'});
+      expect(find.text(t.projectsDomainCareer), findsNothing);
 
-      // 第 2 次点同一枚「事业」：`ChipRow` 单选回传的仍是 `{'career'}`（不是
-      // 空集），页面据「点中值 == 当前值」把它翻成空串 ⇒ 清除。
-      await tester.tap(careerChip);
-      await _settle(tester);
-
-      rows =
+      final List<ProjectRow> rows =
           await tester.runAsync(() => harness.store.listProjects()) ??
           const <ProjectRow>[];
+      expect(rows, hasLength(2), reason: '页面渲染不该写库');
       expect(
         rows.firstWhere((ProjectRow p) => p.name == '甲').domain,
         '',
-        reason: '再点已选中的芯片必须清除领域，否则用户没法把项目退回未分类',
+        reason: '甲仍是未分类',
       );
       expect(
-        tester.widget<ChipRow>(cardRow).selected,
-        <String>{''},
-        reason: '清除后卡片选中的是「未设置」那枚（选中集 = `{project.domain}`）',
+        rows.firstWhere((ProjectRow p) => p.name == '乙').domain,
+        'family',
+        reason: '乙仍是 family —— 没有被界面「顺手」改写',
       );
 
-      // 分布面板同源刷新：career 桶消失、未分类桶回来，且画在 family 桶下面
-      // （同数量也恒排最后）。
-      final Finder panel = find.byType(ProjectDomainStatsPanel);
-      expect(
-        find.descendant(
-          of: panel,
-          matching: find.text(t.projectsDomainStatsUncategorized),
-        ),
-        findsOneWidget,
-        reason: '面板重新显示「未分类」那一行',
-      );
-      expect(
-        find.descendant(of: panel, matching: find.text(t.projectsDomainCareer)),
-        findsNothing,
-        reason: 'career 桶已消失：面板不是残留的旧快照',
-      );
-      final Finder familyBar = find.byKey(
-        ProjectDomainStatsPanel.barTrackKey('family'),
-      );
-      final Finder unclassifiedBar = find.byKey(
-        ProjectDomainStatsPanel.barTrackKey(''),
-      );
-      expect(
-        tester.getTopLeft(unclassifiedBar).dy,
-        greaterThan(tester.getTopLeft(familyBar).dy),
-        reason: '未分类桶画在 family 桶下面：两者同为 1 个项目，它仍恒排最后',
-      );
+      // 清除领域的真路径仍在数据层：`setProjectDomain(domain: '')`（本文件 T2）。
     });
   });
 }

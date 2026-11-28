@@ -1,23 +1,21 @@
 // apps/desktop/test/task57_excerpt_test.dart
 //
-// Task 57 · G（判据 57.4g）：项目页的增量行只是**摘要（摘录）**，不是原文。
-// 所以它必须 ① 自证是「摘录」，② 给一条回当天 `day_log` 原文的路。
+// Task 57 · G（判据 57.4g）：项目页的增量行曾是**摘要（摘录）**而不是原文，
+// 因此当时要求 ① 自证「摘录」、② 给一条回当天 `day_log` 原文的路。
 //
-// 本文件钉四条判别性用例：
-//   G1：增量行上有「摘录」标注，悬停说明指出原文在当天的日志里；
-//   G2：点「查看原文」⇒ `selectedDateProvider` 落到**该条增量的日期**
-//       （不是今天、不是最新一条的日期）；
-//   G3：同一次点击要请壳层跳页（`onOpenDayLog` 恰好一次）—— 光改日期不跳页，
-//       用户还停在项目页，等于什么都没发生；
-//   G4（负控，合在 G2/G3 里）：没点之前日期仍是今天、跳页回调零次，
-//       防止用例在「初始化就写了一次」的假修复上变绿。
+// B22 契约（`docs/b22-projects-plan.md`）把「领域面板 + 增量区」整体下线：
+// 项目页只剩「甘特图 + 项目/任务起止日期」。本文件因此改成**负控**：
+// 增量数据仍躺在库里，但页面上不许再出现任何增量渲染（标注、回原文入口、
+// 正文、Tooltip），也不许偷偷改选中日 / 请壳层跳页。
 //
-// 口径是**真库 + 真界面**：内存 drift 库 + 真仓储，页面自己走 `_reload()`。
+// 负控最容易假绿（页面根本没渲染也算「零命中」），所以每个用例都先自证
+// 页面**真渲染**（项目名 + 甘特图都在），再做零断言。
 import 'package:actlog/src/data/project_store.dart';
 import 'package:actlog/src/l10n/app_localizations.dart';
 import 'package:actlog/src/l10n/l10n_scope.dart';
 import 'package:actlog/src/pages/projects_page.dart';
 import 'package:actlog/src/providers.dart';
+import 'package:actlog/src/widgets/gantt_chart.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart';
 import 'package:flutter/material.dart';
@@ -37,7 +35,7 @@ final class _Harness {
   final ActLogRepositories repos;
   final ProjectStore store;
 
-  /// 种一条项目 + 一条 11-05 的增量。
+  /// 种一条项目 + 一条 11-05 的增量（增量正文 = 「把导入跑通」）。
   Future<void> seedIncrement() async {
     projectId = await store.createProject(name: '甲');
     incrementId = await store.appendIncrement(
@@ -107,8 +105,23 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
+/// 按 key 前缀找 widget（旧增量区的 key 前缀是 `increment-`）。
+Finder _keyPrefix(String prefix) => find.byWidgetPredicate(
+      (Widget w) {
+        final Key? key = w.key;
+        return key is ValueKey<String> && key.value.startsWith(prefix);
+      },
+      description: 'ValueKey 前缀 $prefix',
+    );
+
+/// 按 Tooltip 文案找（项目页现在只有「＋」那一个 Tooltip，文案不同）。
+Finder _tooltipWith(String message) => find.byWidgetPredicate(
+      (Widget w) => w is Tooltip && w.message == message,
+      description: 'Tooltip($message)',
+    );
+
 void main() {
-  testWidgets('G1：增量行标注「摘录」，并指出原文在当天日志里', (
+  testWidgets('G1（负控）：库里有增量，但页面上零增量渲染', (
     WidgetTester tester,
   ) async {
     _useTallSurface(tester);
@@ -118,24 +131,40 @@ void main() {
     await _settle(tester);
 
     final AppLocalizations t = AppLocalizations.zh;
-    final Finder tag = find.byKey(
-      ValueKey<String>('increment-excerpt-tag-${harness.incrementId}'),
+
+    // 先自证页面真渲染 —— 否则下面全是「什么都没画」的假绿。
+    expect(find.text('甲'), findsWidgets, reason: '项目卡已渲染，负控才有意义');
+    expect(find.byType(GanttChart), findsOneWidget, reason: '甘特图在页面顶部');
+
+    // 增量的四种痕迹必须一个不剩。
+    expect(
+      find.text(t.projectsIncrementExcerptTag),
+      findsNothing,
+      reason: 'B22 下线增量区 ⇒ 不再有「摘录」标注',
     );
-    expect(tag, findsOneWidget, reason: '摘要必须自证是摘录，不能冒充原文');
-    expect(tester.widget<Text>(tag).data, t.projectsIncrementExcerptTag);
-
-    final Finder tip = find.ancestor(of: tag, matching: find.byType(Tooltip));
-    expect(tip, findsOneWidget, reason: '标注要能说明「原文在哪」');
-    expect(tester.widget<Tooltip>(tip).message, t.projectsIncrementExcerptHint);
-
     expect(
       find.text(t.projectsIncrementOpenOriginalAction),
-      findsOneWidget,
-      reason: '标注旁边就得有回原文的入口，而不是让用户自己去找',
+      findsNothing,
+      reason: '增量区没了 ⇒ 回当天日志原文的入口也没了',
+    );
+    expect(
+      find.text('把导入跑通'),
+      findsNothing,
+      reason: '增量正文不许再渲染到项目页（数据仍在库里）',
+    );
+    expect(
+      _tooltipWith(t.projectsIncrementExcerptHint),
+      findsNothing,
+      reason: '「原文在哪」的悬停说明随增量区一起下线',
+    );
+    expect(
+      _keyPrefix('increment-'),
+      findsNothing,
+      reason: '旧增量行的所有定位 key 前缀都不许再出现',
     );
   });
 
-  testWidgets('G2/G3：点「查看原文」⇒ 选中日切到增量那天 + 请壳层跳页', (
+  testWidgets('G2（负控）：多推几帧后选中日仍是今天，跳页回调零次', (
     WidgetTester tester,
   ) async {
     _useTallSurface(tester);
@@ -145,25 +174,24 @@ void main() {
     await harness.mount(tester, onOpenDayLog: () => opened++);
     await _settle(tester);
 
-    // 负控：没点之前，日期停在今天、跳页一次都没发生。
-    expect(harness.container.read(selectedDateProvider), _today);
-    expect(opened, 0);
+    // 自证页面真渲染（同 G1）。
+    expect(find.text('甲'), findsWidgets);
+    expect(find.byType(GanttChart), findsOneWidget);
 
-    final Finder open = find.byKey(
-      ValueKey<String>('increment-open-original-${harness.incrementId}'),
-    );
-    expect(open, findsOneWidget, reason: '摘要必须有一条回原文的路');
-
-    await tester.ensureVisible(open);
-    await _settle(tester);
-    await tester.tap(open);
-    await _settle(tester);
+    // 多推几帧：防「初始化时就偷偷改了一次日期」被 G1 的静态零断言放过。
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
 
     expect(
       harness.container.read(selectedDateProvider),
-      _logDate,
-      reason: '要落到该条增量的日期，不是今天',
+      _today,
+      reason: '项目页不许再借增量行把选中日改到 11-05',
     );
-    expect(opened, 1, reason: '只改日期不跳页 = 用户还停在项目页，等于没跳');
+    expect(
+      opened,
+      0,
+      reason: '没有回原文入口 ⇒ 壳层跳页回调一次都不该被调用',
+    );
   });
 }

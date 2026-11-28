@@ -7298,6 +7298,17 @@ class $ProjectMilestoneTable extends ProjectMilestone
     requiredDuringInsert: false,
     defaultValue: const Constant(1),
   );
+  static const VerificationMeta _startDateMeta = const VerificationMeta(
+    'startDate',
+  );
+  @override
+  late final GeneratedColumn<String> startDate = GeneratedColumn<String>(
+    'start_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -7311,6 +7322,7 @@ class $ProjectMilestoneTable extends ProjectMilestone
     deletedAt,
     originDeviceId,
     rev,
+    startDate,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -7402,6 +7414,12 @@ class $ProjectMilestoneTable extends ProjectMilestone
         rev.isAcceptableOrUnknown(data['rev']!, _revMeta),
       );
     }
+    if (data.containsKey('start_date')) {
+      context.handle(
+        _startDateMeta,
+        startDate.isAcceptableOrUnknown(data['start_date']!, _startDateMeta),
+      );
+    }
     return context;
   }
 
@@ -7455,6 +7473,10 @@ class $ProjectMilestoneTable extends ProjectMilestone
         DriftSqlType.int,
         data['${effectivePrefix}rev'],
       )!,
+      startDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}start_date'],
+      ),
     );
   }
 
@@ -7498,6 +7520,14 @@ class ProjectMilestoneData extends DataClass
 
   /// 本地修订号。
   final int rev;
+
+  /// 任务起始日（`YYYY-MM-DD`）；`null` = 单日任务。
+  ///
+  /// v4 新增列（`target_date` 原地升级为「结束日」，二者构成闭区间）。
+  /// 声明放在列定义**末尾**是刻意的：升级路径走
+  /// `ALTER TABLE ... ADD COLUMN`，SQLite 只能把新列追加到末尾，
+  /// 所以只有这里也放末尾，新建库与升级库的物理列序才逐字一致。
+  final String? startDate;
   const ProjectMilestoneData({
     required this.id,
     required this.projectId,
@@ -7510,6 +7540,7 @@ class ProjectMilestoneData extends DataClass
     this.deletedAt,
     required this.originDeviceId,
     required this.rev,
+    this.startDate,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -7531,6 +7562,9 @@ class ProjectMilestoneData extends DataClass
     }
     map['origin_device_id'] = Variable<String>(originDeviceId);
     map['rev'] = Variable<int>(rev);
+    if (!nullToAbsent || startDate != null) {
+      map['start_date'] = Variable<String>(startDate);
+    }
     return map;
   }
 
@@ -7553,6 +7587,9 @@ class ProjectMilestoneData extends DataClass
           : Value(deletedAt),
       originDeviceId: Value(originDeviceId),
       rev: Value(rev),
+      startDate: startDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(startDate),
     );
   }
 
@@ -7573,6 +7610,7 @@ class ProjectMilestoneData extends DataClass
       deletedAt: serializer.fromJson<int?>(json['deletedAt']),
       originDeviceId: serializer.fromJson<String>(json['originDeviceId']),
       rev: serializer.fromJson<int>(json['rev']),
+      startDate: serializer.fromJson<String?>(json['startDate']),
     );
   }
   @override
@@ -7590,6 +7628,7 @@ class ProjectMilestoneData extends DataClass
       'deletedAt': serializer.toJson<int?>(deletedAt),
       'originDeviceId': serializer.toJson<String>(originDeviceId),
       'rev': serializer.toJson<int>(rev),
+      'startDate': serializer.toJson<String?>(startDate),
     };
   }
 
@@ -7605,6 +7644,7 @@ class ProjectMilestoneData extends DataClass
     Value<int?> deletedAt = const Value.absent(),
     String? originDeviceId,
     int? rev,
+    Value<String?> startDate = const Value.absent(),
   }) => ProjectMilestoneData(
     id: id ?? this.id,
     projectId: projectId ?? this.projectId,
@@ -7617,6 +7657,7 @@ class ProjectMilestoneData extends DataClass
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
     originDeviceId: originDeviceId ?? this.originDeviceId,
     rev: rev ?? this.rev,
+    startDate: startDate.present ? startDate.value : this.startDate,
   );
   ProjectMilestoneData copyWithCompanion(ProjectMilestoneCompanion data) {
     return ProjectMilestoneData(
@@ -7637,6 +7678,7 @@ class ProjectMilestoneData extends DataClass
           ? data.originDeviceId.value
           : this.originDeviceId,
       rev: data.rev.present ? data.rev.value : this.rev,
+      startDate: data.startDate.present ? data.startDate.value : this.startDate,
     );
   }
 
@@ -7653,7 +7695,8 @@ class ProjectMilestoneData extends DataClass
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
           ..write('originDeviceId: $originDeviceId, ')
-          ..write('rev: $rev')
+          ..write('rev: $rev, ')
+          ..write('startDate: $startDate')
           ..write(')'))
         .toString();
   }
@@ -7671,6 +7714,7 @@ class ProjectMilestoneData extends DataClass
     deletedAt,
     originDeviceId,
     rev,
+    startDate,
   );
   @override
   bool operator ==(Object other) =>
@@ -7686,7 +7730,8 @@ class ProjectMilestoneData extends DataClass
           other.updatedAt == this.updatedAt &&
           other.deletedAt == this.deletedAt &&
           other.originDeviceId == this.originDeviceId &&
-          other.rev == this.rev);
+          other.rev == this.rev &&
+          other.startDate == this.startDate);
 }
 
 class ProjectMilestoneCompanion extends UpdateCompanion<ProjectMilestoneData> {
@@ -7701,6 +7746,7 @@ class ProjectMilestoneCompanion extends UpdateCompanion<ProjectMilestoneData> {
   final Value<int?> deletedAt;
   final Value<String> originDeviceId;
   final Value<int> rev;
+  final Value<String?> startDate;
   final Value<int> rowid;
   const ProjectMilestoneCompanion({
     this.id = const Value.absent(),
@@ -7714,6 +7760,7 @@ class ProjectMilestoneCompanion extends UpdateCompanion<ProjectMilestoneData> {
     this.deletedAt = const Value.absent(),
     this.originDeviceId = const Value.absent(),
     this.rev = const Value.absent(),
+    this.startDate = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ProjectMilestoneCompanion.insert({
@@ -7728,6 +7775,7 @@ class ProjectMilestoneCompanion extends UpdateCompanion<ProjectMilestoneData> {
     this.deletedAt = const Value.absent(),
     required String originDeviceId,
     this.rev = const Value.absent(),
+    this.startDate = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        projectId = Value(projectId),
@@ -7747,6 +7795,7 @@ class ProjectMilestoneCompanion extends UpdateCompanion<ProjectMilestoneData> {
     Expression<int>? deletedAt,
     Expression<String>? originDeviceId,
     Expression<int>? rev,
+    Expression<String>? startDate,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -7761,6 +7810,7 @@ class ProjectMilestoneCompanion extends UpdateCompanion<ProjectMilestoneData> {
       if (deletedAt != null) 'deleted_at': deletedAt,
       if (originDeviceId != null) 'origin_device_id': originDeviceId,
       if (rev != null) 'rev': rev,
+      if (startDate != null) 'start_date': startDate,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -7777,6 +7827,7 @@ class ProjectMilestoneCompanion extends UpdateCompanion<ProjectMilestoneData> {
     Value<int?>? deletedAt,
     Value<String>? originDeviceId,
     Value<int>? rev,
+    Value<String?>? startDate,
     Value<int>? rowid,
   }) {
     return ProjectMilestoneCompanion(
@@ -7791,6 +7842,7 @@ class ProjectMilestoneCompanion extends UpdateCompanion<ProjectMilestoneData> {
       deletedAt: deletedAt ?? this.deletedAt,
       originDeviceId: originDeviceId ?? this.originDeviceId,
       rev: rev ?? this.rev,
+      startDate: startDate ?? this.startDate,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -7831,6 +7883,9 @@ class ProjectMilestoneCompanion extends UpdateCompanion<ProjectMilestoneData> {
     if (rev.present) {
       map['rev'] = Variable<int>(rev.value);
     }
+    if (startDate.present) {
+      map['start_date'] = Variable<String>(startDate.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -7851,6 +7906,7 @@ class ProjectMilestoneCompanion extends UpdateCompanion<ProjectMilestoneData> {
           ..write('deletedAt: $deletedAt, ')
           ..write('originDeviceId: $originDeviceId, ')
           ..write('rev: $rev, ')
+          ..write('startDate: $startDate, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -19132,6 +19188,7 @@ typedef $$ProjectMilestoneTableCreateCompanionBuilder =
       Value<int?> deletedAt,
       required String originDeviceId,
       Value<int> rev,
+      Value<String?> startDate,
       Value<int> rowid,
     });
 typedef $$ProjectMilestoneTableUpdateCompanionBuilder =
@@ -19147,6 +19204,7 @@ typedef $$ProjectMilestoneTableUpdateCompanionBuilder =
       Value<int?> deletedAt,
       Value<String> originDeviceId,
       Value<int> rev,
+      Value<String?> startDate,
       Value<int> rowid,
     });
 
@@ -19240,6 +19298,11 @@ class $$ProjectMilestoneTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get startDate => $composableBuilder(
+    column: $table.startDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$ProjectTableFilterComposer get projectId {
     final $$ProjectTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -19323,6 +19386,11 @@ class $$ProjectMilestoneTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get startDate => $composableBuilder(
+    column: $table.startDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ProjectTableOrderingComposer get projectId {
     final $$ProjectTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -19392,6 +19460,9 @@ class $$ProjectMilestoneTableAnnotationComposer
   GeneratedColumn<int> get rev =>
       $composableBuilder(column: $table.rev, builder: (column) => column);
 
+  GeneratedColumn<String> get startDate =>
+      $composableBuilder(column: $table.startDate, builder: (column) => column);
+
   $$ProjectTableAnnotationComposer get projectId {
     final $$ProjectTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -19457,6 +19528,7 @@ class $$ProjectMilestoneTableTableManager
                 Value<int?> deletedAt = const Value.absent(),
                 Value<String> originDeviceId = const Value.absent(),
                 Value<int> rev = const Value.absent(),
+                Value<String?> startDate = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ProjectMilestoneCompanion(
                 id: id,
@@ -19470,6 +19542,7 @@ class $$ProjectMilestoneTableTableManager
                 deletedAt: deletedAt,
                 originDeviceId: originDeviceId,
                 rev: rev,
+                startDate: startDate,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -19485,6 +19558,7 @@ class $$ProjectMilestoneTableTableManager
                 Value<int?> deletedAt = const Value.absent(),
                 required String originDeviceId,
                 Value<int> rev = const Value.absent(),
+                Value<String?> startDate = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ProjectMilestoneCompanion.insert(
                 id: id,
@@ -19498,6 +19572,7 @@ class $$ProjectMilestoneTableTableManager
                 deletedAt: deletedAt,
                 originDeviceId: originDeviceId,
                 rev: rev,
+                startDate: startDate,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

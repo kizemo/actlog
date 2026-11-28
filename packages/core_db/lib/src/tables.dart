@@ -721,6 +721,14 @@ class ProjectMilestone extends Table {
   /// 本地修订号。
   IntColumn get rev => integer().withDefault(const Constant(1))();
 
+  /// 任务起始日（`YYYY-MM-DD`）；`null` = 单日任务。
+  ///
+  /// v4 新增列（`target_date` 原地升级为「结束日」，二者构成闭区间）。
+  /// 声明放在列定义**末尾**是刻意的：升级路径走
+  /// `ALTER TABLE ... ADD COLUMN`，SQLite 只能把新列追加到末尾，
+  /// 所以只有这里也放末尾，新建库与升级库的物理列序才逐字一致。
+  TextColumn get startDate => text().nullable()();
+
   /// 具名约束（与 schema_v1.sql 一致）。
   @override
   List<String> get customConstraints => const [

@@ -1,14 +1,15 @@
 // =============================================================================
 // core_db · 迁移框架门禁（G4）
 // =============================================================================
-// 验证：schema 版本 = 1、user_version 落库、integrity_check 通过、
-//       外键开关生效、重开已有库不会重复建表也不会丢数据。
+// 验证：schema 版本 = currentSchemaVersion、user_version 落库、integrity_check 通过、
+//       外键开关生效、重开已有库不会重复建表也不会丢数据、
+//       v1 / v2 / v3 三种老库都能升到 currentSchemaVersion（v4 只加一列）。
 // =============================================================================
 
 import 'dart:io';
 
 import 'package:core_db/core_db.dart';
-import 'package:drift/drift.dart' show Variable;
+import 'package:drift/drift.dart' show Value, Variable;
 import 'package:sqlite3/sqlite3.dart' as sqlite;
 import 'package:test/test.dart';
 
@@ -16,18 +17,22 @@ import 'support/schema_source.dart';
 
 void main() {
   group('迁移框架', () {
-    test('schema 版本常量 = 3', () {
-      expect(currentSchemaVersion, 3);
+    test('schema 版本常量 = 4', () {
+      expect(currentSchemaVersion, 4);
     });
 
     test('空库建完后 user_version = 1 且完整性检查通过', () async {
       final db = openInMemoryActLogDatabase();
       expect(db.schemaVersion, currentSchemaVersion);
 
-      final userVersion = await db.customSelect('PRAGMA user_version').getSingle();
+      final userVersion = await db
+          .customSelect('PRAGMA user_version')
+          .getSingle();
       expect(userVersion.data['user_version'], currentSchemaVersion);
 
-      final integrity = await db.customSelect('PRAGMA integrity_check').getSingle();
+      final integrity = await db
+          .customSelect('PRAGMA integrity_check')
+          .getSingle();
       expect(integrity.data['integrity_check'], 'ok');
 
       await db.close();
@@ -46,15 +51,17 @@ void main() {
       final file = File('${dir.path}${Platform.pathSeparator}actlog.db');
 
       final first = openActLogDatabase(file);
-      await first.into(first.todo).insert(
-        TodoCompanion.insert(
-          id: 'todo-keep',
-          title: '别丢我',
-          createdAt: 1000,
-          updatedAt: 1000,
-          originDeviceId: 'dev-test',
-        ),
-      );
+      await first
+          .into(first.todo)
+          .insert(
+            TodoCompanion.insert(
+              id: 'todo-keep',
+              title: '别丢我',
+              createdAt: 1000,
+              updatedAt: 1000,
+              originDeviceId: 'dev-test',
+            ),
+          );
       await first.close();
 
       final second = openActLogDatabase(file);
@@ -67,14 +74,15 @@ void main() {
       expect(tables, hasLength(18));
       expect(await second.select(second.todo).get(), hasLength(1));
 
-      final userVersion =
-          await second.customSelect('PRAGMA user_version').getSingle();
+      final userVersion = await second
+          .customSelect('PRAGMA user_version')
+          .getSingle();
       expect(userVersion.data['user_version'], currentSchemaVersion);
 
       await second.close();
     });
 
-    test('v1 库升级到 v3：补齐循环任务与目标四张表，旧数据原样保留', () async {
+    test('v1 库升级到最新版（v4）：补齐循环任务与目标四张表，旧数据原样保留', () async {
       final dir = Directory.systemTemp.createTempSync('actlog_migration_v2');
       addTearDown(() => dir.deleteSync(recursive: true));
       final file = File('${dir.path}${Platform.pathSeparator}actlog.db');
@@ -116,15 +124,12 @@ void main() {
             "AND name LIKE 'idx_recurring%'",
           )
           .get();
-      expect(
-        indexes.map((r) => r.data['name']).toSet(),
-        <Object?>{
-          'idx_recurring_task_active',
-          'idx_recurring_task_updated_at',
-          'idx_recurring_occurrence_date',
-          'idx_recurring_occurrence_updated_at',
-        },
-      );
+      expect(indexes.map((r) => r.data['name']).toSet(), <Object?>{
+        'idx_recurring_task_active',
+        'idx_recurring_task_updated_at',
+        'idx_recurring_occurrence_date',
+        'idx_recurring_occurrence_updated_at',
+      });
 
       // v3 的两张目标表与五个偏索引也在（v1 → v3 **不能**跳过 v2 那一步）。
       final v3Tables = await upgraded
@@ -141,29 +146,28 @@ void main() {
             "AND name LIKE 'idx_goal%'",
           )
           .get();
-      expect(
-        goalIndexes.map((r) => r.data['name']).toSet(),
-        <Object?>{
-          'idx_goal_kind_period',
-          'idx_goal_parent',
-          'idx_goal_domain',
-          'idx_goal_link_goal',
-          'idx_goal_link_target',
-        },
-      );
+      expect(goalIndexes.map((r) => r.data['name']).toSet(), <Object?>{
+        'idx_goal_kind_period',
+        'idx_goal_parent',
+        'idx_goal_domain',
+        'idx_goal_link_goal',
+        'idx_goal_link_target',
+      });
 
-      final userVersion =
-          await upgraded.customSelect('PRAGMA user_version').getSingle();
-      expect(userVersion.data['user_version'], 3);
+      final userVersion = await upgraded
+          .customSelect('PRAGMA user_version')
+          .getSingle();
+      expect(userVersion.data['user_version'], currentSchemaVersion);
 
-      final integrity =
-          await upgraded.customSelect('PRAGMA integrity_check').getSingle();
+      final integrity = await upgraded
+          .customSelect('PRAGMA integrity_check')
+          .getSingle();
       expect(integrity.data['integrity_check'], 'ok');
 
       await upgraded.close();
     });
 
-    test('v2 库升级到 v3：只新增目标两表，循环任务两表原样保留', () async {
+    test('v2 库升级到最新版（v4）：只新增目标两表与 start_date 列，循环任务两表原样保留', () async {
       final dir = Directory.systemTemp.createTempSync('actlog_migration_v3');
       addTearDown(() => dir.deleteSync(recursive: true));
       final file = File('${dir.path}${Platform.pathSeparator}actlog.db');
@@ -226,20 +230,96 @@ void main() {
             "AND name LIKE 'idx_goal%'",
           )
           .get();
-      expect(
-        goalIndexes.map((r) => r.data['name']).toSet(),
-        <Object?>{
-          'idx_goal_kind_period',
-          'idx_goal_parent',
-          'idx_goal_domain',
-          'idx_goal_link_goal',
-          'idx_goal_link_target',
-        },
-      );
+      expect(goalIndexes.map((r) => r.data['name']).toSet(), <Object?>{
+        'idx_goal_kind_period',
+        'idx_goal_parent',
+        'idx_goal_domain',
+        'idx_goal_link_goal',
+        'idx_goal_link_target',
+      });
 
-      final userVersion =
-          await upgraded.customSelect('PRAGMA user_version').getSingle();
-      expect(userVersion.data['user_version'], 3);
+      final userVersion = await upgraded
+          .customSelect('PRAGMA user_version')
+          .getSingle();
+      expect(userVersion.data['user_version'], currentSchemaVersion);
+
+      await upgraded.close();
+    });
+
+    test('v3 库升级到 v4：补出 project_milestone.start_date，旧行原样保留', () async {
+      final dir = Directory.systemTemp.createTempSync('actlog_migration_v4');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final file = File('${dir.path}${Platform.pathSeparator}actlog.db');
+
+      // 先让 drift 建出一个**当前版本**的库，写一条带 start_date 的里程碑。
+      final seeded = openActLogDatabase(file);
+      await seeded
+          .into(seeded.project)
+          .insert(
+            ProjectCompanion.insert(
+              id: 'proj-v4',
+              name: 'B22 项目',
+              createdAt: 1000,
+              updatedAt: 1000,
+              originDeviceId: 'dev-test',
+            ),
+          );
+      await seeded
+          .into(seeded.projectMilestone)
+          .insert(
+            ProjectMilestoneCompanion.insert(
+              id: 'ms-v4',
+              projectId: 'proj-v4',
+              title: '带起止日',
+              createdAt: 1000,
+              updatedAt: 1000,
+              originDeviceId: 'dev-test',
+              startDate: const Value<String?>('2026-11-01'),
+              targetDate: const Value<String?>('2026-11-15'),
+              note: const Value<String>('原样保留的备注'),
+            ),
+          );
+      await seeded.close();
+
+      // 把库退回真正的 v3 形态：摘掉 start_date 列，user_version 写 3。
+      final raw = sqlite.sqlite3.open(file.path);
+      raw.execute('ALTER TABLE project_milestone DROP COLUMN start_date');
+      raw.execute('PRAGMA user_version = 3');
+      expect(
+        raw
+            .select('PRAGMA table_info(project_milestone)')
+            .map((r) => r['name']),
+        isNot(contains('start_date')),
+        reason: '退回 v3 必须真的没有该列，否则下面的升级断言是假的',
+      );
+      raw.close();
+
+      // 重开 ⇒ 走 onUpgrade 的 `from < 4 && to >= 4` 分支。
+      final upgraded = openActLogDatabase(file);
+      final columns = await upgraded
+          .customSelect('PRAGMA table_info(project_milestone)')
+          .get();
+      expect(columns.map((r) => r.data['name']), contains('start_date'));
+
+      final userVersion = await upgraded
+          .customSelect('PRAGMA user_version')
+          .getSingle();
+      expect(userVersion.data['user_version'], currentSchemaVersion);
+
+      final rows = await upgraded.select(upgraded.projectMilestone).get();
+      expect(rows, hasLength(1), reason: '加列不能丢行');
+      final milestone = rows.single;
+      expect(milestone.id, 'ms-v4');
+      expect(milestone.title, '带起止日');
+      expect(milestone.note, '原样保留的备注');
+      expect(milestone.targetDate, '2026-11-15');
+      // ADD COLUMN 没有默认值 ⇒ 升级之前就存在的行拿到 NULL。
+      expect(milestone.startDate, isNull);
+
+      final integrity = await upgraded
+          .customSelect('PRAGMA integrity_check')
+          .getSingle();
+      expect(integrity.data['integrity_check'], 'ok');
 
       await upgraded.close();
     });
@@ -247,10 +327,7 @@ void main() {
 }
 
 /// 从一个已建好的 drift 库里取出若干实体的 CREATE 语句（表 / 索引）。
-Future<List<String>> _entitySql(
-  ActLogDatabase db,
-  List<String> names,
-) async {
+Future<List<String>> _entitySql(ActLogDatabase db, List<String> names) async {
   final result = <String>[];
   for (final String name in names) {
     final row = await db

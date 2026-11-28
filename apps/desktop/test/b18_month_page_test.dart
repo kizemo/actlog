@@ -154,6 +154,20 @@ Future<GoalRow> _row(GoalStore store, String id) async {
   return rows.firstWhere((GoalRow goal) => goal.id == id);
 }
 
+/// 推进异步（全项目禁用 `pumpAndSettle`：drift 流会让它挂住）。
+Future<void> _settle(WidgetTester tester) async {
+  await tester.pump();
+  for (int i = 0; i < 8; i++) {
+    await tester.pump(const Duration(milliseconds: 20));
+  }
+}
+
+/// 某个控件最近的一层 `Row` 的格子数（用于「表头与行内逐位对应」）。
+int _cellCount(WidgetTester tester, Finder target) => tester
+    .widget<Row>(find.ancestor(of: target, matching: find.byType(Row)).first)
+    .children
+    .length;
+
 void main() {
   late ActLogDatabase db;
   late ActLogRepositories repos;
@@ -274,7 +288,8 @@ void main() {
     expect(find.text(zh.goalMonthColumnCategory), findsNothing);
     expect(find.text(zh.goalMonthColumnDone), findsNothing);
     // 余下的表头格仍在（两侧各删两格 ⇒ 逐位对应不被破坏）。
-    expect(find.text(zh.goalMonthColumnIndex), findsOneWidget);
+    // B20：序号列整列下线 ⇒ 表头「序号」格必须消失（l10n getter 本体保留）。
+    expect(find.text(zh.goalMonthColumnIndex), findsNothing);
     expect(find.text(zh.goalMonthColumnMethods), findsOneWidget);
   });
 
@@ -295,5 +310,92 @@ void main() {
     await tester.tap(done);
     await tester.pumpAndSettle();
     expect((await _row(store, id)).isDone, isTrue);
+  });
+
+  testWidgets('B20 月页：序号列与行尾铅笔一并下线，点标题仍能就地编辑',
+      (WidgetTester tester) async {
+    final _Seed seed = await _seed(store);
+    await _pumpMonth(tester, repos: repos);
+
+    final AppLocalizations zh = AppLocalizations.zh;
+
+    // ① 表头「序号」格整列下线（l10n getter 本体保留，只是本页不渲染）。
+    expect(
+      find.text(zh.goalMonthColumnIndex),
+      findsNothing,
+      reason: 'B20：序号列整列下线，表头不能再有「序号」格',
+    );
+
+    // ② 行尾铅笔下线（周页保留）；编辑入口搬到「方法和措施」格，复用同 key。
+    expect(
+      find.byIcon(Icons.edit_outlined),
+      findsNothing,
+      reason: 'B20：月页行尾铅笔下线 ⇒ 页面上一个 edit_outlined 都不该有',
+    );
+    final Finder rowEdit = find.byKey(
+      ValueKey<String>('goal-month-row-edit-${seed.activeLearningId}'),
+    );
+    expect(
+      rowEdit,
+      findsOneWidget,
+      reason: 'B20：编辑入口搬到「方法和措施」格，同 key 必须仍能命中',
+    );
+    expect(
+      find.descendant(of: rowEdit, matching: find.byType(IconButton)),
+      findsNothing,
+      reason: 'B20：方法格入口是文字格上的手势，不是换位置的铅笔图标按钮',
+    );
+
+    // ③ 行内不再有前导序号数字：行内第一个 Text 就是标题本身。
+    final Finder row = find
+        .ancestor(
+          of: find.byKey(
+            ValueKey<String>('goal-month-row-${seed.activeLearningId}'),
+          ),
+          matching: find.byType(Row),
+        )
+        .first;
+    final List<Text> texts = tester
+        .widgetList<Text>(find.descendant(of: row, matching: find.byType(Text)))
+        .toList();
+    expect(
+      texts.first.data,
+      '再读一本',
+      reason: '行内首格必须是标题本身，序号列已删',
+    );
+
+    // ③b 行尾只剩「删除 + 完成单选」两个图标按钮（铅笔已搬走、没有多塞）。
+    expect(
+      find.descendant(of: row, matching: find.byType(IconButton)),
+      findsNWidgets(2),
+      reason: 'B20：行尾只剩删除与完成单选两个图标按钮',
+    );
+
+    // ④ 表头与行内格数仍逐位对应（删列必须两侧同步，不许只删一边）。
+    expect(
+      _cellCount(tester, find.text(zh.goalsColumnGoal)),
+      _cellCount(
+        tester,
+        find.byKey(
+          ValueKey<String>('goal-month-row-${seed.activeLearningId}'),
+        ),
+      ),
+      reason: '表头与数据行必须逐位对应，否则列错位',
+    );
+
+    // ⑤ 回归保护：点标题进就地编辑这条链路不受删铅笔影响。
+    await tester.tap(
+      find.byKey(
+        ValueKey<String>('goal-month-title-${seed.activeLearningId}'),
+      ),
+    );
+    await _settle(tester);
+    expect(
+      find.byKey(
+        ValueKey<String>('goal-month-title-edit-${seed.activeLearningId}'),
+      ),
+      findsOneWidget,
+      reason: 'B20 删的是行尾铅笔，不是点标题就地编辑',
+    );
   });
 }

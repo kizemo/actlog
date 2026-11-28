@@ -304,20 +304,26 @@ void main() {
     await _pumpBlueprint(tester, repos: repos);
 
     expect(
-      find.byKey(ValueKey<String>('goal-blueprint-edit-${seed.bpId}')),
+      find.byKey(ValueKey<String>('goal-blueprint-goal-text-${seed.bpId}')),
       findsOneWidget,
-      reason: '目标卡片上要有「编辑」入口',
+      reason: '目标卡片上要有「就地改名」入口（B20-W2 起由标题文字承担）',
     );
-    // B14 第 2 条：铅笔改成**就地改名**（用户原话），全量编辑（备注 / 关键词 /
-    // 领域 / 档位 / 期限）的入口挪进卡片的「展开层」⇒ 先展开再进全量编辑。
+    // B20-W2：卡片右侧铅笔（`goal-blueprint-edit-<id>`）已下线，防止被加回来。
+    expect(
+      find.byKey(ValueKey<String>('goal-blueprint-edit-${seed.bpId}')),
+      findsNothing,
+      reason: '铅笔入口已删，就地改名只剩标题文字一条路',
+    );
+    // B14 第 2 条：点标题文字 ⇒ **就地改名**（用户原话），全量编辑（备注 / 关键词 /
+    // 领域 / 档位 / 期限）的入口在卡片的「展开层」⇒ 先展开再进全量编辑。
     // 这条同时守住 D-8-e：「领域选未设置 ⇒ 写回 NULL」链路必须仍然可达。
     await _tapKey(tester, ValueKey<String>('goal-blueprint-cell-${seed.bpId}'));
     await _tapKey(
       tester,
       ValueKey<String>('goal-blueprint-edit-full-${seed.bpId}'),
     );
-    // D2/D3（docs\b14-fixup-dispatch.md:23-42）：全量编辑首屏也不摊开备注 /
-    // 关键词，「更多」区默认收起 ⇒ 展开之前这两个字段根本不在树上。
+    // D2（docs\b14-fixup-dispatch.md:23-42）：全量编辑首屏也不摊开备注，
+    // 「更多」区默认收起 ⇒ 展开之前备注字段根本不在树上。
     // （B16 起「+」不再弹表单 ⇒ 这段覆盖从 T1 挪到这里，语义一行没删。）
     expect(
       find.byKey(const ValueKey<String>('goal-blueprint-form-note')),
@@ -327,9 +333,9 @@ void main() {
     expect(
       find.byKey(const ValueKey<String>('goal-blueprint-form-keywords')),
       findsNothing,
-      reason: 'D3：全量编辑首屏不许摊开关键词字段',
+      reason: 'B21：关键词栏已下线渲染，展开与否都不该出现',
     );
-    // D3：紧凑表单里备注 / 关键词默认折叠 ⇒ 先展开再断言预填值（不改断言）。
+    // 备注默认折叠 ⇒ 先展开再断言预填值（不改断言）。
     await _tapKey(tester, const ValueKey<String>('goal-blueprint-form-more'));
 
     final TextField titleField = tester.widget<TextField>(
@@ -368,7 +374,11 @@ void main() {
     );
     expect(g.horizon, GoalHorizon.ultimate.value, reason: '没碰档位 ⇒ 原值保留（预填生效）');
     expect(g.note, '原备注', reason: '没改的备注不许被表单抹掉');
-    expect(g.keywords, '原关键词');
+    expect(
+      g.keywords,
+      '原关键词',
+      reason: 'B21：关键词栏看不见 ⇒ 保存更不许把既有 keywords 清空',
+    );
     expect(
       find.byKey(const ValueKey<String>('goal-blueprint-goal-saved')),
       findsOneWidget,
@@ -479,10 +489,6 @@ void main() {
       findsOneWidget,
     );
     // 不传回调 ⇒ 新入口一个都不渲染。
-    expect(
-      find.byKey(ValueKey<String>('goal-blueprint-edit-${seed.bpId}')),
-      findsNothing,
-    );
     expect(
       find.byKey(ValueKey<String>('goal-blueprint-delete-${seed.bpId}')),
       findsNothing,
@@ -640,7 +646,7 @@ void main() {
     }
   });
 
-  testWidgets('N2 B9-W2：短期页里的 near 蓝图目标也有铅笔与拆分', (WidgetTester tester) async {
+  testWidgets('N2 B9-W2：短期页里的 near 蓝图目标也有拆分', (WidgetTester tester) async {
     await _seed(store);
     final String nearId = await store.createGoal(
       kind: GoalKind.blueprint,
@@ -657,18 +663,13 @@ void main() {
       reason: 'near 蓝图并入短期页',
     );
     expect(
-      find.byKey(ValueKey<String>('goal-blueprint-edit-$nearId')),
-      findsOneWidget,
-      reason: '所有蓝图目标（含 near）都有铅笔',
-    );
-    expect(
       find.byKey(ValueKey<String>('goal-blueprint-split-$nearId')),
       findsOneWidget,
       reason: '所有蓝图目标（含 near）都有拆分',
     );
   });
 
-  testWidgets('N3 B9-W2：加号 / 铅笔 / 拆分三个紧凑按钮统一 28×28', (
+  testWidgets('N3 B9-W2：加号 / 拆分两个紧凑按钮统一 28×28', (
     WidgetTester tester,
   ) async {
     final _Seed seed = await _seed(store);
@@ -677,19 +678,15 @@ void main() {
     final IconButton add = tester.widget<IconButton>(
       find.byKey(const ValueKey<String>('goal-blueprint-add-wealth-ultimate')),
     );
-    final IconButton edit = tester.widget<IconButton>(
-      find.byKey(ValueKey<String>('goal-blueprint-edit-${seed.bpId}')),
-    );
     final IconButton split = tester.widget<IconButton>(
       find.byKey(ValueKey<String>('goal-blueprint-split-${seed.bpId}')),
     );
 
-    for (final IconButton button in <IconButton>[add, edit, split]) {
+    for (final IconButton button in <IconButton>[add, split]) {
       expect(button.constraints?.maxWidth, 28);
       expect(button.constraints?.maxHeight, 28);
     }
-    // 两个图标按钮的 iconSize 收紧到 16（加号是文字，用默认字号）。
-    expect(edit.iconSize, 16);
+    // 图标按钮的 iconSize 收紧到 16（加号是文字，用默认字号）。
     expect(split.iconSize, 16);
   });
 }

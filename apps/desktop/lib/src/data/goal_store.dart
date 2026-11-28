@@ -254,7 +254,7 @@ class GoalWeekItem {
   /// 优先顺序（1 起；按 `quadrant` 再按 `priority_abc` 排出来的显示序号）。
   final int order;
 
-  /// 「服务于」列：它 `serves` 的上层目标（通常���本月目标）。
+  /// 「服务于」列：它 `serves` 的上层目标（通常是本月目标）。
   final GoalRow? servedGoal;
 }
 
@@ -1052,6 +1052,74 @@ class GoalStore {
     }
 
     return drafts;
+  }
+
+  /// 算出某个**月**的「未拆年目标」候选（**只算不写**：库里 0 增量）。
+  ///
+  /// 候选口径（B20 §10.3.1，控制器钉死，不得另选）：
+  ///   ① 年目标**未完成**且**未归档**；
+  ///   ② 它的周期与 [month] 所属**自然年**相交（`period_start == 0` = 未设置起始日
+  ///      ⇒ 视为不限窗口，照样出队；`period_end == null` = 无固定终点）；
+  ///   ③ 本月**尚无月目标 `serves` 它**（[servedYearlyIds] 由读回来的服务关系反推，
+  ///      与月页 `_alreadyServedYearly` 逐字同口径：**跨月不判** —— 本年 9 月拆过
+  ///      ⇒ 10 月仍可再拆）。
+  ///
+  /// 每条草稿：`kind: monthly`、周期 = [month] 边界、`parentId` 与 `sourceGoalId`
+  /// 都指向那条年目标（落库时只生成 `serves` 一条链 —— `saveWeeklyDrafts` 只在
+  /// `sourceGoalId != parentId` 时才补 `derives`，此处两者相等；与月页
+  /// `_addFromYearly` 同构）、`origin` 复用 `fromUpperLayer`（**不新增**
+  /// `GoalDraftOrigin` 枚举值）。同一 `sourceGoalId` 只会出现一条。
+  static List<GoalDraft> rollYearlyMonthlyDrafts({
+    required List<GoalRow> yearlyGoals,
+    required Set<String> servedYearlyIds,
+    required GoalPeriod month,
+  }) {
+    final GoalPeriod year = GoalPeriod.fromStartMillis(
+      month.startMillis,
+      GoalPeriodUnit.year,
+    );
+    final List<GoalDraft> drafts = <GoalDraft>[];
+    final Set<String> seen = <String>{};
+    for (final GoalRow goal in yearlyGoals) {
+      if (goal.isDone || goal.archivedAt != null) {
+        continue;
+      }
+      if (servedYearlyIds.contains(goal.id) || !seen.add(goal.id)) {
+        continue;
+      }
+      if (!_intersectsYear(goal, year)) {
+        continue;
+      }
+      drafts.add(
+        GoalDraft(
+          kind: GoalKind.monthly,
+          title: goal.title,
+          periodStart: month.startMillis,
+          periodEnd: month.endMillis,
+          parentId: goal.id,
+          domain: goal.domain,
+          quadrant: goal.quadrant,
+          priorityAbc: goal.priorityAbc,
+          note: goal.note,
+          sourceGoalId: goal.id,
+          origin: GoalDraftOrigin.fromUpperLayer,
+        ),
+      );
+    }
+    return drafts;
+  }
+
+  /// 年目标的周期是否与 [year] 相交。
+  ///
+  /// 纯区间相交，两个边界都取自既有 [GoalPeriod]（不自造日期算法）：
+  /// 起点不晚于年窗口终点，且终点不早于年窗口起点。
+  static bool _intersectsYear(GoalRow goal, GoalPeriod year) {
+    if (goal.periodStart <= 0) {
+      return true;
+    }
+    final int? end = goal.periodEnd;
+    return goal.periodStart <= year.endMillis &&
+        (end == null || end >= year.startMillis);
   }
 
   /// 结转候选的 `serves` 目标：源周目标所服务的月目标；没有则取目标月里唯一的一条。

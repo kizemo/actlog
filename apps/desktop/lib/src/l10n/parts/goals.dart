@@ -196,6 +196,9 @@ abstract class GoalsL10n {
   /// 月页滚动候选空态。
   String get goalMonthDraftEmpty;
 
+  /// 月页待确认队列空态（B20：没有未拆分的上层年目标）。
+  String get goalMonthPendingEmpty;
+
   // --- 年度目标页 ---------------------------------------------------------
 
   /// 年页「年度目标」区块标题。
@@ -813,6 +816,9 @@ mixin GoalsZhL10n implements GoalsL10n {
 
   @override
   String get goalMonthDraftEmpty => '本月没有待滚动的候选。';
+
+  @override
+  String get goalMonthPendingEmpty => '本月没有待确认的上层拆分项。';
 
   @override
   String get goalYearGoalsSection => '年度目标';
@@ -1470,6 +1476,9 @@ mixin GoalsEnL10n implements GoalsL10n {
 
   @override
   String get goalMonthDraftEmpty => 'No candidates to roll in this month.';
+
+  @override
+  String get goalMonthPendingEmpty => 'No pending upper-layer splits for this month.';
 
   @override
   String get goalYearGoalsSection => 'Yearly goals';

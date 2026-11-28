@@ -32,8 +32,9 @@ import 'package:drift/drift.dart';
 /// schema v1 = 14 张表（权威 DDL：docs/schema_v1.sql，已 FROZEN）。
 /// schema v2 = v1 + 2 张循环任务表（recurring_task / recurring_occurrence）。
 /// schema v3 = v2 + 2 张目标表（goal / goal_link）。
+/// schema v4 = v3 + `project_milestone.start_date`（可空 TEXT，纯加列，不新增表）。
 /// 改动结构 = 版本号 +1 + 迁移分支，不允许原地改既有表的定义。
-const int currentSchemaVersion = 3;
+const int currentSchemaVersion = 4;
 
 /// v2 新增的 schema 实体（两张表 + 各自的索引）。
 ///
@@ -96,6 +97,8 @@ MigrationStrategy buildMigrationStrategy({
     // 直接建全表即可，不需要搬数据。
     // v1 → v2 是**增量**迁移：只补两张循环任务表，既有 14 张表的数据一行不动。
     // v2 → v3 同理：只补两张目标表。
+    // v3 → v4 只加 `project_milestone.start_date` 一列（`Migrator.addColumn`，
+    // 即 `ALTER TABLE ... ADD COLUMN`），不重建表、既有行数据原样保留。
     //
     // 为什么不早退：早退会让「v1 → v3」这种跨版本的升级**跳过 v2 那一步**
     // （结果就是库里没有 recurring_task 表，却已经标成 v3）。所以这里改成
@@ -115,6 +118,17 @@ MigrationStrategy buildMigrationStrategy({
       }
       if (from < 3 && to >= 3) {
         await _createEntities(m, schemaV3EntityNames);
+        upgraded = true;
+      }
+      if (from < 4 && to >= 4) {
+        // 只加一列：`ALTER TABLE project_milestone ADD COLUMN start_date TEXT`。
+        // 表与列都按名字从 schema 实体里取：`Migrator.database` 的静态类型是
+        // `GeneratedDatabase`，拿不到 `projectMilestone` 这种具名 getter。
+        final table = _schemaTable(m, 'project_milestone');
+        await m.addColumn(
+          table,
+          table.$columns.firstWhere((c) => c.$name == 'start_date'),
+        );
         upgraded = true;
       }
       if (!upgraded) {
@@ -142,4 +156,14 @@ Future<void> _createEntities(Migrator m, Set<String> entityNames) async {
       await m.create(entity);
     }
   }
+}
+
+/// 按表名从已注册的 schema 实体里取出表定义（供 `Migrator` 的列级操作使用）。
+TableInfo _schemaTable(Migrator m, String name) {
+  for (final entity in m.database.allSchemaEntities) {
+    if (entity is TableInfo && entity.entityName == name) {
+      return entity;
+    }
+  }
+  throw StateError('schema 里没有表 $name');
 }

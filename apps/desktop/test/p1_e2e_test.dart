@@ -158,6 +158,13 @@ void main() {
 
     // Task 45 · W2：左键点行开的是「任务详情」窗，回填搬进窗内的
     // 「成果 / 进展模板」按钮（`plan-detail-template`）。
+    //
+    // B23 · D6-2 / 契约 §9.3：单击语义改成两段式 —— 第一击只**选中**（高亮环 +
+    // 拖拽把手），已选中的条目再击一次才开详情窗。所以这里对同一目标连击两下，
+    // 两击之间隔着 `_settle`（480ms）：必须越过双击竞技场的 300ms 超时，否则
+    // 两击会被 `onDoubleTap` 判成「改起止时间」。
+    await tester.tap(_inPlanBlock('整理后台'));
+    await _settle(tester);
     await tester.tap(_inPlanBlock('整理后台'));
     await _settle(tester);
     expect(
@@ -260,6 +267,9 @@ void main() {
       reason: '行尾不得再有「删除」，删除只在详情窗里',
     );
 
+    // B23 · D6-2 / 契约 §9.3：同一条目连击两下 —— 先选中，再开详情。
+    await tester.tap(_inPlanBlock('晨跑'));
+    await _settle(tester);
     await tester.tap(_inPlanBlock('晨跑'));
     await _settle(tester);
     expect(

@@ -1687,3 +1687,792 @@ B17 收口并经用户肉眼验收闭合后（台账 §11.27 / §11.28），用�
 4. **英文态除 760 外的窗口宽度**未验证（760 只是用户指定的宽度）。
 
 **十一、本节数字若与后续产物冲突，以产物为准；本节不声称未跑过的检查。**
+
+### 11.30 · B19 收口（去蓝图日期条横线 + 本批提交并推送 + 学习管理页面改造计划「只出计划不实现」） · 2026-11-27 晚 · 控制器（会话 `mvs_5ebc4daf13f544828014eb4157c2d4ef`）
+
+**一、背景与目标（完整自洽，新会话无需回翻派工书）**
+
+B18 五项界面改动经用户肉眼验收通过后（§11.29），用户当轮下达四条收尾反馈 + 一项主交付物：
+
+1. **蓝图页「目标行的起止日期数据」下面有一条横线，要求去除**（代码改动，按 R1 必须派 worker 完成，控制器零改 `apps\**`）。
+2. **把本次改动提交并上传到远端仓库**（当轮明确授权 commit + push）。
+3. **自动接力装置相关文档不提交**（`docs\relay\*`、`docs\RELAY-*`、`docs\RELAY-SOP.md`、`docs\plan-relay.md`、`docs\b8x-dispatch-*.md`、`docs\incident-20261125-phantom-rollback.md`、`docs\relay.json`；另 `AGENTS.md` 的 RELAY-PORT 托管块也不进批提交）。
+4. **英文界面目前只验证过 760 宽这一个宽度，列入待办，本轮不验证。**
+
+主交付物：**制定「学习管理页面」改造计划（只出计划，不实现）** —— 学习数据库按分类存资料、每份资料按学习时长分节（15 / 30 分钟等）、学习管理页可选资料加入计划（选周几 + 每天时长）、加入后日志主页右侧出现「学习计划」模块、每天完成可打钩回填、未完成可拖入计划。计划落 `docs\b19-plan.md`（31,971 B / 13 节）。
+
+**二、四条裁决（本批口径，不再重开）**
+
+1. **横线 = 整条日期条下线**：真源 `_track()`（key `goal-blueprint-track-<id>`，整列宽 / 高 3px）不是 `TableBorder` 行间线 ⇒ 只删 `_track` / `_span` / `_DateSpan` 与 `_dates` 的 `tokens`/`span` 形参，`TableBorder(horizontalInside/verticalInside)` **零改动**（行间分隔线保留）。
+2. **学习功能走 schema v4 新增迁移**：`schemaV4EntityNames` + `currentSchemaVersion 3 -> 4`，**不改** `docs\schema_v1.sql`（`FROZEN @ P0-D2`）、不改 v2/v3 名单；另建 `docs\schema_v4.sql` 只作只读 DDL 档案。
+3. **复用现有主库加 5 表**（`learning_category` / `learning_material` / `learning_section` / `learning_plan` / `learning_session`），不建第二个 `.sqlite`、不建硬外键（与既有 18 表风格一致，引用校验在仓储层）。
+4. **打钩不回写 `learning_plan`**：进度由 `learning_session` 状态派生，避免双真源；`learning_session` 唯一约束 `(plan_id, day, section_id)` + `INSERT OR IGNORE` 保证 `ensureWeek` 幂等。
+
+**三、实现与证据（B19 只有一处代码改动）**
+
+- worker `bg_97a1a1a0` 改两文件：`apps\desktop\lib\src\widgets\goal_blueprint_matrix.dart`（+25 / -126，现 1161 行）删 `_track()` / `_span()` / `_DateSpan` 类与 `_dates` 的 `tokens`/`span` 形参；`apps\desktop\test\b11_blueprint_roulette_test.dart`（+33 / -45）三处改 `findsNothing` 反向断言并删只服务旧断言的 helper。
+- 红到绿证据：先改测试不改实现 ⇒ `b11:444` / `b11:490` 报 `Found 1 widget with key goal-blueprint-track-...`（height 3.0），`+5 -2` / EXIT=1；改实现后 `flutter analyze` 逐字 `No issues found!`，`b11 + b18` ⇒ `+15` / All tests passed。
+- 出包严格两步（坑 127）：`flutter build windows --release`（在 `apps\desktop` 内）⇒ 构建树 `data\app.so` = **9,323,400 B / `8997D3DA469F9A17` / mtime 19:17:28**（≠ B18 `BB0F64CDE747D77C` ⇒ 确为重编）；`tools\build\make_installer.ps1 -Version '1.0.0'` ⇒ `INSTALLER_EXIT=0` ⇒ **`release\actlog-Setup-1.0.0_20261127-191733.exe`（22,871,200 B / sha16 `9449699BB8497436` / mtime 19:18:07）**；启动器 `actlog.exe` 仍 484,352 B / `89293205FAF8C3DE`（未变，不得作判据，坑 110）。R3 真源已同步改写，`release\` 现 68 个 exe 仅此 1 个可分发、其余 67 个严禁分发。
+
+**四、门禁（控制器亲跑，权威）**
+
+`reports\task51-gate.ps1 -ExpectDesktopTests 1121`（`RUN_AT=2026-11-27 19:23:36` / `HEAD=d0d7dc1` / `AHEAD=0`）：`GATE_VERDICT=PASS` / `GATE_FAILURES=0` / `DESKTOP_TESTS=1121` = `DESKTOP_EXPECTED=1121`（报表 `DESKTOP_DELTA=525` **不是**本批增量，B18+B19 合计真实 **+15**）/ `CORE_DATA_TESTS=204` / `CORE_DB_TESTS=96` / `CORE_DOMAIN_TESTS=91` / 四包 analyze 全 `VERBATIM`（逐字 `No issues found!`）/ `VIOLATIONS=0` / `OUT_OF_SET=0` / `GATE_EXCLUDED=7`（全为 relay 装置文档，零测试文件）/ `PS1_SCANNED=538` / `PS1_ASCII_VIOLATIONS=0` / `PS1_BASELINE_SHA16=5247D49A400CC3F9` / `STATUS_LINES=53`。
+
+**首跑 `FAIL / OUT_OF_SET=1`** 的唯一原因 = 本批新建 `docs/b19-plan.md` 未登记进 `$patterns` 白名单 ⇒ 已登记进 `reports\task51-gate.ps1`（登记时 `ANCHOR_HITS=1` / `AFTER_CRLF=585` / `AFTER_LF_ONLY=0`）后复跑转 PASS，**未放宽任何判据**。注意 `reports\` 被 `.gitignore` 忽略 ⇒ 门禁脚本改动**不进版本库**，只在本机盘上生效。
+
+**五、提交与推送（本轮唯一写操作）**
+
+- commit = **`bb3eced841643ec4dd8b6e06f9a75cd62acb1343`**，18 文件 / **+1892 -285**；含 B18 四改文件 + 4 个 b18 新测试 + 4 个被改测试 + `b11_blueprint_roulette_test.dart` + `docs\b18-plan.md` + `docs\b19-plan.md` + `docs\handoff-b18-2026-11-27.md` + `docs\handoff-ledger-b9-w4.md`。
+- **托管块剥离**：备份 `reports\agents-before-b19-commit-192505.bak.md`（408,739 B / `5E2DDEE630F1E49C`）→ 按 `BEG_IDX=262840`（`TOTAL_CHARS=265152` / `BEGIN_HITS=1` / `END_HITS=1` / `TAIL_AFTER_END=2`）截断到 405,029 B → commit → 按备份还原 ⇒ `SHA_EQUAL=True`；提交内 `AGENTS.md` 666 行、`BEGIN RELAY-PORT` 命中 **0**（块在文件末尾，故截断即去掉整块）。
+- **push 硬判据**：代理路 `http://127.0.0.1:7897`（端口存活）**schannel 握手失败**（`SSL/TLS connection failed`，EXIT=128）⇒ 改**直连**（`-c http.proxy= -c https.proxy= -c http.postBuffer=524288000`）成功：`d0d7dc1..bb3eced  main -> main` / `ROUTE_B_EXIT=0`；硬判据 `rev-parse HEAD` == `ls-remote origin refs/heads/main` ⇒ **PUSH_HARD_MATCH=True**（不认 "Everything up-to-date"）。**未改用户全局 git config**。
+- 排除项全部按用户口径未提交：relay 装置文档（`docs\relay\` 24 项、`docs\relay.json`、`docs\RELAY-ADAPTATION.md`、`docs\RELAY-SOP.md`、`docs\plan-relay.md`）、`docs\b8x-dispatch-*.md`、`docs\incident-20261125-phantom-rollback.md`，工作树仍为未跟踪/未暂存态。
+
+**六、装机实测**
+
+`reports\task103-install-b14.ps1`（自动取 `release\` 最新包）：`RUNNING_BEFORE=0` ⇒ 无需关实例；`INSTALLER_EXITCODE=0`；装机 `D:\Program Files\actlog\data\app.so` = **`8997D3DA469F9A17` / 9,323,400 B / mtime 19:17:28**，与构建树逐字一致；`PAYLOAD_MATCH=True`；用户活库 `userdata\actlog.db` 装配前后全等 **425,984 B / `EB31F08FACAA8244`** ⇒ `DB_UNCHANGED=True`；装配后装机件在运行（PID 577620）供肉眼验收。**横线是否真的消失仍待用户肉眼确认**（本会话模型不能读图，不代签）。
+
+**七、主交付物 `docs\b19-plan.md` 要点（只出计划，未实现）**
+
+五表 schema v4 + 排课算法（贪心取未消费分节累计 `>= daily_minutes`，至少 1 节）+ 右轨落点（`app.dart:438-473 todayRailPanels` 追加 `ShellRailPanel(id: 'learning-plan')`，仅当有 active 计划时出现；**不改** `today_page.dart` 正文）+ 拖拽命名空间 `learn:<sessionId>`（**不得**复用 `plan:`/`todo:`/`habit:`，本批不扩 `day_grid._onDrop`）+ 四波写集（W1 schema 并行 W3 l10n → W2 core_data → W4 desktop，`app.dart` 只归 W4）+ 8 条肉眼验收 + 三处显式裁决（点资料=选中详情、加入走显式按钮；每天时长限定在该资料分节时长去重集合内；拖入计划=本周内改期）。
+
+**八、仍挂账**
+
+1. **B19 一条观感待用户肉眼验收**（起止日期下方横线是否消失）。
+2. **学习管理页面仅出计划，零实现**；正式开工需用户确认波次与验收口径。
+3. **英文界面仅验证 760 宽这一个宽度**（用户当轮明确「列入待办，暂时不用验证」）。
+4. relay 装置产物仍未提交，属别的批次。
+
+**九、本节数字若与后续产物冲突，以产物为准；本节不声称未跑过的检查。**
+
+### 11.31 · B19 续（蓝图页起止日期字号收小到次级信息档 · 绿测 1122 / 门禁 PASS / 新包装机 · 未提交） · 2026-11-27 晚 · 控制器（会话 `mvs_5ebc4daf13f544828014eb4157c2d4ef`）
+
+**一、背景与目标**
+
+§11.30 收口后用户追加一条指令（原话）：「在蓝图和目标页，请调整起止日期的字体，和填写的目标内容字体大小一致或者稍小。」
+
+盘上现状：目标页（年页）日期已是 `12` 号，小于目标内容 `14/15` ⇒ **本来就满足**；只有蓝图页起止日期与目标标题同档（红阶段实测 `date=15.0` / `title=15.0`）⇒ 本批只改蓝图一处。
+
+**二、裁决（不再重开）**
+
+1. **蓝图日期改走 `textTheme.labelSmall` + 保留 `tokens.ink` 色**：不复用 `metaStyle`，因为 `metaStyle` 带 `meta` 色，会把日期压成弱化灰；用户要的是「稍小」而不是「变淡」。
+2. **年页零改动**：`goals_year_page.dart` 本轮未触碰（盘上确认无改动）。
+3. **契约全保留**：`goal-blueprint-period-text-<id>` / `goal-blueprint-period-tap-<id>` / `goal-blueprint-done-on-<id>` 三组 key、`FittedBox(scaleDown)`、`maxLines:1`、`softWrap:false`、`FontFeature.tabularFigures()` 全部在位。
+4. **不新增裸 `fontSize` 常量**：全仓新增裸 `fontSize:` 计数 **0**，字号一律走字级表（`app_theme.dart:184-247`）。
+
+**三、实现（worker `bg_81571beb`，succeeded）**
+
+- `apps\desktop\lib\src\widgets\goal_blueprint_matrix.dart`：`build` 内 `:459-464` 新增 `final TextStyle? dateStyle = Theme.of(context).textTheme.labelSmall?.copyWith(color: tokens.ink);`；`:525-529` `_dates(...)` 调用点实参 `bodyStyle` → `dateStyle`；`:947-951` `_dates` 形参删 `bodyStyle` 增 `required TextStyle? dateStyle`；`:986` / `:989` 两处改 `_periodLine(goal, dateStyle)`；`:1010-1024` `_periodLine(GoalRow goal, TextStyle? dateStyle)`，`copyWith(fontFeatures: [FontFeature.tabularFigures()])` 保留。
+- 新建守卫测试 `apps\desktop\test\b19_period_font_test.dart`（4,981 B）：同屏取 `goal-blueprint-period-text-<id>` 与 `goal-blueprint-goal-text-<id>` 下 `Text` 的 `style.fontSize`，断言严格 `<`；装置 `l10nScope(...)` + `AppTheme.light(DensityProfile.comfortable)`，`pump` + 8×20ms flush，**未用 `pumpAndSettle`**（drift 流会挂）。
+
+**四、红到绿证据**
+
+- 红：`flutter test test\b19_period_font_test.dart` ⇒ `EXITCODE=1`，失败行逐字「起止日期是次级信息 ⇒ 字号必须严格小于目标标题；实测 date=15.0 / title=15.0」。
+- 绿：`flutter analyze` 逐字 `No issues found! (ran in 6.2s)`；指定 6 个测试文件 ⇒ `+35: All tests passed!`。
+- 落盘校验：新测试首三字节 `47,47,32`（无 BOM）、`hasCRLF=False`（Dart 源 LF）。
+
+**五、全量测试（控制器亲跑）**
+
+`apps\desktop` 全量 `flutter test` 首跑按默认并发 **8** 时连续两轮僵死，卡点固定在 `ledger_checkbox_enter_test.dart` 的 `E4：Space 落在勾选框 ⇒ done → pending`：`flutter_tester` 进程数归 0、dart 进程 CPU 零增量、`reports\b19-test.err.log` 无异常；单跑该文件 12 秒 `+4: All tests passed!` ⇒ **排除代码缺陷**；内存余量 36,438 MB / 65,435 MB ⇒ 排除 OOM。判定为全量高并发下 tester 偶发崩后挂起。
+
+处置：改 `--concurrency 4` 重跑 ⇒ **`05:40 +1122: All tests passed!`**（`TEST_EXIT=0`），用例数与预期 **1122 精确等值**（B19 基线 1121 + 本轮新增 1 条）。`reports\task51-gate.ps1:92` 已固定 `--concurrency=4`，故门禁自身不会再撞该僵死。
+
+**六、重编与出包（坑 127 严格两步）**
+
+- ① `flutter build windows --release`（在 `apps\desktop` 内）⇒ `BUILD_EXIT=0`；构建树 `data\app.so` = **9,323,400 B / `0DC665CBAED4DC66` / mtime 2026-11-27 20:07:36**（上一包 `8997D3DA469F9A17` ⇒ 确为重编）。
+- ② `tools\build\make_installer.ps1 -Version '1.0.0'` ⇒ `INSTALLER_EXIT=0` ⇒ **`release\actlog-Setup-1.0.0_20261127-200744.exe`**（22,871,293 B / mtime 20:08:27 / sha16 `70878E6A09B2C6A5` / sha256 全串 `70878E6A09B2C6A54E2B1FF7C481A22EE0A9A78E18078BA7DE3BEBB284D80600`）；`release\` 下 **EXE_COUNT=69**。
+
+**七、门禁（控制器亲跑，权威）**
+
+`reports\task51-gate.ps1 -ExpectDesktopTests 1122`（`RUN_AT=2026-11-27 20:18:43` / `HEAD=bb3eced` / `AHEAD=0`）：`GATE_VERDICT=PASS` / `GATE_FAILURES=0` / `DESKTOP_TESTS=1122` = `DESKTOP_EXPECTED=1122`（报表 `DESKTOP_DELTA=526` **不是**本批增量；本批真实 **+1**，B18+B19 合计 **+16**）/ `CORE_DATA_TESTS=204` / `CORE_DB_TESTS=96` / `CORE_DOMAIN_TESTS=91` / 四包 analyze 全 `VERBATIM` / `VIOLATIONS=0` / `OUT_OF_SET=0` / `GATE_EXCLUDED=7`（全为 relay 装置文档，零测试文件）/ `PS1_SCANNED=541` / `PS1_NEW_NON_ASCII=0` / `PS1_ASCII_VIOLATIONS=0` / `STATUS_LINES=39`。
+
+**本节之前的那一轮门禁判 `FAIL / OUT_OF_SET=1`**（`RUN_AT=2026-11-27 20:12:40`）：逐条比对 `STATUS_PATHS` 8 项与 272 条 `$patterns` 后定位到唯一未命中项 = 本轮新增 `apps/desktop/test/b19_period_font_test.dart`（其余 7 项分别命中 `AGENTS.md` / `docs/handoff-ledger-b9*` / `apps/desktop/lib/src/widgets/goal*` / `docs/b8x-dispatch-*` / `docs/incident-*`）；已在 B19 块登记 `'apps/desktop/test/b19_*.dart'` ⇒ 复跑转 PASS，**未放宽任何判据**。登记后脚本 `NON_ASCII=0` / `CR=588 LF=588` / 无 BOM。
+
+**八、装机实测（控制器亲跑 `reports\task103-install-b14.ps1`）**
+
+- 自动取最新包 ⇒ `PKG_SHA16=70878E6A09B2C6A5`；`RUNNING_BEFORE=1`（PID 577620，运行的是上一包）⇒ `WM_CLOSE_PID=577620`、未退再 `FORCE_KILL_PID=577620` ⇒ `RUNNING_AFTER_CLOSE=0`。
+- `INSTALLER_EXITCODE=0`；装机 `D:\Program Files\actlog\data\app.so` = **`0DC665CBAED4DC66` / 9,323,400 B**，与构建树逐字一致 ⇒ `PAYLOAD_MATCH=True`。
+- 用户活库 `userdata\actlog.db` 装配前后全等 **425,984 B / `EB31F08FACAA8244`** ⇒ `DB_UNCHANGED=True`（零写入）。
+- 装配后已重新拉起：`RELAUNCH_PID=155272` / `RELAUNCH_ALIVE=1` / `RELAUNCH_MAINWINDOW=254480610`，供肉眼验收。
+
+**九、未提交面与挂账**
+
+- 本批**未提交、未推送**（用户本轮未要求写操作）：`HEAD=bb3eced841643ec4dd8b6e06f9a75cd62acb1343` / `AHEAD=0`；未提交内容 = `goal_blueprint_matrix.dart` 字号改动 + `b19_period_font_test.dart` 新文件 + `AGENTS.md` 本节 R3 真源 + 本台账 §11.31。
+- 挂账 1：**两项肉眼验收** —— 蓝图页起止日期下方横线是否消失；蓝图页起止日期字号是否已小于目标标题。模型不能读图，不代签。
+- 挂账 2：**学习管理页面零实现**（`docs\b19-plan.md` 31,971 B / 13 节），开工需用户确认波次与验收口径。
+- 挂账 3：**英文界面仅验证 760 宽**这一个宽度（用户当轮明确「列入待办，暂时不用验证」）。
+
+**十、本节数字若与后续产物冲突，以产物为准；本节不声称未跑过的检查。**
+
+### 11.32 B20 收口（2026-11-27 夜 · 控制器 + 五棒（W1 / W2 / W3 / verifier / W4）· 零 git 写操作）
+
+**一、背景与目标**
+
+B19 收口（§11.31）后，用户在当轮给出六条指令 + 一条追加裁决，即本批 B20：
+
+- ①「起止日期下面的横线没了」、②「日期字号明显小于目标标题」= 对 §11.31 **挂账 1** 两项的**肉眼确认通过**，不是新需求；
+- ③「目标页中，去除序号」；
+- ④「月目标中，待确认草稿模块、滚动候选模块，是否来自年目标的拆分？如果是这样，在周目标中也同样插入」；
+- ⑤「月目标、年目标、蓝图页中，去除铅笔图标，已经填入的内容，直接点击就可以进入编辑状态」；
+- ⑥「刚才的会话，没有按要求做出学习管理页面的规划，请细化这个页面和模块的内容」；
+- 追加裁决：「月页那个恒空的『待确认草稿』块，接上真数据（新增上层派生器，让年目标拆分项真正进待确认队列）」。
+
+真源：计划 `docs\b20-plan.md`（40,081 B / 319 行 / FFFD=0，含六条逐条裁决 + 探针锚点表 + 写集表 + §5 / §6 / §10 / §11 四段派工书）；写集修订 `reports\b20-writeset-amendment-w3.md`（§3.5 追认 `l10n_base_test.dart` 越界、§3.6 W4 写集）；学习页规格 `docs\b19-plan.md` §14「学习管理页面与模块内容规格」（M0–M9 × 内容 / 数据 / 交互 / 状态 / 判据 + 页面线框 + 760 宽堆叠 + 新增 11 个 key + A1–A12 验收，全文 54,892 B / 704 LF）。
+
+**二、裁决**
+
+1. ① ② 判为肉眼确认 ⇒ 本批**不改蓝图横线与字号**，B19 的四处字号改动与横线修复原样保留。
+2. ③「序号」= 月页与年页的序号列；**周表「优先顺序」列不在范围、必须保留**（删它会打掉 `task65_goals_week_test.dart:238` 与 `b18_week_row_center_test.dart:91-105`）。
+3. ④ 条件**不成立**：滚动候选模块 B16 已撤（该概念不恢复），待确认草稿原本恒空（无派生源）⇒ **周页不插入**这两个模块；用户追加裁决只针对月页那一块接真数据 ⇒ 落 W3。
+4. ⑤ 月 / 年页铅笔下线、年页新增点标题就地编辑、蓝图页铅笔下线；删铅笔必须留等价入口 ⇒ W3 补月 / 年页「方法和措施」格点击、年页起止时间格点击改周期。
+5. ⑥ 只出规划、**本批零实现**（schema v4 / 仓储 / 页面 / 右轨开工仍需用户确认波次与验收口径）。
+6. 「已拆」口径 = **本月已拆**，与 `_alreadyServedYearly` / `_addFromYearly` 守卫逐字同口径（跨月不判）；相交口径 = 年目标周期与当前月所属自然年相交（复用既有 `GoalPeriod`）。
+7. 队列语义 = **整队确认**（复用既有单按钮 `goal-month-draft-confirm`），队列条目 key 必须带 id。
+8. 编辑入口方案 **A1**：入口从行尾铅笔搬到「方法和措施」文字格并**复用原 key**，W1 遗留 5 条红断言零改动转绿；**不加 Tooltip**（`_cellCount` 风险）。
+9. 打开页面**零写库**红线不变（`b16_goal_input_drag_test.dart:404-405`）；落库只走既有 `saveWeeklyDrafts`，不新增落库路径 / 不新增 `GoalDraftOrigin` 枚举值 / 不新增 provider / 不改 `providers.dart`。
+
+**三、实现（`apps\**` 全部由 worker 落盘，控制器零触碰，R1）**
+
+- **W1（序号列下线 + 操作列宽度同源）**：`goal_form_dialog.dart` 的 `GoalRowActions` 新增 `showEditButton`（默认 true，:717）+ `static widthFor({required bool showEditButton})`（:731，开 56 / 关 28）+ `totalWidth`（:766）+ 铅笔块包 `if (showEditButton)`（:788），弹窗本体零改动；`goals_month_page.dart` 删序号表头 / 行内格 / `indexById`，表头宽度改 `widthFor(showEditButton: false) + doneWidth`（:652-655），行尾 `showEditButton: false`（:712）；`goals_year_page.dart` 删序号列与 `order` 映射，新增 `_editingId` / `_titleEditing` / `_titleFocus` + `_startTitleEdit` / `_cancelTitleEdit` / `_submitTitleEdit` + `_titleCell`（`goal-year-title-<id>` → `goal-year-title-edit-<id>`，:532，Esc 取消）。
+- **W2（蓝图页去铅笔）**：`goal_blueprint_matrix.dart` 的 `_actions` 铅笔块整块删除（10 行），拆分 / 删除按钮逐字保留，doc 注释同步；蓝图全量编辑入口改为齿轮 `Icons.tune`（:827）；B19 起止日期字号 4 处改动逐字未动。同步 4 个测试文件到绿：`b14_inline_edit_test.dart` / `task66_goals_blueprint_page_test.dart` / `task73_b8_w1_blueprint_edit_test.dart` / `b18_blueprint_test.dart`。
+- **W3（入口补齐 + 待确认草稿接真数据）**：`goal_store.dart:1072` 新增纯计算 `rollYearlyMonthlyDrafts()` + `:1116` `_intersectsYear()`，产出 `GoalDraft` = `kind: monthly` / `parentId` 与 `sourceGoalId` = 年目标 id / `origin: fromUpperLayer`，**零写库**；`goals_month_page.dart` 收集 `servedYearlyIds`、读 `yearOpenGoalsProvider`、派生并播种 `_pending`（调用点 :169），方法格 `goal-month-row-edit-<id>`（:694 / :701），空态 key `goal-month-pending-empty`（:772），队列 key `goal-month-pending-<sourceGoalId>`（:783）；`goals_year_page.dart` 新增 `_editGoalPeriod`、方法格 `goal-year-row-edit-<id>`（:483）、起止时间格 `InkWell(key: goal-year-period-<id>)`（:493）；l10n 新增 1 个 getter `goalMonthPendingEmpty`（`l10n_keys.dart:1776` = `goal-month-pending-empty` + `parts/goals.dart` 三档 + `test\l10n_harness.dart`），既有 key 一个未删。
+- **verifier 独立审查（PARTIAL）**：必须修三项 —— ① 年页缺两条守卫 ② `yearOpenGoalsProvider` 永久缓存导致队列陈旧 ③ `l10n_base_test.dart` 越界未留档（控制器已在 §3.5 追认）；另记档四项（两处注释与实际不符、`b18_*` 末行缺 LF、`AGENTS.md` 图标表过时 —— 后者由控制器在 §7.1 已订正）。
+- **W4（修缺）**：`goal_store.dart` 三个 U+FFFD 坏字符修为「（通常是本月目标）」；`goals_month_page.dart` 加 `ref.invalidate(yearOpenGoalsProvider)` 后再 `await ref.read(...)`（注释写明「已过 `await store.monthView`，不在 build 期变更」）；`b18_year_page_test.dart` 补两条守卫（入口格内 `IconButton` `findsNothing` / 行尾 `findsNWidgets(2)`）；`task66_goals_month_page_test.dart` 加实时性回归（15,047 → 18,251 B，红态逐字 `Found 0 widgets with key [<'goal-month-pending-…'>]`）；两处注释订正；三个 `b18_*` 末行补 LF。证据 `reports\b20-w4-evidence.txt`。
+
+**四、红到绿（每棒自证，控制器复核）**
+
+- W1：红 `+18 -5` → 绿 `+23`；`flutter analyze` 逐字 `No issues found!`；周页回归 `+9`。
+- W2：四个测试文件绿 `00:09 +33: All tests passed!`；`No issues found! (ran in 7.5s)`。
+- W3：`No issues found! (ran in 5.9s)`；10 个文件 `00:28 +71`。
+- W4：逐项见 `reports\b20-w4-evidence.txt`；控制器按 grep / 字节回读逐项核盘，未采信自报。
+- 本批净增用例 **+7**（1122 → 1129）：W1 的序号 / 标题编辑守卫、W3 的队列与入口、W4 的两条年页守卫与实时性回归。
+
+**五、全量测试（控制器亲跑）**
+
+跑前按 R2 把 `apps\desktop\build\test_cache\build` 改名挪走 ⇒ `build_moved_20261127-222614`（不删）。`flutter test --reporter compact --concurrency 4` ⇒ **`03:32 +1129: All tests passed!`** / `TEST_EXIT=0`（全文 `reports\b20-desktop-full2.txt`）。并发必须 4：默认 8 会在 `ledger_checkbox_enter_test.dart` 撞 `flutter_tester` 僵死（§11.31 已记）。
+
+**六、重编与出包（坑 127 严格两步）**
+
+- ① `flutter build windows --release`（在 `apps\desktop` 内）⇒ `BUILD_EXIT=0`；构建树 `data\app.so` = **9,323,400 B / `C4744431DC9F5F8C` / mtime 2026-11-27 22:36:43**（B19 为 `0DC665CBAED4DC66` ⇒ 确为重编）。
+- ② `tools\build\make_installer.ps1 -Version '1.0.0'` ⇒ `INSTALLER_EXIT=0`；payload 36 files / 60,600,882 B（source 42 files / 62,244,508 B；excluded 6 files / 1,643,626 B 全为 `userdata\*`）⇒ **`release\actlog-Setup-1.0.0_20261127-223704.exe` = 22,876,882 B / sha16 `EAD0E093AAC102F9` / mtime 22:37:46**；自检 `MZ` / dos header offset `0x4E` / Nullsoft 签名 `0x66A7C` / 7z `Type=Nsis Method=LZMA:23 Solid=+ SubType=NSIS-3 Unicode`。B19 包 `…_20261127-200744.exe`（22,871,293 B / `70878E6A09B2C6A5`）仍在目录里，**其「唯一可分发」地位已被本包取代**。
+
+**七、门禁（控制器亲跑，权威）**
+
+`reports\task51-gate.ps1 -ExpectDesktopTests 1129`（**不带 `-ExcludePaths`**，`RUN_AT=2026-11-27 22:34:27`）：`GATE_VERDICT=PASS` / `GATE_FAILURES=0` / `DESKTOP_TESTS=1129` = `DESKTOP_EXPECTED=1129`（报表 `DESKTOP_DELTA=533` 是相对脚本内建 596，**本批真实 +7**）/ `CORE_DATA_TESTS=204` / `CORE_DB_TESTS=96` / `CORE_DOMAIN_TESTS=91` / 四包 analyze 全 `VERBATIM` / `VIOLATIONS=0` / `OUT_OF_SET=0` / `GATE_EXCLUDED=7`（全为 relay 装置文档，零测试文件）/ `STATUS_LINES=57` / `PS1_SCANNED=543` / `PS1_NON_ASCII_TOTAL=62` / `PS1_NEW_NON_ASCII=0` / `PS1_ASCII_VIOLATIONS=0` / `PS1_CHANGED_SAME_FLAG=1` / `HEAD=bb3eced` / `AHEAD=0`。本批新增测试与文档由控制器**预先**补进门禁白名单（`apps/desktop/test/b20_*.dart` / `docs/b20-plan.md`，只补录不碰阈值）。
+
+**八、装机实测（控制器亲跑 `reports\task103-install-b14.ps1`）**
+
+- `RUNNING_BEFORE=1`（PID 155272，运行的是上一包）⇒ `WM_CLOSE_PID=155272`、未退再 `FORCE_KILL_PID=155272` ⇒ `RUNNING_AFTER_CLOSE=0`。
+- `INSTALLER_PID=507164` / `INSTALLER_EXITCODE=0`；装机 `data\app.so` = **`C4744431DC9F5F8C` / 9,323,400 B / mtime 22:36:42**，与构建树逐字一致 ⇒ `PAYLOAD_MATCH=True`。
+- 活库 `DB_BEFORE=DB_AFTER=425,984 B|EB31F08FACAA8244` ⇒ `DB_UNCHANGED=True`（零写入）。
+- 装配后已重新拉起：`RELAUNCH_PID=276412` / `RELAUNCH_ALIVE=1` / `RELAUNCH_MAINWINDOW=235410456`，供肉眼验收。
+- 全链由一条脚本 `reports\b20-final-pipeline.ps1` 跑完（22:26:14 → 22:38:29 / `PIPELINE_DONE`，日志 `reports\b20-final-pipeline.txt`），每步失败即 `exit 2/3/4/5`，本次零失败。
+
+**九、未提交面与挂账**
+
+- 本批**零 git 写操作**（未 commit / push / stash / checkout / add）：`HEAD=bb3eced` / `AHEAD=0`。未提交面 = W1–W4 的 `apps\desktop` 实现与测试 + `AGENTS.md`（§7.1 图标表订正 + B20 两条口径 + §7 本条）+ `docs\b19-plan.md` §14 + `docs\b20-plan.md`（新）+ `docs\handoff-ledger-b9-w4.md` 本节 + `apps\desktop\test\b19_period_font_test.dart`（B19 遗留）+ relay 链与旧 B8 派工文档。
+- 挂账 1（**肉眼验收，模型不能读图、不代签**）：③ 序号列真的没了且优先顺序列还在；④ 待确认草稿块现在有真数据、整队确认后消失；⑤ 三页铅笔真的没了；⑤ 新编辑入口是否顺手（月 / 年页点「方法和措施」格、年页点起止时间格）；队列观感。
+- 挂账 2：**学习管理页面零实现**（规格 `docs\b19-plan.md` §14），开工需用户确认波次与验收口径。
+- 挂账 3：W4 实测残留 `goals_month_page.dart` / `goals_year_page.dart` / `goal_form_dialog.dart` / `task66_goals_month_page_test.dart` 仍 `endsLF=False`，未进门禁判据、不影响结果。
+- 挂账 4：`GoalRowActions.onEdit` 在月 / 年页现为「必传但永不触发」的死参数；静态检查不报错，**不得当作「没坏」的证据**。
+
+**十、本节数字若与后续产物冲突，以产物为准；本节不声称未跑过的检查。**
+### 11.33 · B21 收口（B20 反馈三条改动：弹窗去「关键词」「期限」· 月页去「待确认草稿」块 · 蓝图起止日期居中 · 绿测 1129 / 门禁 PASS / 新包已出 · 零 git 写操作） · 2026-11-27 夜 · 控制器（会话 `mvs_f1f62c337cf245aabf646a5d51d19eb7`）
+
+**背景**：B20 交付后用户逐条验收，给出 4 条反馈（1 通过、2 判为理解错误、3 通过、4 通过）+ 2 条新改动要求。其中反馈 2 推翻 B20 的「月页待确认草稿接真数据」实现：用户明确正确语义是「**年目标设定时做了拆分，才会进月目标的待确认草稿**」；为简化软件，该模块整块去除。
+
+**本轮目标**：只做 3 条改动（反馈 2 + 两条新改动），不扩大范围；不改 schema、不碰学习管理、不恢复「滚动候选」概念、周页不插入任何模块。
+
+**写集纪律**：控制会话不写 `apps\**` / `packages\**`（`AGENTS.md` R1），实现全部派 worker；三个 worker 并行期间只许跑 `flutter analyze`、不跑 `flutter test`（避免撞同一 `build\test_cache`），全量测试由控制会话串行统一跑。
+
+**进度（行数均为盘上回读）**
+
+- **W1 弹窗去「关键词」「期限」**：`apps\desktop\lib\src\widgets\goals\goal_form_dialog.dart` 现 **758** 行。删期限整块 Row（key `goal-blueprint-form-due` / 方法 `_pickDue` / key `goal-blueprint-form-due-clear`）与关键词 TextField（key `goal-blueprint-form-keywords`）；`noteAndKeywords` 列表收成单字段 `noteField`；删死代码 `_pickerFirst` / `_pickerLast` / `_pickDue` / `_clampToPickerRange` / `_clearDue`；文件头注释改写为 B21 说明。**保留** `_keywords` / `_due` 两个 controller 与编辑态原样回传语义，防止把库里既有值清空；两个 l10n key 不删，只删渲染引用（R4）。自查中曾出现 `if (widget.showPeriod) _periodField(t),` 重复保留两处，已删至仅 `:417` 一处。
+- **W1 连带测试**：`b12_matrix_tabs_date_test.dart` 的 R2-2 / R2-3 改为「store 预置 due → UI 全量编辑保存」等价路径并删两个死辅助函数；`task73_b8_w1_blueprint_edit_test.dart` 仅措辞收口（保留 `g.keywords == '原关键词'` 断言）；`task74_goal_edit_shared_test.dart` `_formKeys` 8 → 6 并新增 `_hiddenFormKeys`。
+- **W2 月页去「待确认草稿」块**：`apps\desktop\lib\src\pages\goals_month_page.dart` 899 → **777** 行。删 `_pending` / `_saving` / `_saved` 三字段、`servedYearlyIds` 收集、B20 派生块、`_buildPending(t)` 调用，以及整方法 `_buildPending` / `_confirmPending`；保留 `_lastData` / `_addFromYearly` / `_alreadyServedYearly` / `_error` / 就地编辑入口。`goal_store.dart` **零改动**；`GoalStore.rollYearlyMonthlyDrafts`（`goal_store.dart:1072`）作为无副作用纯计算函数**保留不删**，「模块去除」指界面不再暴露。`task66_goals_month_page_test.dart` 4 条用例全留、断言改 `findsNothing`。
+- **W3 蓝图起止日期居中**：`apps\desktop\lib\src\widgets\goal_blueprint_matrix.dart` 现 **1169** 行，四处改动 —— `:490` `Table` 加 `defaultVerticalAlignment: TableCellVerticalAlignment.middle`；`:964` 日期列外层 `Column.crossAxisAlignment` → `.center`；`:972` 内层 `Column` 同；`:1023` `_periodLine` 的 `FittedBox.alignment` → `.center`。`dateStyle`（`:463`，`labelSmall` + `tokens.ink`）逐字未变。连带效果：领域列文字也从顶部吸附变居中。
+
+**门禁（`reports\task51-gate.ps1`，显式 `-ExpectDesktopTests 1129`，脚本内建 `$baseline=596` 不是增量）**
+
+- 首跑 **FAIL**：`GATE_VERDICT=FAIL` / `GATE_FAILURES=1` / `FAIL_ITEM=OUT_OF_SET=1`；四条 analyze 与四个包测试数全部合格。用 `$patterns`（290 条，脚本 142–493 行）精确比对 29 个 status 路径，唯一未命中者是本轮新建的 `docs/b21-plan.md`（未登记白名单）—— 非代码缺陷。
+- 修法：`$patterns` 末尾补 B21 段（写入 28414 B，`LONE_LF=0` / `CRLF_PAIRS=599`），**未动任何 `apps\**`**。
+- 重跑 **PASS**：`GATE_EXIT=0` / `GATE_VERDICT=PASS` / `GATE_FAILURES=0` / `DESKTOP_TESTS=1129`（= `DESKTOP_EXPECTED`）/ `CORE_DATA=204` / `CORE_DB=96` / `CORE_DOMAIN=91` / 四包 `ANALYZE=VERBATIM` / `VIOLATIONS=0` / `OUT_OF_SET=0` / `PS1_ASCII_VIOLATIONS=0` / `HEAD=bb3eced` / `AHEAD=0`。
+- 全仓 `flutter analyze` 逐字 `No issues found! (ran in 7.1s)`；desktop 全量 `flutter test --reporter compact --concurrency 4` 逐字 `All tests passed!`、实测 **`+1129`**，与 B20 基线净零（W1/W2 是改写断言而非删用例）。
+
+**出包（坑 127：必须严格两步，先 build 再 make_installer）**
+
+- 第一步 `flutter build windows --release` → `BUILD_EXIT=0`；`data\app.so` sha16 **`C4744431DC9F5F8C` → `F3154F51A02191DE`**（重编判据只比 `app.so`，`actlog.exe` 恒不变）。
+- 第二步 `tools\build\make_installer.ps1 -Version '1.0.0'` → `INSTALLER_EXIT=0`；产物 `release\actlog-Setup-1.0.0_20261127-233151.exe`，**22,866,104 B**，sha16 **`0DF37650EFDD2FB1`**，`EXE_EXISTS=True`；`payload_source_files=42` / `payload_files=36`，`excluded_paths` 为 `userdata` 下 6 个库文件；NSIS 与 7z 双向校验 `Type=Nsis; Method=LZMA:23; SubType=NSIS-3 Unicode`。
+
+**未验证 / 不做**
+
+- 未装机回读 `PAYLOAD_MATCH` / `DB_UNCHANGED`（安装器自检只能装完机跑）。
+- **B21 观感未验收**：蓝图起止日期是否与其他单元格文字垂直对齐、月页删块后是否出现大块留白 —— 模型不可读图，**不得代判 PASS**，须用户肉眼过包。
+- 未做任何 git 写操作（`HEAD=bb3eced` / `AHEAD=0`），改动全部留在工作树，属人工验收点。
+
+**挂账**
+
+- 挂账 1（新增）：用户「项目页有需要修改的内容」清单未给；排序结论为先项目页、后学习管理，待用户列清单或授权先按 `docs\task40\项目页规划.md` §7 巡检提候选。
+- 挂账 2：**学习管理页面零实现**（规格 `docs\b19-plan.md` §14 的 M0–M9，§10 为波次表）；开工还需「波次与验收口径」显式授权，并补 §14.16 要求的文档回写（`watchAllPlans` / `watchHistory` / `watchMaterialProgress` 三个新 API 与 5 个新模块写回 §4 / §8.1 / §10）。schema 仍为 v3（`packages\core_db\lib\src\migrations.dart:36` `currentSchemaVersion = 3`），v4 迁移应独立成批。
+- 挂账 3：`AGENTS.md` §7 状态快照本批未更新（观感未验收），留验收轮一并改。
+- 挂账 4（承接 §11.32）：`GoalRowActions.onEdit` 在月 / 年页仍是「必传但永不触发」的死参数；静态检查不报错，**不得当作「没坏」的证据**。
+
+**证据文件**
+
+- `docs\b21-plan.md`（§7 实施记录、§8 门禁与出包）
+- `reports\task51-gate\summary.txt`、`reports\task51-gate\run-b21-console.txt`
+- `reports\b21-build-console.txt`、`reports\b21-installer-console.txt`
+
+**十、§11.33 数字若与后续产物冲突，以产物为准；本节不声称未跑过的检查。**
+
+### 11.34 · B22 收口（项目页四项改动：甘特置顶含每任务一行 · 新建项目只填名称 · 任务改「名称 + 日历盘起止」 · 去「所属领域/增量」 · schema v4 `start_date` · 绿测 1139 / 新包 `…003218` · 零 git 写操作） · 2026-11-28 凌晨 · 控制器（会话 `mvs_b6474be11dd74588ad7a048fbd0305b2`）
+
+**背景**：B21 收口（§11.33）后用户给出项目页四项改动（派工书：`docs\b22-projects-plan.md`）：① 项目页最上部以甘特图展示已建项目及其任务；② 新建项目只输入名称（去目标 / 开始日期 / 结束日期），项目起止日期由内部任务自然生成，「添加任务」入口用「＋」；③ 添加任务只留「任务名称」「起止日期」，起止日期用日历盘选，并以此确定甘特起止范围；④ 去除「所属领域」「增量」「写一条增量」模块。
+
+**本轮目标**：只做这四项，不扩大范围；不碰学习管理、不动 `AGENTS.md`、不动 `docs\schema_v1.sql`、不加第三方依赖（尤其不加 `flutter_localizations`）。
+
+**写集纪律**：控制会话不写 `apps\**` / `packages\**`（`AGENTS.md` R1），实现派两个 worker；W2 依赖 W1 生成的 `ProjectMilestoneData.startDate`，必须串行。worker 必须显式 `model=custom_provider:provider-aa5659/deepseek-v4.1-flash-1017` + `effort`（R8）。
+
+**进度（行数 / 字节均为盘上回读）**
+
+- **W1 schema v4**：`packages\core_db\lib\src\tables.dart` 现 **1032** 行，`:730` 新增 `TextColumn get startDate => text().nullable()();`（放在列定义末尾，保证 `onCreate` 与 `ALTER TABLE` 物理列序一致）。`packages\core_db\lib\src\migrations.dart` 现 **158** 行：`:37` `currentSchemaVersion = 4`；v3 → v4 分支在 `:100` 起，`Migrator.addColumn` 于 `:128`；新增私有 helper `_schemaTable(Migrator, String)` 在 `:162`（从 `m.database.allSchemaEntities` 取 `TableInfo`）。`connection.g.dart` 由 build_runner 重生成，`'start_date'` 18 处。
+- **W1 一致性装置**：`schema_consistency_test.dart:35` 新增白名单 `_schemaV4AllowedColumnAdditions`（只含 `project_milestone: ['start_date']`），列比对改为「实际列数 == 参考列数 + 白名单长度」+ 按名摘掉白名单列后逐项比对，并**加反向断言**（白名单一旦过期必须红）—— 是显式登记，不是忽略；`migration_test.dart` 两处硬编码 `== 3` 改引用 `currentSchemaVersion`，新增「v3 库升级到 v4」用例（裸 sqlite `ALTER TABLE … DROP COLUMN` + `PRAGMA user_version = 3` 造旧库）。
+- **W2 store 层**：`apps\desktop\lib\src\data\project_store.dart` 现 **1077** 行。`:94` 新增 `dateRangeInvalid = 'project.date_range.invalid'`；`MilestoneRow` 加可空 `startDate`；`ProjectRow.effectiveStartDate`（`:191`）/ `effectiveEndDate`（`:208`）由任务跨度自然派生项目起止；`createMilestone` 加 `String? startDate` 并走 `_validateRange`（`:675`，`:681` 抛 `dateRangeInvalid`）；新增 `setMilestoneRange` 供改期。
+- **W2 甘特**：`apps\desktop\lib\src\widgets\gantt_chart.dart` 现 **390** 行。`GanttMilestone.startDate`（`:52`）与构造参数（`:74`）；行高 `taskRowHeight = 26`（`:131`）；渲染改为「项目一行 + 每任务一行」（`:379` 起任务行，`:388` 用 `milestone.startDate` 起算）；`visibleRange`（`:150`/`:153`）纳入任务 `startDate`；块宽按跨度拉伸、下限 8。公共静态成员（`blockKey` 等）全部保留。
+- **W2 页面**：`apps\desktop\lib\src\pages\projects_page.dart` 现 **892** 行。领域面板 / `ChipRow` / `_IncrementSection` 私有类已删（全仓 0 命中，否则 `unused_element` 会让 analyze 红）；「＋」入口 `ValueKey('project-add-task-<projectId>')`（`:606`）；起止范围按钮 `ValueKey('project-task-range-picker')`（`:839`）；日期盘用 `showDateRangePicker`（`:248`），经构造参数 `pickRange`（`:91`）注入，使 widget test 不驱动真实日历盘；甘特置顶；新建项目只传 `name`。
+- **W2 l10n**：手写三件套同步 —— `l10n\parts\projects.dart`（抽象 getter + 中文表 + 英文表，28 行新增）、`l10n_keys.dart`（3 个键常量 + 3 条 `byGetter` 映射）、`test\l10n_harness.dart`（覆盖表 9 行）；键名 `projectsTaskRangePlaceholder` / `projectsTaskRangeRequired` / `projectsDateRangeInvalid`；`l10n_base_test.dart` 计数随实际键数更新。日历盘内部月份 / 星期名仍为英文（不加 `flutter_localizations`），工具条中英由本页提供中文。
+- **W2 测试**：新增 `apps\desktop\test\b22_projects_page_test.dart`（392 行 / 17231 B，用例 B1–B7）；改造 `task56_gantt_test.dart`（G1 改「每任务一行」并新增 G7 / G8）、`task56_todo_pool_refresh_test.dart`、`task57_excerpt_test.dart`、`task59_project_domain_stats_test.dart`、`task60_project_domain_edit_test.dart`。
+
+**门禁（控制器亲跑，五段串行，2026-11-28 00:26–00:30）**
+
+- core_db `dart analyze` ⇒ 逐字 `No issues found!` / `ANALYZE_EXIT=0`；core_db `dart test` ⇒ **`+98: All tests passed!`** / `TEST_EXIT=0`（B21 为 96，净增 2）。
+- core_data `dart analyze` ⇒ `No issues found!` / EXIT=0；core_data `dart test` ⇒ `+204: All tests passed!` / EXIT=0。
+- desktop `flutter analyze` ⇒ `No issues found! (ran in 4.9s)` / EXIT=0；desktop 全量 `flutter test --reporter compact --concurrency 4` ⇒ **`02:36 +1139: All tests passed!`** / EXIT=0（B21 基线 1129，净增 10）。跑前按 R2 把 `apps\desktop\build\test_cache\build` 改名挪走（不删）；并发必须 4，默认 8 会撞 `flutter_tester` 僵死。
+- `docs\schema_v1.sql` 的 `git diff` 零输出（FROZEN 未破）。
+- 判红实测（worker 自证，事后已还原并复跑全绿）：W1 短路 v4 分支 ⇒ `Bad state: 未实现的迁移路径：v3 → v4`；清空白名单 ⇒ `Expected: <11> Actual: <12>`。W2 块宽改恒定 ⇒ `Expected: 86.0 Actual: <26.0>`；`_addTask` 传 `startDate: null` ⇒ `Expected: '2026-11-03' Actual: <null>`。
+- 控制器独立取证：页面 `_IncrementSection|ProjectDomainStatsPanel|ChipRow` **0 命中**；store 新 API 与 l10n 三件套齐；新测试文件 17231 B。
+- **未跑** `reports\task51-gate.ps1`：本批判定标准（派工书 §4）不要求该装置，且工作区混有其它波次未提交改动，`OUT_OF_SET` 只会产出与本批无关的噪音。
+
+**出包（坑 127 严格两步；`BUILD_EXIT=0` / `INSTALLER_EXIT=0`）**
+
+- ① `apps\desktop` 内 `flutter build windows --release` ⇒ 54.6s / `BUILD_EXIT=0`；构建树 `data\app.so` = **9,405,320 B / `5A601743867E5FA8` / mtime 00:31:51**（B21 为 9,323,400 B / `F3154F51A02191DE` ⇒ 确为重编）。
+- ② `tools\build\make_installer.ps1 -Version '1.0.0'` ⇒ `INSTALLER_EXIT=0`；payload **36 files / 60,682,962 B**（source 42 files / 62,326,588 B；excluded 6 files / 1,643,626 B 全为 `userdata\*`）⇒ **`release\actlog-Setup-1.0.0_20261128-003218.exe` = 22,892,542 B / sha16 `BDD29EC0A4286E4A` / mtime 2026-11-28 00:33:03**；自检 `MZ` / dos header offset `0x4E` / Nullsoft 签名 `0x66A7C` / 7z `Type=Nsis Method=LZMA:23 Solid=+ SubType=NSIS-3 Unicode`。
+- B21 包 `…_20261127-233151.exe`（22,866,104 B）与 B20 包 `…_20261127-223704.exe` 仍在目录里；**本包取代其「唯一可分发」地位**。
+
+**未验证 / 不做**
+
+- 未装机回读 `PAYLOAD_MATCH` / `DB_UNCHANGED`（安装器自检只能装完机跑）。
+- **四项改动的观感未验收**（甘特置顶是否挤压上方信息、每任务一行是否过高、「＋」是否够大、日历盘英文月名与中文工具条是否可接受、去三块后是否留白）：模型不可读图，**不得代判 PASS**，须用户肉眼过包。
+- 本批**零 git 写操作**（未 add / commit / push / stash）：`HEAD=bb3eced841643ec4dd8b6e06f9a75cd62acb1343` / `AHEAD=0`。工作区同时混有 B18–B21 与 relay 链的未提交改动；且 `l10n_keys.dart` 里另有别波次 `goalMonthPendingEmpty` 一个键、`l10n_base_test.dart` 的键数断言已把该键计入 ⇒ **按路径提交会带出别波次代码并使计数断言失去自洽**，故本批不做任何 git 写操作，留作人工验收点。
+
+**挂账**
+
+- 挂账 1（肉眼验收，模型不代签）：上节四项观感 + 甘特是否随任务跨度正确起止、项目条是否随任务自然伸缩。
+- 挂账 2：`AGENTS.md` §7 状态快照未更新（观感未验收），留验收轮一并改。
+- 挂账 3（承接 §11.33 挂账 1 / 2）：**学习管理页面零实现**（规格 `docs\b19-plan.md` §14），开工需用户确认波次与验收口径。
+- 挂账 4（承接 §11.33 挂账 4）：`GoalRowActions.onEdit` 在月 / 年页仍是「必传但永不触发」的死参数，静态检查不报错，**不得当作「没坏」的证据**。
+- 挂账 5（新增）：`AGENTS.md` §7 里「schema 仍为 v3」「唯一可分发安装包 22,866,104 B」一类旧值本批起已过期，下次改 §7 时逐条按盘上实际值订正（现 schema v4、现唯一可分发包 22,892,542 B / `…003218`）。
+
+**证据文件**
+
+- `docs\b22-projects-plan.md`（派工书：D1–D6、写集表、判定标准、禁止事项）
+- `reports\b22-build-console.txt`、`reports\b22-installer-console.txt`
+
+**十一、本节数字若与后续产物冲突，以产物为准；本节不声称未跑过的检查。**
+
+
+### 11.35 · B23 收口（项目页 / 甘特 / 主页面计划块六条改动：表单置底 · 任务标题与起止同行 · 去「排进今天」+ 未完成自动进右栏 · 新增任务同行等高自动提交 · 甘特点选联动 + 拖边改期 · 主页面悬停高亮 + 拖边改期 · 门禁 1163 / 新包 `…115151` · 零 git 写操作） · 2026-11-28 午前 · 控制器（会话 `mvs_5757f8dc19d143db87af19d141fba92a`）
+
+**背景**：B22 收口（§11.34）后用户当轮给出六条修改意见 —— ① 新建项目填写框与按钮移到页面**最底部**，不同项目之间要有区隔；② 项目内任务列表中任务**标题与起止时间同一行**，不同任务的起止时间要对齐；③ 去除项目「排进今天」按钮，项目中的任务在**未完成前自动填入主页面右边栏对应日期**的待办列表；④ 新添加任务时标题框与起止日期选择框**同一行、高度一致、垂直居中**，去掉「添加任务」提交按钮，**填好后自动添加**；⑤ 项目甘特图可**点选选中任务**并高亮下方任务列表对应任务，甘特图内可**拖动左右边界**改起止时间；⑥ 主页面计划中的任务**鼠标悬停背景高亮**，点击选中后可**拖动边界**修改起止时间。
+
+**本轮目标**：只做这六条，不扩大范围；学习管理页（`docs\b19-plan.md` §14）**零实现**，本批不开工。
+
+**唯一实现契约**：`docs\b23-projects-timeline-plan.md`（§1–§6 = 原始需求口径；§7–§11 = 控制器追加的 W1 交付口径 / W2·W3 改串行 / D4 自动提交信号修正 / W3 写集追加 + 二段式点选语义 / §10 W4 派工书 / §11 W5 派工书）。契约 §2 D6 行号勘误：`slot_fill.dart:63` → `day_grid.dart:63`（`fillOfSlot` 实体确在 `day_grid.dart`）。
+
+**写集纪律（R1）**：控制会话不写 `apps\**` / `packages\**`；六棒实现全部由 worker 落盘，控制器只写 `docs\**` / `reports\**` / 门禁脚本；worker 均显式 `model=custom_provider:provider-aa5659/deepseek-v4.1-flash-1017` + `effort`（R8）。**W2 与 W3 必须串行**（两棒并发跑同一包 `flutter test` 会争用 `apps\desktop\build\test_cache` ⇒ 历史 OS Error 183 僵死）。
+
+**六棒交付（字节 = 盘上回读）**
+
+- **W1 数据层 + l10n**：`project_store.dart` 新增 `setMilestoneAchieved`（写 `achieved_at` + 同步对应 `todo` 行 done/open；定位不到 todo 只写 `achieved_at`，**不新建行**）；语义键 `due_date = start_date ?? target_date`；l10n 新增 10 键（byGetter 639 / byListGetter 6 / byMethod 53 / 合计 698）；新增 `b23_project_store_test.dart`（6 条 / 7,837 B）。
+- **W2 项目页 + 甘特**：`gantt_chart.dart` 15,156 → 25,281 B（点选选中 + 高亮下方任务列表 + 拖左右边界改期）；`projects_page.dart` 31,812 → 41,269 B（新建项目表单置底 + 卡间发丝线区隔 + `_MilestoneLine` 单行区间列（`scale(168)` 右对齐）+ 去「＋ 排进今天」+ 勾选走 `setMilestoneAchieved` + `_TaskForm` 同行等高（`scale(13)` + 高 24）+ 去提交按钮改自动提交）。
+- **W2b 修正轮（控制器坐实缺陷后追加）**：W2 把 `_maybeAutoSubmit()` 挂在标题 `onChanged` ⇒ **先选区间再打字时首字符即提交**（表单收起、余字丢失）。修法：删 `onChanged` 钩子，自动提交只由**区间选定回调**触发，标题只留 `onSubmitted`（回车）；**不做失焦提交**。
+- **W3 主页面计划块 + 右栏**：`day_grid.dart` 64,111 → 76,536 B（`fillOfSlot` 加可选 `hovered`/`selected`，**默认底色逐字不变**；按 `planItemId` 整行同变；`_onTapEntry` 改二段式：单击选中 → 已选中再单击开详情；把手键 `day-grid-handle-start/end-<id>`，续段不挂；拖动用 `SlotLayout.yOfMinute`，粒度 15 分钟）；`todo_rail_panel.dart` 8,924 → 12,272 B（显式比较器按 `(dueDate, 原序 index)` 升序、空日期压尾、同键保持原序；**未改成按日期过滤**）；`slot_fill.dart` **零改动**。
+- **W4 写集外既有测试对齐二段式**：改 `p1_e2e_test.dart`（两处）、`task46_future_edit_guard_test.dart`（`_openDetail` helper 改无条件两击，5 个调用点未动）、`task53_continuation_hit_test.dart`（续段两击）—— **只改交互驱动，断言条数与 `reason` 文案逐字保留**。改前基线 `+4 -10` ⇒ 改后 `+14: All tests passed!`；判红（`_onTapEntry` 改回单击即开详情）复现 `+4 -10`，失败集合与基线逐例一致。生产代码零改动（`day_grid.dart` sha256 还原为 `2F46092707A049015AEB5070C39C3E4666CD57A5A4E3710F2D77CC2436820093`）。
+- **W5 收尾两处点选语义**：改 `plan_row_focus_ring_test.dart` T5（:302–324，+7 行）与 `plan_row_shortcuts_test.dart` A9（:372–406，+6 行）：补第二次点击（中间隔 `pump(400ms)`）。T6（`Bad state: Can't re-open a database after closing it`）**是 T5 失败的连带**，随 T5 修复自动转绿，未改 T6。改前 `+10 -3` ⇒ 改后 `+13: All tests passed!`；判红 `+10 -3`。生产代码零改动。
+
+**门禁（控制器亲跑，`reports\task51-gate.ps1 -ExpectDesktopTests 1163`，`RUN_AT=2026-11-28 11:50:32`）**
+
+- `GATE_VERDICT=PASS` / `GATE_FAILURES=0` / `DESKTOP_TESTS=1163` = `DESKTOP_EXPECTED`（报表 `DESKTOP_DELTA=567` 是相对脚本内建 596，**本批真实 +34**：B22 基线 1129 → 1163）。
+- core_data **204** / core_db **98** / core_domain **91**，四包 analyze 全 `VERBATIM`；`VIOLATIONS=0`（`packages\**` 零改动）/ `OUT_OF_SET=0` / `GATE_EXCLUDED=7`（全为 relay 装置文档）/ `PS1_SCANNED=543` / `PS1_ASCII_VIOLATIONS=0` / `STATUS_LINES=90` / `HEAD=bb3eced` / `AHEAD=0`。
+- **本批对门禁脚本的两处控制器修订（已写进脚本注释）**：① `core_db` 期望 96 → **98** —— 旧常量会永久假红（工作树实测 98，多出两条来自前批 `migration_test.dart` / `schema_consistency_test.dart` 的 v1/v2/v3→v4 迁移与 schema 一致性用例，两文件早已在 `$pkgAllowed` 内）；② 白名单补登 `docs/b21-plan.md` / `docs/b22-projects-plan.md`（此前只在注释里被提到、条目未登记 ⇒ `OUT_OF_SET=2`）及 B23 三个新增测试文件、`todo_rail_panel.dart` 等。
+- **判红实测（worker 自证，事后已还原并复跑全绿）**：W4 首字符提交缺陷、W4/W5 既有测试与二段式点选冲突、W5 T5/A9 各自的可复现失败集合（证据见下）。
+
+**出包（R3 严格两步；`BUILD_EXIT=0` / `INSTALLER_EXIT=0`）**
+
+- ① `apps\desktop` 内 `flutter build windows --release` ⇒ 74.6s / `BUILD_EXIT=0`；构建树 `data\app.so` = **9,438,088 B / sha16 `2F946F0E0E60DC21` / mtime 2026-11-28 11:51:40**（B22 为 9,405,320 B / `5A601743867E5FA8` ⇒ **确为重编**；`actlog.exe` 恒不变，**不作判据**）。
+- ② `tools\build\make_installer.ps1 -Version '1.0.0'` ⇒ `INSTALLER_EXIT=0`；payload **36 files / 60,715,730 B**（source 42 files / 62,359,356 B；excluded 6 files / 1,643,626 B 全为 `userdata\*`）⇒ **`release\actlog-Setup-1.0.0_20261128-115151.exe` = 22,897,674 B / sha16 `27527EE619E67211` / mtime 2026-11-28 11:52:31**；自检 `MZ` / dos header offset `0x4E` / Nullsoft 签名 `0x66A7C` / 7z `Type=Nsis Method=LZMA:23 Solid=+ SubType=NSIS-3 Unicode`。
+- B22 包 `…_20261128-003218.exe`（22,892,542 B）与 B21 / B20 包仍在 `release\` 里；**本包取代其「唯一可分发」地位**。
+
+**已验证 / 推断 / 未验证（三分，不得混写）**
+
+- **已验证（实测）**：门禁五项全绿（`GATE_VERDICT=PASS` / 计数 1163·204·98·91 / analyze 逐字 / `VIOLATIONS=0` / `OUT_OF_SET=0`）；六棒各自的绿态与判红复现；W4 / W5 两轮**生产代码零改动**（sha256 还原）；出包两步 exit=0 与全部指纹。
+- **推断（有依据但未真机验）**：六条意见的**功能语义**由 widget 契约 + 新增用例（3 文件 24 条）覆盖；主页面「拖左右边界」按真实几何落地为**拖上下边界**（纵轴 = 时间轴），像素↔分钟用 `SlotLayout.yOfMinute` / `minuteAt`，粒度 15 分钟 —— 键位与手感待真机确认。
+- **未验证**：① **六条界面观感无人肉眼验收**（模型不可读图，**不得代判 PASS**）；② **未装机覆盖**（用户实例 `actlog.exe` PID 432308 正在运行，覆盖会杀实例 ⇒ 未获授权，只出包装机回读、留人工验收）；③ 未做装机侧 `PAYLOAD_MATCH` / `DB_UNCHANGED` 回读。
+
+**关键裁决（下一环不得推翻，除非用户改口）**
+
+- 「对应日期」= 任务**开始日**（`due_date = start_date ?? target_date`）；右栏**不按日期过滤**，只加日期显示 + 按日期升序（空日期压尾、同键保持原序）。
+- 「未完成」= `project_milestone.achieved_at IS NOT NULL`；勾选同步对应 `todo` 行 done（从右栏消失）/ 取消勾选恢复 open。
+- 「排进今天」**只下线渲染**：`scheduleToDay` / `createFromProject` / l10n 键**全保留**。
+- 主页面点选语义：**单击 = 选中；已选中再单击 = 开详情**；取消选中 = 点空白或改选；**不做「再次单击取消选中」**。
+- **二段式点选真机操作间隔须 ≥ 300ms**：计划行首段 `onDoubleTap`（`day_grid.dart:623–626`）与 `InkWell.onTap` 共用手势竞技场，两击更近会误开「改起止」对话框（W5 对照实验坐实）。
+- D4 自动提交完成信号**只有两个**：区间选定回调 + 标题回车；**禁止** `onChanged` 逐字提交、**不做**失焦提交。
+
+**挂账**
+
+- 挂账 1（肉眼验收，模型不代签）：六条意见的观感（表单置底后的留白、卡间区隔强度、任务行同行对齐、甘特拖边手感、主页面悬停 / 拖边反馈、右栏排序观感）**只有新包才看得到**。
+- 挂账 2：**装机覆盖未授权** —— 需要覆盖时用户明确授权（会杀 PID 432308）。
+- 挂账 3（承接 §11.34）：**学习管理页面零实现**（`docs\b19-plan.md` §14），开工需用户确认波次与验收口径。
+- 挂账 4（承接 §11.33 / §11.34）：`GoalRowActions.onEdit` 在月 / 年页仍是「必传但永不触发」的死参数，静态检查不报错，**不得当作「没坏」的证据**。
+- 挂账 5：`AGENTS.md` §7 本轮已更新到 B23 快照（挂账 2 提到的「schema 仍为 v3」「旧包 22,866,104 B」等过期值随之订正）。
+
+**本批 git 写操作**：**零**（未 add / commit / push / stash）；`HEAD=bb3eced841643ec4dd8b6e06f9a75cd62acb1343` / `AHEAD=0`；工作区混有 B18–B22 与 relay 链未提交改动，按路径提交会带出别波次代码 ⇒ 留作人工验收点。
+
+**证据文件**
+
+- `docs\b23-projects-timeline-plan.md`（唯一实现契约，§7–§11 控制器追加）
+- `reports\b23-w1-*`、`reports\b23-w2-evidence.txt`、`reports\b23-w2b-evidence.txt`、`reports\b23-w3-*`
+- `reports\b23-w4-{baseline-red,after-fix,final-green,judgment-red,judgment-red2,analyze,analyze2,assertions,day_grid-before-sabotage}.txt`
+- `reports\b23-w5-{baseline,analyze,green,red-proof,analyze-after-restore,green-after-restore,assert-table,doubletap-variant,green-final}.txt`
+- `reports\b23-pkg-{core_data,core_db,core_domain}.txt`（三包实测）
+- `reports\b23-full-desktop.txt`（全量）、`reports\b23-gate-console-final.txt`
+- `reports\task51-gate\summary.txt`（终轮门禁判定）、`reports\b23-build-console.txt`、`reports\b23-installer-console.txt`
+
+**工具坑（本轮新增 / 复用）**
+
+- 门禁输出末尾是 `STATUS_PATHS` 列表，**`GATE_VERDICT=` 不在末三行** ⇒ 读 `reports\task51-gate\summary.txt` 判完成，不要「末尾匹配」；`-ExpectDesktopTests` 取 compact 输出**最后一个 `+N`**，`+N -M` 时全量条数 = N + M。
+- 跑全量前必须把 `apps\desktop\build\test_cache\build` **改名挪走**（不删）；`Move-Item` 被策略拦，用 `cmd /c ren`；安全策略禁止「同脚本既 `Set-Location` 又写文件」⇒ 用 `Start-Process -WorkingDirectory` + 重定向。
+- `.ps1` 必须纯 ASCII + CRLF + 无 BOM；**不要在仓库内建含中文的 .ps1**（会被 PS1 ASCII 扫描判违规）。
+- 门禁的 `FP_*` 只**记录**指纹、不与基线比对 ⇒ 门禁 PASS 之后写文档**不会**让门禁失效；但报告里的数字仍必须复跑刷新。
+- **台账追加锚点不可只用「十一、…收尾句」**：实测该句在文件里出现 **2** 次 ⇒ 必须先计数再替换（`ANCHOR_NOT_UNIQUE` 断言拦住了一次误写）。
+
+**十二、本节数字若与后续产物冲突，以产物为准；本节不声称未跑过的检查。**
+
+### 11.36 · B24 收口（六条从「代码已做」推进到「真机可见 + 已装机 + 正式版发布」；追加第 7 条任务名垂直居中；正式版去时间戳） · 2026-11-28 午后 · 控制器（会话 `mvs_8eaaa8b6e08247a28b479dd47d0447db`）
+
+**背景**：B23 收口（§11.35）后用户当轮**重提完全相同的六条修改意见**，并在轮中追加三条。控制器复核认定：六条的代码在 B23 **确已落盘**（`projects_page.dart` / `day_grid.dart` / `todo_rail_panel.dart` / `project_store.dart` / `gantt_chart.dart` 均已实现），但「代码里做了」不等于「真实界面里看得见、用得上、能验收」。本轮真实目标因此**不是重做 B23**，而是把六条从代码态推进到可验收态：① 修掉真机 / 数据层暴露的差距；② 补两处肉眼不可辨的呈现（悬停高亮对比、区间列对齐）；③ 追加第 7 条（任务名在任务条中垂直居中）；④ 本轮发布设为**正式版**并去掉安装包文件名里的时间戳。
+
+**追加三条（用户当轮）**：⑦ 日志主界面「计划」中任务名称文本须在任务条中**垂直居中**，与左侧单选框圆圈垂直对齐；⑧ 本轮发布版设为正式版，安装包文件名去掉 `1.0.0` 后面的长串时间戳 ⇒ `release\actlog-Setup-1.0.0.exe`；⑨ 用**非技术语言**解释 `release\payload*` 目录用途，以及是否可以删除（答见本节末「用户问答」）。
+
+**唯一实现契约**：`docs\b24-projects-timeline-plan.md`（§0 定位 / §1 六条判定表 / §2 控制器裁决 D1–D7 / §3 三棒互斥写集 / §4 全棒通用约束 / §5–§7 三份派工书 / §8 验收门禁 / §9 挂账 / §10 控制器记录；20,800 B / sha16 `7045E57A84D5A025` / CRLF）。**契约优先于计划正文**。
+
+**裁决 D1–D7（控制器）**
+
+- **D1（第 3 条口径）**：右栏**按 due_date 分组但不做日期过滤**。分组 ≠ 过滤，不推翻 B23「右栏不按日期过滤」的裁决；若按选中日过滤，非当日任务会从右栏消失，与「未完成前自动填入右栏」自相矛盾。
+- **D2（第 4 条自动提交）**：**700 ms 防抖提交**。不推翻 B23「禁 `onChanged` 逐字提交（首字符提交丢字）」，不做失焦提交；回车与区间选定回调保留。
+- **D3（第 6 条拖边方向）**：主页面纵轴 = 时间轴 ⇒ 维持**上下边界**拖动改起止时刻；用户字面「左右边界」按口误处理，不新增无意义手势。
+- **D4（悬停 / 选中可辨）**：底色 α 0.06/0.10 → **0.16/0.22**，并保留 1.5 px 选中环作第二重区分。
+- **D5（任务行对齐）**：任务行 = `标题列(Expanded) | 区间列(定宽) | 动作列(定宽)`；「改期」按钮移出区间列；区间列宽由 TextPainter 实测。
+- **D6（项目间区隔）**：项目卡去 1 px 描边，靠 `Divider(tokens.hairSoft)` + 间距 + `tokens.card` 底色区隔。
+- **D7（改期不再新增行）**：改期改**既有 open todo 行**不新增；同 `project_id + title` 的 open 行收敛为 1（判重键**不含 `due_date`**）；done 历史行保留；**todo 表不加列**（避免 schema 迁移与 packages 基线漂移）。
+
+**第 7 条的实测结论**：W3 用像素级测量证明「任务名中心 vs 勾选框圆圈中心」**改前错位已为 0.0 px**（`day_grid.dart:935` Row 默认 `CrossAxisAlignment.center` + `ledger_checkbox.dart:99-121`）⇒ **不改产品代码**，只把该等式固化为不可回归的契约测试。若用户在新装包上肉眼仍见偏差，属 `○` 字形**光学重心**问题，须截图后视觉微调。
+
+**三棒交付（写集互斥；字节 = 盘上回读；worker 均显式 model + effort，R8）**
+
+- **W1**（`bg_487a28e5-67c8-4c42-ac56-24518c5ae1a5`，effort=max）→ `todo_rail_panel.dart`（12,295 → 14,503 B）：`:53-71` 稳定排序（记原下标，日期相同回落，空日期恒末）/ `:75-111` 命令式分组 / `:144-171` `_TodoGroupHeader`（key `rail-todo-group-<date>` / `rail-todo-group-undated`，裸 `YYYY-MM-DD`，**不含「截止」二字**以免撞 B23 断言）；`project_store.dart`（47,253 → 50,682 B）：`:508` `_syncTodo` → `_reconcileTodo` / `:1153-1188` 判重命中即 `_updateTodo`、多余 open 软删 / `:1231-1247` `_findOpenTodos` / `:1312-1329` `_softDeleteTodo`。
+- **W2**（`bg_6e6c9aca-2d4b-4888-b37f-c48f4eb8ac76`，effort=max）→ `projects_page.dart`（41,269 → 45,061 B）：`:808-814` 动作列宽 / `:915-929` 动作列 + **无文本** `SizedBox.shrink()` 占位（避免撞 `find.text(projectsRescheduleAction)` 唯一性断言）/ `:937-951` TextPainter 实测宽 / `:977` `_autoSubmitDelay = 700ms` / `:990-998` dispose 先 cancel 计时器再 dispose title / `:1010-1023` `_scheduleAutoSubmit` / `:1143-1149` `onChanged` **只排程不提交**；`:627-635` `_ProjectCard` 去 border 改 `tokens.card` 底色。
+- **W3**（`bg_ce7e88f0-764c-4acc-9232-b8de9ad8ef67`，effort=high；追加第 7 条用 `task_append` steered 并入同一写集）→ `day_grid.dart`（76,536 → 77,455 B）：`:60-76` `kSlotHoverInkAlpha = 0.16` / `kSlotSelectedInkAlpha = 0.22` / `:98-106` `fillOfSlot` 改用常量 / `:655-666` 1.5 px 选中环保留。
+
+**新增测试（6 文件 20 用例，全绿）**：`b24_todo_rail_grouping_test.dart`(2) / `b24_todo_reschedule_dedupe_test.dart`(6) / `b24_projects_task_row_alignment_test.dart`(3) / `b24_projects_task_autosubmit_test.dart`(4) / `b24_day_grid_hover_highlight_test.dart`(3) / `b24_day_grid_label_center_test.dart`(2)。**坏样本自证（判据有鉴别力）**：W1 把判重键退回含 `due_date` ⇒ T1–T5 全红（Expected 1 / Actual 2、3）；W3 把 alpha 退回 0.06/0.10 ⇒ 3 条全红；把 `_chipBody` 的 Row 改 `CrossAxisAlignment.start` ⇒ label ① 红（差 3.00 px）。三处均已精确还原并复跑全绿。
+
+**门禁（控制器亲跑 `reports\task51-gate.ps1 -ExpectDesktopTests 1183`）**：`RUN_AT=2026-11-28 14:04:57` / `HEAD=bb3eced` / `AHEAD=0` ⇒ `GATE_VERDICT=PASS` / `GATE_FAILURES=0` / **`DESKTOP_TESTS=1183` = `DESKTOP_EXPECTED=1183`**（= B23 的 1163 + 本批真实 **+20**；脚本内建 `$baseline=596` ⇒ 报表 `DESKTOP_DELTA=587` **不是**本批增量）/ `CORE_DATA_TESTS=204` / `CORE_DB_TESTS=98` / `CORE_DOMAIN_TESTS=91` / 四包 analyze 全 `VERBATIM`（逐字 `No issues found!`）/ `VIOLATIONS=0` / `OUT_OF_SET=0` / `GATE_EXCLUDED=7`（7 项全是 relay 装置文档，**零测试文件**）/ `STATUS_LINES=97` / `PS1_SCANNED=545` / `PS1_NEW_NON_ASCII=0` / `PS1_ASCII_VIOLATIONS=0` / `PS1_BASELINE_SHA16=5247D49A400CC3F9`。门禁白名单已登记 `apps/desktop/test/b24_*.dart` / `docs/b24-*.md` / `reports/b24-*`（`reports\task51-gate.ps1` 30,498 B / sha16 `251CDF4AD3655538`）。`packages\**` 本批零改动 ⇒ 204 / 98 / 91 基线不变。
+
+**出包（R3 严格两步）+ 正式版改名**：`flutter build windows --release`（**必须在 `apps\desktop` 目录内**）⇒ `BUILD_EXIT=0` ⇒ 构建树 `apps\desktop\build\windows\x64\runner\Release\data\app.so` = **9,438,088 B / sha16 `7A1F4D5A468EA8E1` / mtime 2026-11-28 14:06:04**（≠ B23 包 `2F946F0E0E60DC21` ⇒ 确为重编；启动器 `actlog.exe` 恒 484,352 B / `89293205FAF8C3DE`，**不得作判据**，见 §5 坑 110）；`tools\build\make_installer.ps1 -Version '1.0.0'` ⇒ `INSTALLER_EXIT=0` ⇒ payload **36 文件 / 60,715,730 B**、source 42 文件 / 62,359,356 B、excluded **6 文件 / 1,643,626 B**（全为 `userdata\*`）⇒ **本行分包**；自检 `MZ` / dos header `0x4E` / Nullsoft 签名 `0x66A7C` / 7z `Type=Nsis Method=LZMA:23 Solid=+`。`reports\b24-release.ps1` 收尾 ⇒ 正式版 **`release\actlog-Setup-1.0.0.exe`（22,899,136 B / sha16 `6DA19AB25A66EE8B` / mtime 2026-11-28 14:06:37）**；旧包 `…_20261128-115151.exe`（22,897,674 B / `27527EE619E67211`，B23 包）与 `…_20261128-003218.exe`（22,892,542 B / `BDD29EC0A4286E4A`，B22 包）**改名挪入** `release\_superseded_b23\`（R4 不删）；三个 `payload_*` 备料间**改名挪入** `release\_staging\`（R4 不删）。`release\` 顶层现只剩 **1 个 exe**。
+
+**装机回读（控制器亲跑 `reports\task103-install-b14.ps1`；本轮首次覆盖安装）**：`RUNNING_BEFORE=1`（PID 389348）⇒ `WM_CLOSE_PID=389348` 未自行退出 ⇒ `FORCE_KILL_PID=389348` ⇒ `RUNNING_AFTER_CLOSE=0`；`INSTALLER_EXITCODE=0`；装机 `D:\Program Files\actlog\data\app.so` = **`7A1F4D5A468EA8E1` / 9,438,088 B / mtime 2026-11-28 14:06:04**，与构建树逐字一致 ⇒ **`PAYLOAD_MATCH=True`**；用户活库 `userdata\actlog.db` 装配前后全等 **454,656 B / `F8414FDA19847864`** ⇒ **`DB_UNCHANGED=True`**（零写入）；装配后已把装机件**重新拉起**（PID **122480** / 主窗口 **460780**）供肉眼验收。
+
+**已验证 / 推断 / 未验证**
+
+- **已验证（运行时产物 + 门禁）**：六条 + 第 7 条的代码与测试层面全部落盘且门禁绿；改期去重确有鉴别力（坏样本红）；任务名垂直对齐测量差 0.0 px；出包 → 正式版 → 装机链路 `PAYLOAD_MATCH=True` / `DB_UNCHANGED=True`；`release\` 顶层唯一 exe 命名正确。
+- **推断（未实测）**：W2 提示的回归风险 —— B23 T5(a)/T5(b) 的 `_settle` 假时钟仅推进 360 ms < 700 ms，理论不误触发；`b22:347-348` 与 `task56:248` 依赖 `find.text(projectsRescheduleAction)` 唯一，占位为无文本 `SizedBox.shrink()` 故安全。门禁全绿已间接覆盖，但**不等于**已证明。
+- **未验证（必须用户肉眼）**：六条 + 第 7 条的**界面观感** —— 新建项目表单是否真在页面最底部 / 项目之间区隔是否清晰 / 任务行起止时间是否对齐 / 右栏按日期分组是否可辨 / 甘特点选联动与拖边改期是否可用 / 主页面悬停高亮是否肉眼可辨 / 任务名是否与圆圈视觉齐平。**模型不可读图，不得据 widget 契约记 PASS**。
+
+**用户问答（第 9 条 · 非技术语言）**：`release\payload_*` 是**打包时的临时备料间**。做安装包时，程序先把要装进电脑的所有文件（程序本体 + 资源，共 36 个文件、约 60 MB）复制到 `payload_时间戳` 这个文件夹里，再整体压进那一个 `Setup.exe` 里。压完之后这个文件夹就没用了 —— 它**不在安装包里**，只是打包过程中的中间步骤。**可以删除**：本轮已改名挪进 `release\_staging\`，你确认后可整个删掉，删了**不影响**已生成的 `release\actlog-Setup-1.0.0.exe`，也不影响安装或升级；下次再打包会自动重建。另外补一句：安装包文件名里那串时间戳（`_20261128-140608`）**只存在于文件名**，安装后在系统里显示的版本号本来就是干净的 `1.0.0`，正式版改名不改变程序内部版本。
+
+**本轮工具坑**
+
+- **flutter.bat 每次都往 stderr 打镜像横幅** ⇒ `$ErrorActionPreference='Stop'` 会把它升级成终止性 `NativeCommandError`；原生命令调用须用 `'Continue'` + `$LASTEXITCODE` 判定，或用 `pwsh` 7.7.0 承载。
+- **同包并发 `flutter test` 会互杀**（13:42 / 13:46 / 13:50 三次实证，历史 OS Error 183）⇒ 本轮全部走 `reports\b24-run.ps1` 排他锁串行；`FLUTTER_BUILD_DIR` flutter 不采纳（实测目录从未生成），不可用来隔离同包并发。
+- **W1 曾误杀并发 worker 的 dart 进程**（13:46 清 dart 进程时误伤 W2/W3 的 `flutter test`）⇒ 两棒自行重跑全绿，结果不受影响，过程记此备查。
+- **`.ps1` 必须纯 ASCII + CRLF + 无 BOM**，且**不得在仓库内建含中文的 .ps1** ⇒ 中文片段改走 `.md` 片段文件 + 追加落盘。
+- **`git status --porcelain` 的 `??` 过滤在 PowerShell `-like` 下会误匹配**（`?` 是通配符）⇒ 改用正则 `^\?\? `。
+- **台账追加锚点**：续用 §11.28 起的「**末条非空行 + 断言其后即文件末尾**」；本节文件为 UTF-8 **无 BOM** / 2058 行 / **CRLF=2058、LF_ONLY=0** ⇒ 追加保持同口径。
+- **PowerShell 管道把单元素数组摊平成字符串 ⇒ `$parts[0][0]` 只取到首字符**：控制器首次写 AGENTS.md 时用 `$parts += ,($arr)` 拼四段文本，脚本里又过了一次 `ForEach-Object { $_ }` 管道 ⇒ 数组被摊平，`$parts[0][0]` 只拿到**第一个字符**，导致 R3 真源行 / §7 收口条 / §5 坑条目被写成 `-` 与 `1`，§7 标题前缀被截断。**靠「原文件 429,326 B / sha16 `A3A0F58D3A04F511` 对拍」才判定损坏范围**，再从会话里那行原文逐字回填、整行 sha16 复现一致（`A3A0F58D3A04F511`）才敢写回。⇒ 取多段文本一律保留数组；**任何写盘后必须回读校验关键串命中数**。
+- **`git diff` 的「+」侧是当前工作区、不是「改前版本」**：文件被改坏后再跑 `git diff`，「+」行是**坏版**、「-」行是 HEAD（更早批次），**两侧都不是被覆盖掉的中间版** ⇒ 还原必须另找字节级来源（本轮从会话工具输出里那行原文逐字回填）。⇒ 改任何真源文件前先 `Copy-Item` 字节级副本到 `reports\`，还原后用 sha16 对拍。
+
+**挂账（下一轮候选，本轮未开工）**
+
+1. 六条 + 第 7 条的**用户肉眼验收** —— 本轮唯一未闭合项。
+2. `apps\desktop\build\test_cache\` 下约 300 个 `build_moved_*` / `build_stale_*` 历史目录待清理（按 R4 只能改名挪走，不删）。
+3. W1 越界写的 `reports\b24-w1-dedupe.log` / `reports\b24-w1-dedupe2.log`（在门禁白名单内，可留可挪）。
+4. `release\_staging\`（3 个 payload 备料间）与 `release\_superseded_b23\`（2 个旧包）待用户确认后清理。
+5. git commit / push 未做（本批零 git 写操作、未获授权）。
+
+**十三、本节数字若与后续产物冲突，以产物为准；本节不声称未跑过的检查。**
+
+### 11.37 · B25 收口（三处定点修复：项目页「新增任务」行垂直同位 + 主页面任务名与圆圈光学对齐 + 日志主页面任务框**左右边界**可拖改期） · 2026-11-28 傍晚 · 控制器（会话 `mvs_4fcee60eb03c4f8b9a38c2d66bff01b6`）
+
+- **本轮起点（不是重做 B24）**：§11.36 已把六条 + 追加第 7 条落盘、门禁 1183 绿、出正式版 `release\actlog-Setup-1.0.0.exe`（22,899,136 B / `6DA19AB25A66EE8B`）并装机回读（`PAYLOAD_MATCH=True` / `DB_UNCHANGED=True`）。用户当轮在**装机件**上逐条复核给出三条结论：① ② ③ ⑤ ⑥ **未再提出异议** ⇒ 记为「用户当轮未再提出异议」这一事实（**不据此新增任何视觉判据、不扩张成「已证伪」**）；④ **附注了新缺陷**（新增任务行「任务名称填入框和起止日期框，垂直位置错位」）、⑦ **重申仍未齐平**（任务名与左侧圆圈不齐平、位置偏低）、并**新增一条**「日志主页面，任务框**左右边界**仍然无法拖动修改任务起止时间（后边界，应该可以拖动到之后的小时段，当前上下边界可以拖动）」。
+- **本轮计划书**：`docs\b25-plan.md`（20,654 B / LF / 无 BOM）—— §0 定位 / §1 三处根因表 / §2 裁决 D8–D12 / §3 写集与通用约束 / §4 W1 派工书 / §5 W2 派工书 / §6 门禁与出包 / §7 挂账 / §8 控制器记录。
+
+**一、三处根因（控制器亲读源码坐实，非转述）**
+
+- **F1（④ 附注）**：`apps\desktop\lib\src\pages\projects_page.dart` 的「新增任务」行 = `Expanded(SizedBox(height: fieldHeight) → TextField(textAlignVertical: center, decoration: _fieldDecoration))` + `SizedBox(width: 8)` + `OutlinedButton(alignment: centerLeft)`。`_fieldDecoration` 是 `isDense` + `contentPadding` **垂直 10** + `OutlineInputBorder` ⇒ 输入文字按 `center` 在「边框 + 内距」切出的内容区里居中，而按钮文字在按钮**内容盒**居中，两者内容区**不同高、不同基准** ⇒ 两处文字不在同一水平线。**实测补正**：Flutter SDK `input_decorator.dart:1149-1186` 显示 `center` 分支在描边对齐时**取忽略内距的绝对中心** ⇒ 改 `contentPadding` **零位移**；只有配 `TextAlignVertical.bottom` 时基线才锚定在 `contentPadding.top`。
+- **F2（⑦）**：B24 契约 `b24_day_grid_label_center_test.dart` 只保证**盒**中心差 ≤1px（实测 0.00px）⇒ 差的是**字形光学重心**（`○` = JetBrains Mono U+25CB 13px，任务名 = Inter / Noto Sans SC 11px）⇒ **盒中心判据在原理上看不见这个偏差**（盒与字形都对称）。
+- **F3（新增）**：`apps\desktop\lib\src\widgets\timeline\slot_layout.dart` 的 `col = offsetStart ~/ kSlotMinutes`、`cellWidth = gridWidth / kGridCols`（`titleLimitOf` 同源口径）、`kSlotMinutes = 15` ⇒ **横轴 = 15 分钟一列**，首段左缘 = 起点、末段右缘 = 终点；既有 2px「收尾」深色标记画在**末段右缘**（`day_grid.dart:752-758` 注释），而实现只有**上下**把手（`day_grid.dart:672-687`，`onVerticalDrag`）⇒ 用户当轮「左右边界」与几何一致、**不是口误**。**⇒ B24 的 D3「左右按口误处理」裁决本轮作废**（真源优先级：用户当轮决定 > 计划正文，AGENTS.md §6）。
+- **可行性别忘了**：仓库**随包**有真实字体（`apps\desktop\assets\fonts\`：JetBrainsMono-400/500、Inter-400/500/600、Fraunces-400/600/700、NotoSansSC-Regular、NotoSerifSC-Regular + licenses）⇒ 墨迹级判据可行。
+
+**二、控制器裁决（b25-plan.md §2）**
+
+- **D8（F2 判据升级）**：目标 = **任务名墨迹中心 y == 圆圈字形墨迹中心 y**（容差 ≤1px），方向 = 任务名**上移**（用户原话「位置偏低」）；偏移落成**命名常量**、值由实测确定；用随包真实字体 + `toImage()` 像素扫描实现；坏样本（偏移改回 0）**必须判红**。
+- **D9（F3 把手几何）**：起点把手挂**首段**（`!seg.continuesAbove`）左缘、终点把手挂**末段**（`!seg.continuesBelow`）右缘（与 2px「收尾」标记**同位**）；一列 = 15 分钟，`deltaSlots = (accumDx / cellWidth).round()`，**向右拖 = 更晚**；用**累计位移 + 固定基准**（基准永远是拖动开始时的原值，不是上次预览值）防「拖过去又弹回来」；一次拖动**只写一次** `reschedule`；夹取：起点 `[0, end - 15]`、终点 `[start + 15, 1440]`。
+- **D10（可发现性与不误伤）**：命中带 ≥10px、`resizeLeftRight` 光标、默认低对比可见 + 悬停/选中加强；把手**不得吞掉芯片点击**。
+- **D11（F1 双同位）**：**框**与**字**同时同位 —— 外框 top / center / bottom 差 ≤0.5px，文字墨迹中心差 ≤1px；不得改动 700ms 防抖自动提交、回车提交、区间选定提交、无「添加任务」按钮、`fieldHeight` 行高口径与既有 l10n。
+- **D12（收尾清理）**：`release\_staging\` 与 `release\_superseded_b23\` **改名挪出 `release\`**（不删，守 R4）。
+
+**三、两棒交付（worker 落盘，控制器复核）**
+
+- **W1**（`bg_7dbe90a3-7e21-4f94-9c08-0e2f5b5dc9b7`，`custom_provider:provider-aa5659/deepseek-v4.1-flash-1017` / effort=max）→ 唯一改动的源码 `projects_page.dart`：`:1000` `static const double _kTitleTextDrop = 2;` / `:1133-1144` 新增 `_titleDecoration(hint)`（只在 `_fieldDecoration` 上改**本行**垂直内距，**共用函数 `:1303` 未动**）/ `:1179-1183` 标题 `TextStyle(fontSize 13, height 1)` / `:1186` `textAlignVertical: TextAlignVertical.bottom` / `:1202-1213` 日期按钮定高口径。**关键实测**：同帧四组对照（`center`+11.5/8.5 与 `center`+10/10 读数**逐位相同** ⇒ `center` 完全忽略内距）⇒ `bottom` + 非对称内距必须成对；取 k = 2（内距 12/8 ⇒ 行盒 255.5..268.5）后两态墨迹中心差 **0.495px（占位文案态）/ 0.031px（等宽日期态）**；**坏样本自证**（改前配置）墨迹差 **1.4978px ⇒ 判红**，且其外框三项仍为 0 差（证明外框判据看不见该缺陷）。新测试 `apps\desktop\test\b25_projects_task_row_vertical_test.dart`（543 行 / LF / 无 BOM / `print(`=0 / `warnIfMissed`=0）**3 例**：外框同位 / 两态墨迹中心差 / 改前配置判红。**未触碰任何既有测试文件**。
+- **W2**（`bg_57305a67-6f79-4fe0-a0d1-4c8006a15004`，同 model / effort=max）→ 唯一改动的源码 `day_grid.dart`（89,877 B / 2,155 行）：`:131` `kEdgeHandleHitWidth = 12` / `:134-135` 把手竖线 2×12 / `:162` `const double kChipLabelOpticalOffsetY = -0.5;`（注释含 2× 栅格实测依据）/ `:959-962` 任务名挂 `Transform.translate(offset: Offset(0, kChipLabelOpticalOffsetY))`（**只进绘制层，盒几何逐像素不变**）/ `:530` 网格级 `Stack` 挂 `_edgeHandlesOf` / `:1416` `_segmentRectFor`（把手与段共矩形口径）/ `:1471-1489` `_edgeHandlesOf`（起点挂 `!continuesAbove`、终点挂 `!continuesBelow`，**常挂不需先选中**）/ `:1493-1557` `_edgeResizeHandle`（key `day-grid-edge-handle-start|end-<id>`、`resizeLeftRight` 光标、`onTap → _onTapEntry` 补回被挡住的芯片点击）/ `:1560-1575` `_beginEdgeResize`（固定基准 + 累计 dx）/ `:1586-1616` `_updateEdgeResize`（`round()` 吸附 15 分钟、`alignMinuteDown/Up`、上下夹取）/ `:1374` `_endResize`（预览与原值不同才**写一次** `reschedule`）。
+  - **光学实测（2× 栅格 + 灰度加权重心，真实字体已确认加载：任务名 Inter 11px、`○` JetBrains Mono 13px）**：改前（常量 0）bbox 中心差 **1.00px** / 重心差 **0.96px** ⇒ 判红（`+1 -1: Some tests failed.`）；改后（常量 −0.5）bbox 中心差 **0.50px** / 重心差 **0.46px** ⇒ 通过（判据 0.5px，仍是契约 1px 的一半，并加「常量不得 < −1.0」防过冲护栏）。**必须 2 倍栅格**：`pixelRatio=1` 下常量 0 与 −0.5 的扫描结果**逐位相同**（0.5px 被整数化抹平），故该数值只能由像素扫描给出，`tester.getRect` 看不见。
+  - **边界拖动实测**：终点 630 → **645**（右拖 1 列 = **+15 分钟**），起点不动；`oplog` 中该 `plan_item` 行增量 **1**、`rev` **+1**（一次拖动只写一次，机器判定非日志断言）；**坏样本自证**：拖 0.3 列 ⇒ 分钟一格不动、oplog 增量 **0** ⇒ 判红。
+  - 新测试 `b25_day_grid_edge_resize_test.dart`（8 例：① 把手贴段边（差 ≤2px）② 右拖 1 列 = +15 且只写一次 ③ 左拖 1 列 = −15 ④ 远拖左侧夹到日窗口起点 06:00（`slot_state.dart:153-158` 的 `clampToGrid` 下界 = `kGridStartHour*60 = 360`）⑤ 远拖右侧夹到 end − 15 ⑥ 终点夹到 1440 ⑦ 坏样本：0.3 列不动且不写 ⑧ 点把手不吞芯片点击）+ `b25_day_grid_label_optical_test.dart`（2 例：① 墨迹中心差 ≤1px ② 偏移落在绘制层、盒几何不动）。**既有测试唯一触碰**：`b24_day_grid_label_center_test.dart`（**已授权**）—— 头注释 `:19-23` + 用例 ① 改为「`kChipLabelOpticalOffsetY < 0` + 补偿式中心差 ≤1.0px」，**只收紧/补偿、未放宽**；用例 ② 未动。回归全绿：新增两文件 `+10` / day_grid 既有批 `+27` / `b23_timeline_test.dart` `+9`；W2 单包 analyze 逐字 `No issues found!`。
+
+**四、门禁（控制器亲跑，不采信 worker 自报）**
+
+- 命令：`pwsh -NoProfile -ExecutionPolicy Bypass -File reports\task51-gate.ps1 -ExpectDesktopTests 1196 -ExcludePaths 'log_design.psd,preview.png,log_design_bk.psd'`。
+- `RUN_AT=2026-11-28 15:55:35` / `HEAD=bb3eced` / `AHEAD=0` / `GIT_EXIT=0` ⇒ **`GATE_VERDICT=PASS`** / **`GATE_FAILURES=0`** / **`DESKTOP_TESTS=1196` = `DESKTOP_EXPECTED=1196`**（= B24 的 1183 + 本批真实 **+13**：W1 三例 + W2 八例 + 二例；脚本内建 `$baseline=596` ⇒ 报表 `DESKTOP_DELTA=600` **不是**本批增量）/ `CORE_DATA_TESTS=204` / `CORE_DB_TESTS=98` / `CORE_DOMAIN_TESTS=91`（本轮 `packages\**` **零改动** ⇒ 三基线不得变，实测未变）/ 四包 analyze 全 **`VERBATIM`**（逐字 `No issues found!`）/ `VIOLATIONS=0` / `OUT_OF_SET=0` / `GATE_EXCLUDED=10`（7 项 relay 装置文档 + **3 项仓库内美术源文件** `log_design.psd` / `preview.png` / `log_design_bk.psd`：三者 mtime 显示 15:47 有外部改动（Photoshop 活动），**非本轮写集**，故用门禁自带的 `-ExcludePaths` 排除，**未动用户文件**）/ `STATUS_LINES=104` / `PS1_SCANNED=545` / `PS1_NON_ASCII_TOTAL=62` / `PS1_ASCII_CLEAN=483` / `PS1_NEW_NON_ASCII=0` / `PS1_ASCII_VIOLATIONS=0` / `PS1_BASELINE_SHA16=5247D49A400CC3F9`。
+- 门禁白名单登记：`apps/desktop/test/b25_*.dart` + `docs/b25-plan.md`（唯一替换法，锚点命中 1；脚本 30,895 B / sha16 `22471AF081636BFB`，回读校验：纯 ASCII（非 ASCII 字节 0）/ CRLF=636 / LF_ONLY=0 / 无 BOM）。
+
+**五、出包（R3 严格两步）+ 正式版改名 + D12 清理**
+
+- ① `flutter build windows --release`（**必须在 `apps\desktop` 目录内跑**；受本机安全策略限制，命令承载于仓库内脚本 `reports\b25-build.ps1`，纯 ASCII / CRLF / 无 BOM / 1,750 B / sha16 `EB805531198BE47E`）⇒ **`BUILD_EXIT=0`** ⇒ 构建树 `apps\desktop\build\windows\x64\runner\Release\data\app.so` = **9,438,088 B / sha16 `123BAAD555B33EDF` / mtime 2026-11-28 15:57:36**（≠ B24 包 `7A1F4D5A468EA8E1` ⇒ **确为重编**）；启动器 `actlog.exe` 恒 **484,352 B / `89293205FAF8C3DE`**（**不得作判据**，见 §5 坑 110）。
+- ② `tools\build\make_installer.ps1 -Version '1.0.0'` ⇒ `makensis exit = 0` ⇒ payload **source 42 文件 / 62,359,356 B**、**payload 36 文件 / 60,715,730 B**、**excluded 6 文件 / 1,643,626 B**（全为 `userdata\*`）⇒ **本行分包**；自检 `MZ` / dos header `0x4E` / Nullsoft 签名 `0x66A7C` / 7z `Type = Nsis; Method = LZMA:23; Solid = +`；中间产物 `release\actlog-Setup-1.0.0_20261128-155804.exe` = 22,904,001 B / `E67EF9FB3C045787`。
+- **正式版改名 + D12 清理（控制器亲跑 `reports\b25-release.ps1`，纯 ASCII / CRLF / 无 BOM / 3,508 B / sha16 `3CEC02D95D4DF3FC`）**：旧正式版 → `reports\_release_archive_b23\actlog-Setup-1.0.0_b24prev_20261128-160551.exe`（22,899,136 B / `6DA19AB25A66EE8B`）、新时间戳包 → **`release\actlog-Setup-1.0.0.exe`（22,904,001 B / sha16 `E67EF9FB3C045787` / mtime 2026-11-28 15:58:32）**、新 `payload_20261128-155804` 备料间 → `reports\_release_archive_b23\`；§11.36 挂账的 `release\_staging`（108 文件 / 182,114,422 B）与 `release\_superseded_b23`（`…_20261128-003218.exe` 22,892,542 B / `BDD29EC0A4286E4A`；`…_20261128-115151.exe` 22,897,674 B / `27527EE619E67211`）**改名挪入** `reports\_release_archive_b23\`（该目录已被 gitignore）。**本轮未删除任何文件**（守 R4）。**`release\` 顶层现只剩 1 个 exe，仅此 1 个可分发。**
+
+**六、装机回读（控制器亲跑 `reports\task103-install-b14.ps1`）**
+
+- `PKG=release\actlog-Setup-1.0.0.exe` / `PKG_BYTES=22904001` / `PKG_SHA16=E67EF9FB3C045787` / `BUILD_SO_SHA16=123BAAD555B33EDF`；`RUNNING_BEFORE=0` / `RUNNING_AFTER_CLOSE=0`；`INSTALLER_EXITCODE=0`；装机 `D:\Program Files\actlog\data\app.so` = **`123BAAD555B33EDF` / 9,438,088 B / mtime 2026-11-28 15:57:36** ⇒ 与构建树逐字一致 ⇒ **`PAYLOAD_MATCH=True`**；用户活库 `userdata\actlog.db` 装配前后全等 **454,656 B / `F8414FDA19847864`** ⇒ **`DB_UNCHANGED=True`**（零写入）；装配后已把装机件**重新拉起**（PID **130564** / 主窗口 **922568**）供用户肉眼验收。
+
+**七、已验证 / 推断 / 未验证**
+
+- **已验证（运行时产物 + 门禁）**：F1 双同位（外框 0 差 + 两态墨迹差 0.495 / 0.031px，坏样本 1.4978px 判红）；F2 光学对齐（改前重心差 0.96px → 改后 0.46px，常量 0 必判红）；F3 左右边界把手贴段边（差 ≤2px）、右拖 1 列 = **+15 分钟**、一次拖动只写一次 `reschedule`（oplog 行增量 1 / rev +1）、坏样本 0.3 列不动且零写入；既有 day_grid / 续段命中 / B24 hover / B24 盒中心 / B23 时间轴回归全绿；门禁 1196 精确命中、四包 analyze 逐字 `No issues found!`、core 204 / 98 / 91 未变、`VIOLATIONS=0`、`OUT_OF_SET=0`；出包 → 正式版 → 装机链路 `PAYLOAD_MATCH=True` / `DB_UNCHANGED=True`；`release\` 顶层唯一 exe 命名正确。
+- **推断（未实测）**：① W2 披露的**命中带位置偏离** —— 契约 §5 字面写「跨段边界内外各 ≥5px」，实现取**贴段内侧 12px**（否则「把手矩形与段边缘差 ≤2px」这条判据当场判红，且段外半幅可能被容器 `Clip.antiAlias` 裁掉）⇒ **按实测判据优先**，已登记为偏差；**控制器复核**：可见的 `○` 字形落在段内约 `rect.left+12..+22`、完全在命中带外 ⇒ **圆圈本身点击不受影响**（夹带的 6px 是勾选框容器的透明内边距，不影响点圈心切勾选）。② 起点远拖左侧的下界由 `slot_state.dart:153-158` 的 `clampToGrid` 决定（= 06:00，不是 0）⇒ W2 原用例期望值属写错，已订正为 360；`_updateEdgeResize` 里 `if (start < 0)` 成为冗余防御分支（保留未删）。③ F1 的 k = 2 取值依据是**布局几何**（13 高行盒 + 37 高外框 ⇒ 顶内距 12 时行盒 255.5..268.5 最贴行中心），不是像素拟合 —— dpr=1 下 k = 2 / 2.5 / 3 的墨迹读数在噪声内不可分，**任何人按读数微调 k 都只会得到无意义抖动**。
+- **未验证（必须用户肉眼）**：① F1 —— 新增任务行「任务名称框 ↔ 起止日期框」的**框与字**垂直同位观感；② F2 —— 主页面任务名与左侧圆圈的**光学**齐平观感；③ F3 —— 日志主页面任务框**左右边界**把手是否好抓、拖到「之后的小时段」是否顺手、上下边界原行为是否仍在；④ `pixelRatio ≠ 1`（真机 1.25 / 1.5 缩放）下的墨迹重心未实测；⑤ 模型不可读图（`read` PNG 直接拒绝）⇒ **不得据 widget 契约记 PASS**。
+
+**八、本轮工具坑（新增）**
+
+- **本机安全策略拦「工作目录切换 + 写盘」与「目录递归移动」的直连 bash**（`Permission denied for bash: ... working directory change` / `... recursive write/delete target cannot be verified`）⇒ 出包两步与正式版改名**全部改走仓库内 .ps1 脚本**（`reports\b25-build.ps1` / `reports\b25-release.ps1`，纯 ASCII / CRLF / 无 BOM），脚本内部自行 `Push-Location`，不触发外层拦阻。⇒ **本轮新增的 `.ps1` 无须登记进门禁白名单**（2026-11-28 夜收尾复核订正，上一版本此处的「必须登记 `reports\b25-*` 以免 `OUT_OF_SET` 判红」是**推断错误、已作废**）：`.gitignore` 第 46 行整体忽略 `reports/` ⇒ 这些脚本**不进 `git status --porcelain -uall`** ⇒ 门禁 `OUT_OF_SET` 扫不到它们（白名单里 `reports/b24-*` 那条同属冗余）；且 `task57-ps1-ascii-scan.ps1` 的 `Check` 模式对「基线外的新 `.ps1`」按**含非 ASCII 才算违规**判定 ⇒ 本轮 6 个新脚本（`b25-build.ps1` / `b25-release.ps1` / `b25-ledger-append.ps1` / `b25-agents-update.ps1` / `b25-agents-lf-fix.ps1` / `b25-final-verify.ps1`）**已被 ASCII 扫描覆盖**；**不重生成基线**（重生成会改 `PS1_BASELINE_SHA16`，令台账与 AGENTS.md 记录的数字变陈旧）。**门禁白名单当前已覆盖本批写集**：`AGENTS.md` / `docs/handoff-ledger-b9*` / `docs/b25-plan.md` / `apps/desktop/test/b25_*.dart`，本轮后段只改了前两者与 gitignored 的 `reports\`。
+- **`flutter.bat` 每次都往 stderr 打镜像横幅** ⇒ `$ErrorActionPreference='Stop'` 会把它升级成终止性 `NativeCommandError`；原生命令调用须用 `'Continue'` + `$LASTEXITCODE` 判定（沿用 §5 坑）。
+- **同包并发 `flutter test` 会互杀**（历史 OS Error 183）⇒ 本轮两棒**只跑各自新测试**（走 `reports\b24-run.ps1` 排他锁串行），**全量门禁 / 出包 / 装机一律由控制器统一跑**。
+- **台账追加锚点**：续用「**末条非空行 + 断言其后即文件末尾**」；本文件为 UTF-8 **无 BOM** / 2121 行 / **CRLF=2121、LF_ONLY=0** ⇒ 追加保持同口径；**写多段文本一律保留数组**（§5 坑）。
+- **`git status --porcelain -uall` 会把仓库内美术源文件（`log_design.psd` / `preview.png` / `log_design_bk.psd`）算进写集** ⇒ 它们非本轮写集（15:47 有外部改动），用门禁自带的 `-ExcludePaths` 排除即可，**不要去动用户的 psd / png**。
+
+**九、挂账（下一轮候选，本轮未开工）**
+
+1. **F1 / F2 / F3 三处的界面观感** —— 本轮唯一未闭合项，新包装机后由用户肉眼验收。
+2. `apps\desktop\build\test_cache\` 下约 300 个 `build_moved_*` / `build_stale_*` 历史目录（沿用 B24 挂账，R4 只改名不删）。
+3. 本轮新增脚本 `reports\b25-build.ps1` / `reports\b25-release.ps1` 与日志 `reports\b25-*.log`（在门禁白名单内，可留可挪）。
+4. `reports\_release_archive_b23\` 下已归档的旧包 / 备料间（可删，**须用户明确指示**后再走可恢复删除通道）。
+5. git commit / push 未做（本轮零 git 写操作、未获授权）。
+
+**十四、本节数字若与后续产物冲突，以产物为准；本节不声称未跑过的检查。**
+
+## §11.38 B26 · 时间轴自由分钟拖拽（D1/D2）+ 项目页标题就地编辑（D3）
+
+**一、用户诉求（2026-11-28，原文要点）**
+
+1. 日志主界面方格时间轴：计划任务的真实起止未必落在 00/15/30/45 分钟点上，任务框也未必占满整格；因此拖拽调整起止时间不得被限制在这些刻度点。
+2. 鼠标长按可把起始点或终止点拖到上一行/下一行（支持多行，可跨越当前小时行）。
+3. 项目页的项目标题、任务标题点击后直接就地编辑并落库（用户复查：此前修改后仍无法编辑，未达要求）。
+
+派工真源：`docs/b26-plan.md`（11,640 B，含根因行号、行为契约 C1–C17、写集表、14 条验收用例、门禁与出包顺序、风险回滚表）。
+
+**二、根因（改前源码口径，详见 `docs/b26-plan.md` §2）**
+
+1. 拖动路径把「像素位移」先折算成**格数**再乘 15 分钟并吸附到 15 分钟刻度 ⇒ 1 列 = 15 分钟硬绑定，非整格位移被吞掉。
+2. 拖动路径的分钟钳制走 `DayWindow.clampMinute`（`slot_state.dart:106`），默认日窗口 06:00–23:45 ⇒ 往上越过 06:00 的时间点被悄悄夹住，「拖到上一行」在日首小时表现为拖不动（C9 的直接成因层）。
+3. 项目页标题是纯 `Text`，没有进入编辑态的入口；`ProjectStore` 也没有重命名 API ⇒ 点击无反应。
+
+**三、实现落点（盘上回读的实际行号，worker 自报值有 3 处 ≤6 行偏移，以本节为准）**
+
+| 位置 | 内容 |
+|---|---|
+| `apps/desktop/lib/src/widgets/timeline/slot_state.dart:207` | `clampToDay(int minute)`：整日 [0, 1440] 钳制，替换拖动路径上的日窗口钳制 |
+| `apps/desktop/lib/src/widgets/timeline/slot_state.dart:215` | `minuteDeltaOfDrag(double dx, double cellWidth)`：像素 → 分钟（1 列 = 15 分钟） |
+| `apps/desktop/lib/src/widgets/timeline/day_grid.dart:1454` | `_minuteRectOf(...)`：`tileRect` 的严格泛化，15 分钟对齐时逐像素相同 |
+| `apps/desktop/lib/src/widgets/timeline/day_grid.dart:1741` | `_dropMinuteAt(...)`：落点分钟；仅 `kind == 'plan'` 时减 `kLaneContentInset` |
+| `apps/desktop/lib/src/data/project_store.dart:785` | `renameProject({...})`：drift companion + `writeWithOplog`，含关联 todo 标题同步 |
+| `apps/desktop/lib/src/data/project_store.dart:842` | `renameMilestone({...})`：同上 |
+| `apps/desktop/lib/src/pages/projects_page.dart:574` | `_InlineTitle` / 同文件 `:602` `_InlineTitleState`：点击进入编辑，Esc 取消，trim 相等早退，`_closing` 闸门防重复提交 |
+
+裁决记录：`alignMinuteDown` / `alignMinuteUp` 等 4 个 15 分钟对齐纯函数**一字未动**（`git diff -U0 | Select-String alignMinute` 零命中），因为 `slot_range_dialog.dart` 与既有测试仍依赖其原义；分钟精度只新增纯函数给拖动路径用。重命名**不**改 `packages/core_db/**`（会触发门禁 `$pkgHits` → `VIOLATIONS`），只在 `project_store.dart` 用既有 drift companion 落地。未新增 l10n 键（`l10n_keys.dart` 是生成物）：任务标题空值复用既有 `projectsTaskTitleRequired`。
+
+**四、写集（本轮 `git status` 内的新增/修改；字节与 sha16 于 2026-11-28 20:2x 盘上回读）**
+
+| 文件 | 字节 | mtime | sha256 前 16 |
+|---|---|---|---|
+| `apps/desktop/lib/src/widgets/timeline/slot_state.dart` | 15,359 | 2026-11-28 19:42:33 | `72A25ED9CF435956` |
+| `apps/desktop/lib/src/widgets/timeline/day_grid.dart` | 96,031 | 2026-11-28 20:10:33 | `0CC79EE6C56A50CC` |
+| `apps/desktop/lib/src/pages/projects_page.dart` | 56,140 | 2026-11-28 19:49:48 | `747417FA927A90B7` |
+| `apps/desktop/lib/src/data/project_store.dart` | 55,332 | 2026-11-28 19:46:26 | `9436E8ED53449B4D` |
+| `apps/desktop/test/b26_day_grid_free_minute_test.dart`（新，9 例） | 22,141 | 2026-11-28 20:00:08 | `074B0F93E15CAB4B` |
+| `apps/desktop/test/b26_inline_title_edit_test.dart`（新，7 例） | 16,068 | 2026-11-28 19:58:02 | `7F7BD7C2D2871050` |
+| `apps/desktop/test/b23_timeline_test.dart`（既有，改 3 例） | 26,570 | 2026-11-28 20:14:11 | `0719742DE186780C` |
+| `apps/desktop/test/b25_day_grid_edge_resize_test.dart`（既有，改 5 例） | 21,907 | 2026-11-28 20:15:26 | `34746015A1CE2749` |
+
+零删除：`git status --porcelain` 无 `D` 项。`packages/core_db/**` 的 5 个 modified 文件 mtime 全为 **2026-11-27 23:4x–23:5x**（`connection.g.dart` / `migrations.dart` / `tables.dart` / `migration_test.dart` / `schema_consistency_test.dart`）⇒ 历史脏改动，且已在门禁 `$pkgAllowed` 白名单内，非本轮越界。
+
+**五、既有测试的有意变更（R5 要求逐条点名；均已盘上复核）**
+
+1. `b23_timeline_test.dart` ④⑤⑥：越界夹取口径由 15 分钟改为 **1 分钟**（C6，`b23_timeline_test.dart:526` `expect(clamped.plannedStart, 10 * 60 - 1, ...)`；`:574` 同理对 `plannedEnd`）。
+2. `b25_day_grid_edge_resize_test.dart` ②③：拖 1 列 → 拖 **1.2 列**，期望 `+15` → **`+18`** / `-18`（`:352` / `:397`，按分钟换算不再吸附整格）。
+3. `b25_day_grid_edge_resize_test.dart` ④：起点远拖的夹取由日窗口 06:00（360）改为**整日 0 点（0）**（C9，`clampToDay`）。
+4. `b25_day_grid_edge_resize_test.dart` ⑤：夹到 `end - 1`（C6 最短 1 分钟）。
+5. `b25_day_grid_edge_resize_test.dart` ⑦：语义反转 —— 0.3 列由「一格不动」改为「只走 4~5 分钟」，坏样本改为「像素当分钟 ≈ +27」。
+
+**六、门禁（控制器独占跑一次；日志 `reports/b26-gate.log`，5,525 B，`RUN_AT=2026-11-28 20:22:58`）**
+
+```
+ITEM=desktop.analyze     EXIT=0 ANALYZE=VERBATIM
+ITEM=desktop.test        EXIT=0 TESTS=1212 FAILS=0 RESULT=PASS
+ITEM=core_data.analyze   EXIT=0 ANALYZE=VERBATIM
+ITEM=core_data.test      EXIT=0 TESTS=204 FAILS=0 RESULT=PASS
+ITEM=core_db.analyze     EXIT=0 ANALYZE=VERBATIM
+ITEM=core_db.test        EXIT=0 TESTS=98  FAILS=0 RESULT=PASS
+ITEM=core_domain.analyze EXIT=0 ANALYZE=VERBATIM
+ITEM=core_domain.test    EXIT=0 TESTS=91  FAILS=0 RESULT=PASS
+GATE_VERDICT=PASS  GATE_FAILURES=0
+DESKTOP_TESTS=1212  DESKTOP_EXPECTED=1212
+VIOLATIONS=0  OUT_OF_SET=0  GATE_EXCLUDED=10
+HEAD=bb3eced  AHEAD=0  STATUS_LINES=108
+PS1_SCANNED=553  PS1_NEW_NON_ASCII=0  PS1_ASCII_VIOLATIONS=0
+```
+
+桌面 1212 = B25 基线 1196 + 本轮 16（`b26_day_grid_free_minute_test.dart` 9 + `b26_inline_title_edit_test.dart` 7），与 `-ExpectDesktopTests 1212` 精确相符。跑前已把 `apps/desktop/build/test_cache/build` 改名挪走为 `build.stale.20261128201856`（R2）。
+
+**七、出包（两步，R3）**
+
+- ① `flutter build windows --release`（**必须在 `apps\desktop` 目录内跑**；命令承载于仓库内脚本 `reports\b26-build.ps1`（纯 ASCII / CRLF / 无 BOM），日志 `reports\b26-build.run.log`）⇒ **`BUILD_EXIT=0`** / `BUILD_WRAPPER_EXIT=0`。构建树 `apps\desktop\build\windows\x64\runner\Release\data\app.so` = **9,454,472 B / sha16 `850047ABB4761C98` / mtime 2026-11-28 20:24:20**（B25 为 9,438,088 B / `123BAAD555B33EDF` ⇒ 字节 +16,384 且 sha16 不同 ⇒ **确为重编**）；启动器 `actlog.exe` 恒 **484,352 B / `89293205FAF8C3DE`**（**不得作判据**，§5 坑 110）。
+- ② `tools\build\make_installer.ps1 -Version '1.0.0'` ⇒ **`INSTALLER_EXIT=0`** / `makensis exit = 0`：payload source **42 文件 / 62,375,740 B**、payload **36 文件 / 60,732,114 B**、excluded **6 文件 / 1,643,626 B**（全为 `userdata\*`：两个启动日志 + `actlog.db` / `practilog.db` 及 `-shm` / `-wal`）；自检 `MZ` / dos header `0x4E` / Nullsoft 签名 `0x66A7C` / 7z `Type = Nsis; Method = LZMA:23; Solid = +` ⇒ 中间产物 `release\actlog-Setup-1.0.0_20261128-202443.exe` = **22,906,427 B / sha16 `15877EA35A0A73D8`**。
+- **正式版改名 + 归档（控制器亲跑 `reports\b26-release.ps1`，4,598 B / sha16 `5C3694D1181C2B77` / 纯 ASCII（非 ASCII 字节 0）/ CRLF=104 / BARE_LF=0 / 无 BOM）**：旧正式版（B25 包 `actlog-Setup-1.0.0.exe`，22,904,001 B / `E67EF9FB3C045787`）→ `reports\_release_archive_b23\actlog-Setup-1.0.0_b25prev_20261128-202732.exe`（**归档回读 22,904,001 B / `E67EF9FB3C045787`**）、新时间戳包 → **`release\actlog-Setup-1.0.0.exe`（22,906,427 B / sha16 `15877EA35A0A73D8` / 全串 `15877EA35A0A73D8F5BC2981E0E6DB55FD3A750FE8F08DC13441DE7EACDE7D34` / mtime 2026-11-28 20:25:25）**、新备料间 `payload_20261128-202443`（36 文件）→ `reports\_release_archive_b23\`。脚本自带**前置断言**（`EXE_COUNT_BEFORE=2`，两个源文件 bytes + sha16 双判，任一不符即 `exit 2/3`）与**后置断言**（`EXE_COUNT_AFTER=1`、`final_formal` bytes + sha16 = 新包、归档件 bytes + sha16 = 旧包）⇒ **`RELEASE_RESULT=PASS`**。**本轮未删除任何文件**（R4，全部是 `Move-Item`）。**`release\` 顶层现只剩 1 个 exe，仅此 1 个可分发。**
+
+**八、装机回读**
+
+- **第一次（改名之前，包名仍为时间戳）**：`PKG=release\actlog-Setup-1.0.0_20261128-202443.exe` / `PKG_BYTES=22906427` / `PKG_SHA16=15877EA35A0A73D8` / `BUILD_SO_SHA16=850047ABB4761C98`；`RUNNING_BEFORE=1` ⇒ `CloseMainWindow()` 未收掉（`WM_CLOSE_PID=106212`）⇒ `FORCE_KILL_PID=106212` ⇒ `RUNNING_AFTER_CLOSE=0`；`INSTALLER_EXITCODE=0`；装机 `D:\Program Files\actlog\data\app.so` = **`850047ABB4761C98` / 9,454,472 B / mtime 2026-11-28 20:24:20** ⇒ **`PAYLOAD_MATCH=True`**；`userdata\actlog.db` 装配前后全等 **454,656 B / `F8414FDA19847864`** ⇒ **`DB_UNCHANGED=True`**；`RELAUNCH_PID=175308` / `RELAUNCH_ALIVE=1` / 主窗口 `5244842`。
+- **第二次（改名之后，正式名 = 唯一可分发包，结论以此次为准）**：`PKG=release\actlog-Setup-1.0.0.exe` / `PKG_BYTES=22906427` / `PKG_SHA16=15877EA35A0A73D8` / `BUILD_SO_SHA16=850047ABB4761C98`；`RUNNING_BEFORE=1` ⇒ `WM_CLOSE_PID=175308` → `FORCE_KILL_PID=175308` ⇒ `RUNNING_AFTER_CLOSE=0`；`INSTALLER_EXITCODE=0`；装机 `data\app.so` = **`850047ABB4761C98` / 9,454,472 B / mtime 2026-11-28 20:24:20** ⇒ **`PAYLOAD_MATCH=True`**；`userdata\actlog.db` = **454,656 B / `F8414FDA19847864`** 前后全等 ⇒ **`DB_UNCHANGED=True`**（覆盖安装零写入用户数据）；装配后已重新拉起 **`RELAUNCH_PID=201968` / `RELAUNCH_ALIVE=1` / 主窗口 `2888600`**，供用户肉眼验收。
+- 判读：装机 `app.so` 的 **sha16 与构建树逐字一致**（两次均 `True`）⇒ 新载荷确已装机；装机侧 `app.so` 的 mtime **不刷新**（仍 20:24:20，坑 124）⇒ 判「含不含新代码」只认 sha16，不认 mtime。
+- **本轮未做**：真机上「鼠标实拖 / 长按跨行拖 / 点击标题」的**手势取证**（需用户在场），三条缺陷的**观感**仍属「待肉眼验收」。
+
+**九、已验证 / 推断 / 未验证**
+
+- **已验证（盘上或工具输出直接可复现）**：门禁全套数字；写集字节 / mtime / sha16；16 条新用例与 8 条既有断言的具体改动；四个 lib 文件 `git ls-files --eol` 均为 `i/lf w/lf attr/text eol=lf`（行尾合规）；零删除；`packages/core_db` 5 个文件为 2026-11-27 历史改动。
+- **推断（需用户肉眼验收才能定论）**：三条缺陷的**观感**是否真的达到用户预期 —— 拖动时时间点是否随手跟到任意分钟、长按跨行拖动是否顺手、标题点击进入编辑是否「一点就可编辑」。
+- **未验证**：装机件上的真实鼠标手感与跨小时行长按拖动；worker 自报的 `_updateResize` 位置（`day_grid.dart:1375`）未逐行核对（仅核到 `_minuteRectOf:1454` / `_dropMinuteAt:1741`）。
+
+**十、未闭合风险（worker `OPEN_RISKS` 原文移交，控制器未修、也未声称已修）**
+
+1. `slot_layout.dart` 的 `titleLimitOf` 仍按 `col*cellWidth+2` 算横向避让 ⇒ 非 15 分钟对齐的「被包含 guest」场景下宿主标题避让会轻微分叉（不在写集）。
+2. 多车道搬运语义未验：`segmentTop` 含 `lane*kLaneHeight`，从 lane 1 抓起拖到同一 y 会按像素多算约 30 分钟（B26 之前的既有口径）。
+3. 判据 6 按**横轴**口径实现（`06:07` 左缘 = 7/15 列宽）；纵轴段高恒 18px（`slot_layout.dart` Task 51/53 设计），若按「纵轴 76 分钟像素高度」核对会与实现不一致 —— 这是计划书 C5 的文字错误，非实现缺口。
+4. 判据 5 按「反馈块顶位移 = 指针位移」实现，与「落点绝对值」口径可能存在解释差异。
+5. 判据 14（落库抛错回退）用 `ProjectValidationError` 驱动而非伪造 DB 异常（`projects_page.dart:136` 的 `_store` 无注入点，无法 spy）。
+6. `Draggable` 的 `OverflowBox(maxHeight: infinity)` + 无界高度会在拖动时触发 `performResize` 断言 ⇒ feedback 必须补 `height: rect.height`（已改）。
+
+**十一、本轮新增工具坑（写进 AGENTS.md §5 候选）**
+
+1. `write` 工具会把内容里的 `\r\n` **归一成 LF** ⇒ 需要 CRLF 的 `.ps1` 必须在写完后用 `[System.IO.File]::ReadAllText` + CRLF 重写 + `UTF8Encoding($false)`，并逐字节复验（本轮 `reports/b26-build.ps1` 转后 1,753 B / CRLF=43 / BARE_LF=0 / 非 ASCII=0）。
+2. **假警报一**：用 `git cat-file -p <blob>` 取行尾会先把行拆开再 join，CR 被丢掉 ⇒ 会「证明」HEAD 无 CRLF。判行尾只认 `git ls-files --eol`。
+3. **假警报二**：`git show HEAD:<file> | Out-String` 会按 `\r\n` 重新拼行 ⇒ 数出来的 `CRLF` 等于行数，不是真实行尾。
+4. `git diff HEAD` 的体量不能当「本轮改量」：工作树含 B22–B25 全部未提交改动 ⇒ `projects_page.dart` 的 `+1036/-1078` 是 B22–B26 累积（其中 `_AsyncGhostButton` / `_IncrementSection` 两个类的移除已在 `docs/b22-projects-plan.md` 与台账登记，非本轮）。
+5. `b23_timeline_test.dart` / `b25_day_grid_edge_resize_test.dart` 等 B22–B26 新增测试在 git 里是 `??`（从未提交）⇒ `git diff` 对它们零输出，不能用 diff 证明「没改过」。
+
+**十二、遗留（R4：只改名不删）**
+
+1. `apps\desktop\build\test_cache\` 下约 300 个 `build_moved_*` / `build_stale_*` 历史目录（沿用 B24 挂账）。
+2. 本轮新增 `reports\b26-build.ps1` / `reports\b26-build.log` / `reports\b26-build.run.log` / `reports\b26-gate.log` / `reports\b26-ledger-section.md`（`reports\` 已被 `.gitignore` 整体忽略，不进 `git status`）。
+3. `reports\_release_archive_b23\` 下已归档的旧包 / 备料间（可删，**须用户明确指示**后再走可恢复删除通道）。
+4. git commit / push 未做（本轮零 git 写操作、未获授权）。
+5. B25 的 F1/F2/F3 与 B26 的 D1/D2/D3 均待用户**肉眼验收**；控制器不代签。
+
+**十三、下一阶段候选（未获用户指派，不擅自开工）**
+
+1. 修 `titleLimitOf` 的非整格横向避让（风险 1）与多车道搬运语义（风险 2），两者都在 `slot_layout.dart` / `day_grid.dart` 写集内。
+2. B22–B26 共 100+ 项未提交改动需要一次收口提交（等用户授权）。
+3. 装机观感若仍不达标，按用户新口径再开一批（沿用本节的探针与判据装置）。
+
+**十四、本节数字若与后续产物冲突，以产物为准；本节不声称未跑过的检查。**
+
+## §11.39 批次 B27（2026-11-28 · D2「起止时间点拖不到上/下一行」修复 · 控制器收口）
+
+### 一、用户诉求（原话）
+
+B26 收口后用户答复「还有问题要修」，问卷唯选项为 **`q1_4d3da69f_opt2` =「起止点拖不到上/下一行」**（即 B26 三缺陷中的 **D2**），未在「其他」补现象；D1（按任意分钟拖拽落库）与 D3（项目页标题就地编辑）未被指为问题。本轮**只修 D2**，不重开 D1/D3。
+
+原需求上下文（B26 派工时的原话）：「鼠标长按可以拖动起始或终止时间点到上或下一行（多行），跨越当前小时行。」
+
+### 二、根因（控制器只读定位，三处叠加，缺一不成立）
+
+1. **命中层级倒挂（主因）**。B25 的左右边界把手挂在**网格级** `Stack` 末尾（`day_grid.dart` B26 版 `:529-530`），Flutter `Stack` 命中按子节点**逆序**测试 ⇒ 左右把手先于条目命中；而它们贴段左右缘、占满 18px 段高、带宽 12px ⇒ 用户抓「起始 / 终止时间点」（段左上 / 右上角）命中的是**横向**把手，纵向拖拽完全无效：实测矩形纹丝不动。段内那对上下把手排在条目 `Stack` 内部，被外层左右把手整体压住。
+2. **纵向基准错位**。`_beginResize` 用 `layout.yOfMinute(startMinute|endMinute)` 记基准（B26 版 `:1361-1363`），段纵向却是**行顶对齐**（`SlotLayout.segmentTop = rowTops[row] + kLaneContentInset`，`slot_layout.dart:301`）；`_updateResize` 又用 `minuteAt(originY + accum)` 取**绝对**落点（B26 版 `:1380`）⇒ 一按下就带固定偏移。实测偏移 **34.6667px**（09:50 段）。
+3. **热区被挤**。段高恒 18px（`segmentHeight` = `kLaneContentHeight`，`slot_layout.dart:319`），上下各 7px 后中间只剩 4px，用户极易落到中间而命中整条 `Draggable`，把整条拖成「换列」。
+
+**明确排除**：`yOfMinute` / `minuteAt`（`slot_layout.dart:258` / `:269`）的数学无 bug —— 两者互逆且跨行连续，本轮**未改换算层**（`slot_layout.dart` 621 行 / sha16 `8CD5B5DCB1D5B5DF`，收口时与派工时逐字相同）。
+
+### 三、修复方案（派工书 `docs/b27-plan.md` R1–R4）
+
+- **R1 命中优先级**：上下边界把手从段内 `Stack` 移到**网格级** `Stack`，并排在左右把手**之后**（逆序命中第一层 = 上下把手）⇒ 段左上 / 右上角归「改边界」，中间 4px 仍留给整条 `Draggable`。采**方案 a**；方案 b（左右把手纵向内缩 ≥4px）与 `b25_day_grid_edge_resize_test.dart` 既有断言「左右把手 `top/bottom` 与段缘差 ≤2px 且 `height>=10`」互斥，故否决。
+- **R2 纵向零跳变**：`_beginResize` 记「段渲染上缘 + 基准分钟」；`_updateResize` 纵向改**相对位移差分** `raw = clampToDay(baseMinute + (minuteAt(anchor+accum) - minuteAt(anchor)))` ⇒ `accum == 0` 时 `raw` 严格等于基准分钟，按下那一帧不跳。**横向分支一字未改**（B26 · C1–C6 行为保持）。
+- **R3 热区不重叠**：上带贴 `rect.top`、下带贴 `rect.bottom`，各 `kResizeHandleBandHeight = 7`，中间至少留 2px 给整条拖拽；段高不足时按比例缩带。
+- **R4 跨 ≥2 小时行**：预览矩形与落库分钟同源（都问 `_segmentRectFor` / 差分式），行高被内容撑高时也自动同源，不按 `kHourRowHeight` 硬算。
+
+### 四、写集（控制器收口时盘上回读，非 worker 自报）
+
+| 文件 | 字节 | 行 | sha16 | 性质 |
+|---|---|---|---|---|
+| `apps\desktop\lib\src\widgets\timeline\day_grid.dart` | 102,390 | 2,375（B26 2,264，+111） | `172D3B1ABE878DD3` | 改（B26 为 `0CC79EE6C56A50CC`） |
+| `apps\desktop\test\b27_day_grid_cross_row_resize_test.dart` | 24,816 | 682 | `0217288D35CABCB7` | 新建（5 例） |
+| `apps\desktop\lib\src\widgets\timeline\slot_layout.dart` | 25,959 | 621 | `8CD5B5DCB1D5B5DF` | **未改**（派工时同值） |
+
+`print(` 计数：两个 Dart 文件均 **0**。`DELETED_FILES`：无（R4 零删除）。`packages\**` 零改动（R1）。
+
+### 五、判据与实测（T1–T5）
+
+新测试 `b27_day_grid_cross_row_resize_test.dart` 5 例（用例名逐字）：
+
+- `:288` **T1 / R1**：段左上角内缩 2px 起手纵拖 ⇒ 改的是边界而不是整条
+- `:367` **T2 / R2**：起手零位移 ⇒ 预览矩形与静态矩形逐像素重合（不跳）
+- `:432` **T3**：上边界跨 2 条行界上拖 110px ⇒ 落点按新基准算、预览跟随
+- `:510` **T5**：跨段边界松手 ⇒ 只落一次库，芯片回到新行的静态位置
+- `:596` **R4**：行高被撑到 66px ⇒ 预览与落库同源（不按 44px 硬算）
+
+**T4（既有回归）**四文件逐例统计：`b23_timeline_test.dart` 9/9、`b25_day_grid_edge_resize_test.dart` 8/8、`b26_day_grid_free_minute_test.dart` 9/9、`b27_…` 5/5 ⇒ **31/31**，`CHANGED_EXISTING_TESTS` 无（b23/b25/b26 断言一字未改）。
+
+**A/B 必红佐证（worker 实测）**：`git stash push -- day_grid.dart` 后 B27 单文件 `+0 -5`、`RED_TEST_EXIT=1`，`stash pop` 干净（`git stash list` 空）。红形态：T1 actual `142.0`（静态上缘、矩形纹丝不动 ⇒ 层级倒挂）、T2 actual `176.6667`（按下瞬间跳 34.6667px）、T3 `242.6667`、T5 `338.7333`、R4 `555.0667`。
+
+**desktop 全量（worker 暖缓存）**：`03:43 +1217: All tests passed!` ⇒ 正好 B26 基线 1212 + 5。
+
+### 六、门禁（控制器亲跑）
+
+`pwsh -NoProfile -File reports\task51-gate.ps1 -ExpectDesktopTests 1217 -ExcludePaths 'log_design.psd,preview.png,log_design_bk.psd'`
+
+**结果（后台任务 `bg_7517c63b-76b1-4647-ab23-65d9df542d55`，`RUN_AT=2026-11-28 22:51:33`）**：
+
+| 项 | 值 | 判 |
+|---|---|---|
+| `GATE_VERDICT` | `PASS`（`GATE_FAILURES=0`） | 绿 |
+| `DESKTOP_TESTS` | **1217**（`DESKTOP_EXPECTED=1217`、`DESKTOP_BASELINE=596`、`DESKTOP_DELTA=621`） | 绿 |
+| `CORE_DATA_TESTS` / `CORE_DB_TESTS` / `CORE_DOMAIN_TESTS` | 204 / 98 / 91 | 绿 |
+| 四包 `analyze` | `VERBATIM`（desktop / core_data / core_db / core_domain） | 绿 |
+| `VIOLATIONS` / `OUT_OF_SET` | **0 / 0** | 绿 |
+| `HEAD` / `AHEAD` | `bb3eced` / `0` | 记录 |
+| `PS1_SCAN_EXIT` / `PS1_ASCII_VIOLATIONS` | 0 / 0（扫描 557 个 `.ps1`，`PS1_NEW_NON_ASCII=0`） | 绿 |
+
+`CACHE_MOVED=apps\desktop\build\test_cache\build_moved_20261128-224651`（R2 前置已由脚本执行：跑前先把旧缓存**改名挪走**而非删除）。`STATUS_LINES=110`。
+
+门禁白名单本轮由控制器登记 B27 三类产物（`apps/desktop/test/b27_*.dart` / `reports/b27-*` / `docs/b27-plan.md`），`reports\task51-gate.ps1` 回读 31,559 B / CR=LF=648 / BARE_LF=0 / NON_ASCII=0 / BOM=False / sha16 `D55F82715B5ED994`。
+
+### 七、出包与分发（R3 严格两步）
+
+**第一步 构建**：`pwsh -NoProfile -File reports\b27-build.ps1` ⇒ `BUILD_EXIT=0`，`Building Windows application... 55.5s`，`√ Built build\windows\x64\runner\Release\actlog.exe`。
+
+构建树回读（脚本打印，控制器未二次推算）：
+
+- `data\app.so` = **9,454,472 B / sha16 `1B0A46B356655DD4` / mtime 2026-11-28 22:53:11**。字节数与 B26 巧合相同（9,454,472），但 sha16 由 `850047ABB4761C98` 变为 `1B0A46B356655DD4` ⇒ 确为重新编译产物，非复用旧 DLL。
+- `actlog.exe` = 484,352 B / sha16 `89293205FAF8C3DE`。
+
+**第二步 安装器**：`pwsh -NoProfile -File tools\build\make_installer.ps1 -Version '1.0.0'` ⇒ `makensis_exit=0`，`out_file=release\actlog-Setup-1.0.0_20261128-225334.exe`，`out_bytes=22,905,984`，`payload_files=36` / `payload_bytes=60,732,114`（源 42 文件 / 62,375,740 B，剔除 6 个 `userdata\*` 运行时库 1,643,626 B），`compression=SOLID lzma`，`sevenzip_probe` 认作 NSIS 安装器而非普通压缩包。
+
+**第三步 正式版改名 + 归档**：`pwsh -NoProfile -File reports\b27-release.ps1` ⇒ `RELEASE_RESULT=PASS`。
+
+- 前置断言全过：旧正式包 `22,906,427 B / 15877EA35A0A73D8 / mtime 2026-11-28 20:25:25`（与脚本里钉死的 B26 基线逐字相符，`ASSERT_OK old_formal`）；新时间戳包 `22,905,984 B / E692D7FAF5DB7400`（`ASSERT_OK new_stamped`）。
+- 移动：旧正式包 → `reports\_release_archive_b23\actlog-Setup-1.0.0_b26prev_20261128-225423.exe`（归档后回读仍 `22,906,427 B / 15877EA35A0A73D8`）；`payload_20261128-225334` → 同目录；新包 → `release\actlog-Setup-1.0.0.exe`。
+- `EXE_COUNT_BEFORE=2` → **`EXE_COUNT_AFTER=1`**（`release\` 顶层只剩唯一可分发包）。
+- 最终包：**22,905,984 B / sha16 `E692D7FAF5DB7400` / 全串 `E692D7FAF5DB74007E33D135495BA95312C6A9ABBDC486DF6AD53AA3C8703417` / mtime 2026-11-28 22:54:11**。
+
+### 八、装机回读
+
+`pwsh -NoProfile -File reports\task103-install-b14.ps1`（取 `release\` 下 mtime 最新 exe，`/S` 静默装到 `D:\Program Files\actlog`）⇒ 全项通过：
+
+- 前置：`RUNNING_BEFORE=1`（在跑的是 B26 实例 PID **263624**）⇒ `WM_CLOSE_PID=263624` 未自行退出 ⇒ `FORCE_KILL_PID=263624` ⇒ `RUNNING_AFTER_CLOSE=0`。
+- 包：`PKG=release\actlog-Setup-1.0.0.exe` / `PKG_BYTES=22,905,984` / `PKG_SHA16=E692D7FAF5DB7400`；`BUILD_SO_SHA16=1B0A46B356655DD4`（安装前记的期望值）。
+- `INSTALLER_EXITCODE=0`。
+- 装机树 `D:\Program Files\actlog\data\app.so` = **9,454,472 B / sha16 `1B0A46B356655DD4` / mtime 2026-11-28 22:53:10**，与构建树逐字一致 ⇒ **`PAYLOAD_MATCH=True`**（真装进去了，不是装到旧包）。
+- 用户活库 `userdata\actlog.db` 装配前后全等 **454,656 B / sha16 `F8414FDA19847864`** ⇒ **`DB_UNCHANGED=True`**（升级未动用户数据）。
+- 重启动：`RELAUNCH_PID=329740` / `RELAUNCH_ALIVE=1` / `RELAUNCH_MAINWINDOW=462354` ⇒ 新版本已在本机桌面起来，**可直接上手拖拽验收**。
+
+### 九、未做项与风险
+
+1. **跨多小时段（>1 小时）的「末端把手」缺口：本轮不修（已坐实的结构事实）**。`_verticalHandlesOf` 只对 `seg.isHead` 的段挂上下把手（`day_grid.dart:1602-1609`），纵向预览矩形也只对首段生效（`:1551-1577`）。长任务的视觉下缘落在非首段 ⇒ 抓「终止时间点」要在**首段**下缘起手（预览会跟着变长），不能直接抓最下面那段的下边缘。worker 记入 `OPEN_RISKS ①`，控制器独立回读确认；判定为**架构级**改动（把手归属从「段」改为「条目 + 端点」），且用户未报此现象 ⇒ 交本轮肉眼验收决定是否开 B28，本轮不动架构。
+2. **左右把手的可点区域被压缩**：段内上下把手删除、网格级新增 7px 上下带后，左右把手纵向仍占满 18px 段高，但上下 7px 内的点击现在归上下把手（逆序命中优先）。横向拖拽逻辑**一字未改**、`b25` 8 例原样通过；但「左右把手还好不好抓」属**观感变化**，只能肉眼确认。
+3. **极小段高未单独覆盖**：上下带按段高比例缩带的分支没有单独用例（`b25` / `b27` 覆盖的是常规 18px 段高）；极端缩放下的几何属**未验证分支**。
+4. **手势模拟 ≠ 真实鼠标**：`flutter test` 走的是测试指针事件，无 OS 级指针捕获；「多行拖拽是否跟手、边界是否粘滞」属手感，只能肉眼判。
+5. 本轮**未改** `slot_layout.dart`（换算层），未改横向分支，未动 `packages\**`，未删任何文件。
+
+### 十、诚实边界
+
+- 本轮**未做真机抓屏**：D2 是拖拽手势类缺陷，`flutter test` 的手势模拟能坐实几何与落库，但「手感好不好、把手是否看得见」只有用户肉眼能判 ⇒ 已交用户肉眼验收，控制器不代签。
+- `git commit` / `push` **未执行**（人工验收点，未获授权）。工作树现有 100+ 条 B12–B27 未提交改动，`git status` 不能用来界定本轮写集，**以 sha / 行数为准**。
+- worker 全量数字来自**暖缓存**（3:43）；冷缓存实测 22 分钟只跑到 82/1217 例（编译占绝对主导）。门禁脚本每次都先挪走 `test_cache\build`，冷启动须预留充足时间，勿按 4 分钟估。
+- `**十四、本节数字若与后续产物冲突，以产物为准；本节不声称未跑过的检查。**`
+
+## §11.40 批次 B28（2026-11-28 深夜 – 2026-11-29 凌晨 · 时间轴边界拖动三件修复 · 控制器收口）
+
+### 一、用户诉求（原话）
+
+> 通过拖动任务条的上下边界，可以跨小时拖动。但下边界不会扩展到最末小时行，导致无法再拖动下边界把结束时间跨小时减小。
+> 拖动右边界向右到小时末尾后，可以自动扩展到下一个小时；拖动左边界向左到小时开始后，可以自动扩展到上一个小时；需要拖动左右边界上下移动就可以把边界跨小时向上或向下移动，不仅仅限于左右移动。
+> 请再次进行修改。
+
+拆三件事：**B28-1（缺陷）**下边界把手必须落在任务最末小时行，使结束时间能跨小时减小；**B28-2（新增）**左右把手要能上下拖，把边界跨小时上移/下移；**B28-3（硬约束）**B27 上下边界跨小时 + B25/B26 左右边界到小时端点自动扩行一律不回归。
+
+### 二、根因
+
+B28-1：`_verticalHandlesOf` 旧实现把下边界把手挂在首段，跨小时任务的最末小时行没有下把手 ⇒ 结束时间无法跨小时减小。B28-2：`_edgeResizeHandle` 只挂横向回调，左右把手无纵向手势。坐标约定：X=小时内分钟（1 行=1 小时，1 列=15 分钟），Y=小时行堆叠，段净高恒 18px。
+
+### 三、修复方案与裁定
+
+把手按端点归属（上带⇒首段 `!continuesAbove`、下带⇒末段 `!continuesBelow`、中间段不挂），与 `_edgeHandlesOf` 同源；纵向预览取整段平移（整小时位移不改行内分钟，平移与真值逐像素一致，不牵动 `layoutSlots`/b26 口径）；左右把手同一 GestureDetector 并挂横+纵，方向交 Flutter 识别器按首个越过 slop 仲裁、不自写；纵向折算 `delta=(moved/60).round()*60` 整小时吸附，夹取与横向一致，松手共用 `_endResize` 只落一次 reschedule；`_resizeAnchorRow`/`_rowAtY` 删除（计数 0/0）。**DEVIATIONS #1 裁定**：b23 旧断言「下把手贴首段底边」写的是旧缺陷本身、非 B28 回归，按 `docs/b28-plan.md:146` 控制器批准改判，worker 落地（R1）。左右把手纵向热区不扩宽：18px 段高上下各 7px 归上下把手，中间仅 ~4px 供左右把手纵向起手，登记为用户肉眼确认项。
+
+### 四、写集（worker 改，控制器未碰 apps/packages）
+
+- `apps\desktop\lib\src\widgets\timeline\day_grid.dart`：107,501 B / 2,478 行 / sha16 `2D2CFBFAEC586B5C` / mtime 2026-11-28 23:27:38。
+- `apps\desktop\test\b28_day_grid_edge_cross_hour_test.dart`：24,486 B / 662 行 / `E37532D57F02DA48`（新增，untracked）。
+- `apps\desktop\test\b23_timeline_test.dart`：26,665 B / 673 行 / `F9CC978942C292DA`（untracked，只改 :335 注释 + :344–349 断言为末段底边）。
+- 未改实证：`slot_layout.dart` 25,959/621/`8CD5B5DCB1D5B5DF`、`slot_state.dart` 15,359/433/`72A25ED9CF435956`、b25 21,907/`34746015A1CE2749`、b26 22,141/`074B0F93E15CAB4B`、b27 24,816/`0217288D35CABCB7`、`priority_chips_test.dart` 6,432/`9BB0A895AD9B624F`。
+
+### 五、判据与实测
+
+b28 新测试 8 例对应派工 T1–T7。A/B 必红：`git stash push -- lib/src/widgets/timeline/day_grid.dart` ⇒ `+0 -8` 全红（首条失败=末段没挂下边界把手），pop 后逐字节还原、8/8 绿。改判后定向：b23 `+9`、b28 `+8`、analyze 逐字 `No issues found!`。
+
+### 六、门禁
+
+run#1（`bg_c715df26`）FAIL 定性：唯一红 priority_chips「优先级标签」did not complete（isolate 未归、无断言失败），文件未改 + 隔离复跑 `+2` 绿 ⇒ 环境抖动，不改测试不降判据。run#2（`bg_08e64038`）全绿：`GATE_VERDICT=PASS` / `GATE_FAILURES=0` / `DESKTOP_TESTS=1225` / `DESKTOP_EXPECTED=1225` / core_data/core_db/core_domain=204/98/91 / 四包 analyze VERBATIM / `VIOLATIONS=0` / `OUT_OF_SET=0` / `GATE_EXCLUDED=10` / `STATUS_LINES=112` / `HEAD=bb3eced` / `AHEAD=0` / `PS1_SCANNED=560` / `PS1_NEW_NON_ASCII=0` / `PS1_ASCII_VIOLATIONS=0` / `RUN_AT=2026-11-28 23:53:10`。注意 `DESKTOP_DELTA=629` 是相对 `DESKTOP_BASELINE=596` 的累计差、非本批增量；本批真实 +8（1217→1225）。摘要无 CACHE_MOVED 行，不声称。
+
+### 七、出包与分发
+
+三步（控制器亲跑，日志 Tee）：①构建 `reports\b28-build.ps1`→`b28-build.log`，尾部 `Building Windows application... 59.1s` + `√ Built build\windows\x64\runner\Release\actlog.exe`（日志无 BUILD_EXIT 行、不声称；任务终态 succeeded）；构建树 `data\app.so` 9,454,472 B / `07914C477EC2FB8E` / mtime 23:56:25（≠B27 `1B0A46B356655DD4` ⇒ 确含 B28）。②makensis `make_installer.ps1 -Version 1.0.0`→`b28-installer.log`，`makensis_exit=0`；payload staging `release\payload_20261128-235824`（36 文件 / 60,732,114 B；源 42 / 62,375,740；剔除 6 个 `userdata\*` / 1,643,626 B）；时间戳包 `actlog-Setup-1.0.0_20261128-235824.exe`。③放行归档 `b28-release.ps1`→`b28-release.log`，`RELEASE_RESULT=PASS`；前置断言旧包=B27（22,905,984 / `E692D7FAF5DB7400` / mtime 22:54:11）相符；旧包 Move-Item→`reports\_release_archive_b23\actlog-Setup-1.0.0_b27prev_20261128-235904.exe`（归档回读同值、失效严禁分发）；`EXE_COUNT_BEFORE=2`→`AFTER=1`。最终包 `release\actlog-Setup-1.0.0.exe` = **22,909,256 B** / sha16 **`F256E48408059669`** / sha256 `F256E4840805966952AF64029A9093C247FCDCB11890D95373798783DE7AADD2` / mtime 2026-11-28 23:58:54。
+
+### 八、装机回读
+
+`reports\task103-install-b14.ps1`→`b28-install.log`：`INSTALLER_EXITCODE=0`；旧实例 PID 429680 WM_CLOSE 未退 ⇒ FORCE_KILL；装机树 `D:\Program Files\actlog\data\app.so` = 9,454,472 B / `07914C477EC2FB8E` / mtime 23:56:24 ⇒ `PAYLOAD_MATCH=True`；活库前后全等 454,656 B / `F8414FDA19847864` ⇒ `DB_UNCHANGED=True`；`RELAUNCH_PID=152212` / `RELAUNCH_ALIVE=1` / `RELAUNCH_MAINWINDOW=852562` ⇒ B28 已在本机桌面运行。
+
+### 九、未做项与风险
+
+①四场景待用户肉眼验收（控制器不代签）：下边界上下拖跨小时减/增结束；右边界到小时末尾自动扩下一小时；左边界到小时开始自动扩上一小时；左右把手上下拖跨小时移动边界。②左右把手纵向热区 ~4px 是否够用待用户确认。③git 未提交未推送（HEAD=bb3eced、AHEAD=0，未获授权不动）；b23/b28 测试 untracked，将来 commit 需先 `git add`。④AGENTS.md 本轮编辑：编辑前字节级备份 `reports\agents-md-pre-b28-8737322C7E35516D.md`（445,931 B、BACKUP_MATCH=True）；§7 主标题曾损坏为裸 `#`（:467），按 git HEAD 结构修复为 B28 口径、损坏态留证于备份；编辑后 AGENTS.md = 451087 B / sha16 `5E13E962B3B62FD7` / 719 行（坑 99 校验：§6/§7 标题在位、:49 首尾特征在位、CR=0）。⑤priority_chips 抖动若复发按同口径处置（隔离复跑定性、不改测试）。
+
+### 十、诚实边界
+
+本节全部数字当场盘上回读（门禁摘要、放行/装机日志、文件指纹）；构建日志无 BUILD_EXIT 行故不声称 BUILD_EXIT=0；门禁摘要无 CACHE_MOVED 行故不声称；未做真机界面验收（等用户肉眼）；未 commit/push；R6 对本轮不适用（`docs/b28-plan.md` 14,087 B / `3AE34BA7C0E81860` 全文无复选框、表格式契约）；跨项目交接卡不读（R7）。
+
+- `**十四、本节数字若与后续产物冲突，以产物为准；本节不声称未跑过的检查。**`

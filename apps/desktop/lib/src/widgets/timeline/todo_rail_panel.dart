@@ -41,31 +41,131 @@ class TodoRailPanel extends ConsumerWidget {
       // 已排期集合按 `todo.id` 计（跨日期），与待办池「已排期」徽标同一事实源。
       final slottedIds = slottedAsync.value!.keys.toSet();
       final todos = todosAsync.value!;
-      rows = <Widget>[
-        if (todos.isEmpty) _RailNote(text: l10n.timelineTodoEmpty),
-        for (final todo in todos)
-          if (slottedIds.contains(todo.id))
+      // B23 · D3.2-2 / B24 · D1：按 `due_date` 分组，组间升序、**空日期组排
+      // 最后**，组内保持原序。
+      //
+      // 为什么不用 `todos.sort(...)`：Dart 的 `List.sort` 不保证稳定，两条都
+      // 没有日期时顺序会漂。这里给每条记下原下标，比较器在日期相等时回落到
+      // 下标 ⇒ 真稳定，且「按 created_at 升序」的原序（见
+      // `todo_repository_test.dart` 的 `listOpen` 用例）被完整保留。
+      //
+      // 也不按日期过滤：右栏是待办池的**全量**视图，任何一条都不许丢。
+      final List<MapEntry<int, Todo>> ordered = <MapEntry<int, Todo>>[
+        for (int i = 0; i < todos.length; i++)
+          MapEntry<int, Todo>(i, todos[i]),
+      ];
+      ordered.sort((MapEntry<int, Todo> a, MapEntry<int, Todo> b) {
+        final String? dueA = a.value.dueDate;
+        final String? dueB = b.value.dueDate;
+        if (dueA == null && dueB == null) {
+          return a.key.compareTo(b.key);
+        }
+        if (dueA == null) {
+          return 1;
+        }
+        if (dueB == null) {
+          return -1;
+        }
+        final int byDate = dueA.compareTo(dueB);
+        return byDate != 0 ? byDate : a.key.compareTo(b.key);
+      });
+      final String dueLabel = l10n.timelineTodoDueLabel;
+      // 组头就地插在「日期变了」的位置：`ordered` 已升序 ⇒ 换键即换组，
+      // 组内顺序就是原序（不做二次排序，避免抖动）。
+      final List<Widget> grouped = <Widget>[];
+      String? lastDue;
+      bool started = false;
+      for (final MapEntry<int, Todo> kept in ordered) {
+        final Todo todo = kept.value;
+        if (!started || todo.dueDate != lastDue) {
+          grouped.add(_TodoGroupHeader(dueDate: todo.dueDate));
+          lastDue = todo.dueDate;
+          started = true;
+        }
+        if (slottedIds.contains(todo.id)) {
+          grouped.add(
             _ReadOnlyEntry(
               label: todo.title,
               quadrant: todo.quadrant,
+              dueText: _dueTextOf(todo.dueDate, dueLabel),
               slottedLabel: l10n.timelineTodoSlotted,
-            )
-          else
+            ),
+          );
+        } else {
+          grouped.add(
             _DraggableEntry(
               entry: _RailEntry(
                 key: 'rail-todo-${todo.id}',
                 payload: 'todo:${todo.id}',
                 label: todo.title,
                 quadrant: todo.quadrant,
+                // B23 · D3.2-1：条目显示**自己的** `due_date`，不是选中日的。
+                dueText: _dueTextOf(todo.dueDate, dueLabel),
               ),
             ),
-      ];
+          );
+        }
+      }
+      rows = todos.isEmpty
+          ? <Widget>[_RailNote(text: l10n.timelineTodoEmpty)]
+          : grouped;
     }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: rows,
+    );
+  }
+
+  /// 条目的截止日期文案（B23 · D3.2-1）：非空 ⇒ `<label> YYYY-MM-DD`。
+  ///
+  /// 空日期返回空串 —— 调用方据此**不渲染**该节点，不占位也不留空档。
+  /// 日期原样透传：域层已用 `Validate.calendarDate` 保证是 `YYYY-MM-DD`
+  /// （见 `packages\core_domain\lib\src\entities.dart` 的 `Todo`）。
+  ///
+  /// 为什么由 `build` 算好再下传：子 widget 不依赖 l10n（与
+  /// `slottedLabel` 的既有约定一致），否则每个条目都要各自去取一次。
+  static String _dueTextOf(String? dueDate, String label) =>
+      dueDate == null || dueDate.isEmpty ? '' : '$label $dueDate';
+}
+
+/// 日期组头（B24 · D1）：右栏按 `due_date` 分组后，每组上方的那个日期。
+///
+/// 只显示**裸** `YYYY-MM-DD`（域层已用 `Validate.calendarDate` 保证格式）：
+/// - 不加「截止」之类前缀 —— 右栏本来就窄，且条目尾部已有
+///   `截止 YYYY-MM-DD`（B23 · D3.2-1），组头再带一次会让同一行文重复两遍；
+/// - 不新增 l10n 键：日期本身是语言无关的数字串，因此本 widget 不依赖 l10n，
+///   与 `_DraggableEntry` / `_ReadOnlyEntry` 的既有约定一致。
+///
+/// 无日期组（`dueDate == null` 或空串）**不渲染任何文案**，只留 6px 间隔：它恒排
+/// 在最后一组（见 [TodoRailPanel.build] 的排序），渲染空文案会白吃一行高度。
+/// key 仍然给，供测试断言「无日期组落在最后一组之后」。
+class _TodoGroupHeader extends StatelessWidget {
+  const _TodoGroupHeader({required this.dueDate});
+
+  /// 该组的日期键；null / 空串 = 无日期组。
+  final String? dueDate;
+
+  @override
+  Widget build(BuildContext context) {
+    final String? date = dueDate;
+    if (date == null || date.isEmpty) {
+      return const SizedBox(
+        key: ValueKey<String>('rail-todo-group-undated'),
+        height: 6,
+      );
+    }
+    final ThemeTokens t = context.tokens;
+    return Padding(
+      key: ValueKey<String>('rail-todo-group-$date'),
+      padding: const EdgeInsets.only(top: 6, bottom: 2),
+      child: Text(
+        date,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: _monoStyle(size: 10.5, color: t.ink2),
+      ),
     );
   }
 }
@@ -78,6 +178,7 @@ class _RailEntry {
     required this.payload,
     required this.label,
     this.quadrant,
+    this.dueText = '',
   });
 
   /// 测试与去重用的稳定 key。
@@ -91,6 +192,12 @@ class _RailEntry {
 
   /// 四维度优先级；null = 未分级（名称前不画标记）。
   final Quadrant? quadrant;
+
+  /// 截止日期文案（`<截止> YYYY-MM-DD`，B23 · D3.2-1）；空串 = 没有截止日期。
+  ///
+  /// 由 [TodoRailPanel.build] 用 l10n 拼好后下传：本组子 widget 都不依赖
+  /// l10n（与 `slottedLabel` 的既有约定相同）。
+  final String dueText;
 }
 
 /// 单条 `Draggable<String>`（前导 `○` + 标题）。
@@ -128,6 +235,15 @@ class _DraggableEntry extends StatelessWidget {
               style: _bodyStyle(size: 12.5, color: t.ink2),
             ),
           ),
+          // B23 · D3.2-1：截止日期挂在条目尾部（没有日期就整块不出现）。
+          if (entry.dueText.isNotEmpty) ...<Widget>[
+            const SizedBox(width: 6),
+            Text(
+              entry.dueText,
+              maxLines: 1,
+              style: _monoStyle(size: 10.5, color: t.faint),
+            ),
+          ],
         ],
       ),
     );
@@ -157,12 +273,16 @@ class _ReadOnlyEntry extends StatelessWidget {
     required this.label,
     required this.slottedLabel,
     this.quadrant,
+    this.dueText = '',
   });
 
   final String label;
 
   /// 四维度优先级；null = 未分级。
   final Quadrant? quadrant;
+
+  /// 截止日期文案（B23 · D3.2-1）；空串 = 没有截止日期。
+  final String dueText;
 
   /// 「已排期」徽标文案（由调用方从 l10n 取，保持本 widget 无 l10n 依赖）。
   final String slottedLabel;
@@ -196,6 +316,15 @@ class _ReadOnlyEntry extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 6),
+          // B23 · D3.2-1：已排期条目同样显示**自己的**截止日期。
+          if (dueText.isNotEmpty) ...<Widget>[
+            Text(
+              dueText,
+              maxLines: 1,
+              style: _monoStyle(size: 10.5, color: t.faint),
+            ),
+            const SizedBox(width: 6),
+          ],
           Text(slottedLabel, style: _monoStyle(size: 10.5, color: t.faint)),
         ],
       ),

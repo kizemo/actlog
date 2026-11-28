@@ -749,6 +749,9 @@ void main() {
     expect(entry, findsOneWidget);
 
     // W2 起删除入口搬进了任务详情窗：点条目 → 弹详情 → 点窗里的「删除」。
+    // B23 D6-2 起点条目是两段式（先选中、再点一次开详情）。
+    await tester.tap(entry);
+    await _settle(tester);
     await tester.tap(entry);
     await _settle(tester);
     await tester.tap(find.byKey(const ValueKey<String>('plan-detail-delete')));
@@ -783,6 +786,9 @@ void main() {
       ValueKey<String>('day-grid-entry-${plan.id}'),
     );
 
+    // B23 D6-2：两段式点击（先选中、再点一次开详情）。
+    await tester.tap(entry);
+    await _settle(tester);
     await tester.tap(entry);
     await _settle(tester);
     await tester.tap(find.byKey(const ValueKey<String>('plan-detail-delete')));

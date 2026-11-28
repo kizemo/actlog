@@ -199,6 +199,26 @@ int alignMinuteUp(int minute) {
   return up > 24 * 60 ? 24 * 60 : up;
 }
 
+/// 把分钟夹进**整日** `0..1440`（不动网格窗口）。
+///
+/// 拖动落点用这条，**不用** [clampToGrid]：后者按网格窗口
+/// （`kGridStartHour*60..24*60`）夹，往上拖会被静默压回 06:00 —— 用户看到的是
+/// 「拖不动」，而契约（B26 · C9）要求预览与落库都只夹在整日范围内。
+int clampToDay(int minute) =>
+    minute < 0 ? 0 : (minute > 24 * 60 ? 24 * 60 : minute);
+
+/// 横向位移 → 分钟增量（B26 · C3）。
+///
+/// 一列 = [kSlotMinutes] 分钟 ⇒ `dx ÷ 列宽 × 15`，四舍五入到整分钟。
+/// 刻意**不**先把位移量化成「第几列」：那样 0.3 列会被舍成 0 列（拖不动）、
+/// 1.4 列会被舍成 1 列（少走 6 分钟）—— 正是用户报的缺陷形态。
+int minuteDeltaOfDrag(double dx, double cellWidth) {
+  if (cellWidth <= 0) {
+    return 0;
+  }
+  return (dx / cellWidth * kSlotMinutes).round();
+}
+
 /// `HH:mm`（分钟数 → 显示）。
 String formatMinute(int minute) {
   final int clamped = clampToGrid(minute);

@@ -158,8 +158,20 @@ Future<PlanItemData> _onlyPlan(
 Finder _entryOf(String planItemId) =>
     find.byKey(ValueKey<String>('day-grid-entry-$planItemId'));
 
+/// 打开任务详情窗（断言与 reason 不变，只改「怎么点」）。
+///
+/// B23 · D6-2 / 契约 §9.3：单击语义是两段式 —— 第一击只**选中**（高亮环 +
+/// 拖拽把手），已选中再击一次才开详情。所以对**同一目标**点两下：第一下选中、
+/// 第二下开窗。本文件的 5 个调用点都是刚挂载、从未点过的条目 ⇒ 首击必然只
+/// 选中，不会出现「已经选中再点两次、第二下点到详情窗遮罩上」的歧义。
+///
+/// 两击之间隔着 `_settle`（480ms）：必须越过双击竞技场的 300ms 超时，否则
+/// 两击会被首段的 `onDoubleTap` 判成「改起止时间」，弹的是日期对话框。
 Future<void> _openDetail(WidgetTester tester, String planItemId) async {
-  await tester.tap(_entryOf(planItemId));
+  final Finder entry = _entryOf(planItemId);
+  await tester.tap(entry);
+  await _settle(tester);
+  await tester.tap(entry);
   await _settle(tester);
   expect(
     find.text('任务详情'),

@@ -60,16 +60,50 @@ Color colorOfSlotKind(SlotKind kind, ThemeTokens tokens) => switch (kind) {
 /// [colorOfSlotKind] 的映射本身不动：它仍是「kind → 该 kind 的底色」，
 /// 既有逐值断言（`timeline_contrast_test.dart` / `task54_done_desaturate_test.dart`）
 /// 因此逐字不变。
-Color fillOfSlot(GridEntry entry, ThemeTokens tokens) {
+/// 悬停态叠墨不透明度（B24 · W3 / D4）。
+///
+/// 旧值是 0.06：在浅色 `slotPlan`（`0xFFF2EEE6`）上合成后最大通道差不足
+/// 9/255，与「没悬停」几乎看不出区别 —— D4 要求「悬停与选中都可辨」当场落空。
+/// 0.16 在同一个底色上把墨色通道压低约 32 单位，是「明显能看出被指着」而仍不
+/// 盖住正文的下限侧。
+const double kSlotHoverInkAlpha = 0.16;
+
+/// 选中态叠墨不透明度（B24 · W3 / D4）。
+///
+/// 旧值 0.10 与旧悬停值只差 4 个百分点，两态互相分不开；现在与悬停拉开 6 个
+/// 百分点（+ 选中环 1.5px 作为第二重区分），在 `slotPlan` 上通道差约 44 单位，
+/// 深色主题的 `ink` 是亮色，同向单调提亮，不会出现「深色下反而变浅」的反转。
+const double kSlotSelectedInkAlpha = 0.22;
+
+Color fillOfSlot(
+  GridEntry entry,
+  ThemeTokens tokens, {
+  bool hovered = false,
+  bool selected = false,
+}) {
   // 习惯是**类型轴**，优先级最高、不受完成态影响：打卡条目的底色不随勾选变化。
+  final Color base;
   if (entry.kind == SlotKind.habit) {
-    return tokens.slotHabit;
+    base = tokens.slotHabit;
+  } else if (entry.completed) {
+    base = tokens.slotDone;
+  } else {
+    // 未完成的回填仍是 `slotBackfill`，未完成的计划仍是 `slotPlan` —— 与改动前一致。
+    base = colorOfSlotKind(entry.kind, tokens);
   }
-  if (entry.completed) {
-    return tokens.slotDone;
+  // B23 · D6-1 / D6-2：悬停与选中只在上面那条四态底色上**叠一层墨色**，
+  // 不改四态映射本身。两个开关都为假时直接返回 `base` ⇒ 既有「底色逐值等于
+  // 某个 token」的断言（`timeline_contrast_test` / `task54_done_desaturate_test`）
+  // 逐字不变。
+  if (!hovered && !selected) {
+    return base;
   }
-  // 未完成的回填仍是 `slotBackfill`，未完成的计划仍是 `slotPlan` —— 与改动前一致。
-  return colorOfSlotKind(entry.kind, tokens);
+  return Color.alphaBlend(
+    tokens.ink.withValues(
+      alpha: selected ? kSlotSelectedInkAlpha : kSlotHoverInkAlpha,
+    ),
+    base,
+  );
 }
 
 /// 条目正文的最小可排版宽度。
@@ -86,6 +120,54 @@ Color fillOfSlot(GridEntry entry, ThemeTokens tokens) {
 /// 另各占 12px。这里仍**不下调**：宽视口（1400 ⇒ 内宽 262.5）本来就走
 /// `maxWidth` 原值、逐像素不变；窄档与 2 倍字号档多裁一点，比让 `Row` 溢出安全。
 const double kChipContentMinWidth = 260;
+
+/// 左右边界把手（B25 · F3 / D9–D10）的**命中带宽**（像素）。
+///
+/// 判据下限是 10px：6px 的窄带要求用户「瞄准」才抓得住，而他报的缺陷正是
+/// 「抓不到」。这里取 12px，并把整条带都放在**段内**（起点贴左缘、终点贴
+/// 右缘）：命中带一旦跨出段边界，把手矩形与段边缘就会差 5px 以上，「与段
+/// 边缘差 ≤2px」这条判据当场判红；段外那一半还可能被 `day-grid` 容器的
+/// `Clip.antiAlias` 裁掉。
+const double kEdgeHandleHitWidth = 12;
+
+/// 把手竖线本身的宽 / 高（视觉层，比命中带窄得多）。
+const double kEdgeHandleBarWidth = 2;
+const double kEdgeHandleBarHeight = 12;
+
+/// 上下边界把手（B23 · D6-3 / B27 · R1）的单条**命中带高度**（像素）。
+///
+/// 段自身只有 [kLaneContentHeight] = 18px：上下各 7px 之后中间仍留 4px 给整条
+/// 拖动（B23 已验收能力，不得削弱）。B27 起这两个把手挂在**网格级** `Stack`，
+/// 且排在左右把手之后 —— 段左上 / 右上角因此归纵向改边界，而不是被 12px 宽的
+/// 横向把手先接走（那正是 D2「拖不到上一行 / 下一行」的形态之一）。
+const double kResizeHandleBandHeight = 7;
+
+/// 任务名相对行盒的**光学**竖直偏移（负值 = 上移）。
+///
+/// 为什么需要：`○` 与任务名的**盒**中心已经齐了（B24 实测差 0.0px），但
+/// 墨迹重心不在盒中心 —— `○` 是 `JetBrains Mono` 13px 里的几何圆，几乎占满
+/// em 方框；任务名是 `Inter` / `Noto Sans SC` 11px，汉字墨迹整体偏上。用户
+/// 当轮原话「位置偏低」指的就是这半个像素级的错位。
+///
+/// 取值由 `b25_day_grid_label_optical_test.dart` 实测确定（真实字体 +
+/// `toImage(pixelRatio: 2)` 像素扫描）：任务名墨迹 bbox `y=[146.5, 157.0]`
+/// 中心 151.75、灰度加权重心 151.68；`○` 字形墨迹 bbox `y=[146.0, 155.5]`
+/// 中心 150.75、重心 150.73 —— bbox 中心差 **1.00px**、光学重心差
+/// **0.96px**，故取 `-0.5`（上移半个逻辑像素）。
+///
+/// 为什么必须上 2 倍栅格：dpr=1 且 `pixelRatio=1` 时，0.5px 位移会被整数化
+/// 抹平，常量 0 与 -0.5 的扫描结果**逐位相同**（bbox 与重心都测不出差异）。
+/// 这条数值只能由像素扫描给出，`tester.getRect` 看不见。
+///
+/// 为什么是半个像素而不是整数：汉字与 `○` 的**盒**中心本来就齐（B24 实测
+/// 差 0.00px），光学差只来自两者字形在各自盒内的重心差。取 -1 会过冲，
+/// 比不修还偏。
+///
+/// 为什么用 `Transform.translate` 而不是改行高 / 内边距：位移只该落在墨迹上。
+/// 一改布局，B24 那条「任务名盒中心与勾选框盒中心 ≤1px」的契约会当场破掉
+/// （本棒只有**升级**判据的授权，没有放宽的授权）；`Transform` 只进绘制层，
+/// 盒几何逐像素不变。
+const double kChipLabelOpticalOffsetY = -0.5;
 
 /// 纵轴小时 / 横轴分钟的方格时间轴。
 ///
@@ -144,6 +226,71 @@ class _DayGridState extends ConsumerState<DayGrid> {
 
   /// 极简模式的当前值（见 [DayGrid.minimal]）：只影响悬停浮窗的内容行。
   bool _minimal = false;
+
+  /// 悬停中的计划条目 id（B23 · D6-1）；`null` = 没有条目被悬停。
+  ///
+  /// 存的是**条目 id** 而不是「段」：同一条任务跨行时会被切成多段，悬停任意
+  /// 一段都要让整条（含续段）一起变色 —— 用 id 做键才能一次到位，不必逐段
+  /// 各记一份悬停状态、也不需要它们互相同步。
+  String? _hoveredPlanItemId;
+
+  /// 点选中的计划条目 id（B23 · D6-2）；`null` = 未选中。
+  ///
+  /// 选中是**单选**：点另一块直接改选，点空白清空。契约 §9.3 明确不实现
+  /// 「再次单击同一块取消选中」—— 已经选中的块再点一次是**开详情**。
+  String? _selectedPlanItemId;
+
+  /// 正在拖边界改起止的条目 id（B23 · D6-3）；`null` = 没在拖。
+  ///
+  /// 拖动过程只写本地字段、**不落库**：`TimelineStore.reschedule` 只在
+  /// `onVerticalDragEnd`（[_endResize]）里调用一次。松手前被打断不会留下
+  /// 半截写入。
+  String? _resizingId;
+
+  /// 拖的是上边界（`true`，改开始）还是下边界（`false`，改结束）。
+  bool _resizingStartEdge = true;
+
+  /// 拖动中的预览起止（分钟）。松手时才作为 `reschedule` 的入参。
+  int _resizeStartMinute = 0;
+  int _resizeEndMinute = 0;
+
+  /// 被拖那条边界在拖动开始时的**锚点像素**（B27 · D2）：段的**渲染上缘**
+  /// （= [_segmentRectFor] 的静态 `top`），**不是** `yOfMinute(起止分钟)`。
+  ///
+  /// 段是行内**顶对齐**的：09:50 起手的段画在 09:00 那一行的顶上，而
+  /// `yOfMinute(09:50)` 已经往下走了 36.7px。拿后者当基准，`accum == 0` 的那
+  /// 一帧预览就会从行顶跳到 09:50 的像素位置（实测 34.7px），用户看到的是
+  /// 「一按下去整块先蹦一下」。B27 · R2 的硬判据就是这一帧不许跳。
+  double _resizeAnchorY = 0;
+
+  /// 被拖那条边界在拖动开始时的分钟值（起点 `startMinute` / 终点 `endMinute`）。
+  ///
+  /// 纵向换算改成「锚点像素处的分钟差」之后，落点 = 本值 + 分钟差，不再依赖
+  /// `yOfMinute(起止分钟)` 与段渲染位置之间的相对偏移（B27 · R2 的 `accum == 0`
+  /// 严格等于本值，靠的就是两个 `minuteAt` 入参完全相同 ⇒ 差值为 0）。
+  int _resizeBaseMinute = 0;
+
+  /// 累计位移（像素）。
+  ///
+  /// 用「累计值 + 固定基准」而不是「逐次增量的当前值」重算：换基准一旦被
+  /// 夹取后的预览值反噬，快速拖动时会出现「拖过去又弹回来」的粘滞感。
+  double _resizeAccumDy = 0;
+
+  /// 这次拖动改的是**横向**边界（左右把手）还是纵向边界（上下把手）。
+  ///
+  /// 两条轴共用 [_resizingId] / [_resizeStartMinute] / [_resizeEndMinute] 这套
+  /// 预览状态，只在这里分叉：纵向按 `yOfMinute` 换算分钟，横向按「累计 dx
+  /// ÷ 列宽」换算列。混用会让上下把手在松手时按错基准落库一次。
+  bool _resizeHorizontal = false;
+
+  /// 横向拖动的累计位移（像素），与 [_resizeAccumDy] 同款「累计 + 固定基准」。
+  double _resizeAccumDx = 0;
+
+  /// 拖动开始时的列宽（`gridWidth / kGridCols`），拖动期间不变。
+  ///
+  /// 存下来而不是每次问布局要：`SlotLayout` 本身不含宽度，而 `build` 的
+  /// `gridWidth` 在 `onHorizontalDragUpdate` 里已经不在作用域内。
+  double _resizeCellWidth = 0;
 
   /// 每个条目一个稳定焦点节点：条目会被拖动/重建，节点不能跟着重建。
   final Map<String, FocusNode> _rowNodes = <String, FocusNode>{};
@@ -333,6 +480,10 @@ class _DayGridState extends ConsumerState<DayGrid> {
     // 边框左右各吃 1px，组件堆里所有条目与列线都画在边框之内。
     final double gridWidth = gridOuterWidth - 2 < 0 ? 0 : gridOuterWidth - 2;
     return GestureDetector(
+      // B23 · D6-2：点空白处取消选中。手势竞技场里准入顺序由**内向外**，
+      // 条目内部的 `InkWell` / 把手识别器先入，所以点条目不会被这里抢走；
+      // 只有真正落在格线上的点击才会走到 [_clearSelection]。
+      onTap: _clearSelection,
       onSecondaryTapDown: (TapDownDetails details) =>
           _onContextMenu(_minuteAt(details.localPosition)),
       child: DragTarget<String>(
@@ -390,6 +541,21 @@ class _DayGridState extends ConsumerState<DayGrid> {
                     // 占位：左缘由起点分钟换算的列决定，纵向落位由车道决定。
                     for (final SlotSegment seg in layout.segments)
                       _segmentTile(seg, layout, gridWidth, t),
+                    // 左右边界把手（B25 · F3 / D9–D10）挂在**网格级** `Stack`，
+                    // 而不是段内那个 `Stack`：段自身只有 18px 高、宽度也就几
+                    // 百像素，`Positioned` 的窄带一旦溢出就会被段外裁剪吃掉，
+                    // 而且过不了 `RenderBox.size.contains` 的命中判定。
+                    // 排在条目之后 ⇒ `Stack` 逆序命中先到把手，指针压在段
+                    // 边缘时抓到的是边界（而不是整条拖动）。
+                    for (final SlotSegment seg in layout.segments)
+                      ..._edgeHandlesOf(seg, layout, gridWidth, t),
+                    // 上下边界把手（B27 · R1）同样挂在网格级，并且排在左右把手
+                    // **之后**：`Stack` 逆序命中的第一层因此是上下把手 —— 段左
+                    // 上 / 右上角（左右把手那条 12px 带的高处两端）抓到的才是
+                    // 「改起止」，而不是被横向把手接走（实测：矩形纹丝不动，
+                    // 正是用户报的 D2）。中间那条 4px 仍留给整条 `Draggable`。
+                    for (final SlotSegment seg in layout.segments)
+                      ..._verticalHandlesOf(seg, layout, gridWidth, t),
                     if (_entries.isEmpty)
                       Positioned(
                         left: 0,
@@ -464,7 +630,14 @@ class _DayGridState extends ConsumerState<DayGrid> {
     ThemeTokens t,
   ) {
     final GridEntry entry = seg.entry;
-    final Rect rect = layout.tileRect(seg, gridWidth);
+    // 悬停 / 选中都以**条目 id** 为键：同一条任务被切成多段时，任意一段的
+    // 悬停或选中都要让整条（含续段）一起变色（B23 · D6-1 / D6-2）。
+    final bool hovered = _hoveredPlanItemId == entry.id;
+    final bool selected = _selectedPlanItemId == entry.id;
+    // 矩形（含拖动预览）统一问 [_segmentRectFor]：左右把手要按同一份矩形
+    // 落位，各算一份的话拖动时把手不会跟着走（条目按预览重绘、把手按静态
+    // 矩形定位 ⇒ 正在抓的那条竖线从指针下滑走）。
+    final Rect rect = _segmentRectFor(seg, layout, gridWidth);
     // head 段沿用并发之前的 key（`day-grid-entry-<id>`），续段另起后缀：
     // 既有断言按 id 取到的是「条目第一段」的矩形，语义没变。
     final String key = seg.isHead
@@ -476,6 +649,8 @@ class _DayGridState extends ConsumerState<DayGrid> {
       keyValue: key,
       live: seg.isHead,
       showBody: seg.isHead,
+      hovered: hovered,
+      selected: selected,
       seg: seg,
       layout: layout,
       gridWidth: gridWidth,
@@ -522,24 +697,71 @@ class _DayGridState extends ConsumerState<DayGrid> {
       width: rect.width < 0 ? 0 : rect.width,
       height: rect.height < 0 ? 0 : rect.height,
       child: seg.isHead
-          ? Draggable<String>(
-              data: 'plan:${entry.id}',
-              feedback: Material(
-                color: Colors.transparent,
-                child: SizedBox(
-                  width: 180,
-                  child: _chipShell(
-                    entry,
-                    t,
-                    keyValue: key,
-                    live: false,
-                    showBody: true,
+          ? _withHover(
+              entry,
+              Stack(
+                children: <Widget>[
+                  Positioned.fill(
+                    child: Draggable<String>(
+                      data: 'plan:${entry.id}',
+                      feedback: Material(
+                        color: Colors.transparent,
+                        // 高度必须自带：反馈块挂在 Overlay 的 `Positioned` 上，
+                        // 纵向是**无界**约束，而 `_chipShell` 内层的 `OverflowBox`
+                        // 写的是 `maxHeight: double.infinity` —— 无界父约束下会算出
+                        // 无限尺寸，debug 直接命中 `performResize` 断言（拖动必崩）。
+                        // 取段矩形的高度，反馈块与放下的块也就同高（C4）。
+                        child: SizedBox(
+                          width: 180,
+                          height: rect.height,
+                          child: _chipShell(
+                            entry,
+                            t,
+                            keyValue: key,
+                            live: false,
+                            showBody: true,
+                          ),
+                        ),
+                      ),
+                      child: GestureDetector(
+                        onDoubleTap: () => _editRange(entry),
+                        child: tile,
+                      ),
+                    ),
                   ),
-                ),
-              ),
-              child: GestureDetector(
-                onDoubleTap: () => _editRange(entry),
-                child: tile,
+                  // 选中态高亮环（B23 · D6-2）：独立一层 `IgnorePointer` +
+                  // `DecoratedBox` 叠在外壳之上，**不改** `_chipShell` 那条
+                  // `BoxDecoration` —— 既有「左边框 2px / 上右下 hair」的逐值
+                  // 断言因此逐字不变。环只挂首段：整条只有一个环。
+                  if (selected)
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          key: ValueKey<String>(
+                            'day-grid-selected-ring-${entry.id}',
+                          ),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(
+                              AppTokens.radius,
+                            ),
+                            border: Border.all(color: t.ink, width: 1.5),
+                          ),
+                        ),
+                      ),
+                    ),
+                  // 上下两个拖拽把手（B23 · D6-3 / B26 · D2）B27 起**不在这里**
+                  // 了：段内这个 `Stack` 整体排在网格级左右把手**之下**，而左右
+                  // 把手是 12px 宽、从段顶贯到段底 —— 用户从段左上角（或右上角）
+                  // 起手拖起止时间，抓到的是横向把手，纵向拖拽当场被丢弃，矩形
+                  // 纹丝不动。两个把手现在由 [_verticalHandlesOf] 在网格级
+                  // `Stack` 里、排在左右把手之后再挂，并直接取 [_segmentRectFor]
+                  // 的**预览**矩形，因此拖动时跟着指针走。
+                  //
+                  // 挂载条件（B26 · C8/C10）随之搬进 [_verticalHandlesOf]：悬停 /
+                  // 选中 / 正在拖这条边界三者之一。拖动中恒挂这一条不能松 ——
+                  // `onVerticalDragEnd` 的写入全靠承载拖拽的那个 `GestureDetector`
+                  // 还在树里，B25 踩过「把手移出树 ⇒ 写入丢失」。
+                ],
               ),
             )
           // Task 53 · 诉求 2：续段**不画文字**，但它仍是同一条任务的一部分 ——
@@ -554,12 +776,15 @@ class _DayGridState extends ConsumerState<DayGrid> {
           // 为什么不加 `Draggable` / `onDoubleTap`：拖动与「改起止时间」都
           // 是**整条任务**的操作，入口留在首段即可；两个分支的命中区互不
           // 重叠，不会和首段的 `GestureDetector` 抢同一次点击。
-          : _hoverCardAround(
+          : _withHover(
               entry,
-              InkWell(
-                onTap: () => _openDetail(entry),
-                canRequestFocus: false,
-                child: tile,
+              _hoverCardAround(
+                entry,
+                InkWell(
+                  onTap: () => _onTapEntry(entry),
+                  canRequestFocus: false,
+                  child: tile,
+                ),
               ),
             ),
     );
@@ -582,6 +807,9 @@ class _DayGridState extends ConsumerState<DayGrid> {
     required String keyValue,
     required bool live,
     bool showBody = true,
+    // B23 · D6-1 / D6-2：悬停与选中只影响**底色叠加**，不影响外壳结构与边框。
+    bool hovered = false,
+    bool selected = false,
     SlotSegment? seg,
     SlotLayout? layout,
     double gridWidth = 0,
@@ -611,7 +839,12 @@ class _DayGridState extends ConsumerState<DayGrid> {
         padding: const EdgeInsets.symmetric(horizontal: 4),
         alignment: Alignment.centerLeft,
         decoration: BoxDecoration(
-          color: fillOfSlot(entry, t),
+          color: fillOfSlot(
+            entry,
+            t,
+            hovered: hovered,
+            selected: selected,
+          ),
           border: Border(
             left: continuesAbove
                 ? BorderSide(color: t.hair)
@@ -690,7 +923,7 @@ class _DayGridState extends ConsumerState<DayGrid> {
           requirePrimaryFocus: true,
           ringKey: const ValueKey<String>('focus-ring-border-plan-row'),
           child: InkWell(
-            onTap: () => _openDetail(entry),
+            onTap: () => _onTapEntry(entry),
             canRequestFocus: false,
             child: body,
           ),
@@ -747,16 +980,21 @@ class _DayGridState extends ConsumerState<DayGrid> {
         (quadrant != null ? 14 : 0) +
         ((seg?.continuesAbove ?? false) ? 12 : 0) +
         6;
-    final Widget titleText = Text(
-      entry.title,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: TextStyle(
-        fontSize: 11,
-        color: t.ink2,
-        // Task 53 · 诉求 3：完成态**不再**画删除线（用户原话「不要显示删除
-        // 线」）。「已完成」已由前置勾选框（第一重）与四态底色（第二重）表达，
-        // 删除线是同一件事的第三遍重复，代价却是标题本身变得难读。
+    final Widget titleText = Transform.translate(
+      // B25 · F2 / D8：只挪墨迹、不挪盒 —— 为什么必须这样见
+      // [kChipLabelOpticalOffsetY] 的注释（改布局会顶破 B24 的盒中心契约）。
+      offset: const Offset(0, kChipLabelOpticalOffsetY),
+      child: Text(
+        entry.title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: 11,
+          color: t.ink2,
+          // Task 53 · 诉求 3：完成态**不再**画删除线（用户原话「不要显示删除
+          // 线」）。「已完成」已由前置勾选框（第一重）与四态底色（第二重）表达，
+          // 删除线是同一件事的第三遍重复，代价却是标题本身变得难读。
+        ),
       ),
     );
     final double? titleWidth = titleLimit == null ? null : titleLimit - chrome;
@@ -1009,6 +1247,656 @@ class _DayGridState extends ConsumerState<DayGrid> {
     });
   }
 
+  /// 单击条目（B23 · D6-2 / 契约 §9.3）。
+  ///
+  /// 未选中 ⇒ 只选中；**已选中再次单击 ⇒ 开详情**。契约 §9.3 明确不实现
+  /// 「再次单击取消选中」：取消只有两条路 —— 点空白，或改选另一块。
+  void _onTapEntry(GridEntry entry) {
+    if (_selectedPlanItemId == entry.id) {
+      _openDetail(entry);
+      return;
+    }
+    setState(() => _selectedPlanItemId = entry.id);
+  }
+
+  /// 点空白处清空选中（B23 · D6-2）。
+  void _clearSelection() {
+    if (_selectedPlanItemId == null) {
+      return;
+    }
+    setState(() => _selectedPlanItemId = null);
+  }
+
+  /// 悬停进出：以条目 id 为键，同一条任务的全部段一起变色（B23 · D6-1）。
+  ///
+  /// [only] 用于 `onExit`：只有「离开的正是当前悬停的那条」时才清空，
+  /// 否则从 A 段移到 B 段会先清后设，整条闪一下。
+  void _setHovered(String? id, {String? only}) {
+    if (only != null && _hoveredPlanItemId != only) {
+      return;
+    }
+    if (_hoveredPlanItemId == id) {
+      return;
+    }
+    setState(() => _hoveredPlanItemId = id);
+  }
+
+  /// 给一段套上悬停监听。
+  ///
+  /// 抽出来是因为首段与续段都要挂：用户看到的是「同一条任务」，悬停第二行
+  /// 也该点亮整条。
+  Widget _withHover(GridEntry entry, Widget child) {
+    return MouseRegion(
+      onEnter: (PointerEnterEvent _) => _setHovered(entry.id),
+      onExit: (PointerExitEvent _) => _setHovered(null, only: entry.id),
+      child: child,
+    );
+  }
+
+  /// 拖拽把手：上边界改开始、下边界改结束（B23 · D6-3）。
+  ///
+  /// 只在**首段**挂载（续段不挂 —— 同一条任务只该有一对边界），但挂载条件
+  /// 已从「仅选中态」放开到 [_segmentTile] 里的「悬停 / 选中 / 正在拖这条
+  /// 边界」（B26 · C8/C10）。
+  ///
+  /// 换算全部走 [`SlotLayout.minuteAt`]，**落点按 1 分钟**：原来套
+  /// `alignMinuteDown` / `alignMinuteUp` 会把落点吸到 00/15/30/45，用户拖到
+  /// 07:07 却写进 07:00 —— 正是 B26 · D1 报的缺陷形态。1 分钟粒度的纯函数
+  /// 在 `slot_state.dart`，`slot_range_dialog.dart` 的 15 分钟语义不受影响。
+  /// [anchorY] 是段在拖动开始时的**渲染上缘**，由 [_verticalHandlesOf] 现算后
+  /// 传进来（B27 · R2）：把手的 `Positioned` 在拖动中会跟着预览矩形走，锚点
+  /// 却必须是按下那一帧的静态值，所以在外面算好、只在这里快照一次。
+  ///
+  /// 这里**不**照抄左右把手的 `MouseRegion.onEnter/onExit`：上下把手的挂载条件
+  /// 依赖悬停态，而它们与芯片的 `_withHover` 区域重叠 —— 指针从把手滑进段中间
+  /// 时，若 `onExit` 把悬停清掉，两个把手会当场卸载，且芯片的 `MouseRegion`
+  /// 已经处于「在里面」状态、不会再发 enter，热区就永久失效了。悬停态由芯片
+  /// 自己维持即可（把手区域整体落在段矩形内，指针进入段时一定先触发芯片的
+  /// `onEnter`），`cursor` 单独由这一层 `MouseRegion` 负责。
+  Widget _resizeHandle(
+    GridEntry entry,
+    SlotLayout layout, {
+    required bool startEdge,
+    required double anchorY,
+    required ThemeTokens t,
+  }) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    return Semantics(
+      label: startEdge
+          ? l10n.timelineSlotResizeStartHint
+          : l10n.timelineSlotResizeEndHint,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.resizeUpDown,
+        child: GestureDetector(
+          key: ValueKey<String>(
+            'day-grid-handle-${startEdge ? 'start' : 'end'}-${entry.id}',
+          ),
+          behavior: HitTestBehavior.opaque,
+          onVerticalDragStart: (DragStartDetails _) => _beginResize(
+            entry,
+            startEdge: startEdge,
+            anchorY: anchorY,
+          ),
+          onVerticalDragUpdate: (DragUpdateDetails details) =>
+              _updateResize(entry, layout, details.delta.dy),
+          onVerticalDragEnd: (DragEndDetails _) => _endResize(entry),
+          onVerticalDragCancel: _cancelResize,
+          // 细线仍贴边：上把手贴上缘、下把手贴下缘。热区从 6px 放宽到 7px
+          // 是为了好抓，不是把线画到段中间 —— `Center` 会让线在 7px 热区里
+          // 取 2.5px，比原来低半像素、观感上离开了边界。
+          child: Align(
+            alignment: startEdge ? Alignment.topCenter : Alignment.bottomCenter,
+            child: Padding(
+              padding: EdgeInsets.only(
+                top: startEdge ? 2 : 0,
+                bottom: startEdge ? 0 : 2,
+              ),
+              child: Container(
+                width: 28,
+                height: 2,
+                decoration: BoxDecoration(
+                  color: t.ink.withValues(alpha: 0.45),
+                  borderRadius: BorderRadius.circular(1),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 开始拖边界：只记本地状态，不落库（写入在 [_endResize]）。
+  ///
+  /// 基准是**段的渲染上缘**（[anchorY]）而不是 `yOfMinute(起止分钟)`：段在行内
+  /// 顶对齐，两者在 09:50 这类非整点起点上会差 36.7px，拿后者当基准会让预览在
+  /// 按下那一帧整体跳位（B27 · D2，实测跳 34.7px）。
+  ///
+  /// 之后按「累计位移 + 固定基准」反算分钟 —— 若改用「逐次增量的当前值」，被
+  /// 夹取后的预览值会反噬基准，快速拖动时出现「拖过去又弹回来」的粘滞感。
+  void _beginResize(
+    GridEntry entry, {
+    required bool startEdge,
+    required double anchorY,
+  }) {
+    setState(() {
+      _resizingId = entry.id;
+      _resizingStartEdge = startEdge;
+      // 纵向把手走「锚点分钟差」：横向那套「累计 dx ÷ 列宽」必须显式关掉，
+      // 否则上一次横向拖动留下的累加量会被这一次当成列位移用。
+      _resizeHorizontal = false;
+      _resizeStartMinute = entry.startMinute;
+      _resizeEndMinute = entry.endMinute;
+      _resizeAnchorY = anchorY;
+      _resizeBaseMinute = startEdge ? entry.startMinute : entry.endMinute;
+      _resizeAccumDy = 0;
+      _resizeAccumDx = 0;
+    });
+  }
+
+  /// 拖动中：只更新预览起止（夹取 `0 ≤ start < end ≤ 1440`）。
+  ///
+  /// 落点**不吸附**（B26 · C1/C2）：`minuteAt` 出来是哪一分钟就预览哪一分钟，
+  /// 预览与落库因此同源（C4）。夹取走 [`clampToDay`] 而不是窗口口径 ——
+  /// `DayWindow.clampMinute` 会把往上拖的落点静默压回 `startMinute`，
+  /// 用户看到的是「拖不动」（C9）。
+  void _updateResize(GridEntry entry, SlotLayout layout, double dy) {
+    if (_resizingId != entry.id) {
+      return;
+    }
+    final double accum = _resizeAccumDy + dy;
+    // 落点 = 基准分钟 + **锚点处的分钟差**（B27 · R2）：锚点与指针都问
+    // [`SlotLayout.minuteAt`]，相减之后只剩位移，段的行内偏移（顶对齐、车道
+    // 内缩）自动抵消。`accum == 0` 时两个入参完全相同 ⇒ 差值恒为 0 ⇒ 落点
+    // 严格等于 [_resizeBaseMinute]，不存在 ±1 分钟的取整漂移。
+    final int raw = clampToDay(
+      _resizeBaseMinute +
+          (layout.minuteAt(_resizeAnchorY + accum) -
+              layout.minuteAt(_resizeAnchorY)),
+    );
+    setState(() {
+      _resizeAccumDy = accum;
+      if (_resizingStartEdge) {
+        // 最小持续 1 分钟（C6）：`start` 最多贴到 `end - 1`，不吞掉终点。
+        int start = raw > _resizeEndMinute - 1
+            ? _resizeEndMinute - 1
+            : raw;
+        if (start < 0) {
+          start = 0;
+        }
+        _resizeStartMinute = start;
+      } else {
+        int end = raw < _resizeStartMinute + 1
+            ? _resizeStartMinute + 1
+            : raw;
+        if (end > 1440) {
+          end = 1440;
+        }
+        _resizeEndMinute = end;
+      }
+    });
+  }
+
+  /// 松手：预览起止真有变化才落库一次 `reschedule`。
+  Future<void> _endResize(GridEntry entry) async {
+    if (_resizingId != entry.id) {
+      return;
+    }
+    final int start = _resizeStartMinute;
+    final int end = _resizeEndMinute;
+    final bool changed =
+        start != entry.startMinute || end != entry.endMinute;
+    setState(() {
+      _resizingId = null;
+      _resizeHorizontal = false;
+      _resizeAccumDy = 0;
+      _resizeAccumDx = 0;
+    });
+    if (!changed) {
+      return;
+    }
+    await _guard(() async {
+      await _storeOf.reschedule(
+        planItemId: entry.id,
+        startMinute: start,
+        endMinute: end,
+      );
+    });
+  }
+
+  /// 拖拽被取消（不是正常松手）：丢弃预览，不落库。
+  void _cancelResize() {
+    if (_resizingId == null) {
+      return;
+    }
+    setState(() {
+      _resizingId = null;
+      _resizeHorizontal = false;
+      _resizeAccumDy = 0;
+      _resizeAccumDx = 0;
+    });
+  }
+
+  /// 段矩形的**分钟精度**横向几何（B26 · C5）。
+  ///
+  /// 左缘 = 段起点距本行起点的分钟数 ÷ [kSlotMinutes] × 列宽；纵向沿用
+  /// [SlotLayout.tileRect]（行内顶对齐 + 车道 / 内嵌盒偏移 —— 那是 Task 51/53
+  /// 的有意设计，本轮不动）。原来横向按 `col` 量化，`06:07` 会被画在 `06:00`
+  /// 的列线上：拖动落点已经是分钟精度，视觉却还停在格线上，C4 要求的
+  /// 「预览与落库同源」就不成立。
+  ///
+  /// 15 分钟对齐的段与 [SlotLayout.tileRect] 逐像素相同（左右各内缩 2px），
+  /// 所以既有夹具的几何断言不会因为这次改动漂移。
+  Rect _minuteRectOf(SlotSegment seg, SlotLayout layout, double gridWidth) {
+    final Rect base = layout.tileRect(seg, gridWidth);
+    final double cellWidth = gridWidth / kGridCols;
+    if (cellWidth <= 0) {
+      return base;
+    }
+    final int rowStart = seg.rowStartMinute;
+    final double left =
+        (seg.startMinute - rowStart) / kSlotMinutes * cellWidth + 2;
+    final double right =
+        (seg.endMinute - rowStart) / kSlotMinutes * cellWidth - 2;
+    return Rect.fromLTWH(
+      left,
+      base.top,
+      right - left < 0 ? 0 : right - left,
+      base.height,
+    );
+  }
+
+  /// 段矩形的唯一来源：静态矩形 + 拖动预览。
+  ///
+  /// 条目与左右把手都问它，才保证「抓的那条边」与「看到的那条边」始终是同一条。
+  Rect _segmentRectFor(SlotSegment seg, SlotLayout layout, double gridWidth) {
+    final Rect base = _minuteRectOf(seg, layout, gridWidth);
+    if (_resizingId != seg.entry.id) {
+      return base;
+    }
+    if (_resizeHorizontal) {
+      // 只改被拖的那一侧：起点把手那条钉住右缘、终点把手那条钉住左缘，
+      // 段宽因此随指针伸缩，而不是整段平移。
+      final bool dragged =
+          _resizingStartEdge ? !seg.continuesAbove : !seg.continuesBelow;
+      if (!dragged) {
+        return base;
+      }
+      final double cellWidth = gridWidth / kGridCols;
+      if (cellWidth <= 0) {
+        return base;
+      }
+      // 被拖的那一侧按分钟折算像素（B26 · C3/C4），另一侧钉在本段自己的
+      // 边界上。两端都夹在本行内：横向预览不该把段画到隔壁行去。
+      final int rowStart = seg.rowStartMinute;
+      final int rowEnd = rowStart + kGridCols * kSlotMinutes;
+      final int startMinute = _resizingStartEdge
+          ? _resizeStartMinute.clamp(rowStart, seg.endMinute - 1)
+          : seg.startMinute;
+      final int endMinute = _resizingStartEdge
+          ? seg.endMinute
+          : _resizeEndMinute.clamp(seg.startMinute + 1, rowEnd);
+      final double left =
+          (startMinute - rowStart) / kSlotMinutes * cellWidth + 2;
+      final double right =
+          (endMinute - rowStart) / kSlotMinutes * cellWidth - 2;
+      final double width = right - left;
+      return Rect.fromLTWH(
+        left,
+        base.top,
+        width < 0 ? 0 : width,
+        base.height,
+      );
+    }
+    // 纵向预览只作用于**被拖的那一段**（B28）：改开始 ⇒ 首段
+    // （`!continuesAbove`），改结束 ⇒ 末段（`!continuesBelow`）。旧实现按
+    // `isHead` 一刀切，而 B28 之前下边界把手恰好挂在首段上，于是「被拖的那段」
+    // 与「实际动的那段」不是同一段 —— 中间段原地不动，用户以为拖不动。
+    final bool dragged =
+        _resizingStartEdge ? !seg.continuesAbove : !seg.continuesBelow;
+    if (!dragged) {
+      return base;
+    }
+    // 预览按**整段平移**画（B27 · R2 / B28）：位移量取「预览分钟与原始分钟的
+    // `yOfMinute` 差」，与落点同源 —— `accum == 0` 时两处都是 0，预览与静态
+    // 矩形逐像素重合，按下那一帧不跳（旧实现把 `yOfMinute(起止分钟)` 当绝对
+    // 位置，09:50 起手就跳 34.7px）。行高被内容撑高时也自动同源，不按
+    // `kHourRowHeight` 硬算。
+    //
+    // 平移而不是「钉住另一端只拉伸被拖那一侧」：左右把手的纵向拖动按整行位移
+    // （时内分钟不变），末段实际就是整体挪到另一行；拉伸会把 18px 的芯片画成
+    // 跨两行的长条、把手也跟着离开指针，正是 B28 报的「拖不动」观感。
+    final int fromMinute = _resizingStartEdge
+        ? seg.entry.startMinute
+        : seg.entry.endMinute;
+    final int toMinute =
+        _resizingStartEdge ? _resizeStartMinute : _resizeEndMinute;
+    final double dy =
+        layout.yOfMinute(toMinute) - layout.yOfMinute(fromMinute);
+    return Rect.fromLTWH(base.left, base.top + dy, base.width, base.height);
+  }
+
+  /// 一条段上该挂的上下把手（B23 · D6-3 / B27 · R1 / B28 · D1）。
+  ///
+  /// **按端点归属挂带**：上带只挂首段（`!continuesAbove`，改开始时间）、下带只
+  /// 挂末段（`!continuesBelow`，改结束时间），中间段一个都不挂。B28 之前是一刀
+  /// 切「只挂首段、且首段挂一对」，于是跨小时条目的下边界把手落在首段的底 ——
+  /// 那正是整点的行界，往下拖一点就被「end 不许越过行界」夹回，用户报的
+  /// 「无法把结束时间跨小时减小」就是这么来的。[_segmentRectFor] 的纵向预览同步
+  /// 改成只平移**被拖的那一段**，两边口径一致，把手因此始终跟着指针。
+  ///
+  /// 挂载条件（B26 · C8/C10）：悬停 / 选中 / 正在拖这条边界三者之一。B23 起
+  /// 要求「先选中」才给把手，用户报的缺陷就是「第一下无处可落」；悬停即挂
+  /// 满足 C8，拖动中恒挂保证 `onVerticalDragEnd` 触发时承载拖拽的
+  /// `GestureDetector` 还在树里（B25 踩过「把手移出树 ⇒ 写入丢失」）。
+  ///
+  /// 几何与 B26 的段内把手**逐像素相同**（上带贴 `rect.top`、下带贴
+  /// `rect.bottom`，高度各 `kResizeHandleBandHeight`），差别只在层级：挂在网格
+  /// 级 `Stack` 且排在左右把手之后，段左上 / 右上角因此归纵向改边界。段高不足
+  /// 两个带时按比例缩带高，中间至少留 2px 给整条 `Draggable`。
+  List<Widget> _verticalHandlesOf(
+    SlotSegment seg,
+    SlotLayout layout,
+    double gridWidth,
+    ThemeTokens t,
+  ) {
+    final GridEntry entry = seg.entry;
+    // 中间段两个端点都不在它身上（B28 · D1）。
+    if (seg.continuesAbove && seg.continuesBelow) {
+      return const <Widget>[];
+    }
+    if (_hoveredPlanItemId != entry.id &&
+        _selectedPlanItemId != entry.id &&
+        _resizingId != entry.id) {
+      return const <Widget>[];
+    }
+    final Rect rect = _segmentRectFor(seg, layout, gridWidth);
+    final double band = rect.height >= kLaneContentHeight
+        ? kResizeHandleBandHeight
+        : ((rect.height - 2) / 2).clamp(2.0, kResizeHandleBandHeight);
+    final List<Widget> handles = <Widget>[];
+    if (!seg.continuesAbove) {
+      handles.add(
+        Positioned(
+          left: rect.left,
+          top: rect.top,
+          width: rect.width,
+          height: band,
+          child: _resizeHandle(
+            entry,
+            layout,
+            startEdge: true,
+            anchorY: rect.top,
+            t: t,
+          ),
+        ),
+      );
+    }
+    if (!seg.continuesBelow) {
+      handles.add(
+        Positioned(
+          left: rect.left,
+          top: rect.bottom - band,
+          width: rect.width,
+          height: band,
+          child: _resizeHandle(
+            entry,
+            layout,
+            startEdge: false,
+            anchorY: rect.top,
+            t: t,
+          ),
+        ),
+      );
+    }
+    return handles;
+  }
+
+  /// 一条段上该挂的左右把手（B25 · F3 / D9–D10）。
+  ///
+  /// 起点只挂首段（`!continuesAbove`）、终点只挂末段（`!continuesBelow`）：
+  /// 同一条任务只有一对左右边界。两个把手**常挂**、不要求先选中 —— 用户报的
+  /// 缺陷就是「抓不到」，藏进选中态等于没修；上下把手仍保持原来的「仅选中态」。
+  List<Widget> _edgeHandlesOf(
+    SlotSegment seg,
+    SlotLayout layout,
+    double gridWidth,
+    ThemeTokens t,
+  ) {
+    final List<Widget> handles = <Widget>[];
+    if (!seg.continuesAbove) {
+      handles.add(
+        _edgeResizeHandle(seg, layout, gridWidth, t, startEdge: true),
+      );
+    }
+    if (!seg.continuesBelow) {
+      handles.add(
+        _edgeResizeHandle(seg, layout, gridWidth, t, startEdge: false),
+      );
+    }
+    return handles;
+  }
+
+  /// 左右边界把手：起点贴段左缘、终点贴段右缘（与末段右缘那条 2px 收尾
+  /// 标记同位），命中带宽 `kEdgeHandleHitWidth`。
+  Widget _edgeResizeHandle(
+    SlotSegment seg,
+    SlotLayout layout,
+    double gridWidth,
+    ThemeTokens t, {
+    required bool startEdge,
+  }) {
+    final GridEntry entry = seg.entry;
+    final Rect rect = _segmentRectFor(seg, layout, gridWidth);
+    final bool strong =
+        _hoveredPlanItemId == entry.id || _selectedPlanItemId == entry.id;
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    return Positioned(
+      left: startEdge ? rect.left : rect.right - kEdgeHandleHitWidth,
+      top: rect.top,
+      width: kEdgeHandleHitWidth,
+      height: rect.height,
+      child: Semantics(
+        label: startEdge
+            ? l10n.timelineSlotResizeStartHint
+            : l10n.timelineSlotResizeEndHint,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.resizeLeftRight,
+          onEnter: (PointerEnterEvent _) => _setHovered(entry.id),
+          onExit: (PointerExitEvent _) => _setHovered(null, only: entry.id),
+          child: GestureDetector(
+            key: ValueKey<String>(
+              'day-grid-edge-handle-${startEdge ? 'start' : 'end'}-${entry.id}',
+            ),
+            behavior: HitTestBehavior.opaque,
+            // 把手压在条目之上（`Stack` 逆序命中），被它挡住的单击得自己
+            // 补回来 —— D10 明确要求「不得吞掉芯片点击」。
+            onTap: () => _onTapEntry(entry),
+            onHorizontalDragStart: (DragStartDetails _) => _beginEdgeResize(
+              entry,
+              startEdge: startEdge,
+              cellWidth: gridWidth / kGridCols,
+            ),
+            onHorizontalDragUpdate: (DragUpdateDetails details) =>
+                _updateEdgeResize(entry, details.delta.dx),
+            onHorizontalDragEnd: (DragEndDetails _) => _endResize(entry),
+            onHorizontalDragCancel: _cancelResize,
+            // 同一对把手也接纵向拖动（B28 · D2）：横向改分钟、纵向改整行，
+            // 两者共用一个 `GestureDetector`，由 Flutter 按「首个越过 slop 的
+            // 方向」仲裁，不自写仲裁、也不削弱任一方向。
+            //
+            // 锚点换算：`localPosition` 是把手自身（`Positioned.top = rect.top`）
+            // 的局部坐标，加上 `rect.top` 才是网格 y。落点口径见
+            // [_updateEdgeVerticalResize]（整行 × 60 分钟，时内分钟不变）。
+            onVerticalDragStart: (DragStartDetails details) =>
+                _beginEdgeVerticalResize(
+                  entry,
+                  startEdge: startEdge,
+                  anchorY: rect.top + details.localPosition.dy,
+                ),
+            onVerticalDragUpdate: (DragUpdateDetails details) =>
+                _updateEdgeVerticalResize(entry, layout, details.delta.dy),
+            onVerticalDragEnd: (DragEndDetails _) => _endResize(entry),
+            onVerticalDragCancel: _cancelResize,
+            child: Align(
+              alignment: startEdge
+                  ? Alignment.centerLeft
+                  : Alignment.centerRight,
+              // 内缩 3px：段外壳自己就有一条 2px 深色边（起点是左边框、
+              // 终点是那条收尾右边界），竖线压在它上面等于看不见。
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 3),
+                child: Container(
+                  width: kEdgeHandleBarWidth,
+                  height: kEdgeHandleBarHeight,
+                  decoration: BoxDecoration(
+                    color: t.ink.withValues(alpha: strong ? 0.5 : 0.24),
+                    borderRadius: BorderRadius.circular(1),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 开始横向拖边界：只记本地状态，不落库（写入仍只在 [_endResize]）。
+  void _beginEdgeResize(
+    GridEntry entry, {
+    required bool startEdge,
+    required double cellWidth,
+  }) {
+    setState(() {
+      _resizingId = entry.id;
+      _resizingStartEdge = startEdge;
+      _resizeHorizontal = true;
+      _resizeStartMinute = entry.startMinute;
+      _resizeEndMinute = entry.endMinute;
+      _resizeCellWidth = cellWidth <= 0 ? 1 : cellWidth;
+      _resizeAccumDx = 0;
+      _resizeAccumDy = 0;
+    });
+  }
+
+  /// 横向拖动中：位移按「像素 ÷ 列宽 × [kSlotMinutes]」**直接**折算成分钟增量
+  /// （B26 · C3），不再先量化成「第几列」：那样 0.3 列会被舍成 0 列（完全拖不
+  /// 动）、1.4 列会被舍成 1 列（少走 6 分钟），正是 B26 · D1 报的缺陷形态。
+  ///
+  /// 基准永远是 [GridEntry.startMinute] / [GridEntry.endMinute]（拖动开始时的
+  /// 原值），不是上一次的预览值 —— 被夹取后的预览值一旦反噬基准，快速来回拖
+  /// 就会出现「拖过去又弹回来」。
+  ///
+  /// 符号口径照判据：**向左拖 = 更早**（增量为负、start 变小），
+  /// **向右拖 = 更晚**（end 变大）。契约 §5 目标 2 第 3 条正文写的
+  /// `oldStart - deltaSlots * kSlotMinutes` 与其括注相反，按括注与验收判据实现。
+  void _updateEdgeResize(GridEntry entry, double dx) {
+    if (_resizingId != entry.id || !_resizeHorizontal) {
+      return;
+    }
+    final double accum = _resizeAccumDx + dx;
+    final int delta = minuteDeltaOfDrag(accum, _resizeCellWidth);
+    setState(() {
+      _resizeAccumDx = accum;
+      if (_resizingStartEdge) {
+        // 最小持续 1 分钟（C6）：终点不被起点吞掉。
+        int start = clampToDay(entry.startMinute + delta);
+        if (start > _resizeEndMinute - 1) {
+          start = _resizeEndMinute - 1;
+        }
+        if (start < 0) {
+          start = 0;
+        }
+        _resizeStartMinute = start;
+      } else {
+        int end = clampToDay(entry.endMinute + delta);
+        if (end < _resizeStartMinute + 1) {
+          end = _resizeStartMinute + 1;
+        }
+        if (end > 1440) {
+          end = 1440;
+        }
+        _resizeEndMinute = end;
+      }
+    });
+  }
+
+  /// 左右把手**纵向**拖动起手（B28 · D2）：按**整行**（60 分钟）改边界。
+  ///
+  /// 与横向口径刻意不同：横向按「像素 ÷ 列宽」折算分钟（B26 · C3），纵向先把
+  /// 像素反算成分钟、再吸附到整小时（`位移分钟 ÷ 60` 四舍五入 × 60）。整小时
+  /// 位移不改变「时内分钟数」，段在行内的横向位置因此逐像素不动，预览只需整段
+  /// 平移（[_segmentRectFor] 的纵向分支），不会出现「纵向拖一行、横向也跟着漂
+  /// 半格」的错觉。
+  ///
+  /// 吸附用四舍五入而不是截断：截断在锚点落在行内偏后时（如 11:58）会被一个
+  /// 像素的抖动推过行界、整小时跳一格；四舍五入的提交点在半行，与上下把手
+  /// 「拖过半才换行」的手感一致。
+  ///
+  /// 锚点 [anchorY] 是按下处的**网格 y**（调用方已把把手的局部坐标换成网格
+  /// 坐标）。累计位移记在 `_resizeAccumDy`：与段内把手一样用「累计 + 固定基准」，
+  /// 逐次增量会让被夹取后的预览反噬基准，快速来回拖就粘滞。
+  void _beginEdgeVerticalResize(
+    GridEntry entry, {
+    required bool startEdge,
+    required double anchorY,
+  }) {
+    setState(() {
+      _resizingId = entry.id;
+      _resizingStartEdge = startEdge;
+      _resizeHorizontal = false;
+      _resizeStartMinute = entry.startMinute;
+      _resizeEndMinute = entry.endMinute;
+      _resizeAnchorY = anchorY;
+      _resizeAccumDy = 0;
+      _resizeAccumDx = 0;
+    });
+  }
+
+  /// 左右把手纵向拖动中：分钟位移 → 整小时吸附，夹取规则与横向完全一致
+  /// （`start ≤ end - 1`、`end ≥ start + 1`、`0 ≤ 分钟 ≤ 1440`），落到同一条
+  /// [_endResize] 收尾，因此「松手只落一次 `reschedule`」照旧成立。
+  void _updateEdgeVerticalResize(
+    GridEntry entry,
+    SlotLayout layout,
+    double dy,
+  ) {
+    if (_resizingId != entry.id || _resizeHorizontal) {
+      return;
+    }
+    final double accum = _resizeAccumDy + dy;
+    // 像素 → 分钟交给 [`SlotLayout.minuteAt`]（行高被内容撑高时自动同源），
+    // 再按整小时吸附：半行（30 分钟）是提交门槛，一整行（44px）必然过线。
+    final int moved =
+        layout.minuteAt(_resizeAnchorY + accum) - layout.minuteAt(_resizeAnchorY);
+    final int delta = (moved / 60).round() * 60;
+    setState(() {
+      _resizeAccumDy = accum;
+      if (_resizingStartEdge) {
+        int start = clampToDay(entry.startMinute + delta);
+        if (start > _resizeEndMinute - 1) {
+          start = _resizeEndMinute - 1;
+        }
+        if (start < 0) {
+          start = 0;
+        }
+        _resizeStartMinute = start;
+      } else {
+        int end = clampToDay(entry.endMinute + delta);
+        if (end < _resizeStartMinute + 1) {
+          end = _resizeStartMinute + 1;
+        }
+        if (end > 1440) {
+          end = 1440;
+        }
+        _resizeEndMinute = end;
+      }
+    });
+  }
+
+  
+
   /// 条目级按键：`Space` 切勾选、`Enter` 开任务详情窗。
   ///
   /// 焦点不在条目上（落在复选框等子控件上）时让位 —— 就近优先，
@@ -1056,6 +1944,35 @@ class _DayGridState extends ConsumerState<DayGrid> {
     return aligned > win.endMinute ? win.endMinute : aligned;
   }
 
+  /// 像素 → 分钟（**不吸附**，B26 · C1/C5/C7）。
+  ///
+  /// 与 [_minuteAt] 的唯一区别是不套 `alignMinuteDown`：整条任务的搬运落点必须
+  /// 就是指针所在的那一分钟（判据 5），否则「拖下一行、指针偏 7 分钟」会被吸回
+  /// 行首 —— 用户看到放下位置与落库位置差 7 分钟。
+  ///
+  /// 夹取只夹**整日** `0..1440`（C9）：网格窗口的 `startMinute` 是渲染口径，
+  /// 不是数据的合法边界。
+  int _dropMinuteAt(Offset local, {required bool fromTile}) {
+    final DayWindow win = ref.read(dayWindowProvider);
+    final SlotLayout? layout = _layout;
+    // 只有从**格子里的任务块**拖起来时，落点才要减掉 `kLaneContentInset`：反馈
+    // 块的顶就是段矩形的顶，而段矩形相对行顶还留着这 2px 的缝
+    // （`SlotLayout.segmentTop`）。不减的话「块顶看着没动」落库也会晚 3 分钟
+    // （判据 5）—— 预览与落库必须同一个参照面（C4）。
+    //
+    // 待办 / 习惯是从左侧栏拖进来的，反馈块与行几何没有这层内缩关系，减了反而
+    // 会让落在整点上的放下偏到 3 分钟前（整点再被弹窗按一格对齐就成了上一格）。
+    final double inset = fromTile ? kLaneContentInset : 0;
+    final int raw;
+    if (layout == null) {
+      raw = win.startMinute +
+          (local.dy.clamp(0.0, win.height - 1) / kHourRowHeight * 60).round();
+    } else {
+      raw = layout.minuteAt(local.dy - inset);
+    }
+    return clampToDay(raw);
+  }
+
   int _nowMinute() {
     final DateTime now = DateTime.now();
     return now.hour * 60 + now.minute;
@@ -1085,7 +2002,9 @@ class _DayGridState extends ConsumerState<DayGrid> {
       end = gridEnd;
     }
     if (end <= start) {
-      end = start + kSlotMinutes;
+      // 兜底只给 1 分钟（C6 最小持续）。原来给 `kSlotMinutes`：落点已经能
+      // 到 23:59 之后，再加 15 分钟直接越过 1440，store 会判非法区间。
+      end = start < 24 * 60 ? start + 1 : 24 * 60;
     }
     return end;
   }
@@ -1180,12 +2099,15 @@ class _DayGridState extends ConsumerState<DayGrid> {
     if (box == null) {
       return;
     }
-    final int start = _minuteAt(box.globalToLocal(globalOffset));
     final List<String> parts = payload.split(':');
     if (parts.length != 2) {
       return;
     }
     final String kind = parts.first;
+    final int start = _dropMinuteAt(
+      box.globalToLocal(globalOffset),
+      fromTile: kind == 'plan',
+    ).clamp(0, 24 * 60 - 1);
     final String id = parts.last;
 
     switch (kind) {
@@ -1194,11 +2116,18 @@ class _DayGridState extends ConsumerState<DayGrid> {
         if (entry == null) {
           return;
         }
+        final int end = _endFor(start, entry.durationMinutes);
+        // 值没变就零写库（C7）：落点是分钟精度，位移不足半分钟会四舍五入回
+        // 原来那一分钟。不判这一下的话，在条目上按下再松手也会落一条 `rev+1`
+        // 的 oplog —— 账目被无意义记录污染，判据 10 也过不了。
+        if (start == entry.startMinute && end == entry.endMinute) {
+          return;
+        }
         await _guard(() async {
           await _storeOf.reschedule(
             planItemId: id,
             startMinute: start,
-            endMinute: _endFor(start, entry.durationMinutes),
+            endMinute: end,
           );
         });
       case 'todo':

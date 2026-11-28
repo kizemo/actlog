@@ -2,7 +2,14 @@
 //
 // Task 59 · 项目页「领域分布」面板 + 新建项目的「所属领域」。
 //
-// 数据层（纯 `test()`）钉六条：
+// **B22 变更（`docs/b22-projects-plan.md`）**：项目页只保留「甘特图 + 项目/任务
+// 起止日期」，领域分布面板与新建表单的领域芯片**整体下线**。因此界面层拆成两半：
+//   · 面板**组件自身**的口径仍然成立（W1/W4/W5/W5b）—— 改成组件级直挂，
+//     不经过项目页，钉住「纯展示组件」的行为，将来复用时不至于失守；
+//   · 项目页**零领域 UI** 是新的硬约束（W2/W3/W6/W7）—— 负控，先自证页面
+//     真渲染，再断言零芯片 / 零领域行 / 零面板。
+//
+// 数据层（纯 `test()`）钉七条（B22 未动）：
 //   D1：空列表 ⇒ 空统计（不是「一个未分类桶」）；
 //   D2：分桶计数与 ratio 正确（2×career + 1×learning ⇒ 2/3、1/3）；
 //   D3：排序 = 数量降序 → 同数按 key 字典序升序；
@@ -11,17 +18,7 @@
 //   D6：写链贯通 —— `createProject(domain:)` 落库，`listProjects()` 原样回读；
 //   D7：oplog payload 的字段级 diff 里记着 `domain`（同步侧看不到就等于丢改动）。
 //
-// 界面层（`testWidgets`）钉七条：
-//   W1：有项目 ⇒ 面板出现，本地化标签与「N 个项目」都在；
-//   W2（负控）：一个项目都没有 ⇒ 面板**不出现**；
-//   W3：表单选完领域再提交 ⇒ 新项目在库里 `domain == 所选 key`；
-//   W4：比例条长度严格正比于 ratio（2:1 的桶 ⇒ 2:1 的条）；
-//   W5：未知 key ⇒ 面板**原样显示 key**，不吞成「未分类」（59.4d 的界面侧兜底）；
-//   W5b：空串 domain ⇒ 面板显示「未分类」，且不借用表单的「未设置」占位；
-//   W7：领域芯片 = `projectDomainKeys` × 当前语言本地化标签，集合逐项相等
-//       （两处真源 —— 数据层的 key 清单 vs 页面的 `_domainLabel` —— 锁死）。
-//
-// 口径是**真库 + 真界面**：内存 drift 库 + 真仓储，页面自己走 `_reload()`。
+// 口径：数据层与写链用**真库**，面板用组件级直挂，项目页负控用真库 + 真页面。
 import 'package:actlog/src/data/project_domain_stats.dart';
 import 'package:actlog/src/data/project_store.dart';
 import 'package:actlog/src/l10n/app_localizations.dart';
@@ -94,7 +91,7 @@ final class _Harness {
   }
 }
 
-/// 撑高测试面：新建表单 + 面板 + 甘特图在 800×600 下会被挤。
+/// 撑高测试面：新建表单 + 甘特图 + 项目卡在 800×600 下会被挤。
 void _useTallSurface(WidgetTester tester) {
   tester.view.physicalSize = const Size(1400, 3200);
   tester.view.devicePixelRatio = 1;
@@ -117,6 +114,24 @@ Finder _fieldByHint(String hint) => find.byWidgetPredicate(
   (Widget w) => w is TextField && w.decoration?.hintText == hint,
   description: 'TextField(hint: $hint)',
 );
+
+/// 组件级直挂分布面板：口径与页面接线无关，只钉「纯展示」的行为。
+Future<void> _mountPanel(WidgetTester tester, List<ProjectRow> rows) async {
+  final AppLocalizations t = AppLocalizations.zh;
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: ProjectDomainStatsPanel(
+          title: t.projectsDomainStatsTitle,
+          stats: projectDomainStats(rows),
+          labelOf: t.projectDomainLabel,
+          countText: t.projectsDomainStatsCount,
+        ),
+      ),
+    ),
+  );
+  await tester.pump();
+}
 
 void main() {
   group('数据层 · projectDomainStats', () {
@@ -239,19 +254,17 @@ void main() {
     });
   });
 
-  group('界面层 · 领域分布面板', () {
-    testWidgets('W1：有项目 ⇒ 面板出现，标签与项目数文案都在', (WidgetTester tester) async {
-      _useTallSurface(tester);
-      final _Harness harness = _Harness.create();
-      await harness.store.createProject(name: '甲', domain: 'career');
-      await harness.store.createProject(name: '乙', domain: 'career');
-      await harness.store.createProject(name: '丙', domain: 'learning');
-      await harness.mount(tester);
-      await _settle(tester);
+  group('界面层 · 分布面板组件（组件级直挂）', () {
+    testWidgets('W1：面板渲染标题、本地化标签与「N 个项目」', (WidgetTester tester) async {
+      await _mountPanel(tester, <ProjectRow>[
+        _project('a', 'career'),
+        _project('b', 'career'),
+        _project('c', 'learning'),
+      ]);
 
       final AppLocalizations t = AppLocalizations.zh;
       final Finder panel = find.byType(ProjectDomainStatsPanel);
-      expect(panel, findsOneWidget, reason: '有项目就该有分布面板');
+      expect(panel, findsOneWidget);
 
       expect(
         find.descendant(
@@ -294,57 +307,12 @@ void main() {
       );
     });
 
-    testWidgets('W2（负控）：没有任何项目 ⇒ 面板不出现', (WidgetTester tester) async {
-      _useTallSurface(tester);
-      final _Harness harness = _Harness.create();
-      await harness.mount(tester);
-      await _settle(tester);
-
-      expect(
-        find.byType(ProjectDomainStatsPanel),
-        findsNothing,
-        reason: '空项目页不画分布面板，也不该画一个「未分类 0 个」的假桶',
-      );
-    });
-
-    testWidgets('W3：表单选完领域再提交 ⇒ 新项目 domain 是所选 key', (
-      WidgetTester tester,
-    ) async {
-      _useTallSurface(tester);
-      final _Harness harness = _Harness.create();
-      await harness.mount(tester);
-      await _settle(tester);
-
-      final AppLocalizations t = AppLocalizations.zh;
-
-      await tester.enterText(_fieldByHint(t.projectsNameHint), '甲');
-      await tester.pump();
-      // 选项是 7 枚芯片（未设置 + 6 个领域）；此时还没有项目 ⇒ 页面上
-      // 「学习」只出现在表单里，不会与面板标签撞车。
-      await tester.tap(find.text(t.projectsDomainLearning));
-      await tester.pump();
-      await tester.tap(find.text(t.projectsNewProjectAction));
-      await _settle(tester);
-
-      final List<ProjectRow> rows =
-          await tester.runAsync(() => harness.store.listProjects()) ??
-          const <ProjectRow>[];
-      expect(rows, hasLength(1), reason: '提交后应落一个新项目');
-      expect(
-        rows.single.domain,
-        'learning',
-        reason: '表单选的领域必须一路传到 createProject(domain:)',
-      );
-    });
-
     testWidgets('W4：比例条长度严格正比于 ratio（2:1 ⇒ 2:1）', (WidgetTester tester) async {
-      _useTallSurface(tester);
-      final _Harness harness = _Harness.create();
-      await harness.store.createProject(name: '甲', domain: 'career');
-      await harness.store.createProject(name: '乙', domain: 'career');
-      await harness.store.createProject(name: '丙', domain: 'learning');
-      await harness.mount(tester);
-      await _settle(tester);
+      await _mountPanel(tester, <ProjectRow>[
+        _project('a', 'career'),
+        _project('b', 'career'),
+        _project('c', 'learning'),
+      ]);
 
       final Finder careerTrack = find.byKey(
         ProjectDomainStatsPanel.barTrackKey('career'),
@@ -382,17 +350,12 @@ void main() {
     });
 
     testWidgets('W5：未知领域 key 原样显示，不被吞成「未分类」', (WidgetTester tester) async {
-      _useTallSurface(tester);
-      final _Harness harness = _Harness.create();
       // 6 个固定 key 之外的取值（同步进来的历史 key 就长这样）。
-      await harness.store.createProject(name: '甲', domain: 'legacy-x');
-      await harness.mount(tester);
-      await _settle(tester);
+      await _mountPanel(tester, <ProjectRow>[_project('a', 'legacy-x')]);
 
       final AppLocalizations t = AppLocalizations.zh;
-      // 表单里的「所属领域」芯片会撞文案 ⇒ 断言一律限定在面板内。
       final Finder panel = find.byType(ProjectDomainStatsPanel);
-      expect(panel, findsOneWidget, reason: '有项目就该有分布面板');
+      expect(panel, findsOneWidget);
 
       expect(
         find.descendant(of: panel, matching: find.text('legacy-x')),
@@ -406,7 +369,7 @@ void main() {
         ),
         findsNothing,
         reason:
-            '未知 key ≠ 未分类：`_domainLabel` 的 `default: return key` '
+            '未知 key ≠ 未分类：`projectDomainLabel` 的 `default: return key` '
             '若被改成返回未分类文案，这条会挂',
       );
     });
@@ -414,16 +377,12 @@ void main() {
     testWidgets('W5b：空串 domain ⇒ 面板显示「未分类」，不借用「未设置」', (
       WidgetTester tester,
     ) async {
-      _useTallSurface(tester);
-      final _Harness harness = _Harness.create();
       // 不传 domain ⇒ 默认空串 = 未分类。
-      await harness.store.createProject(name: '甲');
-      await harness.mount(tester);
-      await _settle(tester);
+      await _mountPanel(tester, <ProjectRow>[_project('a', '')]);
 
       final AppLocalizations t = AppLocalizations.zh;
       final Finder panel = find.byType(ProjectDomainStatsPanel);
-      expect(panel, findsOneWidget, reason: '有项目就该有分布面板');
+      expect(panel, findsOneWidget);
 
       expect(
         find.descendant(
@@ -439,8 +398,35 @@ void main() {
         reason: '「未设置」是表单占位文案，面板里出现说明标签接线串了',
       );
     });
+  });
 
-    testWidgets('W7：领域芯片 = projectDomainKeys × 本地化标签，两处真源锁死', (
+  group('界面层 · 项目页零领域 UI（B22 负控）', () {
+    testWidgets('W2（负控）：项目页零面板、零芯片', (WidgetTester tester) async {
+      _useTallSurface(tester);
+      final _Harness harness = _Harness.create();
+      await harness.mount(tester);
+      await _settle(tester);
+
+      // 自证页面真渲染：新建表单在（按提示文案找得到输入框）。
+      expect(
+        _fieldByHint(AppLocalizations.zh.projectsNameHint),
+        findsOneWidget,
+        reason: '项目页已渲染，负控才有意义',
+      );
+
+      expect(
+        find.byType(ProjectDomainStatsPanel),
+        findsNothing,
+        reason: 'B22 起项目页不画分布面板',
+      );
+      expect(
+        find.byType(ChipRow),
+        findsNothing,
+        reason: 'B22 起项目页没有任何芯片（表单领域选择与卡片内联编辑都下线）',
+      );
+    });
+
+    testWidgets('W3（负控）：没有领域可选 ⇒ 新项目 domain 落空串', (
       WidgetTester tester,
     ) async {
       _useTallSurface(tester);
@@ -449,62 +435,115 @@ void main() {
       await _settle(tester);
 
       final AppLocalizations t = AppLocalizations.zh;
-      // 页面上现在有**两排**领域芯片（新建表单 + 每张项目卡片的内联编辑行），
-      // 所以先收窄到新建表单那一排：表单的 `Column` 是名称输入框最近的
-      // `Column` 祖先，卡片里的芯片不在它下面。断言语义不变。
-      final Finder chipRowFinder = find.descendant(
-        of: find
-            .ancestor(
-              of: _fieldByHint(t.projectsNameHint),
-              matching: find.byType(Column),
-            )
-            .first,
-        matching: find.byType(ChipRow),
+      expect(find.byType(ChipRow), findsNothing, reason: '没有芯片可选');
+
+      await tester.enterText(_fieldByHint(t.projectsNameHint), '甲');
+      await tester.pump();
+      await tester.tap(find.text(t.projectsNewProjectAction));
+      await _settle(tester);
+
+      final List<ProjectRow> rows =
+          await tester.runAsync(() => harness.store.listProjects()) ??
+          const <ProjectRow>[];
+      expect(rows, hasLength(1), reason: '提交后应落一个新项目');
+      expect(
+        rows.single.domain,
+        '',
+        reason: '界面已无领域入口 ⇒ 只能落默认空串（未分类）',
       );
-      expect(chipRowFinder, findsOneWidget, reason: '新建项目表单里就只有这一排领域芯片');
-      final ChipRow chipRow = tester.widget<ChipRow>(chipRowFinder);
+    });
 
-      // 期望值**不从 `_domainLabel` 反推**：这里手写「6 个固定 key ⇒ 本地化
-      // 文案」的对照，只依赖 l10n getter。若 `projectDomainKeys` 多一个 key 而
-      // `_domainLabel` 少一个映射，那枚芯片会显示原始 key（英文小写串），
-      // 下面的集合相等断言必挂。
-      final Map<String, String> expected = <String, String>{
-        'career': t.projectsDomainCareer,
-        'wealth': t.projectsDomainWealth,
-        'family': t.projectsDomainFamily,
-        'learning': t.projectsDomainLearning,
-        'social': t.projectsDomainSocial,
-        'health': t.projectsDomainHealth,
-      };
+    testWidgets('W6（负控）：库里有未知 key 的项目 ⇒ 页面零领域文案', (
+      WidgetTester tester,
+    ) async {
+      _useTallSurface(tester);
+      final _Harness harness = _Harness.create();
+      // 6 个固定 key 之外的取值（同步进来的历史 key 就长这样）。
+      await harness.store.createProject(name: '甲', domain: 'legacy-x');
+      await harness.mount(tester);
+      await _settle(tester);
 
-      // 空串那枚（「未设置」）不属于 6 个固定领域：单独摘出来断言，不进对照表。
-      final Map<String, String> actual = <String, String>{
-        for (final ChipOption option in chipRow.options)
-          if (option.key.isNotEmpty) option.key: option.label,
-      };
+      final AppLocalizations t = AppLocalizations.zh;
+
+      // 自证页面真渲染（项目名进了卡片）。
+      expect(find.text('甲'), findsWidgets, reason: '项目卡已渲染，负控才有意义');
 
       expect(
-        chipRow.options.length,
-        expected.length + 1,
-        reason: '芯片 = 未设置 + 6 个固定领域；多一枚说明 projectDomainKeys 加了 key',
+        find.text(t.projectsDomainFieldLabel),
+        findsNothing,
+        reason: '「所属领域」这一行在 B22 已下线',
       );
+      expect(find.text(t.projectsDomainStatsTitle), findsNothing);
+      expect(
+        find.text('legacy-x'),
+        findsNothing,
+        reason: '历史 key 不该再被渲染成领域文案',
+      );
+      expect(find.byType(ChipRow), findsNothing);
+      expect(find.byType(ProjectDomainStatsPanel), findsNothing);
+    });
+
+    testWidgets('W7（负控 + 真源）：页面零芯片；key 清单与译名由数据层单点给', (
+      WidgetTester tester,
+    ) async {
+      _useTallSurface(tester);
+      final _Harness harness = _Harness.create();
+      await harness.store.createProject(name: '甲');
+      await harness.mount(tester);
+      await _settle(tester);
+
+      final AppLocalizations t = AppLocalizations.zh;
+
+      // 旧 W7 钉的是「页面芯片 vs 数据层 key 清单」两处真源。B22 把页面芯片
+      // 那一侧整个删了 ⇒ 这里只钉「页面零芯片」+「数据层单点仍然自洽」，
+      // 两边合成一条不会再漂的约束。
+      expect(find.byType(ChipRow), findsNothing, reason: '页面没有第二处领域真源');
+
+      const Set<String> expectedKeys = <String>{
+        'career',
+        'wealth',
+        'family',
+        'learning',
+        'social',
+        'health',
+      };
       expect(
         projectDomainKeys.toSet(),
-        expected.keys.toSet(),
-        reason: 'projectDomainKeys 必须是这 6 个 key（数据层真源）',
-      );
-      expect(
-        actual,
-        expected,
-        reason:
-            'key 集合与显示文案必须逐项相等：`_domainLabel` 漏一个映射，'
-            '那枚芯片就显示原始 key 而不是本地化文案（页面真源与数据层脱钩）',
+        expectedKeys,
+        reason: 'projectDomainKeys 必须仍是这 6 个 key（数据层真源）',
       );
 
-      final ChipOption unset = chipRow.options.firstWhere(
-        (ChipOption option) => option.key.isEmpty,
+      final Set<String> labels = <String>{};
+      for (final String key in projectDomainKeys) {
+        final String label = t.projectDomainLabel(key);
+        expect(
+          label,
+          isNotEmpty,
+          reason: '每个固定 key 都要有本地化译名（漏一个就会显示空标签）',
+        );
+        expect(
+          label,
+          isNot(key),
+          reason: '固定 key 不许原样当译名返回（那就是漏映射）',
+        );
+        labels.add(label);
+      }
+      expect(
+        labels,
+        hasLength(projectDomainKeys.length),
+        reason: '6 个译名必须互不相同',
       );
-      expect(unset.label, t.projectsDomainUnset, reason: '空串芯片 = 「未设置」');
+
+      expect(
+        t.projectDomainLabel(''),
+        t.projectsDomainStatsUncategorized,
+        reason: '空串 ⇒ 未分类文案',
+      );
+      expect(
+        t.projectDomainLabel('legacy-x'),
+        'legacy-x',
+        reason: '未知 key 原样返回（不猜译名、不吞成未分类）',
+      );
     });
   });
 }

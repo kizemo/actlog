@@ -308,6 +308,13 @@ void main() {
 
     final Finder rowTitle = _inPlanCard(find.text('插环不挡点'));
     expect(rowTitle, findsWidgets, reason: '计划卡片内必须能找到行标题作为点击目标');
+    // B23 · D6-2 / 契约 §9.3：单击是两段式 —— 第一击只**选中**（高亮环 + 拖拽
+    // 把手），已选中的条再击一次才开详情窗。这里对**同一个行标题**连击两下；
+    // 两击之间必须越过双击竞技场的 300ms 超时，否则会被首段的 `onDoubleTap`
+    // 判成「改起止时间」。两击都落在行标题上 ⇒ 「插环不吃点击」仍被逐击覆盖。
+    await tester.tap(rowTitle.first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(rowTitle.first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));

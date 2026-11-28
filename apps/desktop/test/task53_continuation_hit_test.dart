@@ -229,6 +229,13 @@ void main() {
       await _pumpCrossHour(tester);
 
       final SlotSegment tail = _segmentsOf(tester).last;
+      // B23 · D6-2 / 契约 §9.3：单击是两段式 —— 第一击只**选中**（首段挂高亮
+      // 环 + 拖拽把手），已选中再击一次才开详情。这里对**同一个续段 key**
+      // 连击两下；两击之间必须越过双击竞技场的 300ms 超时（续段本身不挂
+      // `onDoubleTap`，但首段挂着，同一竞技场里两击间隔太近仍会被判成双击）。
+      await tester.tap(find.byKey(_continuationKey(tail)));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
       await tester.tap(find.byKey(_continuationKey(tail)));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));

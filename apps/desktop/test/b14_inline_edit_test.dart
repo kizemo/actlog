@@ -2,14 +2,14 @@
 // B14 · 条目 2「目标内容就地编辑」判别性用例
 // =============================================================================
 // 判据（对应 docs\b14-dispatch.md §2）：
-//  I2-1 点铅笔 ⇒ 格子内出现输入框（不再弹全量表单），预填旧标题且光标置末；
+//  I2-1 点标题文字 ⇒ 格子内出现输入框（不再弹全量表单），预填旧标题且光标置末；
 //  I2-2 回车提交 ⇒ 只把**新标题**交给 `onRenameGoal`，回调拿到的是旧行
 //       （页面侧只 `updateGoal(title:)`，note / period_end 不会被重算或清空）；
 //  I2-3 Esc 取消 ⇒ 不写库（回调零调用）且退出编辑态；
 //  I2-4 拼音组合态回车 ⇒ 只上屏、不提交（IME 守卫）；
 //  I2-5 空白 / 未修改 ⇒ 早退不写库；
 //  I2-6 失焦 ⇒ 提交（点空白等于确认，不丢用户刚敲的字）；
-//  I2-7 未传 `onRenameGoal` ⇒ 铅笔退回旧的全量弹窗（坑 48：既有调用点不变）。
+//  I2-7 未传 `onRenameGoal` ⇒ 点标题退回旧的全量弹窗（坑 48：既有调用点不变）。
 //
 // 口径：全部用 `tester` 的可观测事实（键 / 控制器状态 / 回调次数），不看截图。
 // =============================================================================
@@ -44,9 +44,9 @@ class _RenameCall {
 Finder get _editor =>
     find.byKey(const ValueKey<String>('goal-blueprint-inline-$_goalId'));
 
-/// 铅笔按钮。
-Finder get _pencil =>
-    find.byKey(const ValueKey<String>('goal-blueprint-edit-$_goalId'));
+/// 标题文字节点 —— B20-W2 起就地编辑的**唯一**入口（铅笔已下线）。
+Finder get _titleText =>
+    find.byKey(const ValueKey<String>('goal-blueprint-goal-text-$_goalId'));
 
 /// 一条 career × 终极档的矩阵行。
 GoalBlueprintRow _careerRow() => GoalBlueprintRow(
@@ -105,7 +105,7 @@ Future<List<_RenameCall>> _enterInline(
   List<GoalRow>? edits,
 }) async {
   final List<_RenameCall> calls = sink ?? <_RenameCall>[];
-  // 铅笔的**渲染**门槛是 `onEditGoal != null`（Task 66 坑 48 的既有口径），
+  // 有 `onRenameGoal` ⇒ 点标题文字进就地编辑、不弹全量表单（B14 第 2 条）。
   // 页面侧两个回调都传；测试也照此挂载，才能验证「有 onRenameGoal 就不弹窗」。
   final List<GoalRow> popups = edits ?? <GoalRow>[];
   _size(tester);
@@ -117,13 +117,13 @@ Future<List<_RenameCall>> _enterInline(
     ),
   );
   await tester.pumpAndSettle();
-  await tester.tap(_pencil);
+  await tester.tap(_titleText);
   await tester.pumpAndSettle();
   return calls;
 }
 
 void main() {
-  testWidgets('I2-1 点铅笔进入就地编辑：预填旧标题且光标置末', (WidgetTester tester) async {
+  testWidgets('I2-1 点标题文字进入就地编辑：预填旧标题且光标置末', (WidgetTester tester) async {
     final List<GoalRow> edits = <GoalRow>[];
     final List<_RenameCall> calls = await _enterInline(tester, edits: edits);
 
@@ -215,7 +215,7 @@ void main() {
     expect(calls, isEmpty, reason: '空白标题不得写库');
     expect(_editor, findsNothing);
 
-    await tester.tap(_pencil);
+    await tester.tap(_titleText);
     await tester.pumpAndSettle();
     await tester.enterText(_editor, _oldTitle);
     await tester.testTextInput.receiveAction(TextInputAction.done);
@@ -235,7 +235,7 @@ void main() {
     expect(_editor, findsNothing);
   });
 
-  testWidgets('I2-7 未传 onRenameGoal ⇒ 铅笔退回全量弹窗（坑 48）', (
+  testWidgets('I2-7 未传 onRenameGoal ⇒ 点标题退回全量弹窗（坑 48）', (
     WidgetTester tester,
   ) async {
     final List<GoalRow> edits = <GoalRow>[];
@@ -262,10 +262,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(_pencil);
+    await tester.tap(_titleText);
     await tester.pumpAndSettle();
 
-    expect(edits.length, 1, reason: '旧链路：点铅笔打开全量表单');
+    expect(edits.length, 1, reason: '旧链路：点标题文字打开全量表单');
     expect(_editor, findsNothing, reason: '旧链路不得出现就地编辑框');
   });
 }

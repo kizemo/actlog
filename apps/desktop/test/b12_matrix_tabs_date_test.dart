@@ -10,10 +10,10 @@
 // 本文件只钉**行为**，不改任何 lib 源码。6 条用例与反馈的对应关系：
 //  R2-1（第 3 条）只有 `due_date`、没有起止（`period_*`）的历史目标 ⇒ 第三列
 //       回退显示该期限（旧数据可见性）。
-//  R2-2（第 3 条）页面新建带期限的目标 ⇒ `period_end` 与 `due_date` 同写，
-//       且第三列立刻显示所选日期（端到端：表单 → store → 矩阵）。
-//  R2-3（第 3 条）期限字段只读 + 点击弹 `DatePickerDialog` ⇒ 选中日落库为
-//       **本地**午夜毫秒，字段回显 `YYYY-MM-DD`。
+//  R2-2（第 3 条）编辑**既有带期限**的目标并保存 ⇒ `period_end` 与 `due_date`
+//       同写，且第三列立刻显示该日期（端到端：表单 → store → 矩阵）。
+//  R2-3（第 3 条）B21 起期限 / 关键词两栏已下线渲染 ⇒ 既有期限不得被清空，
+//       回读仍是**本地**午夜毫秒。
 //  R2-4（第 2 条）4 个标签页仍可切换，且一次只渲染当前档位那一格。
 //  R2-5（第 2 条）格内不再出现「条做法」「未落位」，key
 //       `goal-blueprint-unplaced-<id>` 一并撤掉（展开前后都要断）。
@@ -91,14 +91,6 @@ Future<_RawGoal?> _goalById(ActLogDatabase db, String id) async {
     return null;
   }
   return _fromRow(rows.first.data);
-}
-
-/// 按标题回读目标（用于断言「恰好新增了一条」）。
-Future<List<_RawGoal>> _goalsByTitle(ActLogDatabase db, String title) async {
-  final List<QueryRow> rows = await db
-      .customSelect('SELECT $_goalColumns FROM goal WHERE title = \'$title\'')
-      .get();
-  return <_RawGoal>[for (final QueryRow r in rows) _fromRow(r.data)];
 }
 
 _RawGoal _fromRow(Map<String, Object?> d) => _RawGoal(
@@ -203,73 +195,6 @@ Future<void> _switchTab(WidgetTester tester, String horizonKey) async {
   await _tapKey(tester, ValueKey<String>('goal-blueprint-tab-$horizonKey'));
 }
 
-/// B16 第 1 条：格内「+」→ 就地输入标题 → 提交 ⇒ 返回新目标的 id。
-///
-/// 「+」不再弹全量表单，所以需要期限 / 备注的用例一律走
-/// 「就地建一条 → 展开层 `goal-blueprint-edit-full-<id>`」这两步。
-Future<String> _createInline(
-  WidgetTester tester,
-  ActLogDatabase db,
-  String domainKey,
-  String horizonKey,
-  String title,
-) async {
-  await _tapKey(
-    tester,
-    ValueKey<String>('goal-blueprint-add-$domainKey-$horizonKey'),
-  );
-  final Finder editor = find.byKey(
-    ValueKey<String>('goal-blueprint-inline-create-$domainKey-$horizonKey'),
-  );
-  expect(editor, findsOneWidget, reason: 'B16 第 1 条：点「+」就地出输入框');
-  expect(
-    find.byKey(const ValueKey<String>('goal-blueprint-form-title')),
-    findsNothing,
-    reason: 'B16 第 1 条：就地新建不弹全量表单',
-  );
-  await tester.enterText(editor, title);
-  await tester.testTextInput.receiveAction(TextInputAction.done);
-  await tester.pumpAndSettle();
-  final List<_RawGoal> created = await _goalsByTitle(db, title);
-  expect(created.length, 1, reason: '就地新建的一条必须落库');
-  return created.single.id;
-}
-
-/// 点期限字段 ⇒ 断言弹出日期选择器 ⇒ 在本月选 [day] 日 ⇒ 确定。
-///
-/// 返回用户实际选中的那一天（**本地**午夜 `DateTime`）。
-Future<DateTime> _pickDueDay(WidgetTester tester, int day) async {
-  final DateTime now = DateTime.now();
-  final DateTime picked = DateTime(now.year, now.month, day);
-
-  await _tapKey(tester, const ValueKey<String>('goal-blueprint-form-due'));
-  expect(
-    find.byType(DatePickerDialog),
-    findsOneWidget,
-    reason: '点期限字段必须弹日期选择器（手打日期的文本框已下线）',
-  );
-  expect(
-    find.byType(CalendarDatePicker),
-    findsOneWidget,
-    reason: '弹出的是可点击选择的日历体，不是空对话框',
-  );
-
-  await tester.tap(
-    find
-        .descendant(
-          // `DatePicker` 是 Flutter 私有的 `_DatePicker`，测试里只能用公开的
-          // 日历体 `CalendarDatePicker`（`DatePickerDialog` 的 body）。
-          of: find.byType(CalendarDatePicker),
-          matching: find.text('$day'),
-        )
-        .first,
-  );
-  await tester.pumpAndSettle();
-  await tester.tap(find.widgetWithText(TextButton, 'OK'));
-  await tester.pumpAndSettle();
-  return picked;
-}
-
 void main() {
   late ActLogDatabase db;
   late ActLogRepositories repos;
@@ -327,45 +252,52 @@ void main() {
     );
   });
 
-  testWidgets('R2-2 页面新建带期限的目标：period_end 与 due_date 同写，第三列立刻显示该日期', (
+  testWidgets('R2-2 编辑既有带期限的目标并保存：period_end 与 due_date 同写，第三列立刻显示该日期', (
     WidgetTester tester,
   ) async {
-    // 先放一条蓝图，保证页面上有正常内容（默认停在「终极」档）。
-    await store.createGoal(
+    // B21 起期限栏已下线渲染（与「起止日期」重复）⇒「页面新建带期限」这条
+    // UI 路径不可达。改成等价路径：库里预置 due_date → 全量编辑只改标题 → 保存。
+    // 判据一条不松：`period_end` 必须与 `due_date` 同写，第三列当场显示该日期。
+    final DateTime picked = DateTime(DateTime.now().year, 12, 15);
+    final String id = await store.createGoal(
       kind: GoalKind.blueprint,
-      title: '矩阵占位蓝图',
-      domain: 'career',
-      horizon: GoalHorizon.ultimate,
+      title: '带期限的目标',
+      domain: 'family',
+      horizon: GoalHorizon.mid,
+      dueDate: picked.millisecondsSinceEpoch,
     );
-    await _pumpBlueprint(tester, repos: repos);
 
-    // family × 中期 这一格是空的 ⇒ 先用「+」就地建一条（B16 只收标题），
-    // 再从展开层进全量编辑挑期限（期限字段的断言一条不动）。
-    await _switchTab(tester, 'mid');
-    final String id = await _createInline(
-      tester,
-      db,
-      'family',
-      'mid',
-      '带期限的新目标',
+    // 前提先钉死：这条目标确实没有起止 ⇒ 走的是「回退显示期限」那条分支。
+    final _RawGoal? before = await _goalById(db, id);
+    expect(before, isNotNull);
+    expect(before!.dueDate, picked.millisecondsSinceEpoch);
+    expect(
+      before.periodEnd,
+      isNull,
+      reason: '预置只写 due_date ⇒ period_end 一开始是空的',
     );
-    // 新建后页面重载 ⇒ 标签页回到默认档，先切回中期再展开那一格。
+
+    await _pumpBlueprint(tester, repos: repos);
     await _switchTab(tester, 'mid');
     await _tapKey(tester, ValueKey<String>('goal-blueprint-cell-$id'));
     await _tapKey(tester, ValueKey<String>('goal-blueprint-edit-full-$id'));
 
-    final DateTime picked = await _pickDueDay(tester, 15);
-
-    // 选完日期，字段要立刻回显（用户看得见自己选了什么）。
-    final TextField dueField = tester.widget<TextField>(
+    // B21：两栏下线 ⇒ 全量编辑里不该再出现（保存语义仍在内部，见下面回读断言）。
+    expect(
       find.byKey(const ValueKey<String>('goal-blueprint-form-due')),
+      findsNothing,
+      reason: 'B21：期限栏已下线渲染',
     );
     expect(
-      dueField.controller?.text,
-      _dayLabel(picked),
-      reason: '选完日期字段要回显 yyyy-MM-dd',
+      find.byKey(const ValueKey<String>('goal-blueprint-form-keywords')),
+      findsNothing,
+      reason: 'B21：关键词栏已下线渲染',
     );
 
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('goal-blueprint-form-title')),
+      '带期限的目标（已改）',
+    );
     await _tapKey(tester, const ValueKey<String>('goal-blueprint-form-save'));
     expect(
       find.byKey(const ValueKey<String>('goal-blueprint-goal-saved')),
@@ -374,13 +306,13 @@ void main() {
     );
 
     final _RawGoal g = (await _goalById(db, id))!;
-    expect(g.title, '带期限的新目标', reason: '这一步只挑期限，标题不许被改');
+    expect(g.title, '带期限的目标（已改）', reason: '这一步只改标题');
     expect(g.domain, 'family', reason: '领域 = 所在格（回读 SQLite）');
     expect(g.horizon, GoalHorizon.mid.value, reason: '档位 = 所在格（回读 SQLite）');
     expect(
       g.dueDate,
       picked.millisecondsSinceEpoch,
-      reason: '期限要落库成**本地午夜毫秒**（B11 口径）',
+      reason: 'B21：期限栏看不见 ⇒ 保存更不许把既有 due 清成 null 或改写成今天',
     );
     expect(
       g.periodEnd,
@@ -389,90 +321,81 @@ void main() {
           'B12 第 3 条的根因修复：表单写 due_date、第三列读 period_* 两侧来源不一致，'
           '页面侧必须同写 period_end',
     );
-    expect(g.periodStart, 0, reason: '新建不设起始 ⇒ period_start 仍是 0');
-    expect(g.deletedAt, isNull, reason: '新建不是删除');
+    expect(g.periodStart, 0, reason: '没设起始 ⇒ period_start 仍是 0');
+    expect(g.deletedAt, isNull, reason: '保存不是删除');
 
-    // 端到端第二半：这条新目标必须**当场**出现在第三列（不用重启 / 不用手动刷新）。
+    // 端到端第二半：这条目标的期限必须**当场**出现在第三列（不用重启 / 手动刷新）。
     await _switchTab(tester, 'mid');
     final Finder dateText = find.byKey(
       ValueKey<String>('goal-blueprint-period-text-${g.id}'),
     );
-    expect(dateText, findsOneWidget, reason: '新建目标的日期格必须渲染出来');
+    expect(dateText, findsOneWidget, reason: '目标的日期格必须渲染出来');
     final String? shown = tester.widget<Text>(dateText).data;
     expect(
       shown,
       _dayLabel(picked),
       reason:
-          '第三列显示的日期必须**就是**用户刚选的那一天：'
+          '第三列显示的日期必须**就是**库里那个期限：'
           '起止缺省 ⇒ 只显示期限本身，不该带范围/后缀（实际：$shown）',
     );
     expect(
       find.byKey(ValueKey<String>('goal-blueprint-cell-${g.id}')),
       findsOneWidget,
-      reason: '新目标卡片也要出现在 family × 中期这一格里',
+      reason: '目标卡片也要出现在 family × 中期这一格里',
     );
   });
 
-  testWidgets('R2-3 期限字段点开日期选择器：选中日按本地午夜毫秒落库', (
+  testWidgets('R2-3 期限 / 关键词两栏已下线；既有期限按本地午夜毫秒原样保留', (
     WidgetTester tester,
   ) async {
-    await _pumpBlueprint(tester, repos: repos);
-    await _switchTab(tester, 'mid');
-    // B16：先用「+」就地建一条（只收标题），再从展开层进全量编辑验期限字段。
-    final String id = await _createInline(
-      tester,
-      db,
-      'social',
-      'mid',
-      '点选期限的目标',
+    // 预置一条带**本地**午夜期限的目标：两栏下线后，保存仍必须原样回传它。
+    final int localMidnight = DateTime(2026, 12, 15).millisecondsSinceEpoch;
+    final String id = await store.createGoal(
+      kind: GoalKind.blueprint,
+      title: '点选期限的目标',
+      domain: 'social',
+      horizon: GoalHorizon.mid,
+      dueDate: localMidnight,
     );
+
+    await _pumpBlueprint(tester, repos: repos);
     await _switchTab(tester, 'mid');
     await _tapKey(tester, ValueKey<String>('goal-blueprint-cell-$id'));
     await _tapKey(tester, ValueKey<String>('goal-blueprint-edit-full-$id'));
 
-    final TextField emptyField = tester.widget<TextField>(
-      find.byKey(const ValueKey<String>('goal-blueprint-form-due')),
-    );
-    expect(
-      emptyField.readOnly,
-      isTrue,
-      reason: '期限字段必须只读（手打日期已下线，只能点选）',
-    );
-    expect(emptyField.controller?.text, isEmpty, reason: '新表单的期限初始为空');
-    expect(
-      find.byKey(const ValueKey<String>('goal-blueprint-form-due-clear')),
-      findsNothing,
-      reason: '还没选日期 ⇒ 不该有「清除」入口',
-    );
+    // B21：期限 / 关键词 / 期限「清除」入口全部下线（展开与否都不该出现）。
+    for (final String key in const <String>[
+      'goal-blueprint-form-due',
+      'goal-blueprint-form-keywords',
+      'goal-blueprint-form-due-clear',
+    ]) {
+      expect(
+        find.byKey(ValueKey<String>(key)),
+        findsNothing,
+        reason: 'B21：$key 已下线渲染（期限与「起止日期」重复）',
+      );
+    }
 
-    final DateTime picked = await _pickDueDay(tester, 15);
-
-    // 选完之后：字段回显 + 出现「清除」入口（证明内部真的记住了所选日期）。
-    final TextField filledField = tester.widget<TextField>(
-      find.byKey(const ValueKey<String>('goal-blueprint-form-due')),
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('goal-blueprint-form-title')),
+      '改过标题的目标',
     );
-    expect(filledField.controller?.text, _dayLabel(picked));
-    expect(
-      find.byKey(const ValueKey<String>('goal-blueprint-form-due-clear')),
-      findsOneWidget,
-      reason: '选过日期后必须有清除入口（否则用户没法把期限清空）',
-    );
-
     await _tapKey(tester, const ValueKey<String>('goal-blueprint-form-save'));
 
     final _RawGoal g = (await _goalById(db, id))!;
+    expect(g.title, '改过标题的目标');
     expect(
       g.dueDate,
-      DateTime(picked.year, picked.month, picked.day).millisecondsSinceEpoch,
+      localMidnight,
       reason:
-          '点选的日期要落库成**本地 00:00:00** 的毫秒数'
-          '（不是 UTC 午夜 ⇒ 否则东八区会整体提前一天）',
+          'B21：期限栏看不见 ⇒ 既有 due 必须按原值原样保留'
+          '（写成 UTC 午夜会整体差一个时区）',
     );
-    // 同一条再用「日」复核一遍：毫秒口径写错（UTC  vs 本地）这里会先炸。
+    // 同一条再用「日」复核一遍：日期列最终显示的就是这一天。
     expect(
       _dayLabel(DateTime.fromMillisecondsSinceEpoch(g.dueDate!)),
-      _dayLabel(picked),
-      reason: '回读出来的日期必须还是用户点的那一天',
+      _dayLabel(DateTime(2026, 12, 15)),
+      reason: '回读出来的日期必须还是原来那一天',
     );
   });
 

@@ -7,8 +7,7 @@
 //  1. **本月目标**：行按**类别分区**渲染（B17 任务 F：分区件与小标题委托
 //     `widgets/goals/goal_section.dart`），行尾带**完成单选**（写库走
 //     `updateGoal(status: ...)`）。卡底部是**常驻录入行**（B16 项 7：回车或点「+」
-//     即建一条本月目标）与**待确认草稿队列**（点「确认写入草稿」才落库，落库状态
-//     恒为 `status='draft'`）。
+//     即建一条本月目标）。
 //
 // 行内冗余三处已在 B18 下线（展示口径收紧，数据层与 l10n getter 全部保留）：
 //  - 行内**类别列**：分类名唯一出处改为分区小标题
@@ -18,14 +17,15 @@
 //  - 行下**派生标记行**（「服务于年目标」/「临时事项」）：两个 ValueKey
 //    `goal-month-serves-yearly-<id>` / `goal-month-ad-hoc-<id>` 一并下线。
 //
-// 已下线的 UI 入口（B17 任务 D：**只撤界面，数据层与 l10n getter 全部保留**）：
+// 已下线的 UI 入口（**只撤界面，数据层与 l10n getter 全部保留**）：
 //  - 「年度目标汇总条」（派生读模型 `GoalMonthView.yearSummaries` 仍在）；
-//  - 「上月复盘」卡（`GoalMonthReview` 与 `GoalMonthView.previousMonthGoals` 仍在）。
-//  副作用：本页已没有任何路径能往待确认队列里塞草稿 ⇒ 队列恒为空、确认按钮恒禁用；
-//  队列本体与 `_confirmPending` 照旧保留（数据层契约不变，后续波次可能再接入口）。
+//  - 「上月复盘」卡（`GoalMonthReview` 与 `GoalMonthView.previousMonthGoals` 仍在）；
+//  - 「待确认草稿」模块（B20 曾以 `rollYearlyMonthlyDrafts` 派生重接，后判定为
+//    需求误读，**整体移除**；`rollYearlyMonthlyDrafts` / `saveWeeklyDrafts` 与
+//    相关 l10n getter 均保留，本页不再渲染该段）。
 //
 // 口径提醒：页面上不会出现「看一眼就把库改了」的情况 —— 落库要么由用户的显式
-// 录入触发，要么由「确认写入草稿」或「完成单选」触发。
+// 录入触发，要么由「完成单选」触发。
 //
 // 「滚动候选」段已按 B16 项 5 撤掉界面入口；数据层与 l10n getter 保留，本页不再
 // 渲染该段。
@@ -72,15 +72,6 @@ class _MonthData {
 class _GoalsMonthPageState extends ConsumerState<GoalsMonthPage> {
   /// 读模型（缓存一次，避免 FutureBuilder 重建循环）。
   Future<_MonthData>? _future;
-
-  /// 待确认草稿队列（**未确认前库里 0 增量**）。
-  final List<GoalDraft> _pending = <GoalDraft>[];
-
-  /// 是否正在写草稿。
-  bool _saving = false;
-
-  /// 是否已写入成功。
-  bool _saved = false;
 
   /// 录入行输入控制器（常驻，提交后清空）。
   final TextEditingController _input = TextEditingController();
@@ -250,7 +241,6 @@ class _GoalsMonthPageState extends ConsumerState<GoalsMonthPage> {
                 children: <Widget>[
                   _buildMonthGoals(data, t),
                   _inputRow(t, highlight: highlight),
-                  _buildPending(t),
                 ],
               );
             },
@@ -582,7 +572,8 @@ class _GoalsMonthPageState extends ConsumerState<GoalsMonthPage> {
     return text.isEmpty ? null : text;
   }
 
-  /// 本月目标表：序号 | 目标 | 方法和措施 | 操作区（B18：行内无类别列与状态列）。
+  /// 本月目标表：目标 | 方法和措施 | 操作区（B18：行内无类别列与状态列；
+  /// B20：无序号列、无行尾铅笔 —— 点标题就地编辑）。
   ///
   /// 行按**类别分区**渲染（B17 任务 F）：分桶与排序全部委托
   /// `groupSectionsByCategory`（唯一真源在 `goal_category.dart`），本页只提供
@@ -605,17 +596,6 @@ class _GoalsMonthPageState extends ConsumerState<GoalsMonthPage> {
           goals,
           domainOf: (GoalRow goal) => goal.domain,
         );
-    // 序号 = **分区内**从 1 起（B17 W7）：按 `groups` 的实际渲染顺序
-    // （分区顺序 → 分区内条目顺序）编 0 基序号，显示处 `+ 1`；换分区即从 1
-    // 重新开始，因此不会出现 1、3、2、7 这类跨分区乱序。计数源与
-    // `GoalSectionList` 的遍历顺序逐条一致（groups → group.items）。
-    final Map<String, int> indexById = <String, int>{};
-    for (final GoalSectionGroup<GoalRow> group in groups) {
-      for (int i = 0; i < group.items.length; i++) {
-        indexById[group.items[i].id] = i;
-      }
-    }
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -623,27 +603,23 @@ class _GoalsMonthPageState extends ConsumerState<GoalsMonthPage> {
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: <Widget>[
-            SizedBox(width: 32, child: Text(t.goalMonthColumnIndex, style: headStyle)),
             Expanded(flex: 3, child: Text(t.goalsColumnGoal, style: headStyle)),
             Expanded(flex: 2, child: Text(t.goalMonthColumnMethods, style: headStyle)),
-            // 操作列表头留空：宽度必须与行尾按钮组同宽。本页行带了完成单选 ⇒
-            // 行尾实际宽度是 `GoalRowActions.totalWidth` = `width + doneWidth`
-            // （两个常量都是 static const，这里直接加和，避免实例化只为取宽）。
-            const SizedBox(
-              width: GoalRowActions.width + GoalRowActions.doneWidth,
+            // 操作列表头留空：宽度必须与行尾按钮组同宽。本页行带了完成单选、
+            // 且 B20 起关掉铅笔 ⇒ 行尾实际宽度 =
+            // `GoalRowActions.widthFor(showEditButton: false) + doneWidth`。
+            SizedBox(
+              width:
+                  GoalRowActions.widthFor(showEditButton: false) +
+                  GoalRowActions.doneWidth,
             ),
           ],
         ),
         const SizedBox(height: 6),
         GoalSectionList<GoalRow>(
           groups: groups,
-          rowBuilder: (BuildContext context, GoalRow goal) => _monthRow(
-            indexById[goal.id] ?? 0,
-            goal,
-            t,
-            bodyStyle,
-            metaStyle,
-          ),
+          rowBuilder: (BuildContext context, GoalRow goal) =>
+              _monthRow(goal, t, bodyStyle, metaStyle),
         ),
       ],
     );
@@ -651,12 +627,12 @@ class _GoalsMonthPageState extends ConsumerState<GoalsMonthPage> {
 
   /// 本月目标的一行。
   ///
-  /// 单元格与表头**逐位对应**：序号 | 目标 | 方法和措施 | 操作区
-  /// （完成单选 + 编辑 + 删除）。B18 起行内**没有**类别列与状态列 ——
-  /// 分类名只在分区小标题出现，完成状态只由行尾单选表达；行下也不再挂
-  /// 「服务于年目标」/「临时事项」的派生标记行。
+  /// 单元格与表头**逐位对应**：目标 | 方法和措施 | 操作区（完成单选 + 删除）。
+  /// B18 起行内**没有**类别列与状态列 —— 分类名只在分区小标题出现，完成状态
+  /// 只由行尾单选表达；行下也不再挂「服务于年目标」/「临时事项」的派生标记行。
+  /// B20 起行内**没有**前导序号列，行尾也**没有**铅笔 —— 编辑入口搬到了
+  /// 「方法和措施」格（`goal-month-row-edit-<id>`，与 B17 的 tap 锚点同名同键）。
   Widget _monthRow(
-    int index,
     GoalRow goal,
     AppLocalizations t,
     TextStyle? bodyStyle,
@@ -667,11 +643,17 @@ class _GoalsMonthPageState extends ConsumerState<GoalsMonthPage> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: <Widget>[
-          SizedBox(width: 32, child: Text('${index + 1}', style: metaStyle)),
           Expanded(flex: 3, child: _titleCell(goal, bodyStyle)),
           Expanded(
             flex: 2,
-            child: Text(goal.keywords ?? '—', style: metaStyle),
+            // B20 项 ①：行编辑入口从行尾铅笔搬到「方法和措施」文字格。
+            // 复用原 key，使既有 tap 锚点与断言零改动。`opaque` 保证空白处也响应。
+            child: GestureDetector(
+              key: ValueKey<String>('goal-month-row-edit-${goal.id}'),
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _editGoal(goal),
+              child: Text(goal.keywords ?? '—', style: metaStyle),
+            ),
           ),
           GoalRowActions(
             editKey: 'goal-month-row-edit-${goal.id}',
@@ -681,9 +663,11 @@ class _GoalsMonthPageState extends ConsumerState<GoalsMonthPage> {
             t: t,
             // B17 任务 F：行尾完成单选。`goalId` 只用来拼
             // `goal-row-done-<id>` 这个 ValueKey；宽度由 `totalWidth` 决定。
+            // B20：铅笔下线，操作列宽度随之收窄（表头用同一个 widthFor）。
             goalId: goal.id,
             isDone: goal.isDone,
             onToggleDone: () => _toggleDone(goal),
+            showEditButton: false,
           ),
         ],
       ),
@@ -728,85 +712,8 @@ class _GoalsMonthPageState extends ConsumerState<GoalsMonthPage> {
     );
   }
 
-  /// 待确认草稿队列 + 确认入口（**只算不写**：点确认才落库）。
-  Widget _buildPending(AppLocalizations t) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        const SizedBox(height: 8),
-        Text(
-          t.goalDraftPending,
-          key: const ValueKey<String>('goal-month-draft-pending'),
-          style: _headStyle(context),
-        ),
-        if (_pending.isEmpty)
-          Text(
-            t.goalMonthDraftEmpty,
-            key: const ValueKey<String>('goal-month-pending-empty'),
-            style: _metaStyle(context),
-          )
-        else
-          for (final GoalDraft draft in _pending)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 2),
-              child: Text(
-                draft.title,
-                key: ValueKey<String>('goal-month-pending-${draft.title}'),
-                style: _bodyStyle(context),
-              ),
-            ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton(
-            key: const ValueKey<String>('goal-month-draft-confirm'),
-            onPressed: _saving || _pending.isEmpty ? null : _confirmPending,
-            child: Text(t.goalsDraftConfirm),
-          ),
-        ),
-        if (_saved)
-          Text(
-            t.goalsDraftSaved,
-            key: const ValueKey<String>('goal-month-draft-saved'),
-            style: _metaStyle(context),
-          ),
-      ],
-    );
-  }
-
   /// 上一次读到的数据（供回调取「服务关系」用）。
   _MonthData? _lastData;
-
-  /// 用户确认 ⇒ 落库（`status='draft'`）。
-  Future<void> _confirmPending() async {
-    setState(() {
-      _saving = true;
-      _saved = false;
-      _error = null;
-    });
-    try {
-      await ref.read(goalStoreProvider).saveWeeklyDrafts(
-        List<GoalDraft>.from(_pending),
-      );
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _pending.clear();
-        _saved = true;
-      });
-      _future = _load();
-    } on Object {
-      if (!mounted) {
-        return;
-      }
-      setState(() => _error = AppLocalizations.of(context).operationFailed);
-    } finally {
-      if (mounted) {
-        setState(() => _saving = false);
-      }
-    }
-  }
 
   /// 段头样式。
   TextStyle? _headStyle(BuildContext context) => Theme.of(

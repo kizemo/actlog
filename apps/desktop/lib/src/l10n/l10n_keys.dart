@@ -547,7 +547,7 @@ abstract final class L10nKeys {
   static const String domainRecurringNone = 'domain-recurring-none';
 
   // ---------------------------------------------------------------------------
-  // 项目页（parts\projects.dart，49 条）
+  // 项目页（parts\projects.dart，55 条）
   // ---------------------------------------------------------------------------
 
   /// 项目页标题。
@@ -579,6 +579,19 @@ abstract final class L10nKeys {
 
   /// 目标日期提示。
   static const String projectsTargetDateHint = 'projects-target-date-hint';
+
+  // B22：任务改成起止双日期（日历盘选区间）。
+
+  /// 任务起止日期未选时的占位。
+  static const String projectsTaskRangePlaceholder =
+      'projects-task-range-placeholder';
+
+  /// 校验失败：任务起止日期没选全。
+  static const String projectsTaskRangeRequired =
+      'projects-task-range-required';
+
+  /// 校验失败：任务开始日期晚于结束日期。
+  static const String projectsDateRangeInvalid = 'projects-date-range-invalid';
 
   /// 添加任务。
   static const String projectsAddTaskAction = 'projects-add-task-action';
@@ -716,6 +729,26 @@ abstract final class L10nKeys {
   static const String projectsSourceTypeInvalid =
       'projects-source-type-invalid';
 
+  /// 任务动作：把任务标记为完成。
+  static const String projectsTaskDoneAction = 'projects-task-done-action';
+
+  /// 任务动作：取消任务的完成标记。
+  static const String projectsTaskUndoneAction = 'projects-task-undone-action';
+
+  /// 任务徽标：已完成。
+  static const String projectsTaskAchievedBadge = 'projects-task-achieved-badge';
+
+  /// 完成状态没保存成功。
+  static const String projectsTaskDoneFailed = 'projects-task-done-failed';
+
+  /// 甘特图把手：拖动左边界调整开始日期。
+  static const String projectsGanttResizeStartHint =
+      'projects-gantt-resize-start-hint';
+
+  /// 甘特图把手：拖动右边界调整结束日期。
+  static const String projectsGanttResizeEndHint =
+      'projects-gantt-resize-end-hint';
+
   // ---------------------------------------------------------------------------
   // 日历与日期（parts\calendar.dart，19 条：16 条无参 getter + 1 条列表型
   // getter + 2 条插值方法）
@@ -782,7 +815,7 @@ abstract final class L10nKeys {
   static const String calendarDateTitle = 'calendar-date-title';
 
   // ---------------------------------------------------------------------------
-  // 方格时间轴（parts\timeline.dart，42 条：30 条 getter + 12 条插值方法）
+  // 方格时间轴（parts\timeline.dart，46 条：34 条 getter + 12 条插值方法）
   // ---------------------------------------------------------------------------
 
   /// 空格子上的引导语。
@@ -915,6 +948,20 @@ abstract final class L10nKeys {
 
   /// 悬停卡片：级别行。
   static const String timelineHoverLevel = 'timeline-hover-level';
+
+  /// 待办行的日期前缀（如「截止」）。
+  static const String timelineTodoDueLabel = 'timeline-todo-due-label';
+
+  /// 待办行动作：勾选完成。
+  static const String timelineTodoDoneAction = 'timeline-todo-done-action';
+
+  /// 时间轴把手：拖动上边界调整开始时间。
+  static const String timelineSlotResizeStartHint =
+      'timeline-slot-resize-start-hint';
+
+  /// 时间轴把手：拖动下边界调整结束时间。
+  static const String timelineSlotResizeEndHint =
+      'timeline-slot-resize-end-hint';
 
   // ---------------------------------------------------------------------------
   // 今日面板（parts\today.dart，55 条：44 条 getter + 11 条插值方法）
@@ -1772,6 +1819,9 @@ abstract final class L10nKeys {
   /// 月页滚动候选空态。
   static const String goalMonthDraftEmpty = 'goal-month-draft-empty';
 
+  /// 月页待确认队列空态。
+  static const String goalMonthPendingEmpty = 'goal-month-pending-empty';
+
   /// 年页「年度目标」区块标题。
   static const String goalYearGoalsSection = 'goal-year-goals-section';
 
@@ -2427,6 +2477,7 @@ abstract final class L10nKeys {
     'goalMonthAdHoc': goalMonthAdHoc,
     'goalMonthServesYearly': goalMonthServesYearly,
     'goalMonthDraftEmpty': goalMonthDraftEmpty,
+    'goalMonthPendingEmpty': goalMonthPendingEmpty,
     'goalYearGoalsSection': goalYearGoalsSection,
     'goalYearGoalsEmpty': goalYearGoalsEmpty,
     'goalYearColumnPeriod': goalYearColumnPeriod,
@@ -2624,6 +2675,9 @@ abstract final class L10nKeys {
     'projectsEndHint': projectsEndHint,
     'projectsTaskTitleHint': projectsTaskTitleHint,
     'projectsTargetDateHint': projectsTargetDateHint,
+    'projectsTaskRangePlaceholder': projectsTaskRangePlaceholder,
+    'projectsTaskRangeRequired': projectsTaskRangeRequired,
+    'projectsDateRangeInvalid': projectsDateRangeInvalid,
     'projectsAddTaskAction': projectsAddTaskAction,
     'projectsRescheduleAction': projectsRescheduleAction,
     'projectsUnscheduled': projectsUnscheduled,
@@ -2666,6 +2720,12 @@ abstract final class L10nKeys {
     'projectsMilestoneMissing': projectsMilestoneMissing,
     'projectsProjectMissing': projectsProjectMissing,
     'projectsSourceTypeInvalid': projectsSourceTypeInvalid,
+    'projectsTaskDoneAction': projectsTaskDoneAction,
+    'projectsTaskUndoneAction': projectsTaskUndoneAction,
+    'projectsTaskAchievedBadge': projectsTaskAchievedBadge,
+    'projectsTaskDoneFailed': projectsTaskDoneFailed,
+    'projectsGanttResizeStartHint': projectsGanttResizeStartHint,
+    'projectsGanttResizeEndHint': projectsGanttResizeEndHint,
     // 日历与日期 16 条（Task 61：日历页 / 月视图 / 日期条 / 日期选择弹层）
     'calendarPageTitle': calendarPageTitle,
     'calendarPrevMonth': calendarPrevMonth,
@@ -2750,6 +2810,10 @@ abstract final class L10nKeys {
     'timelineTodoSlotted': timelineTodoSlotted,
     'timelineNodeGap': timelineNodeGap,
     'timelineNodeClosed': timelineNodeClosed,
+    'timelineTodoDueLabel': timelineTodoDueLabel,
+    'timelineTodoDoneAction': timelineTodoDoneAction,
+    'timelineSlotResizeStartHint': timelineSlotResizeStartHint,
+    'timelineSlotResizeEndHint': timelineSlotResizeEndHint,
     // today 44 条（Task 63 轮二）
     'todayReviewFutureTitle': todayReviewFutureTitle,
     'todayReviewFutureDetail': todayReviewFutureDetail,

@@ -7,6 +7,8 @@
 // 2. 蓝图页「删除目标」从**文字按钮**换成**垃圾桶图标按钮**（与目标页同款），
 //    但语义出口一个都不许少：`goal-blueprint-delete-<id>` 键名不变、
 //    Tooltip 文案不变、读屏语义标签不变、点击回调不变。
+// 3. B20-W2 守卫：卡片右侧铅笔（`goal-blueprint-edit-<id>` + `edit_outlined`）
+//    已下线，「点标题文字 ⇒ 就地编辑」是唯一入口；拆分 / 删除不受影响。
 //
 // 判据（AGENTS.md §7「纯文本单元格改图标的判据」）：保留原交互入口 + 保留原
 // i18n key + 图标必须带 `Tooltip` + `Semantics(label: 原文案)`。
@@ -38,6 +40,7 @@ void _size(WidgetTester tester) {
 Widget _host({
   required List<GoalRow> goals,
   void Function(GoalRow goal)? onDeleteGoal,
+  void Function(GoalRow goal, String title)? onRenameGoal,
   void Function(String domainKey, GoalHorizon horizon, String title)?
       onCreateGoalInline,
 }) {
@@ -65,6 +68,7 @@ Widget _host({
           onToggleGoalDone: (GoalRow _, bool _) {},
           onDeleteGoal: onDeleteGoal,
           onCreateGoalInline: onCreateGoalInline,
+          onRenameGoal: onRenameGoal,
         ),
       ),
     ),
@@ -93,6 +97,14 @@ Future<List<GoalRow>> _seedThree(GoalStore store) async {
 /// 某个 key 的 widget 矩形中心 Y。
 double _centerY(WidgetTester tester, Key key) =>
     tester.getRect(find.byKey(key)).center.dy;
+
+/// 稳定帧（不用 `pumpAndSettle`：drift 流会一直触发重建把它挂死）。
+Future<void> _settle(WidgetTester tester) async {
+  await tester.pump();
+  for (int i = 0; i < 8; i++) {
+    await tester.pump(const Duration(milliseconds: 20));
+  }
+}
 
 void main() {
   late ActLogDatabase db;
@@ -198,7 +210,7 @@ void main() {
     final IconButton button = tester.widget<IconButton>(find.byKey(key));
     expect(button.constraints?.maxWidth, 28, reason: '28×28 命中盒');
     expect(button.constraints?.maxHeight, 28, reason: '28×28 命中盒');
-    expect(button.iconSize, 16, reason: '图标收紧到 16px，与铅笔/拆分一致');
+    expect(button.iconSize, 16, reason: '图标收紧到 16px，与拆分一致');
 
     expect(
       find.descendant(
@@ -251,5 +263,56 @@ void main() {
     );
 
     handle.dispose();
+  });
+
+  testWidgets('B20-W2 卡片右侧铅笔下线：只剩拆分 + 删除，点标题仍进就地编辑', (
+    WidgetTester tester,
+  ) async {
+    _size(tester);
+    final List<GoalRow> goals = await _seedThree(store);
+    final GoalRow target = goals.first;
+    await tester.pumpWidget(
+      _host(
+        goals: goals,
+        onDeleteGoal: (GoalRow _) {},
+        onRenameGoal: (GoalRow _, String _) {},
+      ),
+    );
+    await _settle(tester);
+
+    // ① 铅笔的 key 与图标都不再渲染 —— 删的是入口，不是换个图标。
+    expect(
+      find.byKey(ValueKey<String>('goal-blueprint-edit-${target.id}')),
+      findsNothing,
+      reason: 'B20-W2：卡片右侧铅笔已下线（就地改名由标题文字承担）',
+    );
+    expect(
+      find.byIcon(Icons.edit_outlined),
+      findsNothing,
+      reason: '矩阵里一个铅笔图标都不该有',
+    );
+
+    // ② 拆分与删除逐字保留（删铅笔不得连带打掉整个操作区）。
+    expect(
+      find.byKey(ValueKey<String>('goal-blueprint-split-${target.id}')),
+      findsOneWidget,
+      reason: '拆分入口不受影响',
+    );
+    expect(
+      find.byKey(ValueKey<String>('goal-blueprint-delete-${target.id}')),
+      findsOneWidget,
+      reason: '删除入口不受影响',
+    );
+
+    // ③ 回归保护：点标题文字仍进就地编辑（这才是 B20-W2 不许碰的那条链路）。
+    await tester.tap(
+      find.byKey(ValueKey<String>('goal-blueprint-goal-text-${target.id}')),
+    );
+    await _settle(tester);
+    expect(
+      find.byKey(ValueKey<String>('goal-blueprint-inline-${target.id}')),
+      findsOneWidget,
+      reason: '删的是铅笔，不是「点标题就地改名」',
+    );
   });
 }

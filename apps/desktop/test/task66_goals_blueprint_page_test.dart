@@ -13,7 +13,8 @@
 //     确认即落库 —— 终极档拆出的是 3 条远期蓝图目标并挂 `serves`。
 //  5. B10-D1：平衡轮块与「整行留空」说明已下线（组件与 l10n 键保留），页面不渲染。
 //  6. B9-W2：段头「人生蓝图矩阵」不再渲染；空格子只有右下角「+」、没有「（空）」；
-//     蓝图卡片右侧同时有铅笔与拆分图标；年目标不给铅笔 / 拆分（D-9-c）。
+//     蓝图卡片右侧只有拆分图标（B20-W2 起铅笔下线，就地改名由标题文字承担）；
+//     年目标不给拆分（D-9-c）。
 //
 // 测试接**真库**（内存 drift）：判据是「库里的真实行数与状态」，不是 UI 像素。
 // =============================================================================
@@ -408,22 +409,30 @@ void main() {
     expect(button.constraints?.maxHeight, 28);
   });
 
-  testWidgets('B9-W2：蓝图卡片右侧同时有铅笔与拆分图标', (WidgetTester tester) async {
+  testWidgets('B9-W2/B20-W2：蓝图卡片右侧只有拆分图标（铅笔已下线）', (
+    WidgetTester tester,
+  ) async {
     final _Seed seed = await _seed(store);
     await _pumpBlueprint(tester, repos: repos);
 
-    expect(
-      find.byKey(ValueKey<String>('goal-blueprint-edit-${seed.ultimateId}')),
-      findsOneWidget,
-      reason: '已添加内容右侧要有铅笔',
-    );
     expect(
       find.byKey(ValueKey<String>('goal-blueprint-split-${seed.ultimateId}')),
       findsOneWidget,
       reason: '已添加内容右侧要有拆分图标',
     );
-    expect(find.byIcon(Icons.edit_outlined), findsWidgets);
     expect(find.byIcon(Icons.call_split), findsWidgets);
+    // B20-W2：铅笔连同 `goal-blueprint-edit-<id>` 一并下线 —— 就地改名改由
+    // 标题文字承担；这里断「不出现」，防止铅笔被顺手加回来。
+    expect(
+      find.byKey(ValueKey<String>('goal-blueprint-edit-${seed.ultimateId}')),
+      findsNothing,
+      reason: '铅笔 key 已从组件移除',
+    );
+    expect(
+      find.byIcon(Icons.edit_outlined),
+      findsNothing,
+      reason: '卡片右侧不再渲染铅笔图标',
+    );
   });
 
   testWidgets('B9-W2：切标签页只渲染对应档位（终极目标在远期档 findsNothing）', (
@@ -495,7 +504,7 @@ void main() {
     );
   });
 
-  testWidgets('B9-W2：短期页里的年目标不给铅笔与拆分（D-9-c）', (WidgetTester tester) async {
+  testWidgets('B9-W2：短期页里的年目标不给拆分（D-9-c）', (WidgetTester tester) async {
     final _Seed seed = await _seed(store);
     await _pumpBlueprint(tester, repos: repos);
 
@@ -506,13 +515,9 @@ void main() {
       reason: '年目标确实渲染了，下面的 findsNothing 才不是空断言',
     );
     expect(
-      find.byKey(ValueKey<String>('goal-blueprint-edit-${seed.yearlyId}')),
-      findsNothing,
-      reason: '年目标是年页镜像，不许在 07 页改档位',
-    );
-    expect(
       find.byKey(ValueKey<String>('goal-blueprint-split-${seed.yearlyId}')),
       findsNothing,
+      reason: '年目标是年页镜像，不许在 07 页改档位',
     );
   });
 }

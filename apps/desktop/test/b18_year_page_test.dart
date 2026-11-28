@@ -29,6 +29,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 // `Override` 只在 misc.dart 导出（3.5.0 起 flutter_riverpod.dart 不再带它）。
 import 'package:flutter_riverpod/misc.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'l10n_harness.dart';
@@ -90,6 +91,14 @@ int _cellCount(WidgetTester tester, Finder target) => tester
     .widget<Row>(find.ancestor(of: target, matching: find.byType(Row)).first)
     .children
     .length;
+
+/// 推进异步（全项目禁用 `pumpAndSettle`：drift 流会让它挂住）。
+Future<void> _settle(WidgetTester tester) async {
+  await tester.pump();
+  for (int i = 0; i < 8; i++) {
+    await tester.pump(const Duration(milliseconds: 20));
+  }
+}
 
 /// 完成单选按钮当前的图标（空心圆 = 未完成，勾 = 已完成）。
 IconData? _doneIcon(WidgetTester tester, String id) => tester
@@ -169,9 +178,8 @@ void main() {
 
     final AppLocalizations zh = AppLocalizations.zh;
 
-    // 保留的四列表头仍在。
+    // 保留的三列表头仍在（B20：序号列整列下线 ⇒ 「序号」格不再保留）。
     for (final String head in <String>[
-      zh.goalMonthColumnIndex,
       zh.goalsColumnGoal,
       zh.goalMonthColumnMethods,
       zh.goalYearColumnPeriod,
@@ -190,9 +198,9 @@ void main() {
       reason: '状态文本列已删 ⇒ 表头不能再留「完成」格',
     );
 
-    // 表头格数与行内格数必须逐位对应（两侧各删 2 格）。
+    // 表头格数与行内格数必须逐位对应（B18 两侧各删 2 格；B20 再各删序号 1 格）。
     expect(
-      _cellCount(tester, find.text(zh.goalMonthColumnIndex)),
+      _cellCount(tester, find.text(zh.goalYearColumnPeriod)),
       _cellCount(
         tester,
         find.byKey(ValueKey<String>('goal-year-row-$id')),
@@ -225,5 +233,176 @@ void main() {
     await tester.pumpAndSettle();
     expect((await store.listGoals()).single.status, GoalStatus.active);
     expect(_doneIcon(tester, id), Icons.radio_button_unchecked);
+  });
+
+  testWidgets('B20 年页：序号列与行尾铅笔一并下线，表头与行内仍逐位对应',
+      (WidgetTester tester) async {
+    final String id = await _seedYearly(
+      store,
+      title: '序号下线',
+      domain: 'learning',
+    );
+    await _pumpYear(tester, repos: repos);
+
+    final AppLocalizations zh = AppLocalizations.zh;
+
+    // ① 序号列整列下线。
+    expect(
+      find.text(zh.goalMonthColumnIndex),
+      findsNothing,
+      reason: 'B20：年页序号列整列下线，表头不能再有「序号」格',
+    );
+
+    // ② 行尾铅笔下线（周页保留）；编辑入口搬到「方法和措施」格，复用同 key。
+    expect(
+      find.byIcon(Icons.edit_outlined),
+      findsNothing,
+      reason: 'B20：年页行尾铅笔下线 ⇒ 一个 edit_outlined 都不该有',
+    );
+    expect(
+      find.byKey(ValueKey<String>('goal-year-row-edit-$id')),
+      findsOneWidget,
+      reason: 'B20：编辑入口搬到「方法和措施」格，同 key 必须仍能命中',
+    );
+    // ②b 入口格下没有换位置的铅笔按钮（照月页 `b18_month_page_test.dart:343-347`
+    // 同口径：入口是文字格上的手势，不是图标按钮）。
+    expect(
+      find.descendant(
+        of: find.byKey(ValueKey<String>('goal-year-row-edit-$id')),
+        matching: find.byType(IconButton),
+      ),
+      findsNothing,
+      reason: 'B20：方法格入口是文字格上的手势，不是换位置的铅笔图标按钮',
+    );
+
+    // ③ 删铅笔不得连带打掉行尾完成单选。
+    expect(
+      _doneIcon(tester, id),
+      Icons.radio_button_unchecked,
+      reason: 'B20 只删铅笔，完成单选必须保留',
+    );
+
+    // ③b 新增「起止时间」格入口（B20 项 ①）。
+    expect(
+      find.byKey(ValueKey<String>('goal-year-period-$id')),
+      findsOneWidget,
+      reason: 'B20：年页「起止时间」格是周期对话框入口',
+    );
+
+    // ④ 表头与行内格数逐位对应（两侧同步各删序号 1 格）。
+    expect(
+      _cellCount(tester, find.text(zh.goalYearColumnPeriod)),
+      _cellCount(tester, find.byKey(ValueKey<String>('goal-year-row-$id'))),
+      reason: '表头与数据行必须逐位对应，否则列错位',
+    );
+
+    // ⑤ 行尾只剩「删除 + 完成单选」两个图标按钮（铅笔已搬走、没有多塞）。
+    // 照月页 `b18_month_page_test.dart:367-372` 同口径。
+    final Finder row = find
+        .ancestor(
+          of: find.byKey(ValueKey<String>('goal-year-row-$id')),
+          matching: find.byType(Row),
+        )
+        .first;
+    expect(
+      find.descendant(of: row, matching: find.byType(IconButton)),
+      findsNWidgets(2),
+      reason: 'B20：行尾只剩删除与完成单选两个图标按钮',
+    );
+  });
+
+  testWidgets('B20 年页：点目标文本进就地编辑，保存后库中 title 更新',
+      (WidgetTester tester) async {
+    final String id = await _seedYearly(
+      store,
+      title: '旧标题',
+      domain: 'learning',
+    );
+    await _pumpYear(tester, repos: repos);
+
+    await tester.tap(find.byKey(ValueKey<String>('goal-year-row-$id')));
+    await _settle(tester);
+
+    final Finder editor = find.byKey(
+      ValueKey<String>('goal-year-title-edit-$id'),
+    );
+    expect(editor, findsOneWidget, reason: '点目标文本应就地变成输入框');
+    expect(
+      tester.widget<TextField>(editor).controller?.text,
+      '旧标题',
+      reason: '进编辑态必须预填旧标题',
+    );
+
+    await tester.enterText(editor, '新标题');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await _settle(tester);
+
+    expect(
+      find.byKey(ValueKey<String>('goal-year-title-edit-$id')),
+      findsNothing,
+      reason: '提交后退出编辑态',
+    );
+    final GoalRow after = (await store.listGoals()).firstWhere(
+      (GoalRow goal) => goal.id == id,
+    );
+    expect(after.title, '新标题');
+    expect(after.domain, 'learning', reason: '就地编辑只写 title，不动类别');
+    expect(after.periodEnd, isNotNull, reason: '就地编辑不得清掉起止时间');
+  });
+
+  testWidgets('B20 年页：Esc 取消与空值保存都不落库',
+      (WidgetTester tester) async {
+    final String id = await _seedYearly(
+      store,
+      title: '不许改',
+      domain: 'learning',
+    );
+    await _pumpYear(tester, repos: repos);
+
+    // Esc：退出编辑态且库不变。
+    await tester.tap(find.byKey(ValueKey<String>('goal-year-row-$id')));
+    await _settle(tester);
+    final Finder editor = find.byKey(
+      ValueKey<String>('goal-year-title-edit-$id'),
+    );
+    expect(editor, findsOneWidget, reason: '前置：已进入编辑态');
+    await tester.enterText(editor, '被 Esc 丢掉');
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await _settle(tester);
+    expect(
+      find.byKey(ValueKey<String>('goal-year-title-edit-$id')),
+      findsNothing,
+      reason: 'Esc 必须退出编辑态',
+    );
+    expect(
+      (await store.listGoals())
+          .firstWhere((GoalRow goal) => goal.id == id)
+          .title,
+      '不许改',
+      reason: 'Esc 取消不改库',
+    );
+
+    // 空值提交：退出编辑态，库仍不变。
+    await tester.tap(find.byKey(ValueKey<String>('goal-year-row-$id')));
+    await _settle(tester);
+    final Finder editor2 = find.byKey(
+      ValueKey<String>('goal-year-title-edit-$id'),
+    );
+    expect(editor2, findsOneWidget, reason: '前置：再次进入编辑态');
+    await tester.enterText(editor2, '   ');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await _settle(tester);
+    expect(
+      find.byKey(ValueKey<String>('goal-year-title-edit-$id')),
+      findsNothing,
+      reason: '空值提交也要退出编辑态',
+    );
+    expect(
+      (await store.listGoals())
+          .firstWhere((GoalRow goal) => goal.id == id)
+          .title,
+      '不许改',
+      reason: '空标题不落库',
+    );
   });
 }

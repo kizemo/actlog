@@ -7,13 +7,17 @@
 // （`uuidV7()` + `nowMillis()` + `resolveDeviceId()` + `rev + 1`）—— 同步侧看到的
 // 是正常记录，而不是裸 SQL 写进去的孤儿行。
 //
-// 「排期 ⇒ 待办」口径（Task 56 诉求 2）：
-//   里程碑给了 `target_date` ⇒ 待办池里必须有一条 `todo`
-//   （`status='open'`、`due_date=target_date`、`project_id=<项目 id>`、
-//     `title=里程碑标题`）。
+// 「排期 ⇒ 待办」口径（Task 56 诉求 2；B23 D3.2 改日期语义）：
+//   里程碑有日期 ⇒ 待办池里必须有一条 `todo`
+//   （`status='open'`、`due_date=start_date ?? target_date`、
+//     `project_id=<项目 id>`、`title=里程碑标题`）。
+//   为什么开始日优先：项目任务取代的就是「排进今天」，它应当**在该开始的那天**
+//   落到对应日期，而不是等到结束日才出现。
 //   `todo` 表**没有**指向里程碑的指针列（列清单已核实），所以幂等判重只能用
 //   「同 `project_id` + 同 `due_date` + 同 `title`」三元组：命中就更新既有行，
 //   没命中才插入 —— 改期 N 次永远只留一条待办。
+//   历史行（改语义前 `due_date` 写的是 `target_date`）还回落旧键再找一次，
+//   否则「本来就有 `start_date` 的老任务」改期会多出一条待办。
 //
 // 已知代价（写在这里而不是藏起来）：同一项目里**标题相同且目标日相同**的两条
 // 任务会共用同一条待办（`todo` 表没有里程碑指针，无法区分）。这不是本文件能
@@ -87,6 +91,12 @@ class ProjectValidationError extends ArgumentError {
   /// 错误码：日期不是 `YYYY-MM-DD` 格式。
   static const String dateFormatInvalid = 'project.date_format.invalid';
 
+  /// 错误码：任务起止日期的先后顺序反了（`start_date > target_date`）。
+  ///
+  /// 两端各自合法、但区间不成立 —— 与 [dateFormatInvalid]（格式错）分开：
+  /// 界面层要说的是「开始不能晚于结束」，而不是「日期格式不对」。
+  static const String dateRangeInvalid = 'project.date_range.invalid';
+
   @override
   String toString() => 'ProjectValidationError(code: $code)';
 }
@@ -100,6 +110,7 @@ class MilestoneRow {
     required this.title,
     required this.targetDate,
     required this.note,
+    this.startDate,
     this.achievedAt,
   });
 
@@ -114,6 +125,12 @@ class MilestoneRow {
 
   /// 目标日（`YYYY-MM-DD`）；`null` = 未排期。
   final String? targetDate;
+
+  /// 任务开始日（`start_date`，`YYYY-MM-DD`）；`null` = 单日任务 / 未登记。
+  ///
+  /// 可选字段：既有调用点（`task56_*` 用例）直接构造 [MilestoneRow] 时不传它，
+  /// 语义就是「只在 [targetDate] 那天做」。
+  final String? startDate;
 
   /// 备注。
   final String note;
@@ -165,6 +182,46 @@ class ProjectRow {
   /// **空串 = 未分类**（Task 59 之前的项目、以及新建时没选领域的项目都落在
   /// 这一桶）。显示文案不走本字段，由界面层按 key 本地化。
   final String domain;
+
+  /// 项目**实际**开始日：由任务区间派生，不再由用户手填。
+  ///
+  /// 规则：取全部任务里最早的一个「开始日」——任务的
+  /// `startDate ?? targetDate`（未登记开始日的任务按单日任务算，起点就是目标日）。
+  /// 一个任务都没有 ⇒ 回落到项目自身登记过的 [startDate]（历史数据 / 同步数据
+  /// 仍有列值，不做丢弃）。两者都没有 ⇒ `null`。
+  ///
+  /// 比较用 ISO 字符串的字典序：`YYYY-MM-DD` 定长零填充，字典序即时间序，
+  /// 不需要解析成 `DateTime`（也就不引入时区问题）。
+  String? get effectiveStartDate {
+    String? best;
+    for (final MilestoneRow milestone in milestones) {
+      final String? candidate = milestone.startDate ?? milestone.targetDate;
+      if (candidate == null) {
+        continue;
+      }
+      if (best == null || candidate.compareTo(best) < 0) {
+        best = candidate;
+      }
+    }
+    return best ?? startDate;
+  }
+
+  /// 项目**实际**结束日：由任务区间派生（取最晚的 [MilestoneRow.targetDate]）。
+  ///
+  /// 一个可解析的目标日都没有 ⇒ 回落到项目自身登记过的 [endDate]；仍无 ⇒ `null`。
+  String? get effectiveEndDate {
+    String? best;
+    for (final MilestoneRow milestone in milestones) {
+      final String? candidate = milestone.targetDate;
+      if (candidate == null) {
+        continue;
+      }
+      if (best == null || candidate.compareTo(best) > 0) {
+        best = candidate;
+      }
+    }
+    return best ?? endDate;
+  }
 }
 
 /// 一条增量（`project_increment` 的一行）。
@@ -289,6 +346,7 @@ class ProjectStore {
               title: row.title,
               targetDate: row.targetDate,
               note: row.note,
+              startDate: row.startDate,
               achievedAt: row.achievedAt,
             ),
           );
@@ -385,14 +443,19 @@ class ProjectStore {
 
   /// 新建任务（项目下的一条里程碑），返回新的 `project_milestone.id`。
   ///
-  /// 给了 [targetDate] 就**同时**在待办池里落一条待办（诉求 2 的接线点）：
-  /// `status='open'`、`due_date=target_date`、`project_id=<项目 id>`、
-  /// `title=<任务标题>`。
+  /// 给了 [startDate] 或 [targetDate] 就**同时**在待办池里落一条待办（诉求 2 的
+  /// 接线点）：`status='open'`、`due_date = startDate ?? targetDate`、
+  /// `project_id=<项目 id>`、`title=<任务标题>`。
   ///
   /// [targetDate] 留 `null` = 未排期 ⇒ 不落待办（甘特图上也不画块）。
+  ///
+  /// [startDate] 是任务开始日（可空）。两者都给就必须满足
+  /// `startDate <= targetDate`，否则抛
+  /// [ProjectValidationError.dateRangeInvalid]，且**不留下任何写入**。
   Future<String> createMilestone({
     required String projectId,
     required String title,
+    String? startDate,
     String? targetDate,
     String note = '',
   }) async {
@@ -404,9 +467,13 @@ class ProjectStore {
         name: 'title',
       );
     }
+    if (startDate != null) {
+      Validate.calendarDate(startDate, 'startDate');
+    }
     if (targetDate != null) {
       Validate.calendarDate(targetDate, 'targetDate');
     }
+    _validateRange(startDate, targetDate);
 
     final String id = uuidV7();
     final int ts = nowMillis();
@@ -418,6 +485,7 @@ class ProjectStore {
       changedFields: <String, Object?>{
         'project_id': projectId,
         'title': trimmed,
+        'start_date': startDate,
         'target_date': targetDate,
       },
       write: () => _db.into(_db.projectMilestone).insert(
@@ -425,6 +493,7 @@ class ProjectStore {
               id: id,
               projectId: projectId,
               title: trimmed,
+              startDate: Value<String?>(startDate),
               targetDate: Value<String?>(targetDate),
               note: Value<String>(note),
               createdAt: ts,
@@ -434,11 +503,12 @@ class ProjectStore {
           ),
     );
 
-    if (targetDate != null) {
-      await _syncTodo(
+    final String? todoDueDate = _todoDueDateOf(startDate, targetDate);
+    if (todoDueDate != null) {
+      await _reconcileTodo(
         projectId: projectId,
         title: trimmed,
-        dueDate: targetDate,
+        dueDate: todoDueDate,
         deviceId: deviceId,
         ts: ts,
       );
@@ -446,15 +516,23 @@ class ProjectStore {
     return id;
   }
 
-  /// 改一条任务的目标日（幂等：改期 N 次，待办池里永远只有一条待办）。
+  /// 改一条任务的目标日（幂等：改期 N 次，待办池里永远只有 1 条 open 待办）。
   ///
-  /// [targetDate] 传 `null` = 取消排期 ⇒ 只把既有待办的 `due_date` 清空，
+  /// [targetDate] 传 `null` = 取消排期 ⇒ 只把既有 open 待办的 `due_date` 清空，
   /// **不新建、也不删除**那条待办（事情还在，只是没有截止日了）。
   ///
-  /// 幂等判重规则（`todo` 表没有指向里程碑的指针列，只能用三元组）：
-  /// 「同 `project_id` + 同 `title` + 同**旧**目标日」命中既有待办 ⇒ 更新它的
-  /// `due_date`；没命中而 [targetDate] 非空 ⇒ 新建一条。命中的是既有行，所以
-  /// 待办条数不会因为改期而增长。
+  /// 判重键（B24 · D7）：`project_id` + `title` + `status='open'` + 未删除，
+  /// **不含 `due_date`**。命中就地把它的 `due_date` 改成新口径值；没命中且新的
+  /// `due_date` 非空才新建一条。历史 `done` 行永远不动，也不参与判重。
+  ///
+  /// 这条键的来由：`todo` 表没有指向里程碑的指针列，只能靠「项目 + 标题」认人；
+  /// 旧实现把旧的 `due_date` 也塞进键里，于是「待办被单独勾完成」或「日期被别处
+  /// 改过」时命中不到 ⇒ 再 INSERT 一条 ⇒ 同一条任务在右栏出现两条（真机活库
+  /// `第一部分` 就是 `done 2026-12-12` + `open 2026-11-28` 两条）。
+  ///
+  /// `due_date` 口径是**开始日优先**（`start_date ?? target_date`，B23 D3.2），
+  /// 所以任务本来就有 `start_date` 时，只改目标日并不会移动待办日期（会把同一个
+  /// 值再写一遍，等价于无变化）。
   Future<void> setMilestoneTargetDate({
     required String milestoneId,
     required String? targetDate,
@@ -473,7 +551,7 @@ class ProjectStore {
       );
     }
 
-    final String? oldDate = milestone.targetDate;
+    final String? newDueDate = _todoDueDateOf(milestone.startDate, targetDate);
     final int ts = nowMillis();
     final String deviceId = await repos.oplog.resolveDeviceId();
 
@@ -493,33 +571,159 @@ class ProjectStore {
       ),
     );
 
-    // 找「这条任务原来那条待办」：同项目 + 同标题 + 同旧目标日。
-    final TodoData? linked = await _findTodo(
+    // B24 · D7：按「同项目 + 同标题 + open」定位那条待办 —— **不再**把旧的
+    // `due_date` 当键，否则「待办已单独勾完成」或「日期被别处改过」时命中不到，
+    // 会 INSERT 第二条 open 行。
+    await _reconcileTodo(
       projectId: milestone.projectId,
       title: milestone.title,
-      dueDate: oldDate,
-    );
-    if (linked != null) {
-      await _updateTodo(
-        row: linked,
-        dueDate: targetDate,
-        title: milestone.title,
-        deviceId: deviceId,
-        ts: ts,
-      );
-      return;
-    }
-    if (targetDate == null) {
-      // 取消排期且没有对应待办 ⇒ 无事可做（不凭空造一条）。
-      return;
-    }
-    await _insertTodo(
-      projectId: milestone.projectId,
-      title: milestone.title,
-      dueDate: targetDate,
+      dueDate: newDueDate,
       deviceId: deviceId,
       ts: ts,
     );
+  }
+
+  /// 设置既有项目的一个任务的完整区间（开始日 + 目标日）。
+  ///
+  /// 一次写清两列，避免「先改开始、再改结束」中间态被同步进程看到半截区间。
+  /// 校验与 [createMilestone] 同口径：两端各自合法（`Validate.calendarDate`），
+  /// 且 `startDate <= targetDate`，否则抛 [ProjectValidationError.dateRangeInvalid]。
+  ///
+  /// 待办池的联动与 [setMilestoneTargetDate] 完全一致（B24 · D7 判重键
+  /// 「项目 + 标题 + open」，**不含 `due_date`**）：命中的就是既有那条 open
+  /// 待办，只把 `due_date` 重写为新口径的值，待办条数不会增长。
+  Future<void> setMilestoneRange({
+    required String milestoneId,
+    required String? startDate,
+    required String? targetDate,
+  }) async {
+    if (startDate != null) {
+      Validate.calendarDate(startDate, 'startDate');
+    }
+    if (targetDate != null) {
+      Validate.calendarDate(targetDate, 'targetDate');
+    }
+    _validateRange(startDate, targetDate);
+
+    final ProjectMilestoneData? milestone =
+        await (_db.select(_db.projectMilestone)
+              ..where((t) => t.id.equals(milestoneId)))
+            .getSingleOrNull();
+    if (milestone == null || milestone.deletedAt != null) {
+      throw MissingEntityException(
+        kind: MissingEntityException.milestoneKind,
+        id: milestoneId,
+      );
+    }
+
+    final String? newDueDate = _todoDueDateOf(startDate, targetDate);
+    final int ts = nowMillis();
+    final String deviceId = await repos.oplog.resolveDeviceId();
+
+    await repos.oplog.writeWithOplog<void>(
+      table: 'project_milestone',
+      id: milestoneId,
+      changedFields: <String, Object?>{
+        'start_date': startDate,
+        'target_date': targetDate,
+      },
+      write: () =>
+          (_db.update(_db.projectMilestone)..where((t) => t.id.equals(milestoneId)))
+              .write(
+        ProjectMilestoneCompanion(
+          startDate: Value<String?>(startDate),
+          targetDate: Value<String?>(targetDate),
+          updatedAt: Value<int>(ts),
+          originDeviceId: Value<String>(deviceId),
+          rev: Value<int>(milestone.rev + 1),
+        ),
+      ),
+    );
+
+    // B24 · D7：与 `setMilestoneTargetDate` 同一条判重键（项目 + 标题 + open）。
+    await _reconcileTodo(
+      projectId: milestone.projectId,
+      title: milestone.title,
+      dueDate: newDueDate,
+      deviceId: deviceId,
+      ts: ts,
+    );
+  }
+
+  /// 勾 / 取消勾一条任务的「完成」状态（B23 D7）。
+  ///
+  /// 一次写两处，语义上是同一个动作：
+  /// 1. `project_milestone.achieved_at`：`achieved == true` 写 Unix 毫秒
+  ///    （重复勾保留第一次的时间戳，不改写成现在），`false` 写 `null`；
+  /// 2. 对应的那条待办同步成 `done` / `open`，`completed_at` 随之写 / 清。
+  ///
+  /// 「对应哪条待办」走 [_findLinkedTodo]（同项目 + 同标题 + 同 `due_date`）。
+  /// 找不到（比如任务从没排过期，从来没生成过待办）⇒ 只写 `achieved_at`，
+  /// 不报错、**也不凭空造一条已完成待办**。状态已是目标值时跳过写库（幂等）。
+  Future<void> setMilestoneAchieved({
+    required String milestoneId,
+    required bool achieved,
+  }) async {
+    final ProjectMilestoneData? milestone =
+        await (_db.select(_db.projectMilestone)
+              ..where((t) => t.id.equals(milestoneId)))
+            .getSingleOrNull();
+    if (milestone == null || milestone.deletedAt != null) {
+      throw MissingEntityException(
+        kind: MissingEntityException.milestoneKind,
+        id: milestoneId,
+      );
+    }
+
+    final int ts = nowMillis();
+    final String deviceId = await repos.oplog.resolveDeviceId();
+    final int? achievedAt = achieved ? (milestone.achievedAt ?? ts) : null;
+
+    await repos.oplog.writeWithOplog<void>(
+      table: 'project_milestone',
+      id: milestoneId,
+      changedFields: <String, Object?>{'achieved_at': achievedAt},
+      write: () =>
+          (_db.update(_db.projectMilestone)..where((t) => t.id.equals(milestoneId)))
+              .write(
+        ProjectMilestoneCompanion(
+          achievedAt: Value<int?>(achievedAt),
+          updatedAt: Value<int>(ts),
+          originDeviceId: Value<String>(deviceId),
+          rev: Value<int>(milestone.rev + 1),
+        ),
+      ),
+    );
+
+    // 待办侧：取消完成要能找到已 done 的那条，所以这里不能限定 open。
+    final TodoData? linked = await _findLinkedTodo(milestone, openOnly: false);
+    if (linked == null) {
+      return;
+    }
+    final bool isDone = linked.status == TodoStatus.done.code;
+    if (isDone == achieved) {
+      return;
+    }
+    await _setTodoDone(
+      row: linked,
+      done: achieved,
+      deviceId: deviceId,
+      ts: ts,
+    );
+  }
+
+  /// 区间校验：两端都非空且开始晚于结束 ⇒ 抛 [ProjectValidationError]。
+  static void _validateRange(String? startDate, String? targetDate) {
+    if (startDate == null || targetDate == null) {
+      return;
+    }
+    if (startDate.compareTo(targetDate) > 0) {
+      throw ProjectValidationError(
+        ProjectValidationError.dateRangeInvalid,
+        invalidValue: '$startDate..$targetDate',
+        name: 'dateRange',
+      );
+    }
   }
 
   /// 设置既有项目的所属领域（空串 = 未分类 = 清除）。
@@ -561,6 +765,141 @@ class ProjectStore {
           updatedAt: Value<int>(ts),
           originDeviceId: Value<String>(deviceId),
           rev: Value<int>(project.rev + 1),
+        ),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // B26：就地改名（项目标题 / 任务行标题）
+  // ---------------------------------------------------------------------------
+
+  /// 改项目名称（项目页标题就地编辑的唯一入口，B26 · D3）。
+  ///
+  /// 校验与 [createProject] 同口径：`trim()` 后为空抛
+  /// [ProjectValidationError.nameRequired]，界面据此回退并提示（C16/C17）；
+  /// 非空则落 `trim()` 之后的值，免得「改个名字顺手带上两个尾空格」。
+  ///
+  /// 值与库里完全一致时**早退不写库**：否则点进输入框、一个字不改、回车，
+  /// 也会涨一条 `rev+1` 的 oplog（C14「值未变零写库」）。
+  Future<void> renameProject({
+    required String projectId,
+    required String name,
+  }) async {
+    final String trimmed = name.trim();
+    if (trimmed.isEmpty) {
+      throw ProjectValidationError(
+        ProjectValidationError.nameRequired,
+        invalidValue: name,
+        name: 'name',
+      );
+    }
+
+    final ProjectData? project =
+        await (_db.select(_db.project)..where((t) => t.id.equals(projectId)))
+            .getSingleOrNull();
+    if (project == null || project.deletedAt != null) {
+      throw MissingEntityException(
+        kind: MissingEntityException.projectKind,
+        id: projectId,
+      );
+    }
+    if (project.name == trimmed) {
+      return;
+    }
+
+    final int ts = nowMillis();
+    final String deviceId = await repos.oplog.resolveDeviceId();
+
+    await repos.oplog.writeWithOplog<void>(
+      table: 'project',
+      id: projectId,
+      changedFields: <String, Object?>{'name': trimmed},
+      write: () =>
+          (_db.update(_db.project)..where((t) => t.id.equals(projectId)))
+              .write(
+        ProjectCompanion(
+          name: Value<String>(trimmed),
+          updatedAt: Value<int>(ts),
+          originDeviceId: Value<String>(deviceId),
+          rev: Value<int>(project.rev + 1),
+        ),
+      ),
+    );
+  }
+
+  /// 改任务标题（任务行标题就地编辑的唯一入口，B26 · D3）。
+  ///
+  /// 两处一起改，语义上是同一个动作：
+  /// 1. `project_milestone.title`；
+  /// 2. 已经生成的那条待办（[_findLinkedTodo]，判重键必须用**改名之前**的
+  ///    标题）—— 不同步的话，待办池里会永远挂着一条对不上任务的旧标题。
+  ///
+  /// 待办侧刻意**不**走 [_reconcileTodo]：它按新标题判重，而改名前那条还在
+  /// 库里 ⇒ 找不到 ⇒ INSERT 出第二条 open 待办。这里要的是「就地改名」。
+  ///
+  /// 值未变（`trim()` 后与库里一致）⇒ 早退、零写库（C14）。
+  Future<void> renameMilestone({
+    required String milestoneId,
+    required String title,
+  }) async {
+    final String trimmed = title.trim();
+    if (trimmed.isEmpty) {
+      throw ProjectValidationError(
+        ProjectValidationError.taskTitleRequired,
+        invalidValue: title,
+        name: 'title',
+      );
+    }
+
+    final ProjectMilestoneData? milestone =
+        await (_db.select(_db.projectMilestone)
+              ..where((t) => t.id.equals(milestoneId)))
+            .getSingleOrNull();
+    if (milestone == null || milestone.deletedAt != null) {
+      throw MissingEntityException(
+        kind: MissingEntityException.milestoneKind,
+        id: milestoneId,
+      );
+    }
+    if (milestone.title == trimmed) {
+      return;
+    }
+
+    final int ts = nowMillis();
+    final String deviceId = await repos.oplog.resolveDeviceId();
+
+    await repos.oplog.writeWithOplog<void>(
+      table: 'project_milestone',
+      id: milestoneId,
+      changedFields: <String, Object?>{'title': trimmed},
+      write: () =>
+          (_db.update(_db.projectMilestone)..where((t) => t.id.equals(milestoneId)))
+              .write(
+        ProjectMilestoneCompanion(
+          title: Value<String>(trimmed),
+          updatedAt: Value<int>(ts),
+          originDeviceId: Value<String>(deviceId),
+          rev: Value<int>(milestone.rev + 1),
+        ),
+      ),
+    );
+
+    final TodoData? linked = await _findLinkedTodo(milestone, openOnly: false);
+    if (linked == null || linked.title == trimmed) {
+      return;
+    }
+    await repos.oplog.writeWithOplog<void>(
+      table: 'todo',
+      id: linked.id,
+      changedFields: <String, Object?>{'title': trimmed},
+      write: () => (_db.update(_db.todo)..where((t) => t.id.equals(linked.id)))
+          .write(
+        TodoCompanion(
+          title: Value<String>(trimmed),
+          updatedAt: Value<int>(ts),
+          originDeviceId: Value<String>(deviceId),
+          rev: Value<int>(linked.rev + 1),
         ),
       ),
     );
@@ -855,24 +1194,123 @@ class ProjectStore {
     return byDate != 0 ? byDate : a.id.compareTo(b.id);
   }
 
-  /// 让一条任务在待办池里对应**唯一一条**待办（幂等）。
-  Future<void> _syncTodo({
-    required String projectId,
-    required String title,
-    required String dueDate,
+  /// 任务的待办日期口径（B23 D3.2）：**开始日优先**，没有开始日才用目标日。
+  ///
+  /// 单一入口，`createMilestone` / `setMilestoneTargetDate` / `setMilestoneRange`
+  /// 三处都必须走它，否则改期会算出不同的键 ⇒ 待办池里多出一条。
+  static String? _todoDueDateOf(String? startDate, String? targetDate) =>
+      startDate ?? targetDate;
+
+  /// 找一条任务的「对应待办」，**只服务勾 / 取消勾完成通道**
+  /// （[setMilestoneAchieved]）。
+  ///
+  /// B24 · D7 之后改期不再走这里：改期按「项目 + 标题 + open」判重
+  /// （[_reconcileTodo]），否则「待办已被单独勾完成」时这里会命中不到、
+  /// 再插一条新 open 行。这里保留日期键，是因为勾完成需要认准「当时那条」，
+  /// 且 `openOnly: false` 要能找回已完成的历史行（取消勾时把它改回 open）。
+  ///
+  /// 先按当前新语义键（`start_date ?? target_date`）找；未命中且该任务还有
+  /// 一个不同的历史 `target_date`，再按历史键找一次 —— 兼容「旧版本按
+  /// `target_date` 建的待办」，否则有 `start_date` 的老任务勾完成会认错人。
+  Future<TodoData?> _findLinkedTodo(
+    ProjectMilestoneData milestone, {
+    bool openOnly = true,
+  }) async {
+    final String? semantic = _todoDueDateOf(
+      milestone.startDate,
+      milestone.targetDate,
+    );
+    final TodoData? hit = await _findTodo(
+      projectId: milestone.projectId,
+      title: milestone.title,
+      dueDate: semantic,
+      openOnly: openOnly,
+    );
+    if (hit != null) {
+      return hit;
+    }
+    final String? legacy = milestone.targetDate;
+    if (legacy == null || legacy == semantic) {
+      return null;
+    }
+    return _findTodo(
+      projectId: milestone.projectId,
+      title: milestone.title,
+      dueDate: legacy,
+      openOnly: openOnly,
+    );
+  }
+
+  /// 勾 / 取消勾一条待办的完成状态。
+  ///
+  /// 不动 `_updateTodo` 的签名（它只负责标题与日期），单独走一条写路径，
+  /// `completed_at` 口径与 `timeline_store.dart` 的 `_markTodoDone` 一致：
+  /// 完成时写时间戳（已有时间戳就保留），取消完成时清空。
+  Future<void> _setTodoDone({
+    required TodoData row,
+    required bool done,
     required String deviceId,
     required int ts,
   }) async {
-    final TodoData? existing =
-        await _findTodo(projectId: projectId, title: title, dueDate: dueDate);
-    if (existing != null) {
+    final String status =
+        done ? TodoStatus.done.code : TodoStatus.open.code;
+    final int? completedAt = done ? (row.completedAt ?? ts) : null;
+    await repos.oplog.writeWithOplog<void>(
+      table: 'todo',
+      id: row.id,
+      changedFields: <String, Object?>{
+        'status': status,
+        'completed_at': completedAt,
+      },
+      write: () => (_db.update(_db.todo)..where((t) => t.id.equals(row.id))).write(
+            TodoCompanion(
+              status: Value<String>(status),
+              completedAt: Value<int?>(completedAt),
+              updatedAt: Value<int>(ts),
+              originDeviceId: Value<String>(deviceId),
+              rev: Value<int>(row.rev + 1),
+            ),
+          ),
+    );
+  }
+
+  /// 让一条任务在待办池里对应**唯一一条 open 待办**（B24 · D7）。
+  ///
+  /// 判重键是「同 `project_id` + 同 `title` + `status='open'` + 未删除」——
+  /// **不含 `due_date`**。旧实现把旧的 `due_date` 也当键，一旦那条待办被单独
+  /// 勾成 `done`、或日期被别处改过，就命中不到 ⇒ 再 INSERT 一条 open 行 ⇒
+  /// 同一条任务在右栏出现两条（真机活库 `第一部分` 的缺陷形态）。
+  ///
+  /// [dueDate] 传 `null` = 取消排期：命中的既有 open 行只清 `due_date`，
+  /// **不新建、也不删除**；没命中就什么都不做（事情还在，只是没有截止日）。
+  ///
+  /// 历史 `done` 行一律不动（B24 · D7），也不参与判重。
+  Future<void> _reconcileTodo({
+    required String projectId,
+    required String title,
+    required String? dueDate,
+    required String deviceId,
+    required int ts,
+  }) async {
+    final List<TodoData> open = await _findOpenTodos(
+      projectId: projectId,
+      title: title,
+    );
+    if (open.isNotEmpty) {
       await _updateTodo(
-        row: existing,
+        row: open.first,
         dueDate: dueDate,
         title: title,
         deviceId: deviceId,
         ts: ts,
       );
+      // 历史脏数据（同键多条 open）就地收敛：保留最早创建的一条，其余软删。
+      for (final TodoData extra in open.skip(1)) {
+        await _softDeleteTodo(row: extra, deviceId: deviceId, ts: ts);
+      }
+      return;
+    }
+    if (dueDate == null) {
       return;
     }
     await _insertTodo(
@@ -884,22 +1322,30 @@ class ProjectStore {
     );
   }
 
-  /// 幂等判重的查询：`project_id` + `title` + `due_date` 三者全同、未删除、
-  /// 状态 `open`。同键多条时取最早创建的那条（保证每次给同一个答案）。
+  /// 按「`project_id` + `title` + `due_date`」查一条待办，未删除，默认只要
+  /// `open`（`openOnly: false` 时不限状态）。同键多条时取最早创建的那条
+  /// （保证每次给同一个答案）。
+  ///
+  /// B24 · D7 之后这条查询只服务「勾 / 取消勾完成」通道（见 [_findLinkedTodo]）；
+  /// 改期判重不再走它，改按 [_findOpenTodos] 的「项目 + 标题 + open」键。
   Future<TodoData?> _findTodo({
     required String projectId,
     required String title,
     required String? dueDate,
+    bool openOnly = true,
   }) async {
     final List<TodoData> rows = await (_db.select(_db.todo)
-          ..where(
-            (t) =>
-                t.deletedAt.isNull() &
-                t.status.equals(TodoStatus.open.code) &
+          ..where((t) {
+            final Expression<bool> base = t.deletedAt.isNull() &
                 t.projectId.equals(projectId) &
                 t.title.equals(title) &
-                (dueDate == null ? t.dueDate.isNull() : t.dueDate.equals(dueDate)),
-          ))
+                (dueDate == null
+                    ? t.dueDate.isNull()
+                    : t.dueDate.equals(dueDate));
+            return openOnly
+                ? base & t.status.equals(TodoStatus.open.code)
+                : base;
+          }))
         .get();
     if (rows.isEmpty) {
       return null;
@@ -910,6 +1356,29 @@ class ProjectStore {
         return byTime != 0 ? byTime : a.id.compareTo(b.id);
       });
     return sorted.first;
+  }
+
+  /// 列出「同项目 + 同标题」的全部 open 待办（未软删），按创建时间升序。
+  ///
+  /// B24 · D7 的判重键。返回**列表**而不是单条：历史库可能已经有同键多条 open
+  /// （旧实现的缺陷留下的），调用方要能把多余的收敛掉 —— 保留 `first`，其余
+  /// 走 [_softDeleteTodo]。
+  Future<List<TodoData>> _findOpenTodos({
+    required String projectId,
+    required String title,
+  }) async {
+    final List<TodoData> rows = await (_db.select(_db.todo)
+          ..where((t) => t.deletedAt.isNull() &
+              t.projectId.equals(projectId) &
+              t.title.equals(title) &
+              t.status.equals(TodoStatus.open.code)))
+        .get();
+    final List<TodoData> sorted = List<TodoData>.of(rows)
+      ..sort((TodoData a, TodoData b) {
+        final int byTime = a.createdAt.compareTo(b.createdAt);
+        return byTime != 0 ? byTime : a.id.compareTo(b.id);
+      });
+    return sorted;
   }
 
   Future<void> _insertTodo({
@@ -962,6 +1431,32 @@ class ProjectStore {
             TodoCompanion(
               title: Value<String>(title),
               dueDate: Value<String?>(dueDate),
+              updatedAt: Value<int>(ts),
+              originDeviceId: Value<String>(deviceId),
+              rev: Value<int>(row.rev + 1),
+            ),
+          ),
+    );
+  }
+
+  /// 软删一条重复的 open 待办（写 `deleted_at` 墓碑，**不物理删**）。
+  ///
+  /// 与 `goal_store.dart` 的 `deleteGoal` 同一套写法：`isDelete: true` +
+  /// `deletedAt`，同步侧看得见这次删除，`TodoRepository.listOpen()` 也不再列它
+  /// （它按 `deleted_at IS NULL` 过滤）⇒ 右栏立刻少掉多余的那一条。
+  Future<void> _softDeleteTodo({
+    required TodoData row,
+    required String deviceId,
+    required int ts,
+  }) async {
+    await repos.oplog.writeWithOplog<void>(
+      table: 'todo',
+      id: row.id,
+      isDelete: true,
+      deletedAt: ts,
+      write: () => (_db.update(_db.todo)..where((t) => t.id.equals(row.id))).write(
+            TodoCompanion(
+              deletedAt: Value<int>(ts),
               updatedAt: Value<int>(ts),
               originDeviceId: Value<String>(deviceId),
               rev: Value<int>(row.rev + 1),

@@ -1,35 +1,50 @@
 // =============================================================================
-// 项目页（Task 56）
+// 项目页（Task 56 / B22 改版 / B23 排版与联动）
 // =============================================================================
 // 页面纪律：**内容体** —— 不自建 `Scaffold` / `AppBar`（那两样由 `LedgerShell`
 // 承担），根是 `mainAxisSize: min` 的 `Column`。
 //
-// 诉求 1（多项目 / 每项目多任务 / 自绘甘特图）：本页把 `project` 与
-// `project_milestone` 两张表读出来，画成甘特图，并给出新建项目 / 新建任务 /
-// 改期三个入口。
+// B22 版口径（控制器裁决，见 `docs/b22-projects-plan.md`）：
+//   · 甘特图置顶：进页面第一眼看到的是全部项目的排期形状，再看下面的逐条卡片。
+//   · 任务有**起止两个日期**（日历盘选区间，不再手打 `YYYY-MM-DD`）。开始日可空
+//     = 单日任务；两端都给就必须「开始不晚于结束」（数据层同样校验）。
+//   · 项目自己的起止日期**由任务派生**（`ProjectRow.effectiveStartDate` /
+//     `effectiveEndDate`），新建表单里没有日期字段 —— 不再让用户手填一个会和
+//     任务打架的区间。
+//   · 领域面板与增量区块**下线**：它们不参与「排期 ⇒ 待办 ⇒ 主页计划」这条链，
+//     留在同一屏只会把甘特图挤到折叠线以下。数据层与 l10n 键原样保留（历史数据
+//     与其它入口还在用），只是本页不再渲染。
+//
+// B23 版口径（见 `docs/b23-projects-timeline-plan.md` §2 / §7）：
+//   · D1 骨架定序：标题 → 副标题 → 甘特图 → 错误横幅 → 加载/空态/项目卡 →
+//     新建项目表单（页面最底）；卡与卡之间用 1px 分隔线，不再是一条条描边框
+//     的浮岛。
+//   · D2 任务行改**一行**：勾选框 + 标题(+逾期/已完成徽标) + 固定宽等宽字体的
+//     区间列 + 改期入口；区间列右对齐、`tabularFigures`，扫读时不左右跳。
+//   · D3.1 「排进今天」下线：排期改由「甘特图 / 任务行」驱动，卡片头部只留
+//     「已排 {date}」的事实陈述。
+//   · D3.2 任务完成勾选框：写 `achieved_at`，写完失效待办池并重读。
+//   · D4 新建任务表单收成一行：标题框 + 日期按钮等高并列，去掉提交按钮，
+//     标题与区间都齐了就自动提交。
+//   · D5 甘特图联动：点选任务块 ⇄ 高亮任务行；拖块左右把手改起止日期。
 //
 // 诉求 2（排期 ⇒ 待办 ⇒ 主页计划）：排期写库在 `ProjectStore` 里完成（写了
-// `target_date` 就同步落一条 `todo`），待办池页负责「加入主页计划」。本页只
-// 负责让用户把日期排上。
+// `target_date` 就同步落一条 `todo`），待办池页负责「加入主页计划」。
 // =============================================================================
 
 import 'dart:async';
 
-import 'package:core_domain/core_domain.dart' show PlanSourceType;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../data/project_domain_stats.dart';
 import '../data/project_store.dart';
 import '../l10n/app_localizations.dart';
 import '../providers.dart';
 import '../providers_p1.dart';
 import '../theme/app_fonts.dart';
 import '../theme/app_tokens.dart';
-import '../widgets/chip_row.dart';
 import '../widgets/gantt_chart.dart';
-import '../widgets/outcome_composer.dart';
-import '../widgets/project_domain_stats_panel.dart';
 
 /// 把异常变成一句给用户看的话（可本地化）。
 ///
@@ -57,6 +72,8 @@ String projectErrorMessage(AppLocalizations t, Object error) {
         return t.projectsSourceTypeInvalid;
       case ProjectValidationError.dateFormatInvalid:
         return t.projectsInvalidDateFormat;
+      case ProjectValidationError.dateRangeInvalid:
+        return t.projectsDateRangeInvalid;
     }
   }
   if (error is ArgumentError) {
@@ -68,16 +85,24 @@ String projectErrorMessage(AppLocalizations t, Object error) {
   return '$error';
 }
 
-/// 项目页：多项目 / 每项目多任务 / 自绘甘特图。
+/// 项目页：甘特图置顶 + 多项目 / 每项目多任务 / 任务起止双日期。
 class ProjectsPage extends ConsumerStatefulWidget {
   /// 创建项目页。
   ///
-  /// [onOpenDayLog] 是增量行「查看原文」的出口：页面内容体在自己的宿主栈里
-  /// 没有可 push 的日志页，所以先由内容体把日期写进选中日，再请壳层跳页。
-  const ProjectsPage({super.key, this.onOpenDayLog});
+  /// [onOpenDayLog] 是历史遗留的「查看当天日志」出口：增量区块下线后本页不再
+  /// 触发它，但壳层（`shell/ledger_shell.dart`，不在本波次写集）仍在传这个
+  /// 参数，所以保留字段不删（删了会连带改壳层）。
+  ///
+  /// [pickRange] 是日期范围选择器的注入口：默认走 `showDateRangePicker`；
+  /// widget test 注入一个假实现，就不必去驱动真实日历盘（它依赖
+  /// `MaterialLocalizations`，在测试里既慢又脆）。
+  const ProjectsPage({super.key, this.onOpenDayLog, this.pickRange});
 
-  /// 请壳层跳到「那一天的日志」；为 `null` 时只切日期、不切页。
+  /// 历史遗留：请壳层跳到「那一天的日志」。B22 起本页不再调用。
   final VoidCallback? onOpenDayLog;
+
+  /// 日期范围选择器注入点；`null` = 用 Flutter 原生 `showDateRangePicker`。
+  final Future<DateTimeRange?> Function(DateTimeRange? initial)? pickRange;
 
   @override
   ConsumerState<ProjectsPage> createState() => _ProjectsPageState();
@@ -86,20 +111,8 @@ class ProjectsPage extends ConsumerStatefulWidget {
 class _ProjectsPageState extends ConsumerState<ProjectsPage> {
   late final ProjectStore _store;
 
-  /// 增量摘要只是摘录：把该条增量的日期写进选中日，再请壳层跳过去看原文。
-  void _openDayLog(IncrementRow increment) {
-    ref.read(selectedDateProvider.notifier).state = increment.date;
-    widget.onOpenDayLog?.call();
-  }
-
   /// 已读到的项目（含各自的任务）。
   List<ProjectRow> _projects = const <ProjectRow>[];
-
-  /// 项目按 `project.domain` 分桶的分布（随 [_reload] 重算）。
-  ///
-  /// 统计口径全在 `data/project_domain_stats.dart`，页面只存结果 —— 否则
-  /// 「排序 / 未分类沉底」这类规则会散进 build 里，没法被单测钉住。
-  List<ProjectDomainStat> _domainStats = const <ProjectDomainStat>[];
 
   /// 首屏还没读完。
   bool _loading = true;
@@ -107,16 +120,15 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
   /// 页级错误横幅文案；`null` = 无错误。
   String? _error;
 
-  /// 项目 id → 该项目的增量流水（新的在前）。
-  ///
-  /// 增量是附属流水，不塞进 [ProjectRow] —— 那个值类是「项目 + 任务」的
-  /// 静态形状，增量会随每次追加变化，混进去会让甘特图那条纯读取路径跟着抖动。
-  Map<String, List<IncrementRow>> _increments =
-      const <String, List<IncrementRow>>{};
-
-  /// 项目 id → 该项目已排出的计划行（含增量侧排出的行）。
+  /// 项目 id → 该项目已排出的计划行。
   Map<String, List<ScheduledItem>> _scheduled =
       const <String, List<ScheduledItem>>{};
+
+  /// 当前选中的任务 id（**页面单一持有**：甘特点选 ⇄ 任务行高亮靠它闭环）。
+  ///
+  /// 只存 id 不存 `MilestoneRow`：重读库后行对象会换新，按 id 反查才不会指向
+  /// 已经过期的快照。
+  String? _selectedMilestoneId;
 
   @override
   void initState() {
@@ -129,14 +141,11 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
   Future<void> _reload() async {
     try {
       final List<ProjectRow> rows = await _store.listProjects();
-      // 项目数在真实使用里是个位数，逐项目补查两个列表足够；换成一次性
-      // 批量查询会把 `listByProject` 的分支逻辑复制一份，得不偿失。
-      final Map<String, List<IncrementRow>> increments =
-          <String, List<IncrementRow>>{};
+      // 项目数在真实使用里是个位数，逐项目补查排期足够；换成一次性批量查询会
+      // 把 `listByProject` 的分支逻辑复制一份，得不偿失。
       final Map<String, List<ScheduledItem>> scheduled =
           <String, List<ScheduledItem>>{};
       for (final ProjectRow project in rows) {
-        increments[project.id] = await _store.listIncrements(project.id);
         scheduled[project.id] = await _store.listByProject(project.id);
       }
       if (!mounted) {
@@ -144,10 +153,6 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
       }
       setState(() {
         _projects = rows;
-        // 领域分布只依赖 `rows`（纯函数）：放在 setState 里算一次，不放进
-        // build 里 —— 每帧重算会随项目数线性增长，且没法在页面外单测。
-        _domainStats = projectDomainStats(rows);
-        _increments = increments;
         _scheduled = scheduled;
         _loading = false;
         _error = null;
@@ -163,64 +168,52 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
     }
   }
 
-  /// 新建项目。
-  Future<String?> _createProject(
-    String name,
-    String goal,
-    String? startDate,
-    String? endDate,
-    String domain,
-  ) async {
+  /// 按 id 反查任务（甘特图只回传 id）。
+  MilestoneRow? _milestoneById(String id) {
+    for (final ProjectRow project in _projects) {
+      for (final MilestoneRow milestone in project.milestones) {
+        if (milestone.id == id) {
+          return milestone;
+        }
+      }
+    }
+    return null;
+  }
+
+  /// 点选一个任务：再点同一条 = 取消选中。
+  void _selectMilestone(String id) {
+    setState(() {
+      _selectedMilestoneId = _selectedMilestoneId == id ? null : id;
+    });
+  }
+
+  /// 新建项目（只有名称：起止日期由任务派生，不再手填）。
+  Future<String?> _createProject(String name) async {
     // 先把 l10n 句柄抓住再 await：catch 块跑到时页面可能已卸载，那时
     // `AppLocalizations.of(context)` 会抛 FlutterError（见 `l10n_scope.dart`）。
     final AppLocalizations t = AppLocalizations.of(context);
     try {
-      await _store.createProject(
-        name: name,
-        goal: goal,
-        startDate: startDate,
-        endDate: endDate,
-        // 空串 = 未分类（表单的「未设置」就是它），与库里的既有行同一语义。
-        domain: domain,
-      );
+      await _store.createProject(name: name);
       await _reload();
       return null;
     } catch (error) {
-      return _messageOf(t, error);
+      return projectErrorMessage(t, error);
     }
   }
 
-  /// 改一个**既有项目**的所属领域（空串 = 未分类）。
-  ///
-  /// 走 [ProjectStore.setProjectDomain]（带 oplog 的写通道），写完必须
-  /// [_reload]：卡片的选中态与上面的分布面板都从 `_projects` 派生，不重读就
-  /// 还是旧领域。
-  Future<void> _setProjectDomain(String projectId, String domain) async {
-    final AppLocalizations t = AppLocalizations.of(context);
-    try {
-      await _store.setProjectDomain(projectId: projectId, domain: domain);
-      await _reload();
-    } catch (error) {
-      if (!mounted) {
-        return;
-      }
-      // 与 `_reload` 的 catch 同一口径：页级错误横幅，不弹窗。
-      setState(() => _error = _messageOf(t, error));
-    }
-  }
-
-  /// 新建任务（带目标日 ⇒ 同步落一条待办）。
+  /// 新建任务（起止两端 ⇒ 同步落一条待办）。
   Future<String?> _addTask(
     ProjectRow project,
     String title,
-    String? targetDate,
+    DateTimeRange range,
   ) async {
     final AppLocalizations t = AppLocalizations.of(context);
     try {
       await _store.createMilestone(
         projectId: project.id,
         title: title,
-        targetDate: targetDate,
+        startDate: GanttChart.formatDay(range.start),
+        targetDate: GanttChart.formatDay(range.end),
       );
       // 排了期就在待办池里落了一条 `todo`（诉求 2 的接线点）。池子是
       // `FutureProvider` ⇒ 写完必须显式失效，否则同会话内「待办池页 / 首页右轨」
@@ -229,151 +222,158 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
       await _reload();
       return null;
     } catch (error) {
-      return _messageOf(t, error);
+      return projectErrorMessage(t, error);
     }
   }
 
-  /// 改期（幂等：待办池里不会多出第二条待办）。
-  Future<String?> _reschedule(MilestoneRow milestone, String rawDate) async {
+  /// 改一条任务的整体区间（幂等：待办池里不会多出第二条待办）。
+  ///
+  /// **单一路径**：日历盘（`_MilestoneLine`）与甘特拖把手（D5）都汇到这里，
+  /// 只有一处写库、一处失效池子，不会出现两条规则打架。
+  ///
+  /// [startDate] 为 `null` = 单日任务；[endDate] 为 `null` = 没有结束日，
+  /// 没有区间可写，直接返回。
+  Future<String?> _setTaskRange(
+    MilestoneRow milestone,
+    String? startDate,
+    String? endDate,
+  ) async {
+    final String? end = endDate;
+    if (end == null) {
+      return null;
+    }
     final AppLocalizations t = AppLocalizations.of(context);
     try {
-      final String? target = _optionalDay(t, rawDate);
-      await _store.setMilestoneTargetDate(
+      await _store.setMilestoneRange(
         milestoneId: milestone.id,
-        targetDate: target,
+        startDate: startDate,
+        targetDate: end,
       );
-      // 改期会改那条待办的 `due_date`（也可能新建一条）⇒ 池子同样要失效，
+      // 改区间会改那条待办的 `due_date`（也可能新建一条）⇒ 池子同样要失效，
       // 否则池里那一行显示的仍是旧日期。
       ref.invalidate(todoPoolProvider);
       await _reload();
       return null;
     } catch (error) {
-      return _messageOf(t, error);
+      return projectErrorMessage(t, error);
     }
   }
 
-  /// 「＋ 排进今天」：把**项目整体**排一条计划行（`source_type = 'project'`，
-  /// `source_id = project.id`）。
-  Future<String?> _scheduleProject(ProjectRow project) async {
-    final AppLocalizations t = AppLocalizations.of(context);
-    try {
-      await _store.scheduleToDay(
-        date: ref.read(todayProvider),
-        sourceType: PlanSourceType.project,
-        sourceId: project.id,
-        title: project.name,
-        detail: project.goal,
-      );
-      _invalidatePlan();
-      await _reload();
-      return null;
-    } catch (error) {
-      return _messageOf(t, error);
-    }
-  }
-
-  /// 增量行的「→ 今天」：`source_type = 'increment'`，`source_id = 增量 id`。
-  ///
-  /// 与 [_scheduleProject] 共用 [ProjectStore.scheduleToDay] —— 两枚按钮只有
-  /// 多态指针不同，落库路径必须是一条。
-  Future<String?> _scheduleIncrement(
-    ProjectRow project,
-    IncrementRow increment,
+  /// 勾 / 取消勾一条任务的「已完成」。
+  Future<String?> _setTaskAchieved(
+    MilestoneRow milestone,
+    bool achieved,
   ) async {
     final AppLocalizations t = AppLocalizations.of(context);
     try {
-      await _store.scheduleToDay(
-        date: ref.read(todayProvider),
-        sourceType: PlanSourceType.increment,
-        sourceId: increment.id,
-        title: increment.progress.isEmpty ? project.name : increment.progress,
-        // 「下一步」是落库值：规范短语查 l10n 表，自由文本原样（未知值不猜译名）。
-        detail: OutcomeComposer.displayLabel(t, increment.nextStep),
+      await _store.setMilestoneAchieved(
+        milestoneId: milestone.id,
+        achieved: achieved,
       );
-      _invalidatePlan();
+      // 完成态会进待办池的展示口径 ⇒ 池子失效，池里那一行立刻跟着变。
+      ref.invalidate(todoPoolProvider);
       await _reload();
       return null;
     } catch (error) {
-      return _messageOf(t, error);
+      return projectErrorMessage(t, error);
     }
   }
 
-  /// 「写第一条增量 / 追加增量」：只 INSERT，写完刷新（`plan_item_id` 由
-  /// [ProjectStore.appendIncrement] 自己派生，页面不掺和）。
-  Future<String?> _appendIncrement(
-    ProjectRow project,
-    String progress,
-    String blockers,
-    String nextStep,
+  /// 就地改项目名（B26 D3）。
+  ///
+  /// 空名 / 纯空白不在这里判：直接送 `ProjectStore.renameProject`，让数据层的
+  /// `ProjectValidationError.nameRequired` 走同一条 `projectErrorMessage` 通道
+  /// ⇒ 「不落库 + 提示可见 + 旧标题仍在」只有一个实现，不在这页再写一遍规则。
+  Future<String?> _renameProject(ProjectRow project, String name) async {
+    final AppLocalizations t = AppLocalizations.of(context);
+    try {
+      await _store.renameProject(projectId: project.id, name: name);
+      await _reload();
+      return null;
+    } catch (error) {
+      return projectErrorMessage(t, error);
+    }
+  }
+
+  /// 就地改任务标题（B26 D3）。
+  ///
+  /// 标题进待办池的展示口径（池里那一行就是任务标题）⇒ 改名后必须失效池子，
+  /// 否则同会话内池里还挂着旧标题。
+  Future<String?> _renameMilestone(
+    MilestoneRow milestone,
+    String title,
   ) async {
     final AppLocalizations t = AppLocalizations.of(context);
     try {
-      await _store.appendIncrement(
-        projectId: project.id,
-        date: ref.read(todayProvider),
-        progress: progress,
-        blockers: blockers,
-        nextStep: nextStep,
-      );
+      await _store.renameMilestone(milestoneId: milestone.id, title: title);
+      ref.invalidate(todoPoolProvider);
       await _reload();
       return null;
     } catch (error) {
-      return _messageOf(t, error);
+      return projectErrorMessage(t, error);
     }
   }
 
-  /// 排期写的是 `plan_item`，今日方格由 `planItemsProvider` 这个 `StreamProvider`
-  /// 驱动 ⇒ 不失效的话，本会话的今日页看不到刚排进去的那一格。
-  void _invalidatePlan() {
-    ref.invalidate(planItemsProvider);
+  /// 甘特图拖完把手回调：先选中（让用户看见改的是哪一条），再落库。
+  Future<void> _onGanttRangeChanged(
+    String id,
+    String? startDate,
+    String? endDate,
+  ) async {
+    final MilestoneRow? milestone = _milestoneById(id);
+    if (milestone == null) {
+      return;
+    }
+    setState(() => _selectedMilestoneId = id);
+    final String? message = await _setTaskRange(milestone, startDate, endDate);
+    if (!mounted) {
+      return;
+    }
+    if (message != null) {
+      setState(() => _error = message);
+    }
   }
 
-  /// 把异常变成一句给用户看的话（`ArgumentError` 自带字段名，更具体）。
+  /// 打开日期范围选择器（默认原生日历盘；测试可注入假实现）。
   ///
-  /// [t] 是 l10n 句柄：类型化异常（[MissingEntityException]）在这里查表拼句
-  /// —— 数据层不带中文，英文态才不会露中文；`{id}` 在这里插值。
-  static String _messageOf(AppLocalizations t, Object error) =>
-      projectErrorMessage(t, error);
-
-  /// 取可选日历日；空串 ⇒ `null`（未填）；不是 `YYYY-MM-DD` 或日期不存在 ⇒ 抛。
-  ///
-  /// [t] 用来本地化那两句报错（`projectsInvalidDateFormat` /
-  /// `projectsDateNotExist`）：抛出的 [FormatException] 由 [_messageOf] 的
-  /// `FormatException` 分支取 `.message` 上屏。
-  static String? _optionalDay(AppLocalizations t, String raw) {
-    final String text = raw.trim();
-    if (text.isEmpty) {
-      return null;
+  /// 日历盘的月份名 / 星期名走 Flutter 自带的 `DefaultMaterialLocalizations`
+  /// （英文）—— 本项目**不引入** `flutter_localizations`（不新增依赖是硬约束），
+  /// 因此这一处是已知且已接受的限制，工具条上的「选择」仍由本页给中文。
+  Future<DateTimeRange?> _pickRange(DateTimeRange? initial) {
+    final Future<DateTimeRange?> Function(DateTimeRange?)? injected =
+        widget.pickRange;
+    if (injected != null) {
+      return injected(initial);
     }
-    final Match? match =
-        RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(text);
-    if (match == null) {
-      throw FormatException(t.projectsInvalidDateFormat);
-    }
-    final int year = int.parse(match.group(1)!);
-    final int month = int.parse(match.group(2)!);
-    final int day = int.parse(match.group(3)!);
-    final DateTime parsed = DateTime.utc(year, month, day);
-    if (parsed.year != year || parsed.month != month || parsed.day != day) {
-      throw FormatException(t.projectsDateNotExist);
-    }
-    return text;
+    final DateTime anchor =
+        GanttChart.parseDay(ref.read(todayProvider)) ?? DateTime.now();
+    return showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2000, 1, 1),
+      lastDate: DateTime(2100, 12, 31),
+      initialDateRange: initial ??
+          DateTimeRange(
+            start: anchor,
+            end: anchor.add(const Duration(days: 6)),
+          ),
+    );
   }
 
-  /// 项目 → 甘特图行。
+  /// 项目 → 甘特图行（区间用派生值：项目起止由任务算出来）。
   List<GanttProject> get _ganttProjects => _projects
       .map(
         (ProjectRow project) => GanttProject(
           id: project.id,
           name: project.name,
-          startDate: project.startDate,
-          endDate: project.endDate,
+          startDate: project.effectiveStartDate,
+          endDate: project.effectiveEndDate,
           milestones: project.milestones
               .map(
                 (MilestoneRow milestone) => GanttMilestone(
                   id: milestone.id,
                   title: milestone.title,
                   targetDate: milestone.targetDate,
+                  startDate: milestone.startDate,
                 ),
               )
               .toList(growable: false),
@@ -388,6 +388,7 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
     final String todayIso = ref.watch(todayProvider);
     final String? error = _error;
 
+    // D1 骨架定序：先给整体形状（甘特图），再给逐条卡片，新建入口收到最底。
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -406,27 +407,26 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
           style: TextStyle(fontSize: 12, color: tokens.meta),
         ),
         const SizedBox(height: AppTokens.gapCard),
+        // 甘特图置顶：先给整体形状，再给逐条卡片。
+        GanttChart(
+          projects: _ganttProjects,
+          headerLabel: t.projectsTitle,
+          emptyLabel: t.projectsEmptyChart,
+          unscheduledLabelBuilder: (int count) =>
+              t.projectsUnscheduled.replaceAll('{n}', '$count'),
+          selectedMilestoneId: _selectedMilestoneId,
+          onMilestoneTap: _selectMilestone,
+          onMilestoneRangeChanged: (String id, String? start, String? end) {
+            unawaited(_onGanttRangeChanged(id, start, end));
+          },
+          resizeStartHint: t.projectsGanttResizeStartHint,
+          resizeEndHint: t.projectsGanttResizeEndHint,
+        ),
+        const SizedBox(height: AppTokens.gapCard),
         if (error != null) ...<Widget>[
           _ErrorBanner(message: error),
           const SizedBox(height: AppTokens.gapCard),
         ],
-        _NewProjectForm(
-          newProjectAction: t.projectsNewProjectAction,
-          nameHint: t.projectsNameHint,
-          goalHint: t.projectsGoalHint,
-          startHint: t.projectsStartHint,
-          endHint: t.projectsEndHint,
-          // 7 枚：未设置（存库空串）+ 6 个固定领域 key。未知 key 不在选项里
-          // （用户新建时只能选固定领域，历史 key 照样能被统计面板显示）。
-          domainLabel: t.projectsDomainFieldLabel,
-          domainOptions: <ChipOption>[
-            ChipOption(key: '', label: t.projectsDomainUnset),
-            for (final String key in projectDomainKeys)
-              ChipOption(key: key, label: t.projectDomainLabel(key)),
-          ],
-          onSubmit: _createProject,
-        ),
-        const SizedBox(height: AppTokens.gapCard),
         if (_loading)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 24),
@@ -440,88 +440,54 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
           )
         else if (_projects.isEmpty)
           _EmptyHint(text: t.projectsEmpty)
-        else ...<Widget>[
-          // 领域分布排在甘特图之前：它是「这一屏项目的整体形状」的一句话
-          // 摘要，先看分布再看逐条排期。空列表（含未加载）不占位。
-          if (_domainStats.isNotEmpty) ...<Widget>[
-            ProjectDomainStatsPanel(
-              title: t.projectsDomainStatsTitle,
-              stats: _domainStats,
-              labelOf: t.projectDomainLabel,
-              countText: t.projectsDomainStatsCount,
-            ),
-            const SizedBox(height: AppTokens.gapCard),
-          ],
-          GanttChart(
-            projects: _ganttProjects,
-            headerLabel: t.projectsTitle,
-            emptyLabel: t.projectsEmptyChart,
-            unscheduledLabelBuilder: (int count) =>
-                t.projectsUnscheduled.replaceAll('{n}', '$count'),
-          ),
-          const SizedBox(height: AppTokens.gapCard),
-          for (final ProjectRow project in _projects) ...<Widget>[
+        else
+          for (int i = 0; i < _projects.length; i++) ...<Widget>[
+            // 卡与卡之间用一条发丝线（不用第二层边框：描边框套卡会显成浮岛）。
+            if (i > 0) ...<Widget>[
+              const SizedBox(height: AppTokens.gapCard),
+              Divider(color: tokens.hairSoft, height: 1),
+              const SizedBox(height: AppTokens.gapCard),
+            ],
             _ProjectCard(
               localizations: t,
-              project: project,
+              project: _projects[i],
               todayIso: todayIso,
-              increments: _increments[project.id] ?? const <IncrementRow>[],
-              scheduled: _scheduled[project.id] ?? const <ScheduledItem>[],
-              onAddTask: (String title, String? targetDate) =>
-                  _addTask(project, title, targetDate),
-              onReschedule: (MilestoneRow milestone, String rawDate) =>
-                  _reschedule(milestone, rawDate),
-              onScheduleToday: () => _scheduleProject(project),
-              onScheduleIncrement: (IncrementRow increment) =>
-                  _scheduleIncrement(project, increment),
-              onAppendIncrement:
-                  (String progress, String blockers, String nextStep) =>
-                      _appendIncrement(project, progress, blockers, nextStep),
-              onSetDomain: _setProjectDomain,
-              onOpenDayLog: _openDayLog,
+              scheduled:
+                  _scheduled[_projects[i].id] ?? const <ScheduledItem>[],
+              pickRange: _pickRange,
+              onAddTask: (String title, DateTimeRange range) =>
+                  _addTask(_projects[i], title, range),
+              onSetRange: _setTaskRange,
+              onSetAchieved: _setTaskAchieved,
+              onRenameProject: (String name) =>
+                  _renameProject(_projects[i], name),
+              onRenameMilestone: _renameMilestone,
+              selectedMilestoneId: _selectedMilestoneId,
+              onSelectMilestone: _selectMilestone,
             ),
-            const SizedBox(height: AppTokens.gapCard),
           ],
-        ],
+        const SizedBox(height: AppTokens.gapCard),
+        _NewProjectForm(
+          newProjectAction: t.projectsNewProjectAction,
+          nameHint: t.projectsNameHint,
+          onSubmit: _createProject,
+        ),
       ],
     );
   }
 }
 
-/// 新建项目表单。
+/// 新建项目表单：只有名称一个字段。
 class _NewProjectForm extends StatefulWidget {
   const _NewProjectForm({
     required this.newProjectAction,
     required this.nameHint,
-    required this.goalHint,
-    required this.startHint,
-    required this.endHint,
-    required this.domainLabel,
-    required this.domainOptions,
     required this.onSubmit,
   });
 
   final String newProjectAction;
   final String nameHint;
-  final String goalHint;
-  final String startHint;
-  final String endHint;
-
-  /// 领域选择器的字段标签（「所属领域」）。
-  final String domainLabel;
-
-  /// 领域选项（7 枚：未设置 + 6 个固定 key；`key` 即写库值）。
-  final List<ChipOption> domainOptions;
-
-  /// 提交；返回 `null` = 成功，非空 = 错误文案。
-  final Future<String?> Function(
-    String name,
-    String goal,
-    String? startDate,
-    String? endDate,
-    String domain,
-  )
-  onSubmit;
+  final Future<String?> Function(String name) onSubmit;
 
   @override
   State<_NewProjectForm> createState() => _NewProjectFormState();
@@ -529,25 +495,12 @@ class _NewProjectForm extends StatefulWidget {
 
 class _NewProjectFormState extends State<_NewProjectForm> {
   final TextEditingController _name = TextEditingController();
-  final TextEditingController _goal = TextEditingController();
-  final TextEditingController _start = TextEditingController();
-  final TextEditingController _end = TextEditingController();
-
-  /// 选中的领域 key；空串 = 未设置（默认）。
-  ///
-  /// 直接把「未设置」的 key 定成空串：`ChipOption.key` 只是 `String`，用空串
-  /// 省掉一层哨兵 → 空串的映射，提交时零转换、写库口径与老项目一致。
-  String _domain = '';
-
-  bool _busy = false;
   String? _error;
+  bool _busy = false;
 
   @override
   void dispose() {
     _name.dispose();
-    _goal.dispose();
-    _start.dispose();
-    _end.dispose();
     super.dispose();
   }
 
@@ -555,429 +508,401 @@ class _NewProjectFormState extends State<_NewProjectForm> {
     if (_busy) {
       return;
     }
-    final String name = _name.text.trim();
-    if (name.isEmpty) {
-      setState(() => _error = AppLocalizations.of(context).projectsNameRequired);
-      return;
-    }
     setState(() {
       _busy = true;
       _error = null;
     });
-    try {
-      final String? error = await widget.onSubmit(
-        name,
-        _goal.text.trim(),
-        _start.text.trim().isEmpty ? null : _start.text.trim(),
-        _end.text.trim().isEmpty ? null : _end.text.trim(),
-        _domain,
-      );
-      if (!mounted) {
-        return;
-      }
-      if (error == null) {
-        _name.clear();
-        _goal.clear();
-        _start.clear();
-        _end.clear();
-        // 与其它字段一样清空：下一张表单从「未设置」起步，不让上一个项目的
-        // 领域偷偷粘到下一个项目上。
-        _domain = '';
-      }
-      setState(() => _error = error);
-    } finally {
-      if (mounted) {
-        setState(() => _busy = false);
-      }
-    }
-  }
-
-  /// 领域单选：`ChipRow` 单选模式下 `next` 恒只有一枚（再点已选中的那枚也
-  /// 是写回同一枚），所以取首元素即可；空集合按「未设置」兜底。
-  void _selectDomain(Set<String> next) {
-    setState(() => _domain = next.isEmpty ? '' : next.first);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeTokens tokens = context.tokens;
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: tokens.card,
-        borderRadius: BorderRadius.circular(AppTokens.radius),
-        border: Border.all(color: tokens.hairSoft, width: 1),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: <Widget>[
-              SizedBox(
-                width: 180,
-                child: TextField(
-                  controller: _name,
-                  decoration: _fieldDecoration(tokens: tokens, hint: widget.nameHint),
-                ),
-              ),
-              SizedBox(
-                width: 200,
-                child: TextField(
-                  controller: _goal,
-                  decoration: _fieldDecoration(tokens: tokens, hint: widget.goalHint),
-                ),
-              ),
-              SizedBox(
-                width: 150,
-                child: TextField(
-                  controller: _start,
-                  decoration: _fieldDecoration(tokens: tokens, hint: widget.startHint),
-                ),
-              ),
-              SizedBox(
-                width: 150,
-                child: TextField(
-                  controller: _end,
-                  decoration: _fieldDecoration(tokens: tokens, hint: widget.endHint),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          // 领域选择独立成行：7 枚芯片塞进上面那行 `Wrap` 会把「新建项目」
-          // 按钮挤到远处，也让字段与选项混成一串。
-          Text(
-            widget.domainLabel,
-            style: TextStyle(fontSize: 11.5, color: tokens.meta),
-          ),
-          const SizedBox(height: 4),
-          ChipRow(
-            options: widget.domainOptions,
-            selected: <String>{_domain},
-            onChanged: _selectDomain,
-          ),
-          const SizedBox(height: 8),
-          _GhostButton(
-            label: widget.newProjectAction,
-            primary: true,
-            busy: _busy,
-            onPressed: _submit,
-          ),
-          if (_error != null) ...<Widget>[
-            const SizedBox(height: 8),
-            _ErrorBanner(message: _error!),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-/// 一个项目（含它的任务列表 + 新增任务入口）。
-class _ProjectCard extends StatelessWidget {
-  const _ProjectCard({
-    required this.localizations,
-    required this.project,
-    required this.todayIso,
-    required this.increments,
-    required this.scheduled,
-    required this.onAddTask,
-    required this.onReschedule,
-    required this.onScheduleToday,
-    required this.onScheduleIncrement,
-    required this.onAppendIncrement,
-    required this.onSetDomain,
-    required this.onOpenDayLog,
-  });
-
-  final AppLocalizations localizations;
-  final ProjectRow project;
-
-  /// 点增量行「查看原文」：切到该条增量的那天并由壳层跳页。
-  final void Function(IncrementRow increment) onOpenDayLog;
-
-  /// 今天（`YYYY-MM-DD`）：头部「已排 MM-DD」与逾期判定的基准日。
-  final String todayIso;
-
-  /// 本项目的增量流水（新的在前）。
-  final List<IncrementRow> increments;
-
-  /// 本项目已排出的计划行。
-  final List<ScheduledItem> scheduled;
-
-  /// 新增任务；返回 `null` = 成功，非空 = 错误文案。
-  final Future<String?> Function(String title, String? targetDate) onAddTask;
-
-  /// 改期；返回 `null` = 成功，非空 = 错误文案。
-  final Future<String?> Function(MilestoneRow milestone, String rawDate)
-  onReschedule;
-
-  /// 「＋ 排进今天」（项目整体）。
-  final Future<String?> Function() onScheduleToday;
-
-  /// 单条增量的「→ 今天」。
-  final Future<String?> Function(IncrementRow increment) onScheduleIncrement;
-
-  /// 追加增量；返回 `null` = 成功，非空 = 错误文案。
-  final Future<String?> Function(
-    String progress,
-    String blockers,
-    String nextStep,
-  )
-  onAppendIncrement;
-
-  /// 改本项目的所属领域（空串 = 未分类）。
-  ///
-  /// 卡片是 [StatelessWidget]：选中态由父层的 `_projects` 决定，写完由父层
-  /// `_reload()` 重画 —— 卡片自己不持有「正在编辑的领域」这份可变状态。
-  final Future<void> Function(String projectId, String domain) onSetDomain;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeTokens tokens = context.tokens;
-    final String range = project.startDate == null && project.endDate == null
-        ? localizations.projectsNoDateRange
-        : '${project.startDate ?? '—'} → ${project.endDate ?? '—'}';
-
-    // 今天是否已经排过（含增量侧排出的行）—— 排过就不必再点一次。
-    String? scheduledToday;
-    for (final ScheduledItem item in scheduled) {
-      if (item.date == todayIso && item.date.length >= 10) {
-        scheduledToday = item.date.substring(5);
-        break;
-      }
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: tokens.card,
-        borderRadius: BorderRadius.circular(AppTokens.radius),
-        border: Border.all(color: tokens.hairSoft, width: 1),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              Flexible(
-                child: Text(
-                  project.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: tokens.ink,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                range,
-                style: TextStyle(
-                  fontFamily: AppFonts.mono,
-                  fontFamilyFallback: AppFonts.monoFallback,
-                  fontSize: 11.5,
-                  color: tokens.meta,
-                ),
-              ),
-            ],
-          ),
-          if (project.goal.isNotEmpty) ...<Widget>[
-            const SizedBox(height: 2),
-            Text(
-              project.goal,
-              style: TextStyle(fontSize: 12, color: tokens.meta),
-            ),
-          ],
-          const SizedBox(height: 6),
-          // 「＋ 排进今天」独立成一行用 `Wrap`：标题行里再塞按钮，长项目名 +
-          // 长错误文案必炸 RenderFlex。
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: <Widget>[
-              _AsyncGhostButton(
-                label: localizations.projectsScheduleTodayAction,
-                onPressed: onScheduleToday,
-              ),
-              if (scheduledToday != null)
-                Text(
-                  localizations.projectsScheduledOn.replaceAll(
-                    '{date}',
-                    scheduledToday,
-                  ),
-                  style: TextStyle(
-                    fontFamily: AppFonts.mono,
-                    fontFamilyFallback: AppFonts.monoFallback,
-                    fontSize: 10.5,
-                    color: tokens.faint,
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          // 既有项目的领域编辑（内联，不弹窗）：与新建表单同一排 7 枚芯片。
-          // `ChipRow` 单选模式回传的 `next` 恒是「恰好一枚」（再点已选中的那枚
-          // 也只是写回同一枚），不是空集 ⇒「再点一次即清除」必须在这里判：
-          // 点中的值 == 当前值 ⇒ 当成清除（传空串）。
-          Text(
-            localizations.projectsDomainFieldLabel,
-            style: TextStyle(fontSize: 11.5, color: tokens.meta),
-          ),
-          const SizedBox(height: 4),
-          ChipRow(
-            options: <ChipOption>[
-              ChipOption(
-                key: '',
-                label: localizations.projectsDomainUnset,
-              ),
-              for (final String key in projectDomainKeys)
-                ChipOption(
-                  key: key,
-                  label: localizations.projectDomainLabel(key),
-                ),
-            ],
-            selected: <String>{project.domain},
-            onChanged: (Set<String> next) {
-              final String picked = next.isEmpty ? '' : next.first;
-              onSetDomain(project.id, picked == project.domain ? '' : picked);
-            },
-          ),
-          const SizedBox(height: 8),
-          if (project.milestones.isEmpty)
-            Text(
-              localizations.projectsNoTask,
-              style: TextStyle(fontSize: 11.5, color: tokens.faint),
-            )
-          else
-            for (final MilestoneRow milestone in project.milestones)
-              _MilestoneLine(
-                milestone: milestone,
-                overdue: milestoneOverdue(milestone, todayIso),
-                rescheduleAction: localizations.projectsRescheduleAction,
-                onReschedule: onReschedule,
-              ),
-          const SizedBox(height: 8),
-          _TaskForm(
-            taskTitleHint: localizations.projectsTaskTitleHint,
-            targetDateHint: localizations.projectsTargetDateHint,
-            addTaskAction: localizations.projectsAddTaskAction,
-            onSubmit: onAddTask,
-          ),
-          const SizedBox(height: 10),
-          _IncrementSection(
-            localizations: localizations,
-            todayIso: todayIso,
-            increments: increments,
-            scheduled: scheduled,
-            onScheduleIncrement: onScheduleIncrement,
-            onAppendIncrement: onAppendIncrement,
-            onOpenDayLog: onOpenDayLog,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// 一条任务（标题 + 目标日 + 改期）。
-class _MilestoneLine extends StatefulWidget {
-  const _MilestoneLine({
-    required this.milestone,
-    required this.overdue,
-    required this.rescheduleAction,
-    required this.onReschedule,
-  });
-
-  final MilestoneRow milestone;
-
-  /// 目标日已过且未达成（见 [milestoneOverdue]）：给一个不显眼的小字标记，
-  /// 不弹窗、不染红、不做动画、不新增色值。
-  final bool overdue;
-
-  final String rescheduleAction;
-
-  /// 改期；返回 `null` = 成功，非空 = 错误文案。
-  final Future<String?> Function(MilestoneRow milestone, String rawDate)
-  onReschedule;
-
-  @override
-  State<_MilestoneLine> createState() => _MilestoneLineState();
-}
-
-class _MilestoneLineState extends State<_MilestoneLine> {
-  bool _busy = false;
-  String? _error;
-
-  Future<void> _openReschedule() async {
-    final AppLocalizations t = AppLocalizations.of(context);
-    final TextEditingController controller =
-        TextEditingController(text: widget.milestone.targetDate ?? '');
-    final String? raw = await showDialog<String>(
-      context: context,
-      builder: (BuildContext dialogContext) => AlertDialog(
-        title: Text(t.projectsRescheduleAction),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: InputDecoration(hintText: t.projectsTargetDateHint),
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(t.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(controller.text),
-            child: Text(t.confirm),
-          ),
-        ],
-      ),
-    );
-    controller.dispose();
-    if (raw == null || !mounted) {
-      return;
-    }
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    final String? error = await widget.onReschedule(widget.milestone, raw);
+    final String? message = await widget.onSubmit(_name.text);
     if (!mounted) {
       return;
     }
     setState(() {
       _busy = false;
-      _error = error;
+      _error = message;
+      if (message == null) {
+        _name.clear();
+      }
     });
   }
 
   @override
   Widget build(BuildContext context) {
     final ThemeTokens tokens = context.tokens;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
-      child: Row(
-        children: <Widget>[
-          Flexible(
-            child: Text(
-              widget.milestone.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12.5, color: tokens.ink),
+    final String? error = _error;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: TextField(
+                controller: _name,
+                style: TextStyle(fontSize: 13, color: tokens.ink),
+                decoration: _fieldDecoration(widget.nameHint),
+                onSubmitted: (_) {
+                  unawaited(_submit());
+                },
+              ),
             ),
+            const SizedBox(width: 8),
+            _GhostButton(
+              label: widget.newProjectAction,
+              onPressed: _busy
+                  ? null
+                  : () {
+                      unawaited(_submit());
+                    },
+            ),
+          ],
+        ),
+        if (error != null) ...<Widget>[
+          const SizedBox(height: 6),
+          _ErrorBanner(message: error),
+        ],
+      ],
+    );
+  }
+}
+
+/// 就地改名的标题位（B26 D3）：平时是 [Text]，单击就地变成同位置的 [TextField]。
+///
+/// 为什么收成一个控件：项目标题与任务行标题的四条纪律（单击进编辑 + 全选聚焦、
+/// 回车或失焦提交、Esc 回退零写库、失败回退旧值）必须逐字一致，复制两份必然
+/// 漂移。控件只管**输入态**；落库、错误文案、待办池失效仍由父级一条路径包办
+/// （`_ProjectCard` → 页面 state → `ProjectStore`），这里不碰数据库。
+class _InlineTitle extends StatefulWidget {
+  const _InlineTitle({
+    required this.id,
+    required this.text,
+    required this.keyPrefix,
+    required this.style,
+    required this.onSubmit,
+  });
+
+  /// 实体 id：只用来拼稳定 key（测试按 id 定位，不按第几个）。
+  final String id;
+
+  /// 当前值（父级持有；落库成功后父级重读会换成新值）。
+  final String text;
+
+  /// key 前缀：`project-title` / `project-milestone-title`。
+  final String keyPrefix;
+
+  final TextStyle style;
+
+  /// 提交一次改名：`null` = 成功；非空 = 给用户看的错误文案（父级同时把它挂到
+  /// 卡片错误横幅上，这里只用来确认这次输入已经处理完）。
+  final Future<String?> Function(String value) onSubmit;
+
+  @override
+  State<_InlineTitle> createState() => _InlineTitleState();
+}
+
+class _InlineTitleState extends State<_InlineTitle> {
+  late final TextEditingController _controller;
+  final FocusNode _focus = FocusNode();
+
+  bool _editing = false;
+
+  /// 一次提交正在飞：挡住「回车提交 → 退出编辑态 → 失焦再触发一次」的二连击
+  /// （那会写两条 oplog，判据 7 的「恰好 1 条」就会红）。
+  bool _closing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.text);
+    _focus.addListener(_onFocusChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant _InlineTitle oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // 父级重读出**新值**时回灌；编辑中 / 提交中不回灌，否则正在打的字会被冲掉。
+    if (!_editing && !_closing && _controller.text != widget.text) {
+      _controller.text = widget.text;
+    }
+  }
+
+  @override
+  void dispose() {
+    _focus.removeListener(_onFocusChanged);
+    _focus.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _onFocusChanged() {
+    if (!_focus.hasFocus) {
+      unawaited(_commit());
+    }
+  }
+
+  void _beginEdit() {
+    if (_editing) {
+      return;
+    }
+    setState(() {
+      _editing = true;
+      _controller.text = widget.text;
+    });
+    // 全选 + 聚焦放到下一帧：本帧 `TextField` 还没进树，`requestFocus` 会被丢掉。
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_editing) {
+        return;
+      }
+      _focus.requestFocus();
+      _controller.selection = TextSelection(
+        baseOffset: 0,
+        extentOffset: _controller.text.length,
+      );
+    });
+  }
+
+  /// Esc：放弃这次输入，零写库（C15）。
+  void _cancel() {
+    if (!_editing) {
+      return;
+    }
+    _stopEditing();
+  }
+
+  /// 提交：值没变就早退（C14 零写库），变了才落库。
+  Future<void> _commit() async {
+    if (!_editing || _closing) {
+      return;
+    }
+    _closing = true;
+    final String value = _controller.text;
+    if (value.trim() == widget.text.trim()) {
+      _stopEditing();
+      return;
+    }
+    // 先置 `_closing` 再 await：`TextField` 拿 `done` 后自己会 unfocus，那会再
+    // 触发一次 `_onFocusChanged`，没有这道闸就是两次落库、两条 oplog。
+    await widget.onSubmit(value);
+    if (!mounted) {
+      return;
+    }
+    // 无论成功失败都退回文本态：失败时 `widget.text` 还是旧值（父级没重读），
+    // 于是「旧标题仍在」自然成立（C17）。
+    _stopEditing();
+  }
+
+  void _stopEditing() {
+    _closing = false;
+    if (!mounted) {
+      return;
+    }
+    setState(() => _editing = false);
+    _focus.unfocus();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_editing) {
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _beginEdit,
+        child: Text(
+          widget.text,
+          key: ValueKey<String>('${widget.keyPrefix}-text-${widget.id}'),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: widget.style,
+        ),
+      );
+    }
+    return Focus(
+      onKeyEvent: (FocusNode node, KeyEvent event) {
+        if (event is KeyDownEvent &&
+            event.logicalKey == LogicalKeyboardKey.escape) {
+          _cancel();
+          return KeyEventResult.handled;
+        }
+        return KeyEventResult.ignored;
+      },
+      child: TextField(
+        key: ValueKey<String>('${widget.keyPrefix}-field-${widget.id}'),
+        controller: _controller,
+        focusNode: _focus,
+        style: widget.style,
+        maxLines: 1,
+        textInputAction: TextInputAction.done,
+        decoration: const InputDecoration(
+          isDense: true,
+          border: InputBorder.none,
+          contentPadding: EdgeInsets.zero,
+        ),
+        onSubmitted: (_) {
+          unawaited(_commit());
+        },
+      ),
+    );
+  }
+}
+
+/// 一个项目的卡片：派生区间 + 「已排」事实 + 任务列表 + 内联加任务。
+class _ProjectCard extends StatefulWidget {
+  const _ProjectCard({
+    required this.localizations,
+    required this.project,
+    required this.todayIso,
+    required this.scheduled,
+    required this.pickRange,
+    required this.onAddTask,
+    required this.onSetRange,
+    required this.onSetAchieved,
+    required this.onRenameProject,
+    required this.onRenameMilestone,
+    required this.selectedMilestoneId,
+    required this.onSelectMilestone,
+  });
+
+  final AppLocalizations localizations;
+  final ProjectRow project;
+  final String todayIso;
+  final List<ScheduledItem> scheduled;
+  final Future<DateTimeRange?> Function(DateTimeRange? initial) pickRange;
+  final Future<String?> Function(String title, DateTimeRange range) onAddTask;
+
+  /// 改任务区间：两端都用 `YYYY-MM-DD`（`null` = 该端为空）。
+  final Future<String?> Function(
+    MilestoneRow milestone,
+    String? startDate,
+    String? endDate,
+  ) onSetRange;
+
+  /// 勾 / 取消勾「已完成」。
+  final Future<String?> Function(MilestoneRow milestone, bool achieved)
+      onSetAchieved;
+
+  /// 就地改项目名：返回 `null` = 成功，否则是给用户看的错误文案。
+  final Future<String?> Function(String name) onRenameProject;
+
+  /// 就地改任务标题（同一口径）。
+  final Future<String?> Function(MilestoneRow milestone, String title)
+      onRenameMilestone;
+
+  /// 页面持有的选中任务 id（甘特图点选后本卡片对应行高亮）。
+  final String? selectedMilestoneId;
+
+  /// 点本卡某一任务行 ⇒ 通知页面选中它。
+  final void Function(String id) onSelectMilestone;
+
+  @override
+  State<_ProjectCard> createState() => _ProjectCardState();
+}
+
+class _ProjectCardState extends State<_ProjectCard> {
+  bool _adding = false;
+  String? _error;
+
+  /// 项目区间文案：两端都没有 ⇒ 「未设定起止日期」。
+  String get _rangeText {
+    final AppLocalizations t = widget.localizations;
+    final String? start = widget.project.effectiveStartDate;
+    final String? end = widget.project.effectiveEndDate;
+    if (start == null && end == null) {
+      return t.projectsNoDateRange;
+    }
+    return '${start ?? end} → ${end ?? start}';
+  }
+
+  Future<String?> _add(String title, DateTimeRange range) async {
+    final String? message = await widget.onAddTask(title, range);
+    if (mounted) {
+      setState(() => _error = message);
+    }
+    return message;
+  }
+
+  Future<void> _setRange(
+    MilestoneRow milestone,
+    String? startDate,
+    String? endDate,
+  ) async {
+    final String? message =
+        await widget.onSetRange(milestone, startDate, endDate);
+    if (!mounted) {
+      return;
+    }
+    setState(() => _error = message);
+  }
+
+  Future<void> _setAchieved(MilestoneRow milestone, bool achieved) async {
+    final String? message = await widget.onSetAchieved(milestone, achieved);
+    if (!mounted) {
+      return;
+    }
+    setState(() => _error = message);
+  }
+
+  /// 就地改项目名：错误文案挂到本卡的横幅上，并把同一个值回给标题控件
+  /// （它只需知道「有没有失败」，回退逻辑在控件内）。
+  Future<String?> _renameProject(String name) async {
+    final String? message = await widget.onRenameProject(name);
+    if (mounted) {
+      setState(() => _error = message);
+    }
+    return message;
+  }
+
+  Future<String?> _renameMilestone(MilestoneRow milestone, String title) async {
+    final String? message = await widget.onRenameMilestone(milestone, title);
+    if (mounted) {
+      setState(() => _error = message);
+    }
+    return message;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations t = widget.localizations;
+    final ThemeTokens tokens = context.tokens;
+    final ProjectRow project = widget.project;
+    final String? error = _error;
+    // 「已排 {date}」按日期去重（同一天排过项目本身与多枚任务时只写一次）。
+    final Set<String> scheduledDates = <String>{
+      for (final ScheduledItem item in widget.scheduled) item.date,
+    };
+
+    // D6：卡与卡之间靠 1px 发丝线 + 间距区分，卡身**不再描边**；改用
+    // `tokens.card` 底色（浅色档比页面 `paper` 略亮、深色档比 `paper` 略浅）
+    // 保证卡片与页面背景可辨，但不靠边框。
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppTokens.radius),
+        color: tokens.card,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          // D3.1：卡片头部只留项目名（「排进今天」已下线，排期改由甘特图 /
+          // 任务行驱动）；「已排 {date}」仍作为事实陈述保留在下面。
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: _InlineTitle(
+                  id: project.id,
+                  text: project.name,
+                  keyPrefix: 'project-title',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: tokens.ink,
+                  ),
+                  onSubmit: _renameProject,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 8),
+          const SizedBox(height: 2),
           Text(
-            widget.milestone.targetDate ?? '—',
+            _rangeText,
             style: TextStyle(
               fontFamily: AppFonts.mono,
               fontFamilyFallback: AppFonts.monoFallback,
@@ -985,205 +910,608 @@ class _MilestoneLineState extends State<_MilestoneLine> {
               color: tokens.meta,
             ),
           ),
-          if (widget.overdue) ...<Widget>[
-            const SizedBox(width: 6),
-            Text(
-              AppLocalizations.of(context).projectsMilestoneOverdue,
-              key: ValueKey<String>('milestone-overdue-${widget.milestone.id}'),
-              style: TextStyle(fontSize: 10.5, color: tokens.faint),
+          if (scheduledDates.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 8,
+              runSpacing: 2,
+              children: <Widget>[
+                for (final String date in scheduledDates)
+                  Text(
+                    t.projectsScheduledOn.replaceAll('{date}', date),
+                    style: TextStyle(fontSize: 11, color: tokens.faint),
+                  ),
+              ],
             ),
           ],
-          const SizedBox(width: 8),
-          if (_error != null) ...<Widget>[
-            const SizedBox(width: 8),
-            Flexible(child: _ErrorBanner(message: _error!)),
-          ],
-          _GhostButton(
-            label: widget.rescheduleAction,
-            busy: _busy,
-            onPressed: _openReschedule,
+          const SizedBox(height: 8),
+          if (project.milestones.isEmpty)
+            Text(
+              t.projectsNoTask,
+              style: TextStyle(fontSize: 12, color: tokens.faint),
+            )
+          else
+            for (final MilestoneRow milestone in project.milestones)
+              _MilestoneLine(
+                key: ValueKey<String>('project-milestone-${milestone.id}'),
+                localizations: t,
+                milestone: milestone,
+                todayIso: widget.todayIso,
+                pickRange: widget.pickRange,
+                selected: widget.selectedMilestoneId == milestone.id,
+                onSelect: () => widget.onSelectMilestone(milestone.id),
+                onSetRange: _setRange,
+                onSetAchieved: _setAchieved,
+                onRename: _renameMilestone,
+              ),
+          const SizedBox(height: 4),
+          Row(
+            children: <Widget>[
+              // 契约 D3：入口就是「＋」（符号不是文案，不进 l10n 表）；悬停与读屏
+              // 仍报「添加任务」，否则光看一个加号不知道要加什么。
+              Tooltip(
+                message: t.projectsAddTaskAction,
+                child: _GhostButton(
+                  label: '＋',
+                  key: ValueKey<String>('project-add-task-${project.id}'),
+                  onPressed: () => setState(() => _adding = !_adding),
+                ),
+              ),
+            ],
           ),
+          if (_adding) ...<Widget>[
+            const SizedBox(height: 6),
+            _TaskForm(
+              key: ValueKey<String>('project-task-form-${project.id}'),
+              localizations: t,
+              pickRange: () => widget.pickRange(null),
+              onSubmit: _add,
+              onDone: () => setState(() => _adding = false),
+            ),
+          ],
+          if (error != null) ...<Widget>[
+            const SizedBox(height: 6),
+            _ErrorBanner(message: error),
+          ],
         ],
       ),
     );
   }
 }
 
-/// 新增任务表单（标题 + 目标日期）。
-class _TaskForm extends StatefulWidget {
-  const _TaskForm({
-    required this.taskTitleHint,
-    required this.targetDateHint,
-    required this.addTaskAction,
-    required this.onSubmit,
+/// 一条任务（B23 D2 起是**一行**）：选中标记 + 完成勾选 + 标题(+逾期/已完成)
+/// + 固定宽区间列 + 改期入口。
+class _MilestoneLine extends StatelessWidget {
+  const _MilestoneLine({
+    required this.localizations,
+    required this.milestone,
+    required this.todayIso,
+    required this.pickRange,
+    required this.selected,
+    required this.onSelect,
+    required this.onSetRange,
+    required this.onSetAchieved,
+    required this.onRename,
+    super.key,
   });
 
-  final String taskTitleHint;
-  final String targetDateHint;
-  final String addTaskAction;
+  final AppLocalizations localizations;
+  final MilestoneRow milestone;
+  final String todayIso;
+  final Future<DateTimeRange?> Function(DateTimeRange? initial) pickRange;
 
-  /// 提交；返回 `null` = 成功，非空 = 错误文案。
-  final Future<String?> Function(String title, String? targetDate) onSubmit;
+  /// 是否被选中（页面单一持有）。
+  final bool selected;
+
+  /// 点整行 ⇒ 选中它（与甘特图双向联动）。
+  final VoidCallback onSelect;
+
+  final Future<void> Function(
+    MilestoneRow milestone,
+    String? startDate,
+    String? endDate,
+  ) onSetRange;
+
+  final Future<void> Function(MilestoneRow milestone, bool achieved)
+      onSetAchieved;
+
+  /// 就地改本行标题（B26 D3）：返回 `null` = 成功。
+  final Future<String?> Function(MilestoneRow milestone, String title) onRename;
+
+  /// 把 `milestone` 的既有区间翻成 picker 的初始值。
+  DateTimeRange? get _initialRange {
+    final DateTime? end = GanttChart.parseDay(milestone.targetDate);
+    final DateTime? start =
+        GanttChart.parseDay(milestone.startDate) ?? end;
+    final DateTime? last = end ?? start;
+    if (start == null || last == null) {
+      return null;
+    }
+    return DateTimeRange(start: start, end: last);
+  }
+
+  Future<void> _reschedule() async {
+    final DateTimeRange? picked = await pickRange(_initialRange);
+    if (picked == null) {
+      return;
+    }
+    await onSetRange(
+      milestone,
+      GanttChart.formatDay(picked.start),
+      GanttChart.formatDay(picked.end),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeTokens tokens = context.tokens;
+    final String? start = milestone.startDate;
+    final String? end = milestone.targetDate;
+    final String rangeText = start == null
+        ? (end ?? '')
+        : '$start → ${end ?? start}';
+    final bool done = milestone.achievedAt != null;
+    final bool overdue = !done && end != null && end.compareTo(todayIso) < 0;
+    // 区间列固定宽（随文字缩放的 168 逻辑像素）：等宽字体 + `tabularFigures`
+    // ⇒ 多行之间数字位对齐，扫读不左右跳。
+    final double rangeWidth = MediaQuery.textScalerOf(context).scale(168);
+    // 动作列定宽（D5）：宽度按当前语言的「改期」标签实测 ⇒ 同一渲染轮内
+    // 所有任务行等宽；没有「改期」按钮的行塞**无文本**空盒占位 ⇒ 任意两行
+    // 的区间文本右边缘 x 一致，且不会让 `find.text(改期)` 计数翻倍。
+    final double actionWidth = _actionColumnWidth(
+      context,
+      localizations.projectsRescheduleAction,
+    );
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onSelect,
+      child: Container(
+        color: selected ? tokens.accentWash : null,
+        padding: const EdgeInsets.symmetric(vertical: 3),
+        child: Row(
+          children: <Widget>[
+            // 选中竖条常驻占位（3px）：选中才上色，避免行内容左右抖动。
+            SizedBox(
+              width: 3,
+              height: 16,
+              child: selected
+                  ? DecoratedBox(
+                      key: ValueKey<String>(
+                        'project-milestone-selected-${milestone.id}',
+                      ),
+                      decoration: BoxDecoration(
+                        color: tokens.accent,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    )
+                  : null,
+            ),
+            const SizedBox(width: 5),
+            Tooltip(
+              message: done
+                  ? localizations.projectsTaskUndoneAction
+                  : localizations.projectsTaskDoneAction,
+              child: Checkbox(
+                key: ValueKey<String>(
+                  'project-milestone-done-${milestone.id}',
+                ),
+                value: done,
+                activeColor: tokens.accent,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                visualDensity: VisualDensity.compact,
+                onChanged: (bool? value) {
+                  if (value == null) {
+                    return;
+                  }
+                  unawaited(onSetAchieved(milestone, value));
+                },
+              ),
+            ),
+            const SizedBox(width: 4),
+            Expanded(
+              child: Row(
+                children: <Widget>[
+                  Flexible(
+                    child: _InlineTitle(
+                      id: milestone.id,
+                      text: milestone.title,
+                      keyPrefix: 'project-milestone-title',
+                      style: TextStyle(fontSize: 12.5, color: tokens.ink),
+                      onSubmit: (String value) => onRename(milestone, value),
+                    ),
+                  ),
+                  if (overdue) ...<Widget>[
+                    const SizedBox(width: 6),
+                    Text(
+                      localizations.projectsMilestoneOverdue,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ],
+                  if (done) ...<Widget>[
+                    const SizedBox(width: 6),
+                    Text(
+                      localizations.projectsTaskAchievedBadge,
+                      style: TextStyle(fontSize: 11, color: tokens.accentInk),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            SizedBox(
+              width: rangeWidth,
+              child: Text(
+                rangeText,
+                key: ValueKey<String>(
+                  'project-milestone-range-${milestone.id}',
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.right,
+                style: TextStyle(
+                  fontFamily: AppFonts.mono,
+                  fontFamilyFallback: AppFonts.monoFallback,
+                  fontSize: 11.5,
+                  fontFeatures: const <FontFeature>[
+                    FontFeature.tabularFigures(),
+                  ],
+                  color: tokens.meta,
+                ),
+              ),
+            ),
+            // 动作列定宽：有「改期」就放按钮，没有就留等宽空位（占位无文本）。
+            SizedBox(
+              width: actionWidth,
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: end == null
+                    ? const SizedBox.shrink()
+                    : _GhostButton(
+                        label: localizations.projectsRescheduleAction,
+                        onPressed: () {
+                          unawaited(_reschedule());
+                        },
+                      ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 任务行动作列宽度（D5）：按「改期」标签实测 + 按钮左右内距 + 余量。
+///
+/// 写死像素会在中文态留空洞、在英文态截断 `Reschedule`；实测值只依赖标签
+/// 本身，同一渲染轮内所有任务行拿到同一个宽度 ⇒ 定宽 + 等宽占位成立。
+double _actionColumnWidth(BuildContext context, String label) {
+  final TextPainter painter = TextPainter(
+    text: TextSpan(text: label, style: const TextStyle(fontSize: 12)),
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+  )..layout();
+  // `_GhostButton` 左右各 8 内距 + 6 余量（按钮默认 letterSpacing 也吃在这里）。
+  final double width = painter.width + 22;
+  painter.dispose();
+  return width;
+}
+
+/// 内联新建任务表单（B23 D4）：**一行** = 标题框 + 日期按钮（等高），
+/// 两端都齐了自动提交，不再有单独的提交按钮。
+class _TaskForm extends StatefulWidget {
+  const _TaskForm({
+    required this.localizations,
+    required this.pickRange,
+    required this.onSubmit,
+    required this.onDone,
+    super.key,
+  });
+
+  final AppLocalizations localizations;
+  final Future<DateTimeRange?> Function()? pickRange;
+  final Future<String?> Function(String title, DateTimeRange range) onSubmit;
+
+  /// 提交成功后请外层收起表单（由 `_ProjectCardState._adding` 驱动）。
+  final VoidCallback onDone;
 
   @override
   State<_TaskForm> createState() => _TaskFormState();
 }
 
 class _TaskFormState extends State<_TaskForm> {
-  final TextEditingController _title = TextEditingController();
-  final TextEditingController _date = TextEditingController();
+  /// 标题「停止输入」多久后自动提交（D2）。
+  static const Duration _autoSubmitDelay = Duration(milliseconds: 700);
 
-  bool _busy = false;
+  /// 标题文字所在行盒相对默认内距需要**下移**的量（逻辑像素，B25 · F1 / D11）。
+  ///
+  /// 依据（实测，`AppTheme.light(DensityProfile.comfortable)`，`fieldHeight` = 37）：
+  /// 本行装饰走 `OutlineInputBorder` + `isDense`，而 `TextAlignVertical.center` 在该
+  /// 分支下**完全忽略 `contentPadding`**（`input_decorator.dart:1163-1186`）：13 高的
+  /// 文字行盒被顶到「内容区顶部 + 10」，行盒中心比 37 高的行中心高 2.0px，右侧日期
+  /// 按钮的 16 高行盒却正好居中 ⇒ 两处**墨迹**中心差 1.50px，肉眼即「标题偏上」。
+  ///
+  /// 同帧四组对照（`center`/`bottom` × `10/10`/`12/8`）证实：`center` 下换内距结果
+  /// **逐位相同**（内距被忽略，这也就是「只改 `contentPadding` 无效」的原因），只有
+  /// 配 `textAlignVertical: TextAlignVertical.bottom` 后内距才真的改变行盒位置 ——
+  /// 行盒顶部跟着 `contentPadding.top` 线性移动（`input_decorator.dart:1184-1186`）。
+  ///
+  /// 因此两条必须成对：`bottom` + 上下内距 `10 + k` / `10 - k`（和仍 20 ⇒ 内容区仍 33、
+  /// 行高仍 37）⇒ 行盒整体下移 k。取 k = 2（内距 12/8）时行盒落在 255.5..268.5
+  /// （行 243..280），中心距行中心 0.5px；实测两态墨迹中心差 **0.50px**（占位文案态）/
+  /// **0.03px**（等宽日期态），都在容差 1px 的一半以内
+  /// （锁在 `test/b25_projects_task_row_vertical_test.dart`）。
+  ///
+  /// 注：`devicePixelRatio = 1` 下文字栅格落在整像素上，k = 2 / 2.5 / 3 的墨迹读数
+  /// 在噪声内不可分，故 k 按「行盒中心最贴行中心 + 两态墨迹差最小」取 2，不拟合像素。
+  static const double _kTitleTextDrop = 2;
+
+  final TextEditingController _title = TextEditingController();
+  DateTimeRange? _range;
   String? _error;
+  bool _busy = false;
+
+  /// 「停止输入」计时器（D2）：每次 `onChanged` 重置，到点才尝试提交。
+  Timer? _autoSubmitTimer;
+
+  /// 已经触发过一次自动提交（防重：一次填写只提交一次，失败才允许重试）。
+  bool _submitted = false;
 
   @override
   void dispose() {
+    // 必须显式释放：计时器到点会走 `_submit()` → `setState`，dispose 后再触发
+    // 就是「在已卸载的 State 上 setState」。
+    _autoSubmitTimer?.cancel();
+    _autoSubmitTimer = null;
     _title.dispose();
-    _date.dispose();
     super.dispose();
   }
 
-  Future<void> _submit() async {
-    if (_busy) {
+  /// 撤销「停止输入」计时器（幂等）。
+  void _cancelAutoSubmit() {
+    _autoSubmitTimer?.cancel();
+    _autoSubmitTimer = null;
+  }
+
+  /// 标题每次变化都重排计时器（D2）：停顿满 [_autoSubmitDelay] 才真正尝试提交。
+  ///
+  /// `onChanged` **只**排程 / 撤销，不直接提交——逐字输入期间计时器被反复重置，
+  /// 不会出现「首个字符就提交、余下字符被 `onDone()` 收起丢掉」的情况。
+  void _scheduleAutoSubmit() {
+    _cancelAutoSubmit();
+    if (_submitted || _busy) {
       return;
     }
+    // 两端缺一不排程：区间没选 / 标题空白都不该起表。
+    if (_range == null || _title.text.trim().isEmpty) {
+      return;
+    }
+    _autoSubmitTimer = Timer(_autoSubmitDelay, () {
+      _autoSubmitTimer = null;
+      _maybeAutoSubmit();
+    });
+  }
+
+  /// 区间已选定 + 标题非空 ⇒ 自动提交（D2 / D4）。
+  ///
+  /// 两个入口：① 区间选定回调（[_pick]）；② 标题停止输入 700ms
+  /// （[_scheduleAutoSubmit] 的计时器）。两条都只做「两端凑齐了没有」的判定，
+  /// 真正提交仍走 [_submit] 的两条校验（标题必填 / 区间必填）。
+  void _maybeAutoSubmit() {
+    _cancelAutoSubmit();
+    if (_submitted || _busy) {
+      return;
+    }
+    if (_title.text.trim().isEmpty || _range == null) {
+      return;
+    }
+    _submitted = true;
+    unawaited(_submit());
+  }
+
+  Future<void> _pick() async {
+    // 用户正在挑区间：先撤掉旧倒计时，避免挑选过程中被上一次「标题已停」抢先提交。
+    _cancelAutoSubmit();
+    final DateTimeRange? picked = await widget.pickRange?.call();
+    if (!mounted) {
+      return;
+    }
+    if (picked == null) {
+      // 取消了日历盘：重新起表，别把「标题已经停下来了」这个状态丢掉。
+      _scheduleAutoSubmit();
+      return;
+    }
+    setState(() {
+      _range = picked;
+      _error = null;
+    });
+    // 先选日期再打字时，这里可能已经凑齐两端 ⇒ 立刻提交。
+    _maybeAutoSubmit();
+  }
+
+  Future<void> _submit() async {
+    // 任何一次提交都先撤表：回车 / 计时器 / 区间回调共用这一条路径。
+    _cancelAutoSubmit();
+    final AppLocalizations t = widget.localizations;
     final String title = _title.text.trim();
     if (title.isEmpty) {
-      setState(
-        () => _error = AppLocalizations.of(context).projectsTaskTitleRequired,
-      );
+      setState(() => _error = t.projectsTaskTitleRequired);
+      return;
+    }
+    final DateTimeRange? range = _range;
+    if (range == null) {
+      setState(() => _error = t.projectsTaskRangeRequired);
+      return;
+    }
+    if (_busy) {
       return;
     }
     setState(() {
       _busy = true;
       _error = null;
     });
-    String? error;
-    try {
-      final String raw = _date.text.trim();
-      error = await widget.onSubmit(title, raw.isEmpty ? null : raw);
-    } catch (error_) {
-      error = '$error_';
-    }
+    final String? message = await widget.onSubmit(title, range);
     if (!mounted) {
       return;
     }
-    if (error == null) {
-      _title.clear();
-      _date.clear();
-    }
     setState(() {
       _busy = false;
-      _error = error;
+      _error = message;
+      if (message == null) {
+        _title.clear();
+        _range = null;
+      }
+      // 失败 ⇒ 放开防重，改一下再试；成功 ⇒ 表单马上收起，置回初值。
+      _submitted = message == null;
     });
+    if (message == null) {
+      _cancelAutoSubmit();
+      widget.onDone();
+    }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final ThemeTokens tokens = context.tokens;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: <Widget>[
-            SizedBox(
-              width: 200,
-              child: TextField(
-                controller: _title,
-                decoration:
-                    _fieldDecoration(tokens: tokens, hint: widget.taskTitleHint),
-              ),
-            ),
-            SizedBox(
-              width: 160,
-              child: TextField(
-                controller: _date,
-                decoration:
-                    _fieldDecoration(tokens: tokens, hint: widget.targetDateHint),
-              ),
-            ),
-            _GhostButton(
-              label: widget.addTaskAction,
-              busy: _busy,
-              onPressed: _submit,
-            ),
-          ],
-        ),
-        if (_error != null) ...<Widget>[
-          const SizedBox(height: 6),
-          _ErrorBanner(message: _error!),
-        ],
-      ],
-    );
-  }
-}
-
-/// 小按钮（账页的幽灵按钮 / 主按钮两态）。
-class _GhostButton extends StatelessWidget {
-  const _GhostButton({
-    required this.label,
-    required this.onPressed,
-    this.primary = false,
-    this.busy = false,
-  });
-
-  final String label;
-  final VoidCallback onPressed;
-  final bool primary;
-  final bool busy;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeTokens tokens = context.tokens;
-    final bool enabled = !busy;
-    final Color background = !enabled
-        ? tokens.sunken
-        : primary
-            ? tokens.ink
-            : tokens.card;
-    final Color foreground = !enabled
-        ? tokens.faint
-        : primary
-            ? tokens.paper
-            : tokens.ink2;
-
-    return Material(
-      color: background,
-      borderRadius: BorderRadius.circular(AppTokens.radius),
-      child: InkWell(
-        onTap: enabled ? onPressed : null,
-        borderRadius: BorderRadius.circular(AppTokens.radius),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 24),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppTokens.radius),
-            border: Border.all(
-              color: primary && enabled ? tokens.ink : tokens.hairStrong,
-              width: 1,
-            ),
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            style: TextStyle(
-              fontFamily: AppFonts.body,
-              fontFamilyFallback: AppFonts.bodyFallback,
-              fontSize: 12.5,
-              color: foreground,
-            ),
-          ),
-        ),
+  /// 本行标题框的装饰：在共用 [`_fieldDecoration`] 上**只改这一处**的垂直内距。
+  ///
+  /// `_fieldDecoration` 还被新建项目表单共用（同文件另一调用点），所以偏移必须落在
+  /// 本行，不能写回共用函数（B25 派工书 §4 第 5 条）。
+  ///
+  /// **必须与 `textAlignVertical: TextAlignVertical.bottom` 成对使用**：居中分支
+  /// 忽略内距（见 [_kTitleTextDrop]），单独改这里零位移。
+  InputDecoration _titleDecoration(String hint) {
+    final InputDecoration base = _fieldDecoration(hint);
+    final EdgeInsets pad = base.contentPadding! as EdgeInsets;
+    return base.copyWith(
+      contentPadding: EdgeInsets.only(
+        left: pad.left,
+        right: pad.right,
+        top: pad.top + _kTitleTextDrop,
+        bottom: pad.bottom - _kTitleTextDrop,
       ),
     );
   }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations t = widget.localizations;
+    final ThemeTokens tokens = context.tokens;
+    final DateTimeRange? range = _range;
+    final String? error = _error;
+    final String rangeLabel = range == null
+        ? t.projectsTaskRangePlaceholder
+        : '${GanttChart.formatDay(range.start)} → '
+            '${GanttChart.formatDay(range.end)}';
+
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        // 一行等高：输入框的高度就是这一行的高度（随文字缩放），按钮跟它对齐。
+        final double fieldHeight =
+            MediaQuery.textScalerOf(context).scale(13) + 24;
+        // 按钮按内容宽，但**不小于**同行标题框的 1/3；上限给一半，长区间文案
+        // 走省略号，避免把标题框挤没。
+        final double minButtonWidth = (constraints.maxWidth - 8) / 3;
+        final double maxButtonWidth = constraints.maxWidth / 2;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: <Widget>[
+                Expanded(
+                  child: SizedBox(
+                    height: fieldHeight,
+                    child: TextField(
+                      controller: _title,
+                      style: TextStyle(
+                        fontSize: 13,
+                        height: 1,
+                        color: tokens.ink,
+                      ),
+                      // 必须配 [_titleDecoration] 的非对称内距：`bottom` 让
+                      // `contentPadding.top` 生效，`center` 会忽略内距（见 [_kTitleTextDrop]）。
+                      textAlignVertical: TextAlignVertical.bottom,
+                      decoration: _titleDecoration(t.projectsTaskTitleHint),
+                      // 逐字 `onChanged` **不**直接提交，只重置「停止输入」计时器（D2）。
+                      // 完成信号有三个：① 区间选定回调（[_pick]）；② 这里的回车；
+                      // ③ 标题停止输入 700ms。后两者仍走两条校验（标题必填 /
+                      // 区间必填）。
+                      onChanged: (_) {
+                        _scheduleAutoSubmit();
+                      },
+                      onSubmitted: (_) {
+                        unawaited(_submit());
+                      },
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                OutlinedButton(
+                  key: const ValueKey<String>('project-task-range-picker'),
+                  onPressed: () {
+                    unawaited(_pick());
+                  },
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    minimumSize: Size(minButtonWidth, fieldHeight),
+                    maximumSize: Size(maxButtonWidth, fieldHeight),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    alignment: Alignment.centerLeft,
+                  ),
+                  child: Text(
+                    rangeLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: range == null ? null : AppFonts.mono,
+                      fontFamilyFallback:
+                          range == null ? null : AppFonts.monoFallback,
+                      fontSize: 12,
+                      color: range == null ? tokens.faint : tokens.ink,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (error != null) ...<Widget>[
+              const SizedBox(height: 6),
+              _ErrorBanner(message: error),
+            ],
+          ],
+        );
+      },
+    );
+  }
 }
 
-/// 页级错误横幅。
+/// 一个轻量文字按钮（无背景、紧凑内边距）。
+class _GhostButton extends StatelessWidget {
+  const _GhostButton({required this.label, this.onPressed, super.key});
+
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeTokens tokens = context.tokens;
+    return TextButton(
+      onPressed: onPressed,
+      style: TextButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        minimumSize: Size.zero,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        foregroundColor: tokens.accentInk,
+      ),
+      child: Text(label, style: const TextStyle(fontSize: 12)),
+    );
+  }
+}
+
+/// 页级 / 卡片级错误横幅（红字红框，不弹窗）。
 class _ErrorBanner extends StatelessWidget {
   const _ErrorBanner({required this.message});
 
@@ -1191,23 +1519,19 @@ class _ErrorBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeTokens tokens = context.tokens;
+    final Color errorColor = Theme.of(context).colorScheme.error;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: tokens.accentWash,
         borderRadius: BorderRadius.circular(AppTokens.radius),
-        border: Border.all(color: tokens.accent, width: 1),
+        border: Border.all(color: errorColor, width: 1),
       ),
-      child: Text(
-        message,
-        style: TextStyle(fontSize: 12, color: tokens.accentInk),
-      ),
+      child: Text(message, style: TextStyle(fontSize: 12, color: errorColor)),
     );
   }
 }
 
-/// 空态提示。
+/// 空态一句提示。
 class _EmptyHint extends StatelessWidget {
   const _EmptyHint({required this.text});
 
@@ -1215,390 +1539,24 @@ class _EmptyHint extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeTokens tokens = context.tokens;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 18),
+      padding: const EdgeInsets.symmetric(vertical: 16),
       child: Text(
         text,
         textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 12.5, color: tokens.faint),
+        style: TextStyle(fontSize: 12, color: context.tokens.faint),
       ),
     );
   }
 }
 
-/// 输入框统一外观：圆角 + `hair-strong` 边 + `card` 底。
-InputDecoration _fieldDecoration({
-  required ThemeTokens tokens,
-  required String hint,
-}) {
-  OutlineInputBorder border(Color color) => OutlineInputBorder(
-        borderRadius: BorderRadius.circular(AppTokens.radius),
-        borderSide: BorderSide(color: color, width: 1),
-      );
-
+/// 输入框统一装饰（紧凑、去浮标）。
+InputDecoration _fieldDecoration(String hint) {
   return InputDecoration(
     hintText: hint,
-    hintStyle: TextStyle(fontSize: 12, color: tokens.faint),
     isDense: true,
-    filled: true,
-    fillColor: tokens.card,
+    hintStyle: const TextStyle(fontSize: 12.5),
     contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-    border: border(tokens.hairStrong),
-    enabledBorder: border(tokens.hairStrong),
-    focusedBorder: border(tokens.ink),
+    border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
   );
-}
-
-/// 自带「忙 / 错」两态的小按钮：点下去自己进 busy，失败就地摆一行错误。
-///
-/// 为什么不做成 `FutureBuilder`：按钮的忙碌态是**点击驱动**的，跟 widget 生命周期
-/// 无关；失败文案也得留在原地直到下一次点击，不该被重建冲掉。
-class _AsyncGhostButton extends StatefulWidget {
-  const _AsyncGhostButton({required this.label, required this.onPressed});
-
-  final String label;
-
-  /// 执行；返回 `null` = 成功，非空 = 错误文案。
-  final Future<String?> Function() onPressed;
-
-  @override
-  State<_AsyncGhostButton> createState() => _AsyncGhostButtonState();
-}
-
-class _AsyncGhostButtonState extends State<_AsyncGhostButton> {
-  bool _busy = false;
-  String? _error;
-
-  Future<void> _run() async {
-    if (_busy) {
-      return;
-    }
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    final String? error = await widget.onPressed();
-    if (!mounted) {
-      return;
-    }
-    setState(() {
-      _busy = false;
-      _error = error;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final String? error = _error;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        _GhostButton(label: widget.label, busy: _busy, onPressed: _run),
-        if (error != null) ...<Widget>[
-          const SizedBox(height: 4),
-          _ErrorBanner(message: error),
-        ],
-      ],
-    );
-  }
-}
-
-/// 增量区：已有流水（只读）+ 追加表单。
-///
-/// 增量**不可编辑** —— 写错了只能再追加一条更正。所以这里刻意没有任何编辑 /
-/// 删除入口，底部那句 `projectsIncrementAppendOnly` 就是把这条纪律写给用户看。
-class _IncrementSection extends StatefulWidget {
-  const _IncrementSection({
-    required this.localizations,
-    required this.todayIso,
-    required this.increments,
-    required this.scheduled,
-    required this.onScheduleIncrement,
-    required this.onAppendIncrement,
-    required this.onOpenDayLog,
-  });
-
-  final AppLocalizations localizations;
-  final String todayIso;
-  final List<IncrementRow> increments;
-  final List<ScheduledItem> scheduled;
-
-  /// 点「查看原文」：由宿主把选中日切到该条增量的那天。
-  final void Function(IncrementRow increment) onOpenDayLog;
-
-  /// 单条增量排进今天；返回 `null` = 成功，非空 = 错误文案。
-  final Future<String?> Function(IncrementRow increment) onScheduleIncrement;
-
-  /// 追加增量；返回 `null` = 成功，非空 = 错误文案。
-  final Future<String?> Function(
-    String progress,
-    String blockers,
-    String nextStep,
-  )
-  onAppendIncrement;
-
-  @override
-  State<_IncrementSection> createState() => _IncrementSectionState();
-}
-
-class _IncrementSectionState extends State<_IncrementSection> {
-  final TextEditingController _progress = TextEditingController();
-  final TextEditingController _blockers = TextEditingController();
-  final TextEditingController _nextStep = TextEditingController();
-
-  bool _busy = false;
-
-  /// 正在排期的那条增量的 id（列表里逐行独立的忙碌态）。
-  String? _busyIncrementId;
-
-  String? _error;
-
-  @override
-  void dispose() {
-    _progress.dispose();
-    _blockers.dispose();
-    _nextStep.dispose();
-    super.dispose();
-  }
-
-  Future<void> _schedule(IncrementRow increment) async {
-    if (_busyIncrementId != null) {
-      return;
-    }
-    setState(() {
-      _busyIncrementId = increment.id;
-      _error = null;
-    });
-    final String? error = await widget.onScheduleIncrement(increment);
-    if (!mounted) {
-      return;
-    }
-    setState(() {
-      _busyIncrementId = null;
-      _error = error;
-    });
-  }
-
-  Future<void> _append() async {
-    if (_busy) {
-      return;
-    }
-    final String progress = _progress.text.trim();
-    if (progress.isEmpty) {
-      setState(() => _error = widget.localizations.projectsProgressRequired);
-      return;
-    }
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    final String? error = await widget.onAppendIncrement(
-      progress,
-      _blockers.text.trim(),
-      _nextStep.text.trim(),
-    );
-    if (!mounted) {
-      return;
-    }
-    if (error == null) {
-      _progress.clear();
-      _blockers.clear();
-      _nextStep.clear();
-    }
-    setState(() {
-      _busy = false;
-      _error = error;
-    });
-  }
-
-  /// 这条增量今天已经有排出的计划行了。
-  bool _scheduledToday(IncrementRow increment) => widget.scheduled.any(
-    (ScheduledItem item) =>
-        item.sourceType == PlanSourceType.increment.code &&
-        item.sourceId == increment.id &&
-        item.date == widget.todayIso,
-  );
-
-  /// 列表行正文：优先「推进了什么」，退到「下一步」，都没有就给破折号。
-  ///
-  /// 「下一步」可能是规范短语（落库值）也可能是自由文本 ⇒ 走
-  /// [OutcomeComposer.displayLabel] 映射：命中规范短语就查 l10n 表，其余原样
-  /// 返回（先例：`app_localizations.dart` 的 `projectDomainLabel`）。
-  static String _lineText(AppLocalizations t, IncrementRow increment) {
-    if (increment.progress.isNotEmpty) {
-      return increment.progress;
-    }
-    if (increment.nextStep.isNotEmpty) {
-      return OutcomeComposer.displayLabel(t, increment.nextStep);
-    }
-    return '—';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeTokens tokens = context.tokens;
-    final AppLocalizations t = widget.localizations;
-    final String? error = _error;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        Text(
-          t.projectsIncrementTitle,
-          style: TextStyle(
-            fontSize: 11.5,
-            fontWeight: FontWeight.w500,
-            color: tokens.meta,
-          ),
-        ),
-        if (widget.increments.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 4),
-          for (final IncrementRow increment in widget.increments)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Row(
-                    children: <Widget>[
-                      Text(
-                        increment.date,
-                        style: TextStyle(
-                          fontFamily: AppFonts.mono,
-                          fontFamilyFallback: AppFonts.monoFallback,
-                          fontSize: 10.5,
-                          color: tokens.faint,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          _lineText(t, increment),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 12, color: tokens.ink2),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      if (_scheduledToday(increment)) ...<Widget>[
-                        Text(
-                          t.projectsScheduledOn.replaceAll(
-                            '{date}',
-                            increment.date.substring(5),
-                          ),
-                          style: TextStyle(
-                            fontFamily: AppFonts.mono,
-                            fontFamilyFallback: AppFonts.monoFallback,
-                            fontSize: 10.5,
-                            color: tokens.faint,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                      ],
-                      _GhostButton(
-                        label: t.projectsIncrementToTodayAction,
-                        busy: _busyIncrementId == increment.id,
-                        onPressed: () => _schedule(increment),
-                      ),
-                    ],
-                  ),
-                  // 摘要只是摘录：标注出来，并给一条回原文的路 ——
-                  // 想看上下文的人不该被逼着去猜是哪一天。
-                  const SizedBox(height: 2),
-                  Wrap(
-                    spacing: 8,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: <Widget>[
-                      Tooltip(
-                        message: t.projectsIncrementExcerptHint,
-                        child: Text(
-                          t.projectsIncrementExcerptTag,
-                          key: ValueKey<String>(
-                            'increment-excerpt-tag-${increment.id}',
-                          ),
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            color: tokens.faint,
-                          ),
-                        ),
-                      ),
-                      InkWell(
-                        key: ValueKey<String>(
-                          'increment-open-original-${increment.id}',
-                        ),
-                        onTap: () => widget.onOpenDayLog(increment),
-                        child: Text(
-                          t.projectsIncrementOpenOriginalAction,
-                          style: TextStyle(fontSize: 10.5, color: tokens.meta),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-        ],
-        const SizedBox(height: 6),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: <Widget>[
-            SizedBox(
-              width: 200,
-              child: TextField(
-                controller: _progress,
-                decoration: _fieldDecoration(
-                  tokens: tokens,
-                  hint: t.projectsIncrementProgressHint,
-                ),
-              ),
-            ),
-            SizedBox(
-              width: 160,
-              child: TextField(
-                controller: _blockers,
-                decoration: _fieldDecoration(
-                  tokens: tokens,
-                  hint: t.projectsIncrementBlockersHint,
-                ),
-              ),
-            ),
-            SizedBox(
-              width: 160,
-              child: TextField(
-                controller: _nextStep,
-                decoration: _fieldDecoration(
-                  tokens: tokens,
-                  hint: t.projectsIncrementNextStepHint,
-                ),
-              ),
-            ),
-            _GhostButton(
-              // 空列表时是「写第一条增量」，有流水时是「追加增量」——同一条
-              // INSERT，只是把「第一条」这个心理起步门槛说出来。
-              label: widget.increments.isEmpty
-                  ? t.projectsIncrementEmptyAction
-                  : t.projectsIncrementAddAction,
-              busy: _busy,
-              onPressed: _append,
-            ),
-          ],
-        ),
-        const SizedBox(height: 4),
-        Text(
-          t.projectsIncrementAppendOnly,
-          style: TextStyle(fontSize: 10.5, color: tokens.faint),
-        ),
-        if (error != null) ...<Widget>[
-          const SizedBox(height: 6),
-          _ErrorBanner(message: error),
-        ],
-      ],
-    );
-  }
 }

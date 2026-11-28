@@ -41,6 +41,15 @@ abstract class ProjectsL10n {
   /// 目标日期输入框提示。
   String get projectsTargetDateHint;
 
+  /// 任务起止日期还没选时的占位（按钮上显示）。
+  String get projectsTaskRangePlaceholder;
+
+  /// 校验失败：任务起止日期没选全。
+  String get projectsTaskRangeRequired;
+
+  /// 校验失败：任务开始日期晚于结束日期。
+  String get projectsDateRangeInvalid;
+
   /// 添加任务按钮。
   String get projectsAddTaskAction;
 
@@ -164,6 +173,24 @@ abstract class ProjectsL10n {
 
   /// 项目不存在（`{id}` 由页面插值）。
   String get projectsProjectMissing;
+
+  /// 任务动作：把任务标记为完成。
+  String get projectsTaskDoneAction;
+
+  /// 任务动作：取消任务的完成标记。
+  String get projectsTaskUndoneAction;
+
+  /// 任务徽标：已完成。
+  String get projectsTaskAchievedBadge;
+
+  /// 完成状态没保存成功。
+  String get projectsTaskDoneFailed;
+
+  /// 甘特图把手：拖动左边界调整开始日期。
+  String get projectsGanttResizeStartHint;
+
+  /// 甘特图把手：拖动右边界调整结束日期。
+  String get projectsGanttResizeEndHint;
 }
 
 /// 项目页文案：简体中文。
@@ -197,6 +224,15 @@ mixin ProjectsZhL10n implements ProjectsL10n {
 
   @override
   String get projectsTargetDateHint => '目标日期 YYYY-MM-DD';
+
+  @override
+  String get projectsTaskRangePlaceholder => '选择起止日期';
+
+  @override
+  String get projectsTaskRangeRequired => '请选择起止日期';
+
+  @override
+  String get projectsDateRangeInvalid => '开始日期不能晚于结束日期';
 
   @override
   String get projectsAddTaskAction => '添加任务';
@@ -314,6 +350,24 @@ mixin ProjectsZhL10n implements ProjectsL10n {
 
   @override
   String get projectsProjectMissing => '项目 {id} 不存在';
+
+  @override
+  String get projectsTaskDoneAction => '标记完成';
+
+  @override
+  String get projectsTaskUndoneAction => '取消完成';
+
+  @override
+  String get projectsTaskAchievedBadge => '已完成';
+
+  @override
+  String get projectsTaskDoneFailed => '完成状态没保存成功';
+
+  @override
+  String get projectsGanttResizeStartHint => '拖动左边界调整开始日期';
+
+  @override
+  String get projectsGanttResizeEndHint => '拖动右边界调整结束日期';
 }
 
 /// 项目页文案：English。
@@ -349,6 +403,16 @@ mixin ProjectsEnL10n implements ProjectsL10n {
 
   @override
   String get projectsTargetDateHint => 'Target date YYYY-MM-DD';
+
+  @override
+  String get projectsTaskRangePlaceholder => 'Pick start / end dates';
+
+  @override
+  String get projectsTaskRangeRequired => 'Pick the start and end dates';
+
+  @override
+  String get projectsDateRangeInvalid =>
+      'Start date cannot be after the end date';
 
   @override
   String get projectsAddTaskAction => 'Add task';
@@ -470,4 +534,24 @@ mixin ProjectsEnL10n implements ProjectsL10n {
 
   @override
   String get projectsProjectMissing => 'Project {id} does not exist';
+
+  @override
+  String get projectsTaskDoneAction => 'Mark done';
+
+  @override
+  String get projectsTaskUndoneAction => 'Mark not done';
+
+  @override
+  String get projectsTaskAchievedBadge => 'Done';
+
+  @override
+  String get projectsTaskDoneFailed => 'Could not save completion status';
+
+  @override
+  String get projectsGanttResizeStartHint =>
+      'Drag the left edge to change the start date';
+
+  @override
+  String get projectsGanttResizeEndHint =>
+      'Drag the right edge to change the end date';
 }

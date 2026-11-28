@@ -183,6 +183,8 @@ l10nAccessors = <String, String Function(AppLocalizations)>{
   L10nKeys.goalMonthServesYearly: (AppLocalizations t) =>
       t.goalMonthServesYearly,
   L10nKeys.goalMonthDraftEmpty: (AppLocalizations t) => t.goalMonthDraftEmpty,
+  L10nKeys.goalMonthPendingEmpty: (AppLocalizations t) =>
+      t.goalMonthPendingEmpty,
   L10nKeys.goalYearGoalsSection: (AppLocalizations t) => t.goalYearGoalsSection,
   L10nKeys.goalYearGoalsEmpty: (AppLocalizations t) => t.goalYearGoalsEmpty,
   L10nKeys.goalYearColumnPeriod: (AppLocalizations t) => t.goalYearColumnPeriod,
@@ -496,6 +498,13 @@ l10nAccessors = <String, String Function(AppLocalizations)>{
       t.projectsTaskTitleHint,
   L10nKeys.projectsTargetDateHint: (AppLocalizations t) =>
       t.projectsTargetDateHint,
+  // B22 新增 3 条：任务起止双日期
+  L10nKeys.projectsTaskRangePlaceholder: (AppLocalizations t) =>
+      t.projectsTaskRangePlaceholder,
+  L10nKeys.projectsTaskRangeRequired: (AppLocalizations t) =>
+      t.projectsTaskRangeRequired,
+  L10nKeys.projectsDateRangeInvalid: (AppLocalizations t) =>
+      t.projectsDateRangeInvalid,
   L10nKeys.projectsAddTaskAction: (AppLocalizations t) =>
       t.projectsAddTaskAction,
   L10nKeys.projectsRescheduleAction: (AppLocalizations t) =>
@@ -564,6 +573,18 @@ l10nAccessors = <String, String Function(AppLocalizations)>{
       t.projectsProjectMissing,
   L10nKeys.projectsSourceTypeInvalid: (AppLocalizations t) =>
       t.projectsSourceTypeInvalid,
+  L10nKeys.projectsTaskDoneAction: (AppLocalizations t) =>
+      t.projectsTaskDoneAction,
+  L10nKeys.projectsTaskUndoneAction: (AppLocalizations t) =>
+      t.projectsTaskUndoneAction,
+  L10nKeys.projectsTaskAchievedBadge: (AppLocalizations t) =>
+      t.projectsTaskAchievedBadge,
+  L10nKeys.projectsTaskDoneFailed: (AppLocalizations t) =>
+      t.projectsTaskDoneFailed,
+  L10nKeys.projectsGanttResizeStartHint: (AppLocalizations t) =>
+      t.projectsGanttResizeStartHint,
+  L10nKeys.projectsGanttResizeEndHint: (AppLocalizations t) =>
+      t.projectsGanttResizeEndHint,
   // 日历与日期 16 条（Task 61：日历页 / 月视图 / 日期条 / 日期选择弹层）
   L10nKeys.calendarPageTitle: (AppLocalizations t) => t.calendarPageTitle,
   L10nKeys.calendarPrevMonth: (AppLocalizations t) => t.calendarPrevMonth,
@@ -671,6 +692,13 @@ l10nAccessors = <String, String Function(AppLocalizations)>{
   L10nKeys.timelineTodoSlotted: (AppLocalizations t) => t.timelineTodoSlotted,
   L10nKeys.timelineNodeGap: (AppLocalizations t) => t.timelineNodeGap,
   L10nKeys.timelineNodeClosed: (AppLocalizations t) => t.timelineNodeClosed,
+  L10nKeys.timelineTodoDueLabel: (AppLocalizations t) => t.timelineTodoDueLabel,
+  L10nKeys.timelineTodoDoneAction: (AppLocalizations t) =>
+      t.timelineTodoDoneAction,
+  L10nKeys.timelineSlotResizeStartHint: (AppLocalizations t) =>
+      t.timelineSlotResizeStartHint,
+  L10nKeys.timelineSlotResizeEndHint: (AppLocalizations t) =>
+      t.timelineSlotResizeEndHint,
   // today 44 条（Task 63 轮二）
   L10nKeys.todayReviewFutureTitle: (AppLocalizations t) =>
       t.todayReviewFutureTitle,
