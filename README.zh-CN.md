@@ -132,28 +132,51 @@
 ---
 
 ## 界面截图
+以下截图是 **v1.0.0 应用的真实渲染画面**：界面切到**英文版**，并灌入示例数据（流水记录、待办、目标、项目、里程碑、周期任务）。取帧由 Flutter 测试装置（`flutter test` + `RepaintBoundary.toImage()`）驱动与正式版相同的 widget 树完成，是真界面而不是示意图。示例数据灌进**一次性数据目录**（`--data-dir`），取图过程不触碰任何真实台账。
 
-以下截图取自 **Task 40 release 产物的真机运行画面**（`release\actlog-Setup-1.0.0_20261118-163228.exe` 覆盖安装后启动），在**默认桌面**会话中经 `PrintWindow` 取帧，并按「目标进程 = `actlog.exe`、宽高 ≥ 400×300、回读 PNG 尺寸」三重过滤校验后才采信。
+### Today page - timeline
 
-### 今日页（首屏）
+![Today page of the English build, timeline view with sample journal entries](docs/task40/screenshots/today-timeline-en.png)
 
-![今日页首屏](docs/task40/screenshots/today-overview.png)
+### Projects page
 
-### 今日页（下半屏：手写条 / 复盘 / 心态）
+![Projects page of the English build, with sample projects, milestones and domains](docs/task40/screenshots/projects-en.png)
 
-![今日页下半屏](docs/task40/screenshots/today-detail.png)
+### Goals page
 
-手写条的「日期 · 时间」已合并为**一个按钮**，与重要、紧急同行；重要 / 不重要用**同一个星形图标**（实心 / 空心区分），紧急 / 不紧急用**同一个铃形图标**（实心 / 空心区分）：
+![Goals page of the English build, with sample goals and their review state](docs/task40/screenshots/goals-en.png)
 
-![手写条特写](docs/task40/screenshots/today-handwrite-closeup.png)
+### Calendar page
 
-### 日历页（今天描边 + 非工作日底色）
+![Calendar page of the English build, with today outlined and non-working days shaded](docs/task40/screenshots/calendar-en.png)
 
-![日历页](docs/task40/screenshots/calendar-page.png)
+### To-do pool
 
-![日历页特写](docs/task40/screenshots/calendar-detail.png)
+![To-do pool of the English build, with sample to-dos](docs/task40/screenshots/todo-pool-en.png)
 
-> `design-demos/` 下是 v1 / v2 的**设计原型**，与现在的网格化实现差距明显，因此**没有**拿原型充当现状截图。项目页与警句横幅**暂无截图（待补）**。
+### Task 40 早期截图（中文界面）
+
+#### Today page overview
+
+![Today page overview - 中文界面](docs/task40/screenshots/today-overview.png)
+
+#### Today page detail - quick entry, review, state of mind
+
+![Today page detail - quick entry, review, state of mind - 中文界面](docs/task40/screenshots/today-detail.png)
+
+#### Quick-entry close-up
+
+![Quick-entry close-up - 中文界面](docs/task40/screenshots/today-handwrite-closeup.png)
+
+#### Calendar page
+
+![Calendar page - 中文界面](docs/task40/screenshots/calendar-page.png)
+
+#### Calendar close-up
+
+![Calendar close-up - 中文界面](docs/task40/screenshots/calendar-detail.png)
+
+> `design-demos/` 里是**设计原型**（v1 / v2），与今天的网格实现差别明显，因此不作为当前产品的截图。
 
 ---
 
@@ -295,15 +318,16 @@ pwsh -File tools/build/make_installer.ps1
 **当前唯一可分发包**：
 
 ```
-release\actlog-Setup-1.0.0_20261123-094229.exe     22,697,357 B
-sha16（前 16 位）= 4FBE6775A3C43132
+release\actlog-Setup-1.0.0.exe     22,909,256 B
+sha16（前 16 位）= F256E48408059669
+sha256 = F256E4840805966952AF64029A9093C247FCDCB11890D95373798783DE7AADD2
 ```
 
-> `release\` 下现共 **49 个 exe，仅此 1 个可分发，其余 48 个严禁分发**。旧口径 `..._20261120-100448.exe`（Task 48 收口包）已被本包取代，**不可再分发**。
+> `release\` 下现共 **1 个 exe，仅此 1 个可分发**。更早的包已改名归档进 `reports\_release_archive_b23\`，**不可再分发**。GitHub Release **v1.0.0** 的唯一资产就是本包。
 
 装机核对的判据不是「装完能点开」，而是**二进制一致**：装机目录 `data\app.so` 与构建产物的 sha16 必须相等，且用户数据文件逐一哈希一致（零丢失）。脚本见 `tools/verify/`，流水记录见 [`docs/B1_验收记录.md`](docs/B1_验收记录.md)。
 
-**发布 GitHub Release 不在仓库流程内自动执行**，需要项目所有者单独确认。
+**GitHub Release 已发布为 `v1.0.0`**，唯一资产即上面的安装包，tag 指向通过门禁的那次提交。
 
 ---
 
@@ -319,10 +343,10 @@ sha16（前 16 位）= 4FBE6775A3C43132
 
 | 目标 | 基线 |
 |---|---|
-| `apps/desktop`（`flutter test`） | `+709` |
+| `apps/desktop`（`flutter test`） | `+1225` |
 | `packages/core_data`（`dart test`） | `+204` |
-| `packages/core_db` | `+71` |
-| `packages/core_domain` | `+62` |
+| `packages/core_db` | `+98` |
+| `packages/core_domain` | `+91` |
 
 三条硬规矩：
 

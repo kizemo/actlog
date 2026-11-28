@@ -1,6 +1,6 @@
-[![English](https://img.shields.io/badge/Language-English-0078D4?logo=github)](README.md) [![中文](https://img.shields.io/badge/Language-%E4%B8%AD%E6%96%87-8A6D3B?logo=github)](README.zh-CN.md)
+[![English](https://img.shields.io/badge/Language-English-0078D4?logo=github)](README.md) [![Chinese](https://img.shields.io/badge/Language-Chinese-8A6D3B?logo=github)](README.zh-CN.md)
 
-# Actlog · 知行日志
+# Actlog
 
 > Turn "goal — plan — execute — review" into **daily data you can record today and trace back later.**
 
@@ -9,7 +9,7 @@
 [![Dart](https://img.shields.io/badge/Dart-3.13.7-0175C2?logo=dart&logoColor=white)](#)
 [![CI](https://github.com/kizemo/actlog/actions/workflows/ci.yml/badge.svg)](https://github.com/kizemo/actlog/actions/workflows/ci.yml)
 
-**Actlog (知行日志)** is a personal Windows desktop productivity tool. It uses *The Five Management Disciplines* as its information-architecture backbone and stores three kinds of facts as **individual rows in a local database**: what you planned to do today, what you actually did, and what you concluded when reviewing the day. Weekly reviews and monthly look-backs then have data to read instead of memory to trust.
+**Actlog** is a personal Windows desktop productivity tool. It uses *The Five Management Disciplines* as its information-architecture backbone and stores three kinds of facts as **individual rows in a local database**: what you planned to do today, what you actually did, and what you concluded when reviewing the day. Weekly reviews and monthly look-backs then have data to read instead of memory to trust.
 
 **It is not yet another to-do list.** A to-do list only answers "did it get done?". Actlog also answers "which hours did it consume", "what was written down as the outcome", and "on which dimensions did my state of mind slip".
 
@@ -48,7 +48,7 @@ Unscheduled entries fall into the **unscheduled strip** below the grid: nothing 
 
 ### The quick-entry bar: one field, one merged button
 
-Adding an entry takes a single row: a text field plus `+ 手写一条`. **Date and time are merged into one button** (`add-plan-datetime-button`, which internally holds two sub-chips for date and time, and the time chip can be cleared on its own), sitting on the same row as the **important / urgent** chips — one line, three decisions: which day and hour, how important, how urgent.
+Adding an entry takes a single row: a text field plus a **`+ Write one`** button (`today-add-manual`). **Date and time are merged into one button** (`add-plan-datetime-button`, which internally holds two sub-chips for date and time, and the time chip can be cleared on its own), sitting on the same row as the **important / urgent** chips — one line, three decisions: which day and hour, how important, how urgent.
 
 ### Priority: one glyph per axis, filled versus hollow
 
@@ -90,7 +90,7 @@ The five items **map onto the 8 existing legacy columns** (no data loss, no new 
 
 ### Quote banner: one random line, bilingual
 
-Below the date bar on the home page, a random famous quote or proverb appears (three themes — capability,境界, success — 450 bilingual entries in total), centred, with a refresh button on the right to swap it. Chinese locales show the Chinese and English lines, English locales show English only, and over-long lines scroll from right to left.
+Below the date bar on the home page, a random famous quote or proverb appears (three themes — mastery, character, success — 450 bilingual entries in total), centred, with a refresh button on the right to swap it. Chinese locales show the Chinese and English lines, English locales show English only, and over-long lines scroll from right to left.
 
 ### Calendar: today stands out, non-working days recede
 
@@ -125,35 +125,58 @@ The habit check-in strip, the habit quick-look panel in the right rail, and the 
 
 The repository holds three design/planning documents produced in Task 40. All are **documents only**, nothing implemented:
 
-- [`docs/task40/模块优化建议.md`](docs/task40/模块优化建议.md) — per module: problem → suggestion → evidence → priority → estimated change surface;
-- [`docs/task40/项目页规划.md`](docs/task40/项目页规划.md) — projects-page information architecture, two-plus integration models with the planning home page, schema assessment, and the P0/P1/P2 roadmap (**P0 and P1 shipped with Task 56 / 57; P2's "project statistics aggregated by domain" shipped with Task 59, and Task 60 added the inline domain editor**);
-- [`docs/task40/关于页设计.md`](docs/task40/关于页设计.md) — about-page specification plus the gap list against the current implementation (no code changed here).
+- [module optimisation suggestions](docs/task40/%E6%A8%A1%E5%9D%97%E4%BC%98%E5%8C%96%E5%BB%BA%E8%AE%AE.md) — per module: problem → suggestion → evidence → priority → estimated change surface;
+- [projects-page design](docs/task40/%E9%A1%B9%E7%9B%AE%E9%A1%B5%E8%A7%84%E5%88%92.md) — projects-page information architecture, two-plus integration models with the planning home page, schema assessment, and the P0/P1/P2 roadmap (**P0 and P1 shipped with Task 56 / 57; P2's "project statistics aggregated by domain" shipped with Task 59, and Task 60 added the inline domain editor**);
+- [about-page design](docs/task40/%E5%85%B3%E4%BA%8E%E9%A1%B5%E8%AE%BE%E8%AE%A1.md) — about-page specification plus the gap list against the current implementation (no code changed here).
 
 ---
 
 ## Screenshots
+The screenshots below are **real renders of the v1.0.0 app** with the interface **switched to English** and the ledger **seeded with sample data** (journal entries, to-dos, goals, projects, milestones, recurring tasks). The frames come from the Flutter test harness (`flutter test` + `RepaintBoundary.toImage()`) driving the same widget tree the shipping app builds - the real UI, not a mock-up. The sample data is seeded into a **throw-away data directory** (`--data-dir`), so capturing them never touches a real ledger.
 
-The screenshots below come from **a real machine running the Task 40 release build** (`release\actlog-Setup-1.0.0_20261118-163228.exe`, installed over the top and launched), captured with `PrintWindow` in a **default desktop** session, and accepted only after three filters: target process is `actlog.exe`, width and height ≥ 400×300, and the written-back PNG dimensions match.
+### Today page - timeline
 
-### Today page (first screen)
+![Today page of the English build, timeline view with sample journal entries](docs/task40/screenshots/today-timeline-en.png)
 
-![Today page overview](docs/task40/screenshots/today-overview.png)
+### Projects page
 
-### Today page (lower half: quick entry / review / state of mind)
+![Projects page of the English build, with sample projects, milestones and domains](docs/task40/screenshots/projects-en.png)
 
-![Today page detail](docs/task40/screenshots/today-detail.png)
+### Goals page
 
-The quick-entry bar's "date · time" has been merged into **one button**, on the same row as important and urgent; important / not important use **the same star glyph** (filled vs hollow), and urgent / not urgent use **the same bell glyph** (filled vs hollow):
+![Goals page of the English build, with sample goals and their review state](docs/task40/screenshots/goals-en.png)
 
-![Quick-entry close-up](docs/task40/screenshots/today-handwrite-closeup.png)
+### Calendar page
 
-### Calendar page (today outlined + non-working-day shading)
+![Calendar page of the English build, with today outlined and non-working days shaded](docs/task40/screenshots/calendar-en.png)
 
-![Calendar page](docs/task40/screenshots/calendar-page.png)
+### To-do pool
 
-![Calendar close-up](docs/task40/screenshots/calendar-detail.png)
+![To-do pool of the English build, with sample to-dos](docs/task40/screenshots/todo-pool-en.png)
 
-> `design-demos/` holds **design prototypes** (v1 / v2) that differ noticeably from today's grid implementation, so they are **not** used as screenshots of the current product. The projects page and the quote banner have **no screenshot yet (to be added)**.
+### Earlier Task 40 captures (Chinese interface)
+
+#### Today page overview
+
+![Today page overview - Chinese interface](docs/task40/screenshots/today-overview.png)
+
+#### Today page detail - quick entry, review, state of mind
+
+![Today page detail - quick entry, review, state of mind - Chinese interface](docs/task40/screenshots/today-detail.png)
+
+#### Quick-entry close-up
+
+![Quick-entry close-up - Chinese interface](docs/task40/screenshots/today-handwrite-closeup.png)
+
+#### Calendar page
+
+![Calendar page - Chinese interface](docs/task40/screenshots/calendar-page.png)
+
+#### Calendar close-up
+
+![Calendar close-up - Chinese interface](docs/task40/screenshots/calendar-detail.png)
+
+> `design-demos/` holds **design prototypes** (v1 / v2) that differ noticeably from today's grid implementation, so they are **not** used as screenshots of the current product.
 
 ---
 
@@ -288,7 +311,7 @@ The gate scripts run on Windows PowerShell 5.1 and PowerShell 7, and also run di
 
 ## Packaging and distribution
 
-The installer is produced with NSIS: double-click to install, no administrator rights required, installs into `%PROGRAMFILES%\actlog`, and creates Start menu and desktop shortcuts; the Chinese display name 「知行日志」 is kept.
+The installer is produced with NSIS: double-click to install, no administrator rights required, installs into `%PROGRAMFILES%\actlog`, and creates Start menu and desktop shortcuts named `actlog`.
 
 ```powershell
 pwsh -File tools/build/make_installer.ps1
@@ -297,15 +320,17 @@ pwsh -File tools/build/make_installer.ps1
 **The one package that may be distributed right now**:
 
 ```
-release\actlog-Setup-1.0.0_20261123-094229.exe     22,697,357 B
-sha16 (first 16 hex digits) = 4FBE6775A3C43132
+release\actlog-Setup-1.0.0.exe     22,909,256 B
+sha16 (first 16 hex digits) = F256E48408059669
+sha256 = F256E4840805966952AF64029A9093C247FCDCB11890D95373798783DE7AADD2
+built  = 2026-11-28 23:58:54
 ```
 
-> `release\` now holds **49 executables; only this one may be distributed — the other 48 must not be**. The previous truth source `..._20261120-100448.exe` (Task 48 close-out build) has been superseded and **must no longer be distributed**.
+> `release\` holds **exactly one executable — the one above**. Earlier packages were renamed into `reports\_release_archive_b23\` and **must no longer be distributed**. The GitHub release **v1.0.0** ships this exact file as its single asset.
 
-The install check is not "it opens after installing" but **binary identity**: the sha16 of `data\app.so` in the install directory must equal the build artifact's, and every user data file must hash identically (zero loss). The scripts live in `tools/verify/`, and the running record is [`docs/B1_验收记录.md`](docs/B1_验收记录.md).
+The install check is not "it opens after installing" but **binary identity**: the sha16 of `data\app.so` in the install directory must equal the build artifact's, and every user data file must hash identically (zero loss). The scripts live in `tools/verify/`, and the running record is [the acceptance record](docs/B1_%E9%AA%8C%E6%94%B6%E8%AE%B0%E5%BD%95.md).
 
-**Publishing a GitHub Release is not part of the automated repository flow**; it requires the project owner to confirm separately.
+**The GitHub release is published as `v1.0.0`** with the installer above as its single asset; the tag points at the commit whose tree passed the gates described in *Testing and gates*.
 
 ---
 
@@ -321,10 +346,10 @@ The install check is not "it opens after installing" but **binary identity**: th
 
 | Target | Baseline |
 |---|---|
-| `apps/desktop` (`flutter test`) | `+709` |
+| `apps/desktop` (`flutter test`) | `+1225` |
 | `packages/core_data` (`dart test`) | `+204` |
-| `packages/core_db` | `+71` |
-| `packages/core_domain` | `+62` |
+| `packages/core_db` | `+98` |
+| `packages/core_domain` | `+91` |
 
 Three hard rules:
 
@@ -343,7 +368,7 @@ CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs G1, G2 and G3 a
 - **You choose the sync target**: a LAN direct connection or your own WebDAV. There is no "you must trust our server".
 - **Upgrades never overwrite the ledger**: the installer renames the install directory in place and keeps `userdata` where it is; old `userdata` and old database names stay readable, and the migration prints `ACTLOG_MIGRATE=RENAME_OK` as evidence that the migration succeeded.
 
-On the product rename (`practilog` → `actlog`): this was an **in-place rename, not a rebuild** — the install directory is renamed, nothing is deleted or created, and the ledger is preserved as is. The rename path is documented in [`docs/B1_验收记录.md`](docs/B1_验收记录.md).
+On the product rename (`practilog` → `actlog`): this was an **in-place rename, not a rebuild** — the install directory is renamed, nothing is deleted or created, and the ledger is preserved as is. The rename path is documented in [the acceptance record](docs/B1_%E9%AA%8C%E6%94%B6%E8%AE%B0%E5%BD%95.md).
 
 ---
 
@@ -356,7 +381,7 @@ On the product rename (`practilog` → `actlog`): this was an **in-place rename,
 | Projects page P1 (L1 scheduling / L3 progress / milestone marks) | Delivered (Task 57) | Project and increment entries share one write path, review only appends increments, a gentle hint after three idle days, a small overdue mark on milestones |
 | Projects page P2 "project statistics aggregated by domain" | Delivered (Task 59 / Task 60) | Domain statistics panel on the projects page (Task 59) plus an inline domain editor on every project card — existing projects can be re-domained or cleared (Task 60); zero schema change |
 | **Task 41 dark theme** | Next round | Architecture-level token work: a second token set plus roughly **724** `AppTokens.*` reference changes across 41 files; `timeline_contrast_test.dart` pins the four state colours with an epsilon of 0.005, so mixing it into another round would leave half-dark, half-light UI — it is therefore scheduled on its own |
-| Visual details beyond the dark theme | Not started | See P1 / P2 in [`docs/task40/模块优化建议.md`](docs/task40/模块优化建议.md) |
+| Visual details beyond the dark theme | Not started | See P1 / P2 in [module optimisation suggestions](docs/task40/%E6%A8%A1%E5%9D%97%E4%BC%98%E5%8C%96%E5%BB%BA%E8%AE%AE.md) |
 | `apps/android` | Not started | P6; the domain layer and schema are already designed for two-client consistency |
 | `core_sync` / `core_backup` | Not started | P5 (sync protocol) / P4 (snapshot, export, import) |
 | G4–G8 gates | Not started | Export equivalence / sync idempotence / two-client consistency / offline usability / snapshot recoverability |
@@ -374,7 +399,7 @@ On the product rename (`practilog` → `actlog`): this was an **in-place rename,
 
 ## Contributing
 
-1. Read [`AGENTS.md`](AGENTS.md) (the engineering rules) and [`docs/开发计划.md`](docs/开发计划.md) (milestones and criteria) before changing anything; when they conflict, the assignment contract of the current round wins.
+1. Read [`AGENTS.md`](AGENTS.md) (the engineering rules) and [the development plan](docs/%E5%BC%80%E5%8F%91%E8%AE%A1%E5%88%92.md) (milestones and criteria) before changing anything; when they conflict, the assignment contract of the current round wins.
 2. **`docs/schema_v1.sql` is FROZEN**: no new tables, no changed columns, no changed constraints. If a table really must change, land a migration script and a migration test first.
 3. **No new dependencies** unless you can show that the existing ones cannot do the job.
 4. Run at least this before committing:
