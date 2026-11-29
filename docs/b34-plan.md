@@ -207,8 +207,8 @@ Future<void> clearDownload(String materialId);              // 只清记录（�
 - [x] W4 UI 收口
 - [x] 站点 /actlog + /actlog/study 上线并回读
 - [x] 全量门禁 PASS + 台账/AGENTS 补登
-- [ ] 打包安装包（用户当轮口径待定）
-- [ ] commit / push（须用户当轮授权）
+- [x] 打包安装包（用户当轮口径待定）
+- [x] commit / push（须用户当轮授权）
 
 ## 11. 控制器裁决与写集补登（2026-11-29）
 

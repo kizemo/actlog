@@ -9,9 +9,27 @@
 [![Dart](https://img.shields.io/badge/Dart-3.13.7-0175C2?logo=dart&logoColor=white)](#)
 [![CI](https://github.com/kizemo/actlog/actions/workflows/ci.yml/badge.svg)](https://github.com/kizemo/actlog/actions/workflows/ci.yml)
 
-**Actlog** is a personal Windows desktop productivity tool. It uses *The Five Management Disciplines* as its information-architecture backbone and stores three kinds of facts as **individual rows in a local database**: what you planned to do today, what you actually did, and what you concluded when reviewing the day. Weekly reviews and monthly look-backs then have data to read instead of memory to trust.
+**Actlog** is a personal Windows desktop productivity tool, and it deliberately does **not do only one thing**. **Daily planning, learning management and state-of-mind tracking** share one data layer: the hours you scheduled today, the study material you are working through and the state-of-mind scores you recorded all land in the same review ledger. Most comparable projects are single-purpose — a to-do list, a habit tracker, a diary, or a goal dashboard. Actlog joins "what I planned → what I studied → how I felt → what came out of the review → what changes tomorrow" into **one loop**, and personal improvement needs that loop, not three unrelated lists.
 
-**It is not yet another to-do list.** A to-do list only answers "did it get done?". Actlog also answers "which hours did it consume", "what was written down as the outcome", and "on which dimensions did my state of mind slip".
+**Its design comes from two classics of management thinking, not from decorative citations:**
+
+- *The Five Management Disciplines* — the information-architecture backbone: goals, plans, time, execution and review are stored as individual facts;
+- **Peter Drucker** — *The Effective Executive* (**first things first / focusing on contribution / knowing where time goes / effective decisions**), *The Practice of Management* (**MBO: objectives are written by the person accountable, the system carries them and never fills them in**), and *The Knowledge Worker* (**find out where your time actually goes**);
+- **Stephen Covey, *The 7 Habits of Highly Effective People*** — begin with the end in mind, put first things first, be proactive.
+
+Theory is held to account only for what **actually ships**: every module below states its real shape in this repository, and planned capabilities are never written as finished (see also the [survey of comparable projects](docs/GitHub同类项目调研报告.md)).
+
+**Module map** — seven destinations in the main navigation, each with one job, all on the same data:
+
+| Nav | Module | What it carries |
+|---|---|---|
+| Journal | today's cell grid, plans, quick entry, review, state-of-mind self-assessment, habit check-ins, recurring tasks | daily planning · state of mind |
+| Inbox | a standalone pool; entries are pulled from the pool into the grid | daily planning |
+| Blueprint | the life-blueprint matrix, yearly direction on one screen | long-range direction |
+| Goals | weekly / monthly / yearly goals and the monthly review | long-range direction |
+| Projects | long-running projects, milestones, Gantt chart, domain spread | long-haul execution |
+| Learning | a resource library (categories / materials / sections), study plans, favourites, downloads | learning management |
+| Calendar | month and week look-back | look-back |
 
 - The local SQLite database is the **single source of truth**; being offline is the normal case, not a degraded mode;
 - **No account system** — no sign-up, no upload, and every feature works with the network unplugged;
