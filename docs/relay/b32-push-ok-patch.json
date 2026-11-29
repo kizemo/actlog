@@ -1,0 +1,5 @@
+{
+  "notes_append": [
+    "2026-11-29 20:35 push completed: commit 21c85e9 (b32-plan.md section 5 checkbox tick + handoff-ledger-b9-w4.md section 11.47) pushed to origin/main via the local proxy SOCKS5 route socks5h://127.0.0.1:7897 -> \"feefe6a..21c85e9 main -> main\" exit 0; ls-remote read-back equals local HEAD 21c85e9b73e81a237f41d7c5487775343e579d97; ahead/behind 0/0. Root cause of the earlier failures: the same proxy port had a dead HTTP CONNECT path (schannel handshake failed / openssl unexpected eof) while SOCKS5 still worked; direct 443 was reset; ~/.ssh has no key so SSH was unavailable. Pitfall 131 was added to AGENTS.md section 5, and the section 7 snapshot gained the B32 commit+push bullet; R3 truth rows byte-identical."
+  ]
+}

@@ -14919,6 +14919,51 @@ class $LearningMaterialTable extends LearningMaterial
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _favoriteMeta = const VerificationMeta(
+    'favorite',
+  );
+  @override
+  late final GeneratedColumn<int> favorite = GeneratedColumn<int>(
+    'favorite',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _sourceUrlMeta = const VerificationMeta(
+    'sourceUrl',
+  );
+  @override
+  late final GeneratedColumn<String> sourceUrl = GeneratedColumn<String>(
+    'source_url',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _downloadedPathMeta = const VerificationMeta(
+    'downloadedPath',
+  );
+  @override
+  late final GeneratedColumn<String> downloadedPath = GeneratedColumn<String>(
+    'downloaded_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _downloadedAtMeta = const VerificationMeta(
+    'downloadedAt',
+  );
+  @override
+  late final GeneratedColumn<int> downloadedAt = GeneratedColumn<int>(
+    'downloaded_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -14931,6 +14976,10 @@ class $LearningMaterialTable extends LearningMaterial
     sortOrder,
     createdAt,
     updatedAt,
+    favorite,
+    sourceUrl,
+    downloadedPath,
+    downloadedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -15014,6 +15063,36 @@ class $LearningMaterialTable extends LearningMaterial
     } else if (isInserting) {
       context.missing(_updatedAtMeta);
     }
+    if (data.containsKey('favorite')) {
+      context.handle(
+        _favoriteMeta,
+        favorite.isAcceptableOrUnknown(data['favorite']!, _favoriteMeta),
+      );
+    }
+    if (data.containsKey('source_url')) {
+      context.handle(
+        _sourceUrlMeta,
+        sourceUrl.isAcceptableOrUnknown(data['source_url']!, _sourceUrlMeta),
+      );
+    }
+    if (data.containsKey('downloaded_path')) {
+      context.handle(
+        _downloadedPathMeta,
+        downloadedPath.isAcceptableOrUnknown(
+          data['downloaded_path']!,
+          _downloadedPathMeta,
+        ),
+      );
+    }
+    if (data.containsKey('downloaded_at')) {
+      context.handle(
+        _downloadedAtMeta,
+        downloadedAt.isAcceptableOrUnknown(
+          data['downloaded_at']!,
+          _downloadedAtMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -15063,6 +15142,22 @@ class $LearningMaterialTable extends LearningMaterial
         DriftSqlType.int,
         data['${effectivePrefix}updated_at'],
       )!,
+      favorite: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}favorite'],
+      )!,
+      sourceUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_url'],
+      ),
+      downloadedPath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}downloaded_path'],
+      ),
+      downloadedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}downloaded_at'],
+      ),
     );
   }
 
@@ -15103,6 +15198,21 @@ class LearningMaterialData extends DataClass
 
   /// 最后更新时刻（Unix 毫秒）。
   final int updatedAt;
+
+  /// 收藏标记（schema v6 新增；1 = 已收藏，0 = 未收藏）。
+  final int favorite;
+
+  /// 资料在站点上的下载地址（schema v6 新增；可空，空 ⇒ 没有下载源）。
+  ///
+  /// 存**未预编码**的原始地址（中文路径保持原样）：客户端用 `Uri.parse` 自行
+  /// 编码，禁止在库里存预编码串（否则客户端会二次编码）。
+  final String? sourceUrl;
+
+  /// 已下载到本地的文件绝对路径（schema v6 新增；可空，空 ⇒ 未下载）。
+  final String? downloadedPath;
+
+  /// 下载完成时刻（schema v6 新增；Unix 毫秒，可空，空 ⇒ 未下载）。
+  final int? downloadedAt;
   const LearningMaterialData({
     required this.id,
     required this.categoryId,
@@ -15114,6 +15224,10 @@ class LearningMaterialData extends DataClass
     required this.sortOrder,
     required this.createdAt,
     required this.updatedAt,
+    required this.favorite,
+    this.sourceUrl,
+    this.downloadedPath,
+    this.downloadedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -15132,6 +15246,16 @@ class LearningMaterialData extends DataClass
     map['sort_order'] = Variable<int>(sortOrder);
     map['created_at'] = Variable<int>(createdAt);
     map['updated_at'] = Variable<int>(updatedAt);
+    map['favorite'] = Variable<int>(favorite);
+    if (!nullToAbsent || sourceUrl != null) {
+      map['source_url'] = Variable<String>(sourceUrl);
+    }
+    if (!nullToAbsent || downloadedPath != null) {
+      map['downloaded_path'] = Variable<String>(downloadedPath);
+    }
+    if (!nullToAbsent || downloadedAt != null) {
+      map['downloaded_at'] = Variable<int>(downloadedAt);
+    }
     return map;
   }
 
@@ -15151,6 +15275,16 @@ class LearningMaterialData extends DataClass
       sortOrder: Value(sortOrder),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
+      favorite: Value(favorite),
+      sourceUrl: sourceUrl == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sourceUrl),
+      downloadedPath: downloadedPath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(downloadedPath),
+      downloadedAt: downloadedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(downloadedAt),
     );
   }
 
@@ -15170,6 +15304,10 @@ class LearningMaterialData extends DataClass
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
       createdAt: serializer.fromJson<int>(json['createdAt']),
       updatedAt: serializer.fromJson<int>(json['updatedAt']),
+      favorite: serializer.fromJson<int>(json['favorite']),
+      sourceUrl: serializer.fromJson<String?>(json['sourceUrl']),
+      downloadedPath: serializer.fromJson<String?>(json['downloadedPath']),
+      downloadedAt: serializer.fromJson<int?>(json['downloadedAt']),
     );
   }
   @override
@@ -15186,6 +15324,10 @@ class LearningMaterialData extends DataClass
       'sortOrder': serializer.toJson<int>(sortOrder),
       'createdAt': serializer.toJson<int>(createdAt),
       'updatedAt': serializer.toJson<int>(updatedAt),
+      'favorite': serializer.toJson<int>(favorite),
+      'sourceUrl': serializer.toJson<String?>(sourceUrl),
+      'downloadedPath': serializer.toJson<String?>(downloadedPath),
+      'downloadedAt': serializer.toJson<int?>(downloadedAt),
     };
   }
 
@@ -15200,6 +15342,10 @@ class LearningMaterialData extends DataClass
     int? sortOrder,
     int? createdAt,
     int? updatedAt,
+    int? favorite,
+    Value<String?> sourceUrl = const Value.absent(),
+    Value<String?> downloadedPath = const Value.absent(),
+    Value<int?> downloadedAt = const Value.absent(),
   }) => LearningMaterialData(
     id: id ?? this.id,
     categoryId: categoryId ?? this.categoryId,
@@ -15211,6 +15357,12 @@ class LearningMaterialData extends DataClass
     sortOrder: sortOrder ?? this.sortOrder,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
+    favorite: favorite ?? this.favorite,
+    sourceUrl: sourceUrl.present ? sourceUrl.value : this.sourceUrl,
+    downloadedPath: downloadedPath.present
+        ? downloadedPath.value
+        : this.downloadedPath,
+    downloadedAt: downloadedAt.present ? downloadedAt.value : this.downloadedAt,
   );
   LearningMaterialData copyWithCompanion(LearningMaterialCompanion data) {
     return LearningMaterialData(
@@ -15228,6 +15380,14 @@ class LearningMaterialData extends DataClass
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      favorite: data.favorite.present ? data.favorite.value : this.favorite,
+      sourceUrl: data.sourceUrl.present ? data.sourceUrl.value : this.sourceUrl,
+      downloadedPath: data.downloadedPath.present
+          ? data.downloadedPath.value
+          : this.downloadedPath,
+      downloadedAt: data.downloadedAt.present
+          ? data.downloadedAt.value
+          : this.downloadedAt,
     );
   }
 
@@ -15243,7 +15403,11 @@ class LearningMaterialData extends DataClass
           ..write('archived: $archived, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('favorite: $favorite, ')
+          ..write('sourceUrl: $sourceUrl, ')
+          ..write('downloadedPath: $downloadedPath, ')
+          ..write('downloadedAt: $downloadedAt')
           ..write(')'))
         .toString();
   }
@@ -15260,6 +15424,10 @@ class LearningMaterialData extends DataClass
     sortOrder,
     createdAt,
     updatedAt,
+    favorite,
+    sourceUrl,
+    downloadedPath,
+    downloadedAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -15274,7 +15442,11 @@ class LearningMaterialData extends DataClass
           other.archived == this.archived &&
           other.sortOrder == this.sortOrder &&
           other.createdAt == this.createdAt &&
-          other.updatedAt == this.updatedAt);
+          other.updatedAt == this.updatedAt &&
+          other.favorite == this.favorite &&
+          other.sourceUrl == this.sourceUrl &&
+          other.downloadedPath == this.downloadedPath &&
+          other.downloadedAt == this.downloadedAt);
 }
 
 class LearningMaterialCompanion extends UpdateCompanion<LearningMaterialData> {
@@ -15288,6 +15460,10 @@ class LearningMaterialCompanion extends UpdateCompanion<LearningMaterialData> {
   final Value<int> sortOrder;
   final Value<int> createdAt;
   final Value<int> updatedAt;
+  final Value<int> favorite;
+  final Value<String?> sourceUrl;
+  final Value<String?> downloadedPath;
+  final Value<int?> downloadedAt;
   final Value<int> rowid;
   const LearningMaterialCompanion({
     this.id = const Value.absent(),
@@ -15300,6 +15476,10 @@ class LearningMaterialCompanion extends UpdateCompanion<LearningMaterialData> {
     this.sortOrder = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.favorite = const Value.absent(),
+    this.sourceUrl = const Value.absent(),
+    this.downloadedPath = const Value.absent(),
+    this.downloadedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   LearningMaterialCompanion.insert({
@@ -15313,6 +15493,10 @@ class LearningMaterialCompanion extends UpdateCompanion<LearningMaterialData> {
     this.sortOrder = const Value.absent(),
     required int createdAt,
     required int updatedAt,
+    this.favorite = const Value.absent(),
+    this.sourceUrl = const Value.absent(),
+    this.downloadedPath = const Value.absent(),
+    this.downloadedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        categoryId = Value(categoryId),
@@ -15330,6 +15514,10 @@ class LearningMaterialCompanion extends UpdateCompanion<LearningMaterialData> {
     Expression<int>? sortOrder,
     Expression<int>? createdAt,
     Expression<int>? updatedAt,
+    Expression<int>? favorite,
+    Expression<String>? sourceUrl,
+    Expression<String>? downloadedPath,
+    Expression<int>? downloadedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -15343,6 +15531,10 @@ class LearningMaterialCompanion extends UpdateCompanion<LearningMaterialData> {
       if (sortOrder != null) 'sort_order': sortOrder,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
+      if (favorite != null) 'favorite': favorite,
+      if (sourceUrl != null) 'source_url': sourceUrl,
+      if (downloadedPath != null) 'downloaded_path': downloadedPath,
+      if (downloadedAt != null) 'downloaded_at': downloadedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -15358,6 +15550,10 @@ class LearningMaterialCompanion extends UpdateCompanion<LearningMaterialData> {
     Value<int>? sortOrder,
     Value<int>? createdAt,
     Value<int>? updatedAt,
+    Value<int>? favorite,
+    Value<String?>? sourceUrl,
+    Value<String?>? downloadedPath,
+    Value<int?>? downloadedAt,
     Value<int>? rowid,
   }) {
     return LearningMaterialCompanion(
@@ -15371,6 +15567,10 @@ class LearningMaterialCompanion extends UpdateCompanion<LearningMaterialData> {
       sortOrder: sortOrder ?? this.sortOrder,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      favorite: favorite ?? this.favorite,
+      sourceUrl: sourceUrl ?? this.sourceUrl,
+      downloadedPath: downloadedPath ?? this.downloadedPath,
+      downloadedAt: downloadedAt ?? this.downloadedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -15408,6 +15608,18 @@ class LearningMaterialCompanion extends UpdateCompanion<LearningMaterialData> {
     if (updatedAt.present) {
       map['updated_at'] = Variable<int>(updatedAt.value);
     }
+    if (favorite.present) {
+      map['favorite'] = Variable<int>(favorite.value);
+    }
+    if (sourceUrl.present) {
+      map['source_url'] = Variable<String>(sourceUrl.value);
+    }
+    if (downloadedPath.present) {
+      map['downloaded_path'] = Variable<String>(downloadedPath.value);
+    }
+    if (downloadedAt.present) {
+      map['downloaded_at'] = Variable<int>(downloadedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -15427,6 +15639,10 @@ class LearningMaterialCompanion extends UpdateCompanion<LearningMaterialData> {
           ..write('sortOrder: $sortOrder, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
+          ..write('favorite: $favorite, ')
+          ..write('sourceUrl: $sourceUrl, ')
+          ..write('downloadedPath: $downloadedPath, ')
+          ..write('downloadedAt: $downloadedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -26215,6 +26431,10 @@ typedef $$LearningMaterialTableCreateCompanionBuilder =
       Value<int> sortOrder,
       required int createdAt,
       required int updatedAt,
+      Value<int> favorite,
+      Value<String?> sourceUrl,
+      Value<String?> downloadedPath,
+      Value<int?> downloadedAt,
       Value<int> rowid,
     });
 typedef $$LearningMaterialTableUpdateCompanionBuilder =
@@ -26229,6 +26449,10 @@ typedef $$LearningMaterialTableUpdateCompanionBuilder =
       Value<int> sortOrder,
       Value<int> createdAt,
       Value<int> updatedAt,
+      Value<int> favorite,
+      Value<String?> sourceUrl,
+      Value<String?> downloadedPath,
+      Value<int?> downloadedAt,
       Value<int> rowid,
     });
 
@@ -26288,6 +26512,26 @@ class $$LearningMaterialTableFilterComposer
 
   ColumnFilters<int> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get favorite => $composableBuilder(
+    column: $table.favorite,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceUrl => $composableBuilder(
+    column: $table.sourceUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get downloadedPath => $composableBuilder(
+    column: $table.downloadedPath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get downloadedAt => $composableBuilder(
+    column: $table.downloadedAt,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -26350,6 +26594,26 @@ class $$LearningMaterialTableOrderingComposer
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get favorite => $composableBuilder(
+    column: $table.favorite,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceUrl => $composableBuilder(
+    column: $table.sourceUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get downloadedPath => $composableBuilder(
+    column: $table.downloadedPath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get downloadedAt => $composableBuilder(
+    column: $table.downloadedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$LearningMaterialTableAnnotationComposer
@@ -26394,6 +26658,22 @@ class $$LearningMaterialTableAnnotationComposer
 
   GeneratedColumn<int> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get favorite =>
+      $composableBuilder(column: $table.favorite, builder: (column) => column);
+
+  GeneratedColumn<String> get sourceUrl =>
+      $composableBuilder(column: $table.sourceUrl, builder: (column) => column);
+
+  GeneratedColumn<String> get downloadedPath => $composableBuilder(
+    column: $table.downloadedPath,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get downloadedAt => $composableBuilder(
+    column: $table.downloadedAt,
+    builder: (column) => column,
+  );
 }
 
 class $$LearningMaterialTableTableManager
@@ -26443,6 +26723,10 @@ class $$LearningMaterialTableTableManager
                 Value<int> sortOrder = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
                 Value<int> updatedAt = const Value.absent(),
+                Value<int> favorite = const Value.absent(),
+                Value<String?> sourceUrl = const Value.absent(),
+                Value<String?> downloadedPath = const Value.absent(),
+                Value<int?> downloadedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => LearningMaterialCompanion(
                 id: id,
@@ -26455,6 +26739,10 @@ class $$LearningMaterialTableTableManager
                 sortOrder: sortOrder,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
+                favorite: favorite,
+                sourceUrl: sourceUrl,
+                downloadedPath: downloadedPath,
+                downloadedAt: downloadedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -26469,6 +26757,10 @@ class $$LearningMaterialTableTableManager
                 Value<int> sortOrder = const Value.absent(),
                 required int createdAt,
                 required int updatedAt,
+                Value<int> favorite = const Value.absent(),
+                Value<String?> sourceUrl = const Value.absent(),
+                Value<String?> downloadedPath = const Value.absent(),
+                Value<int?> downloadedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => LearningMaterialCompanion.insert(
                 id: id,
@@ -26481,6 +26773,10 @@ class $$LearningMaterialTableTableManager
                 sortOrder: sortOrder,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
+                favorite: favorite,
+                sourceUrl: sourceUrl,
+                downloadedPath: downloadedPath,
+                downloadedAt: downloadedAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

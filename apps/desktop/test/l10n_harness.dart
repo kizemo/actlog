@@ -4,7 +4,7 @@
 // 为什么这些放在 test\ 而不是 lib\：它只为测试服务，进 lib 就是又造一层生产代码
 // 里的转发（本项目明令不要 `AppStrings.xxx => t.xxx` 那种壳）。
 //
-// `l10nAccessors` 是**测试数据**：把 680 条 getter 一条一条列成「键 → 取值闭包」
+// `l10nAccessors` 是**测试数据**：把 694 条 getter 一条一条列成「键 → 取值闭包」
 // （列表型 4 条在 `l10nListAccessors`）。
 // 有了它，测试才能不看 getter 名地遍历全部文案（校验非空、校验中英不同、校验
 // 键数与条数一致）。新增 getter 时两侧都要加一行 —— 少了就会在
@@ -24,7 +24,7 @@ import 'package:actlog/src/l10n/l10n_scope.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// 680 条 String getter 的访问器表：键 → 在当前语言下取该条文案。
+/// 694 条 String getter 的访问器表：键 → 在当前语言下取该条文案。
 final Map<String, String Function(AppLocalizations)>
 l10nAccessors = <String, String Function(AppLocalizations)>{
   // 设置页 32 条
@@ -969,7 +969,7 @@ l10nAccessors = <String, String Function(AppLocalizations)>{
   L10nKeys.goalFormDateRange: (AppLocalizations t) => t.goalFormDateRange,
   L10nKeys.goalRowDoneTooltip: (AppLocalizations t) => t.goalRowDoneTooltip,
   L10nKeys.goalPeriodUnset: (AppLocalizations t) => t.goalPeriodUnset,
-  // 学习管理页 41 条（B32 W3）
+  // 学习管理页 55 条（B32 W3 41 条 + B34 W3 14 条）
   L10nKeys.learningPageTitle: (AppLocalizations t) => t.learningPageTitle,
   L10nKeys.learningPlanModuleTitle: (AppLocalizations t) =>
       t.learningPlanModuleTitle,
@@ -1032,6 +1032,27 @@ l10nAccessors = <String, String Function(AppLocalizations)>{
   L10nKeys.learningRailDeferHint: (AppLocalizations t) =>
       t.learningRailDeferHint,
   L10nKeys.learningErrorRetry: (AppLocalizations t) => t.learningErrorRetry,
+  // 学习管理页 14 条下载 / 收藏（B34 W3）
+  L10nKeys.learningDownload: (AppLocalizations t) => t.learningDownload,
+  L10nKeys.learningDownloadHint: (AppLocalizations t) => t.learningDownloadHint,
+  L10nKeys.learningDownloading: (AppLocalizations t) => t.learningDownloading,
+  L10nKeys.learningDownloaded: (AppLocalizations t) => t.learningDownloaded,
+  L10nKeys.learningDownloadFailed: (AppLocalizations t) =>
+      t.learningDownloadFailed,
+  L10nKeys.learningDownloadNoSource: (AppLocalizations t) =>
+      t.learningDownloadNoSource,
+  L10nKeys.learningDownloadedPanelTitle: (AppLocalizations t) =>
+      t.learningDownloadedPanelTitle,
+  L10nKeys.learningDownloadedPanelEmpty: (AppLocalizations t) =>
+      t.learningDownloadedPanelEmpty,
+  L10nKeys.learningRemoveDownload: (AppLocalizations t) => t.learningRemoveDownload,
+  L10nKeys.learningFavorite: (AppLocalizations t) => t.learningFavorite,
+  L10nKeys.learningUnfavorite: (AppLocalizations t) => t.learningUnfavorite,
+  L10nKeys.learningFavoritesPanelTitle: (AppLocalizations t) =>
+      t.learningFavoritesPanelTitle,
+  L10nKeys.learningFavoritesPanelEmpty: (AppLocalizations t) =>
+      t.learningFavoritesPanelEmpty,
+  L10nKeys.learningOpenDownloaded: (AppLocalizations t) => t.learningOpenDownloaded,
 };
 
 /// 列表型 getter（`List<String>`）的访问器表（4 条）。

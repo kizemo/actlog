@@ -1,8 +1,15 @@
 // =============================================================================
-// core_data · 学习仓储（schema v5）
+// core_data · 学习仓储（schema v5 + v6 四列）
 // =============================================================================
 // 五张表：learning_category / learning_material / learning_section /
 // learning_plan / learning_session。
+//
+// v6 只给 `learning_material` **加列**（favorite / source_url /
+// downloaded_path / downloaded_at），不新增表、不改既有列。
+// 收藏与已下载的读写见文件末尾「收藏 / 已下载」一节：
+//   - 列表方法**只读**（一次 SELECT，不写库），返回真实命中的子集；
+//   - 写方法写完**立即读回该行**再返回，调用方直接用它刷新界面；
+//   - 「删除下载」只清库里的记录，**不删本地文件**（删文件是 UI 层的事）。
 //
 // 与既有仓储的三条**显式差异**（原因写在 tables.dart 五表定义上方）：
 //   1. 学习数据本批不进同步白名单 ⇒ 五表没有 origin_device_id / rev /
@@ -341,6 +348,119 @@ final class LearningRepository {
       ),
     );
   }
+
+  // ---------------------------------------------------------------------------
+  // 收藏 / 已下载（schema v6 的 learning_material 四列）
+  // ---------------------------------------------------------------------------
+
+  /// 列出**已收藏**的资料（`favorite = 1`）。
+  ///
+  /// 只读方法：**一次 SELECT，绝不写库**（`updated_at` 不会被碰）。
+  /// 返回的是**真实命中的子集**，不是「全量资料再在内存里 filter」——
+  /// 右栏「收藏」模块直接渲染这个列表。
+  ///
+  /// 排序口径：`sort_order` → `title` → `id`（与 [listDownloaded] 同一口径）。
+  Future<List<LearningMaterialData>> listFavorites() {
+    return (_db.select(_db.learningMaterial)
+          ..where((t) => t.favorite.equals(1))
+          ..orderBy(_materialOrdering))
+        .get();
+  }
+
+  /// 列出**已下载到本地**的资料（`downloaded_path IS NOT NULL`）。
+  ///
+  /// 只读方法：不写库。命中的每一行都真的记过一个本地文件路径。
+  /// 排序口径与 [listFavorites] 相同（`sort_order` → `title` → `id`）。
+  Future<List<LearningMaterialData>> listDownloaded() {
+    return (_db.select(_db.learningMaterial)
+          ..where((t) => t.downloadedPath.isNotNull())
+          ..orderBy(_materialOrdering))
+        .get();
+  }
+
+  /// 置位 / 取消收藏；写完**立即读回该行**并返回。
+  ///
+  /// [value] 为 true ⇒ `favorite = 1`；为 false ⇒ `favorite = 0`（取消收藏）。
+  /// 返回的是读回后的那一行（含最新 `updated_at`），调用方可直接用它刷新界面。
+  ///
+  /// 资料不存在抛 [ArgumentError]：写完读不回行 ⇒ 抛错，不返回空壳行。
+  Future<LearningMaterialData> setFavorite(
+    String materialId, {
+    required bool value,
+  }) async {
+    final int ts = nowMillis();
+    await (_db.update(_db.learningMaterial)..where((t) => t.id.equals(materialId)))
+        .write(
+      LearningMaterialCompanion(
+        favorite: Value<int>(value ? 1 : 0),
+        updatedAt: Value<int>(ts),
+      ),
+    );
+    return _readBackMaterial(materialId);
+  }
+
+  /// 记录「已下载到本地」；写完**立即读回该行**并返回。
+  ///
+  /// [localPath] 是下载后文件在本机的**绝对路径**；
+  /// [downloadedAt] 是下载完成时刻（Unix 毫秒），不传则取当前时刻。
+  ///
+  /// **只写库，不碰本地文件**：文件由调用方（下载服务）自己写；
+  /// 本方法只负责把「这份资料已经在本地了」这件事记下来。
+  ///
+  /// 资料不存在抛 [ArgumentError]；[localPath] 为空白串也抛（没有路径就等于没下载）。
+  Future<LearningMaterialData> markDownloaded(
+    String materialId, {
+    required String localPath,
+    int? downloadedAt,
+  }) async {
+    if (localPath.trim().isEmpty) {
+      throw ArgumentError.value(localPath, 'localPath', '本地路径不能为空');
+    }
+    final int ts = nowMillis();
+    await (_db.update(_db.learningMaterial)..where((t) => t.id.equals(materialId)))
+        .write(
+      LearningMaterialCompanion(
+        downloadedPath: Value<String?>(localPath),
+        downloadedAt: Value<int?>(downloadedAt ?? ts),
+        updatedAt: Value<int>(ts),
+      ),
+    );
+    return _readBackMaterial(materialId);
+  }
+
+  /// 清掉下载记录（`downloaded_path` 与 `downloaded_at` 一起置空）。
+  ///
+  /// **不删本地文件** —— 删文件是 UI 层（下载服务）的事，这里只管库里的记录。
+  /// 幂等：资料不存在、或本来就没下载过，都不报错（与 [archiveMaterial] 同口径）。
+  Future<void> clearDownload(String materialId) async {
+    await (_db.update(_db.learningMaterial)..where((t) => t.id.equals(materialId)))
+        .write(
+      LearningMaterialCompanion(
+        downloadedPath: const Value<String?>(null),
+        downloadedAt: const Value<int?>(null),
+        updatedAt: Value<int>(nowMillis()),
+      ),
+    );
+  }
+
+  /// 读回刚写完的资料行；读不到 ⇒ 资料不存在（抛错，不返回空壳行）。
+  Future<LearningMaterialData> _readBackMaterial(String materialId) async {
+    final LearningMaterialData? row = await findMaterial(materialId);
+    if (row == null) {
+      throw ArgumentError.value(materialId, 'materialId', '资料不存在');
+    }
+    return row;
+  }
+
+  /// 资料列表的统一排序口径：`sort_order` → `title` → `id`。
+  ///
+  /// 末位用 `id` 兜底 ⇒ 同一 `sort_order` 的两篇资料（默认就是 0）也有确定次序。
+  static List<OrderingTerm Function($LearningMaterialTable)> get _materialOrdering =>
+      <OrderingTerm Function($LearningMaterialTable)>[
+        (t) => OrderingTerm(expression: t.sortOrder),
+        (t) => OrderingTerm(expression: t.title),
+        (t) => OrderingTerm(expression: t.id),
+      ];
 
   // ---------------------------------------------------------------------------
   // 分节

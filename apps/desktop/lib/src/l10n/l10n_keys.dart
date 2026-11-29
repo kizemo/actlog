@@ -3,7 +3,7 @@
 // =============================================================================
 // 这层**不做转发**。它不进渲染路径 —— 页面上仍然写 `t.settingsTitle`，编译器
 // 仍然保证漏翻是 error。键的作用只有两个：
-//   1. 测试能遍历 key 集合，校验「445 条 getter 一条不少」「中英两态都不为空」
+//   1. 测试能遍历 key 集合，校验「694 条 getter 一条不少」「中英两态都不为空」
 //      「除白名单外中英必须不同」；
 //   2. 将来若要把文案导出成 ARB / 交给翻译工具，键名是稳定的对接面，不必从
 //      Dart 标识符里反推。
@@ -2453,6 +2453,48 @@ abstract final class L10nKeys {
   /// 错误态的重试按钮。
   static const String learningErrorRetry = 'learning-error-retry';
 
+  /// 下载（按钮文案 / 图标语义）。
+  static const String learningDownload = 'learning-download';
+
+  /// 下载按钮的 tooltip：下载到本地。
+  static const String learningDownloadHint = 'learning-download-hint';
+
+  /// 下载进行中。
+  static const String learningDownloading = 'learning-downloading';
+
+  /// 已下载。
+  static const String learningDownloaded = 'learning-downloaded';
+
+  /// 下载失败。
+  static const String learningDownloadFailed = 'learning-download-failed';
+
+  /// 该资料没有下载源（下载按钮禁用时的 tooltip）。
+  static const String learningDownloadNoSource = 'learning-download-no-source';
+
+  /// 右轨面板标题：已下载。
+  static const String learningDownloadedPanelTitle = 'learning-downloaded-panel-title';
+
+  /// 右轨「已下载」面板的空态。
+  static const String learningDownloadedPanelEmpty = 'learning-downloaded-panel-empty';
+
+  /// 删除下载（文字链接）。
+  static const String learningRemoveDownload = 'learning-remove-download';
+
+  /// 收藏（按钮文案 / 图标 tooltip）。
+  static const String learningFavorite = 'learning-favorite';
+
+  /// 取消收藏（按钮文案 / 图标 tooltip）。
+  static const String learningUnfavorite = 'learning-unfavorite';
+
+  /// 右轨面板标题：收藏。
+  static const String learningFavoritesPanelTitle = 'learning-favorites-panel-title';
+
+  /// 右轨「收藏」面板的空态。
+  static const String learningFavoritesPanelEmpty = 'learning-favorites-panel-empty';
+
+  /// 打开已下载的文件。
+  static const String learningOpenDownloaded = 'learning-open-downloaded';
+
   /// 资料总时长（插值）。
   static const String learningMaterialTotalMinutes =
       'learning-material-total-minutes';
@@ -2474,7 +2516,7 @@ abstract final class L10nKeys {
   // 对照表
   // ---------------------------------------------------------------------------
 
-  /// getter 名 → 键（680 条，覆盖 `AppLocalizations` 全部无参 String getter；
+  /// getter 名 → 键（694 条，覆盖 `AppLocalizations` 全部无参 String getter；
   /// 另有 6 条列表型 getter 在 `byListGetter`）。
   ///
   /// 顺序与 `parts\*.dart` 的声明顺序一致，方便对读。
@@ -3152,7 +3194,7 @@ abstract final class L10nKeys {
     'dialogPoolStartInvalid': dialogPoolStartInvalid,
     'dialogPoolAddToToday': dialogPoolAddToToday,
     'dialogPoolEmptyLong': dialogPoolEmptyLong,
-    // 学习管理页 41 条（B32 W3）
+    // 学习管理页 55 条（B32 W3 41 条 + B34 W3 14 条）
     'learningPageTitle': learningPageTitle,
     'learningPlanModuleTitle': learningPlanModuleTitle,
     'learningResourcesModuleTitle': learningResourcesModuleTitle,
@@ -3194,6 +3236,21 @@ abstract final class L10nKeys {
     'learningRailEmptyToday': learningRailEmptyToday,
     'learningRailDeferHint': learningRailDeferHint,
     'learningErrorRetry': learningErrorRetry,
+    // 学习管理页 14 条下载 / 收藏（B34 W3）
+    'learningDownload': learningDownload,
+    'learningDownloadHint': learningDownloadHint,
+    'learningDownloading': learningDownloading,
+    'learningDownloaded': learningDownloaded,
+    'learningDownloadFailed': learningDownloadFailed,
+    'learningDownloadNoSource': learningDownloadNoSource,
+    'learningDownloadedPanelTitle': learningDownloadedPanelTitle,
+    'learningDownloadedPanelEmpty': learningDownloadedPanelEmpty,
+    'learningRemoveDownload': learningRemoveDownload,
+    'learningFavorite': learningFavorite,
+    'learningUnfavorite': learningUnfavorite,
+    'learningFavoritesPanelTitle': learningFavoritesPanelTitle,
+    'learningFavoritesPanelEmpty': learningFavoritesPanelEmpty,
+    'learningOpenDownloaded': learningOpenDownloaded,
   };
 
   /// 列表型 getter 名 → 键（6 条；`byGetter` 只收 String getter）。

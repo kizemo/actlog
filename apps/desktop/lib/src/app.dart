@@ -23,6 +23,7 @@ import 'theme/app_tokens.dart';
 
 import 'widgets/date_bar.dart';
 import 'widgets/habit_quick_dialog.dart';
+import 'widgets/learning/learning_rail_panels.dart';
 import 'widgets/quick_todo_dialog.dart';
 import 'widgets/recurring_rail_panel.dart';
 import 'widgets/recurring_task_dialog.dart';
@@ -292,6 +293,9 @@ class _ShellHostState extends State<ShellHost> {
                   currentNavId: _nav,
                   onNavSelected: _onNavSelected,
                   railPanels: _railPanels(context),
+                  // 学习管理页这一屏**不要快捷键面板**：传**非 null** 的空数组
+                  // （不传会回落到壳层默认清单）。只作用于学习页，其余页面照旧。
+                  keyHints: _nav == 'learning' ? learningKeyHints() : null,
                   pinnedHeader: _pinnedHeader(context),
                   content: _content(),
                 ),
@@ -324,12 +328,16 @@ class _ShellHostState extends State<ShellHost> {
   ///
   /// 「快捷键」面板由 [LedgerShell] 自动追加，这里**不重复注入**。
   /// 今日页右轨五块，顺序即展示顺序（清单见 [todayRailPanels]）。
+  /// 学习管理页右轨三块：学习计划 → 已下载 → 收藏（清单见 [learningRailPanels]）。
   /// 其余页面不挂额外面板：信息密度已经在正文里，右轨放空比塞假数据好。
   List<ShellRailPanel> _railPanels(BuildContext context) {
-    if (_nav != ShellHost.kTodayNavId) {
-      return const <ShellRailPanel>[];
+    if (_nav == ShellHost.kTodayNavId) {
+      return todayRailPanels(context);
     }
-    return todayRailPanels(context);
+    if (_nav == 'learning') {
+      return learningRailPanels(context);
+    }
+    return const <ShellRailPanel>[];
   }
 
   /// 吸顶头：只有今日页有日期条，其余页返回 `null`（不占位、不留空白）。

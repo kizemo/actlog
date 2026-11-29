@@ -5,13 +5,15 @@ import '../l10n/app_localizations.dart';
 import '../providers.dart';
 import '../theme/app_fonts.dart';
 import '../theme/app_tokens.dart';
-import '../widgets/learning/learning_plan_section.dart';
 import '../widgets/learning/learning_resource_section.dart';
 
 /// 学习管理页（B32 W4 真页面，替换 B16 的占位内容体）。
 ///
 /// 结构按用户当轮规格（`docs/b32-plan.md` §1，优先级高于 `b19-plan` §14.2）：
 /// **上部「学习计划」→ 下部「学习资源」**；学习资源的分类用**纵向标签**。
+///
+/// B34：学习计划**移进右轨**（`widgets/learning/learning_rail_panels.dart`），
+/// 正文只剩标题 + 学习资源 —— 右轨三块的顺序与内容由那份清单决定。
 ///
 /// 本页是壳内**内容体**，不自建 `Scaffold`：滚动由 `LedgerPaper` 负责。
 /// 数据只走 [`learning_store`] 里的 provider（W2 已冻结的 `LearningRepository`）。
@@ -38,8 +40,6 @@ class LearningPage extends ConsumerWidget {
             color: t.ink,
           ),
         ),
-        const SizedBox(height: AppTokens.gapSec),
-        const LearningPlanSection(),
         const SizedBox(height: AppTokens.gapSec),
         const LearningResourceSection(),
       ],

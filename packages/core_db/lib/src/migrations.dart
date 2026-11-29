@@ -35,8 +35,10 @@ import 'package:drift/drift.dart';
 /// schema v4 = v3 + `project_milestone.start_date`（可空 TEXT，纯加列，不新增表）。
 /// schema v5 = v4 + 5 张学习表（learning_category / learning_material /
 ///             learning_section / learning_plan / learning_session），纯新增表。
+/// schema v6 = v5 + `learning_material` 的 4 列（favorite / source_url /
+///             downloaded_path / downloaded_at），纯加列，**不加表**。
 /// 改动结构 = 版本号 +1 + 迁移分支，不允许原地改既有表的定义。
-const int currentSchemaVersion = 5;
+const int currentSchemaVersion = 6;
 
 /// v2 新增的 schema 实体（两张表 + 各自的索引）。
 ///
@@ -102,6 +104,19 @@ const Set<String> schemaV5EntityNames = <String>{
   'idx_learning_session_day_status',
 };
 
+/// v6 新增的**列名**（`learning_material` 的 4 列）。
+///
+/// v6 **不新增任何 schema 实体**（表 / 索引都不加），所以没有
+/// `schemaV6EntityNames` 可言 —— 实体集合与 v5 逐字相同。
+/// 这里登记的是「v6 要给 `learning_material` 加哪几列」，迁移分支按名挑列，
+/// 避免把「加列」误做成「重建表」。
+const Set<String> schemaV6ColumnNames = <String>{
+  'favorite',
+  'source_url',
+  'downloaded_path',
+  'downloaded_at',
+};
+
 /// 权威 DDL 文件路径（仓库相对路径）。
 const String schemaV1SqlPath = 'docs/schema_v1.sql';
 
@@ -129,6 +144,8 @@ MigrationStrategy buildMigrationStrategy({
     // v3 → v4 只加 `project_milestone.start_date` 一列（`Migrator.addColumn`，
     // 即 `ALTER TABLE ... ADD COLUMN`），不重建表、既有行数据原样保留。
     // v4 → v5 只补五张学习表与它们的六个索引，既有 18 张表一行不动。
+    // v5 → v6 只给 `learning_material` 加 4 列（同样走 `Migrator.addColumn`），
+    // 不重建表、不加表、不动 v5 的 10 个既有列与既有行。
     //
     // 为什么不早退：早退会让「v1 → v3」这种跨版本的升级**跳过 v2 那一步**
     // （结果就是库里没有 recurring_task 表，却已经标成 v3）。所以这里改成
@@ -166,6 +183,11 @@ MigrationStrategy buildMigrationStrategy({
         await _createEntities(m, schemaV5EntityNames);
         upgraded = true;
       }
+      if (from < 6 && to >= 6) {
+        // 纯加列：给 `learning_material` 补 4 列（ALTER TABLE ADD COLUMN）。
+        await _addLearningMaterialMetaColumns(m);
+        upgraded = true;
+      }
       if (!upgraded) {
         throw StateError('未实现的迁移路径：v$from → v$to');
       }
@@ -201,4 +223,33 @@ TableInfo _schemaTable(Migrator m, String name) {
     }
   }
   throw StateError('schema 里没有表 $name');
+}
+
+/// v6 增量：给 `learning_material` 加 4 列（纯 `ALTER TABLE ... ADD COLUMN`）。
+///
+/// 纪律：
+///   · **不重建表** —— drift 的 `alterTable` 走「建临时表 → 拷数据 → 换名」，
+///     那是重手段；这里用 `Migrator.addColumn`（= `ALTER TABLE ... ADD COLUMN`），
+///     与 v4 的 `project_milestone.start_date` 同款。
+///   · **不动 v5 的 10 个既有列，也不删既有行** —— ADD COLUMN 只追加。
+///   · **幂等** —— 已存在的列直接跳过，于是「加了一半」的库（列加了但
+///     `user_version` 还没落 6）再开一次也不会炸在 "duplicate column name"。
+Future<void> _addLearningMaterialMetaColumns(Migrator m) async {
+  final table = _schemaTable(m, 'learning_material');
+  final existing = await _existingColumnNames(m, 'learning_material');
+  for (final column in table.$columns) {
+    if (!schemaV6ColumnNames.contains(column.$name)) {
+      continue;
+    }
+    if (existing.contains(column.$name)) {
+      continue;
+    }
+    await m.addColumn(table, column);
+  }
+}
+
+/// 读一张表**当前**库里已有的列名（`PRAGMA table_info`）。
+Future<Set<String>> _existingColumnNames(Migrator m, String table) async {
+  final rows = await m.database.customSelect('PRAGMA table_info("$table")').get();
+  return rows.map((r) => r.data['name']! as String).toSet();
 }

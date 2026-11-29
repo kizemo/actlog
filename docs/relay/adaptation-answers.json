@@ -1,0 +1,14 @@
+{
+  "write_set_allow": ["apps/desktop/lib/**", "apps/desktop/test/**", "packages/core_domain/**", "packages/core_db/**", "packages/core_data/**", "docs/**", "reports/**"],
+  "write_set_deny": ["release/**", "scripts/installer.ps1", "docs/installer.ps1", "AGENTS.md R3 source line", "apps/desktop/pubspec.lock", "apps/desktop/windows/flutter/GeneratedPluginRegistrant.*", ".vscode/**", "docs/relay.json of another chain"],
+  "concurrency_check": "git status --porcelain --untracked-files=all ; plus RELAY-ADAPTATION.md section 5: target file mtime within 30s means another writer is active",
+  "gate_command": "pwsh -NoProfile -ExecutionPolicy Bypass -File F:\\soft\\00selfmade\\practilog\\reports\\task51-gate.ps1 -ExpectDesktopTests 1012 ; plus flutter analyze == 'No issues found!' and flutter test --reporter compact >= +1012 per AGENTS.md R2",
+  "gate_verdict_field": "GATE_VERDICT",
+  "model_primary": "custom_provider:provider-aa5659/deepseek-v4.1-flash-1017",
+  "model_primary_effort": "max",
+  "model_fallback_day": "custom_provider:provider-aa5659/deepseek-v4.1-flash-1017",
+  "model_fallback_day_window": "08:00-19:00 Asia/Shanghai",
+  "reviewer_model": "custom_provider:provider-aa5659/deepseek-v4.1-flash-1017",
+  "commit_authorization": "never : AGENTS.md and RELAY-ADAPTATION.md section 4 make git commit/push/tag a human checkpoint. A relay hop only leaves a commit-ready clean write set; the controller commits after the user authorizes.",
+  "notes": "Transcribed from the project's own authority docs: docs/RELAY-ADAPTATION.md sections 1-9, AGENTS.md R1 R2 R3 R8 and docs/relay.json human_checkpoints. Two documented deviations: (a) RELAY-ADAPTATION.md sections 2 and 9 say 'do not pass effort' because session_create has no effort field (section 9.5), while AGENTS.md R8 requires effort high/max -- R8 is the project house rule and wins for the task/worker dispatch path; a relay hop created via session_create cannot express effort, so the chain must use the task tool path for dispatch that needs R8 compliance. (b) RELAY-ADAPTATION.md section 9 prefers minimax/MiniMax-M3, but the user ruled 2026-11-25 that all dispatch uses deepseek-v4.1-flash-1017; R8 records that ruling and is the current authority."
+}

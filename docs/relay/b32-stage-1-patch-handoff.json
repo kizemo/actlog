@@ -1,0 +1,7 @@
+{
+  "bump_current_stage": true,
+  "next_session_id": "mvs_d14a3762abee43abb3bee74d74d11af6",
+  "notes_append": [
+    "B32 stage 1 handoff (2026-11-29 18:1x): stage 1 done, stage 2 session created as mvs_d14a3762abee43abb3bee74d74d11af6 (workspace_dir F:\\soft\\00selfmade\\practilog, model minimax/MiniMax-M3, turn.mode=activated). Lock adopted to that session id. Stage 2 scope = full-authoritative-gate: run reports/task51-gate.ps1 with -ExpectDesktopTests 1245 -ExcludePaths preview.png, expect GATE_VERDICT=PASS / DESKTOP_TESTS=1245 / CORE_DATA=230 / CORE_DB=111 / CORE_DOMAIN=91 / four analyze verbatim / VIOLATIONS=0 / OUT_OF_SET=0 / PS1_ASCII_VIOLATIONS=0. Stage 1 evidence: reports/b32-stage-1-report.md, reports/b32-stage-1/{targeted,b16,analyze}.txt, STAGE1_VERDICT=PASS, placeholder matches 0."
+  ]
+}

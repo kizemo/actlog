@@ -8,6 +8,8 @@
 //   3. `(plan_id, day, section_id)` 唯一 + `INSERT OR IGNORE` 的幂等性；
 //   4. 分节被消费完 ⇒ 计划自动置 `done`；`skipped` 的节不再重排；
 //   5. 进度派生量的分母来自分节表（不是已排日程数），打钩只动日程表。
+//   6. 收藏 / 已下载（schema v6 四列）：置位与取消、列表只含真实命中项、
+//      未收藏 / 未下载的资料**不得**出现在两个列表里（负样本鉴别力）。
 //
 // 坏样本一律成对出现：抛错的那一条旁边必定有一条同名但合法的调用成功，
 // 否则「抛错」可能只是个语法错误。
@@ -646,6 +648,249 @@ void main() {
     expect(
       LearningSessionStatus.fromCode('未来新状态'),
       LearningSessionStatus.planned,
+    );
+  });
+
+  // ---------------------------------------------------------------------------
+  // 收藏 / 已下载（schema v6：favorite / source_url / downloaded_path /
+  // downloaded_at）
+  // ---------------------------------------------------------------------------
+
+  /// 造 N 份资料（共用一个新分类），返回资料 id 列表。
+  ///
+  /// 收藏 / 已下载的用例需要**同时存在**「命中的」与「没命中的」资料，
+  /// 所以这里不建分节（分节与本组用例无关）。
+  Future<List<String>> makeMaterials(List<String> titles) async {
+    final String categoryId =
+        await repos.learning.upsertCategory(name: '收藏测试分类');
+    final List<String> ids = <String>[];
+    for (final String title in titles) {
+      ids.add(
+        await repos.learning.upsertMaterial(categoryId: categoryId, title: title),
+      );
+    }
+    return ids;
+  }
+
+  test('setFavorite(true) 置位：listFavorites 命中该行', () async {
+    final List<String> ids = await makeMaterials(<String>['唐诗三百首', '音标精讲']);
+    final String target = ids.first;
+
+    final LearningMaterialData row =
+        await repos.learning.setFavorite(target, value: true);
+
+    expect(row.id, target);
+    expect(row.favorite, 1, reason: '置位后读回的行必须是 favorite = 1');
+
+    final List<LearningMaterialData> favorites =
+        await repos.learning.listFavorites();
+    expect(favorites.map((r) => r.id), contains(target));
+  });
+
+  test('setFavorite(false) 取消收藏：listFavorites 不再命中', () async {
+    final List<String> ids = await makeMaterials(<String>['唐诗三百首', '音标精讲']);
+    final String target = ids.first;
+    await repos.learning.setFavorite(target, value: true);
+    expect(await repos.learning.listFavorites(), hasLength(1));
+
+    final LearningMaterialData row =
+        await repos.learning.setFavorite(target, value: false);
+
+    expect(row.favorite, 0);
+    expect(
+      await repos.learning.listFavorites(),
+      isEmpty,
+      reason: '取消收藏后该行不得再出现在收藏列表里',
+    );
+  });
+
+  test('markDownloaded 记录路径：listDownloaded 命中，路径与时刻都落库', () async {
+    final List<String> ids = await makeMaterials(<String>['唐诗三百首', '音标精讲']);
+    final String target = ids.first;
+    const String path = r'C:\actlog\downloads\语言\唐诗三百首.md';
+
+    final LearningMaterialData row = await repos.learning.markDownloaded(
+      target,
+      localPath: path,
+      downloadedAt: 1767225600000,
+    );
+
+    expect(row.downloadedPath, path);
+    expect(row.downloadedAt, 1767225600000);
+
+    final List<LearningMaterialData> downloaded =
+        await repos.learning.listDownloaded();
+    expect(downloaded.map((r) => r.id), contains(target));
+    expect(downloaded.single.downloadedPath, path);
+    expect(downloaded.single.downloadedAt, 1767225600000);
+  });
+
+  test('markDownloaded 不传时刻：downloaded_at 落当前时刻（大于 0）', () async {
+    final List<String> ids = await makeMaterials(<String>['唐诗三百首']);
+    final String target = ids.first;
+
+    final LearningMaterialData row = await repos.learning.markDownloaded(
+      target,
+      localPath: r'C:\actlog\downloads\a.md',
+    );
+
+    expect(row.downloadedAt, isNotNull);
+    expect(row.downloadedAt!, greaterThan(0));
+  });
+
+  test('clearDownload 清记录：listDownloaded 不再命中，路径与时刻都置空', () async {
+    final List<String> ids = await makeMaterials(<String>['唐诗三百首', '音标精讲']);
+    final String target = ids.first;
+    await repos.learning.markDownloaded(
+      target,
+      localPath: r'C:\actlog\downloads\a.md',
+    );
+    expect(await repos.learning.listDownloaded(), hasLength(1));
+
+    await repos.learning.clearDownload(target);
+
+    expect(
+      await repos.learning.listDownloaded(),
+      isEmpty,
+      reason: '清掉下载记录后该行不得再出现在已下载列表里',
+    );
+    final LearningMaterialData row =
+        (await repos.learning.findMaterial(target))!;
+    expect(row.downloadedPath, isNull);
+    expect(row.downloadedAt, isNull);
+  });
+
+  test('负样本鉴别力：未收藏 / 未下载的资料不得出现在这两个列表里', () async {
+    final List<String> ids = await makeMaterials(<String>['唐诗三百首', '音标精讲']);
+    final String marked = ids[0];
+    final String plain = ids[1];
+
+    await repos.learning.setFavorite(marked, value: true);
+    await repos.learning.markDownloaded(
+      marked,
+      localPath: r'C:\actlog\downloads\a.md',
+    );
+
+    // 负样本确实是**真实存在**的资料行（否则「不在结果里」是废话）。
+    expect(await repos.learning.findMaterial(plain), isNotNull);
+
+    final List<LearningMaterialData> favorites =
+        await repos.learning.listFavorites();
+    expect(favorites, hasLength(1), reason: '判据有牙：好样本必须真的命中');
+    expect(favorites.single.id, marked);
+    expect(
+      favorites.map((r) => r.id),
+      isNot(contains(plain)),
+      reason: '未收藏的资料不得出现在收藏列表里',
+    );
+
+    final List<LearningMaterialData> downloaded =
+        await repos.learning.listDownloaded();
+    expect(downloaded, hasLength(1), reason: '判据有牙：好样本必须真的命中');
+    expect(downloaded.single.id, marked);
+    expect(
+      downloaded.map((r) => r.id),
+      isNot(contains(plain)),
+      reason: '未下载的资料不得出现在已下载列表里',
+    );
+  });
+
+  test('只读列表方法不写库：调用前后 updated_at 与四个标记都不变', () async {
+    final List<String> ids = await makeMaterials(<String>['唐诗三百首', '音标精讲']);
+    final String target = ids.first;
+    await repos.learning.setFavorite(target, value: true);
+    await repos.learning.markDownloaded(
+      target,
+      localPath: r'C:\actlog\downloads\a.md',
+    );
+    final LearningMaterialData before =
+        (await repos.learning.findMaterial(target))!;
+
+    // 让「写库」与「不写库」在毫秒口径上可区分：只读调用若偷偷写了一行，
+    // updated_at 至少会往后跳 5ms ⇒ 断言有牙。
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    await repos.learning.listFavorites();
+    await repos.learning.listDownloaded();
+
+    final LearningMaterialData after =
+        (await repos.learning.findMaterial(target))!;
+    expect(after.updatedAt, before.updatedAt, reason: '只读方法不得写库');
+    expect(after.favorite, before.favorite);
+    expect(after.downloadedPath, before.downloadedPath);
+    expect(after.downloadedAt, before.downloadedAt);
+  });
+
+  test('收藏列表按 sort_order → title → id 排序（同序有确定次序）', () async {
+    final String categoryId =
+        await repos.learning.upsertCategory(name: '排序分类');
+    final String b = await repos.learning.upsertMaterial(
+      categoryId: categoryId,
+      title: 'B 篇',
+      sortOrder: 1,
+    );
+    final String a2 = await repos.learning.upsertMaterial(
+      categoryId: categoryId,
+      title: 'A 篇',
+      sortOrder: 2,
+    );
+    final String a1 = await repos.learning.upsertMaterial(
+      categoryId: categoryId,
+      title: 'A 篇',
+      sortOrder: 1,
+    );
+    await repos.learning.setFavorite(b, value: true);
+    await repos.learning.setFavorite(a2, value: true);
+    await repos.learning.setFavorite(a1, value: true);
+
+    final List<LearningMaterialData> favorites =
+        await repos.learning.listFavorites();
+    expect(
+      favorites.map((r) => r.id).toList(),
+      <String>[a1, b, a2],
+      reason: 'sort_order 优先，其次 title，最后 id 兜底',
+    );
+  });
+
+  test('写方法对不存在的资料抛错；好样本对照同样调用必须成功', () async {
+    await expectLater(
+      repos.learning.setFavorite('lmat-不存在', value: true),
+      throwsA(isA<ArgumentError>()),
+    );
+    await expectLater(
+      repos.learning.markDownloaded(
+        'lmat-不存在',
+        localPath: r'C:\actlog\downloads\a.md',
+      ),
+      throwsA(isA<ArgumentError>()),
+    );
+
+    final List<String> ids = await makeMaterials(<String>['唐诗三百首']);
+    expect(
+      (await repos.learning.setFavorite(ids.first, value: true)).favorite,
+      1,
+    );
+  });
+
+  test('markDownloaded 空路径抛错且不写库；clearDownload 幂等', () async {
+    final List<String> ids = await makeMaterials(<String>['唐诗三百首']);
+    final String target = ids.first;
+
+    await expectLater(
+      repos.learning.markDownloaded(target, localPath: '   '),
+      throwsA(isA<ArgumentError>()),
+    );
+    expect(
+      (await repos.learning.findMaterial(target))!.downloadedPath,
+      isNull,
+      reason: '校验必须发生在写库之前',
+    );
+
+    // 幂等：本来就没下载过，清一次不报错；资料不存在也不报错。
+    await repos.learning.clearDownload(target);
+    await repos.learning.clearDownload('lmat-不存在');
+    expect(
+      (await repos.learning.findMaterial(target))!.downloadedPath,
+      isNull,
     );
   });
 }

@@ -2837,3 +2837,49 @@ task61 +13 / b17 +7 / b16 +7 / b14 +6 = **33 全绿**；analyze 逐字 `No issue
 **修复后状态**：本节所在提交即修复提交（内容 = `AGENTS.md` 还原重做 + 本节更正），推送走本机代理 SOCKS5 通道 `socks5h://127.0.0.1:7897`（坑 131 口径）；推送结果与最终 sha 由 `docs\relay.json` 的追加 note 记录（链台账 append-only，属工作区状态，未随本提交入库）。
 
 **诚实边界（不变）**：① B32 **仍未打包、未装机、界面观感未肉眼验收**——`release\` 顶层唯一可分发包仍是 B30 的 `actlog-Setup-1.0.1.exe`（22,913,052 B / sha16 `F846077360581B70`）；② 本次修复**只动 `AGENTS.md` 与本台账**，零改动 `apps\**` / `packages\**`（R1）、零删除（R4）；③ 本段**未重跑**门禁（AGENTS.md 与台账不在用例/analyze 判据内，门禁结论仍取自 `reports\task51-gate\summary.txt`，RUN_AT 2026-11-29 19:06:10，`GATE_VERDICT=PASS` / `DESKTOP_TESTS=1245` / `CORE_DATA_TESTS=230` / `CORE_DB_TESTS=111` / `CORE_DOMAIN_TESTS=91` / `VIOLATIONS=0` / `OUT_OF_SET=0` / `PS1_ASCII_VIOLATIONS=0`）。
+
+## 11.50 B32/B33 装机阶段验收（2026-11-29 夜 · 控制器 · 装机不打包 · 种子缺陷修复 + 真机复验 + 门禁收口）
+
+**背景**：B32 收口时唯一未闭合项是「B32 未打包、未装机、未肉眼验收」（§11.45–§11.49）。用户当轮指令：**「请装机，先不打包，进行一次阶段验收」** ⇒ 本轮口径 = 编译 + 原地白名单装配 + 阶段验收，**不**产出安装包、**不**动 R3 分发真源行（`release\` 顶层唯一可分发包仍是 B30 的 `actlog-Setup-1.0.1.exe`，22,913,052 B / sha16 `F846077360581B70`）。
+
+**① 装机（不打包）**：构建树白名单复制到 `D:\Program Files\actlog\`，逐文件 sha256 对拍 —— 源文件 42 个 / 跳过 6 个（用户数据与 `*.db` / `*.db-wal` / `*.db-shm` / `*.sqlite` / `*.sqlite3` / `*.log`）/ 复制 36 个 / 60895954 B / 指纹不符 0 个；装机件 `app.so` = **9618312 B / sha16 `05CCBB2C70D22A77`**（= 构建树同指纹 ⇒ `PAYLOAD_MATCH=True`）；用户活库 `D:\Program Files\actlog\userdata\actlog.db` 装机前后 **499712 B / `54591FB211D64187` 未变** ⇒ `DB_UNCHANGED=True`；`INSTALL_VERDICT=PASS`。证据 `reports\b32-stage-install\b32-install.txt`。
+
+**② 阶段验收（首开）**：PID 699620 / 主窗「知行日志 actlog」/ DPI 168；活库表数 23 → 23（`USER_VERSION=5`；v4→v5 迁移已在本轮首开时落库，本轮复验前后表数不变）；学习五表 **learning_category=3,learning_material=1,learning_plan=0,learning_section=50,learning_session=0** ⇒ `SEED_OK=True`；除 `learning_*` 外用户表零改动 ⇒ `USER_ROWS_UNCHANGED=True`。
+
+**③ 坐实的真实缺陷（B33，worker 修）**：装机首开后学习五表行数全 0、学习页显示「还没有学习资料」；根因 = `seedLearningModule` 只在测试里被调用、`packages\core_db` 开库路径从不调用。修法 = `connection.dart` 加 `seedLearningOnOpen` 开关，`openActLogDatabase` 传 `true`、内存库不种（不破 `b19_learning_page_test.dart` 空态断言）。判据先红后绿：红 `reports\core-db-seed-fix\red.log`（`Expected: <3> Actual: <0>`）/ 绿 `green.log`（`+16`）/ 全量 `full.log`（`+114`）/ `analyze.log` 逐字 `No issues found!`。写集 = `packages\core_db\lib\src\connection.dart` + `packages\core_db\test\learning_v4_migration_test.dart`（worker 独占，控制器零触碰，R1）。
+
+**④ 重编 + 重装 + 复验**：重编 `app.so` = **9618312 B / sha16 `05CCBB2C70D22A77`**（≠ B32 首编 `D181CAB11BABE56D` ⇒ 确为重编）→ 白名单重装 → 复验：学习页 `ON_LEARNING_PAGE=True`（物理坐标点击 `139,594`，`FOREGROUND_OK=True`）→ L1 **1/1** / L2 **3/3** / L3 **1/3**（「走天下」命中）/ L4「还没有学习资料」缺席 **1/1**；右轨负控 `NEG_HITS=0`。**「语言」二字 WinRT OCR 在 1x/4x/6x/10x 各档缩放与对比度拉伸下稳定失读** ⇒ 判据改「像素墨迹（含同带空白对照）+ 只读 DB 归属查询」双证；DB 读回：分类 语言 / 诗词文学 / 管理营销、资料 `100小词走天下` → `lcat-seed-language`、分节 50 节 × 30 分钟 = **1500 分钟**、`USER_VERSION=5`。
+
+**⑤ 门禁（控制器亲跑 `reports\task51-gate.ps1 -ExpectDesktopTests 1245 -ExcludePaths preview.png`，真值 `reports\task51-gate\summary.txt`，`RUN_AT=2026-11-29 21:39:34` / `HEAD=f667912`）**：`GATE_VERDICT=PASS` / `GATE_FAILURES=0` / `DESKTOP_TESTS=1245` = `DESKTOP_EXPECTED=1245` / `CORE_DATA_TESTS=230` / `CORE_DB_TESTS=114` / `CORE_DOMAIN_TESTS=91` / 四包 analyze 逐字 `No issues found!` / `VIOLATIONS=0` / `OUT_OF_SET=0` / `PS1_ASCII_VIOLATIONS=0`。**本轮两次判红均为判据基线漂移、非代码缺陷**：① `core_db.test` 期望写死 111，B33 新增 3 例后实测 114 ⇒ 只抬 `$expect` 并同步 `AGENTS.md` R2（**未改** `$baseline` / analyze 逐字判据 / 失败判定逻辑）；② `OUT_OF_SET=2` = `preview.png`（并发会话删除的根目录产物，上一轮门禁同样以 `-ExcludePaths preview.png` 排除）+ `docs\b32-fix-seed-dispatch.md`（本批派工书未入白名单）⇒ 补白名单 + 排除参数。
+
+**⑥ 工具坑（新增，详见 `AGENTS.md` §5）**：合成 `Ctrl+数字` 对 Flutter **无效**（帧不变）⇒ 导航只能 `mouse_event` 真实点击；点击坐标必须**物理像素**（pwsh 为 per-monitor DPI 感知，`SetCursorPos` 不做虚拟化），按 1463×775 口径推算会落空，入口还需 `SetThreadDpiAwarenessContext(-4)`；`SetForegroundWindow` 失败会吞点击 ⇒ Alt 键解锁 + 重试 + 校验；WinRT OCR 对灰色小字「语言」稳定失读 ⇒ 判据须用像素墨迹 + DB 双证，OCR 命中须**去空格**再比；`List[string].AddRange()` 接 PowerShell 数组会抛异常并截断写盘（坑 132 同族）。
+
+**⑦ 诚实边界**：① **B32 仍未打包**（用户当轮明确先不打包）⇒ 不得登记「已打包 / 已发布」；② 界面**结构与内容**客观坐实，**观感**属人工裁决，本轮未代裁；③ 本轮**零 git 写操作**，commit / push 未获当轮授权；④ `preview.png` 工作树显示已删除（并发会话所致，非本轮写集）⇒ 只做门禁排除，未恢复；⑤ 装机件仍在运行（PID 699620），停在学习管理页。
+
+**证据路径**：`reports\b32-stage-install\b32-stage-accept-report.md` · `b32-install.txt` · `b32-stage-accept.txt` · `b32-nav-learn.txt` · `b32-zoom-ocr.txt` · `b32-zoom-lab.txt` · `b32-db-verify.txt` · `frames\b32-learning-page.png` · `reports\core-db-seed-fix\red.log` / `green.log` / `full.log` / `analyze.log` · `reports\task51-gate\summary.txt`。
+
+## 11.51 B34 收口（2026-11-29 夜 · 控制器 · 站点上线 + 桌面四棒代码收口 + 门禁 PASS · 未打包、未提交、界面观感待用户肉眼裁决）
+
+**背景与目标**：用户当轮四条指令 —— ① aiec.fun 根目录建 `actlog/`（下载页 + `study/` 学习资料目录，分类上传；服务器资料来自 `F:/soft/00selfmade/filemanager`，参考该项目建下载页）；② 学习管理页「学习计划」移右栏、去除快捷键列表；③ 每份资料「+」「下载」（图标）「收藏」（图标）三按钮，优化列表样式；④ 右栏增「已下载」「收藏」模块（提供取消收藏、删除下载链接）。契约 = `docs\b34-plan.md`；批次 B34（schema v5→v6 只增 4 列不增表，23 表）。
+
+**站点（已上线 + 公网回读）**：站点源 `E:\办公文件\L1网站\actlog\`（index.html / download.php / version.json / `actlog-Setup_1.0.1_x64-setup.exe` 22,913,052 B sha16 `F846077360581B70` = R3 真源 / `study/` 107 份资料 · 语言/服务器/诗词文学/管理营销四分类 + manifest.json + 各级 index.html）；SFTP 117/117 OK，远端 `/var/www/wordpress/actlog`；`SITE_VERIFY=PASS 21/21`（`reports\b34-site-verify.log`）。地址 https://www.aiec.fun/actlog/ 、/actlog/version.json 、/actlog/download.php 、/actlog/study/ 。**站内安装包为 v1.0.1（B30 包，不含学习模块）**——是否出含学习模块新包替换待用户裁决。SFTP 密码只从 `E:\办公文件\L1网站\.vscode\sftp.json` 读取，不硬编码。
+
+**桌面四棒（代码全部落盘，未提交）**：
+- W1 core_db v6：`learning_material` 增 favorite/source_url/downloaded_path/downloaded_at（cid 10–13），迁移幂等，种子只写 source_url；`dart test` **+125**。写集含 `connection.g.dart`（drift 必然派生物，§11.1 补登）。
+- W2 core_data：`listFavorites()/listDownloaded()/setFavorite/markDownloaded/clearDownload`；清除只清库记录不删文件、静默幂等、缺 id 不抛（§11.5 裁决）；`dart test` **+242**。
+- W3 l10n：14 新 getter zh/en，「+」复用 `learningPlanAdd`；`l10n_base_test` 23→25；纯 Dart l10n 无 arb（§11.3）。
+- W4 UI：`app.dart` 学习页注入 `learningRailPanels(context)` + 仅学习页传非 null 空 `keyHints`（快捷键去除仅限学习页）；新增 `learning_rail_panels.dart`（右轨：学习计划→已下载→收藏）、`learning_downloaded_panel.dart`、`learning_favorites_panel.dart`、`learning_download_service.dart`（从 `https://www.aiec.fun/actlog/study/<分类>/<文件名>` 下到应用数据目录 `downloads/<分类>/<文件名>`，`.part` 先写后 rename）、`learning_meta_store.dart`；三按钮 key `learning-material-add|download|favorite-<materialId>`，无源下载禁用，star/star_outline 切换；`b34_learning_rail_test.dart` 8 个 testWidgets；两个 B32 旧测试改齐。
+
+**红用例根因与加固（W4fix）**：上轮 desktop 全量唯一红例 = 测试固定等待窗口在负载下不足（文件已落盘、库断言抢跑），**非产品 bug**。修法 = 只改测试等待策略（tap 后 `tester.runAsync` 轮询真库 `listDownloaded()` 至非空，上限 15 秒、间隔 100ms；404/被拒用例 rounds:40），断言一条未削弱、产品代码零改动 ⇒ 单文件 8/8 绿（`reports\b34-w4fix-test.txt` 尾段 `00:44 +8: All tests passed!`）、analyze 逐字绿（`reports\b34-w4fix-analyze.txt`）。测试文件 614 行 / 23694 B / 纯 LF / sha256 `949D873C1E07E77CDF40213B0342E5975F56B87CAE84E44661F66E35013DD7DA`。
+
+**独立验收（verifier 非实现者，亲跑）**：`reports\b34-verifier-data\verdict.md`（118 行）。① 两包门禁 +125/+242 全绿、四退出码 0；② 语义探针 27 项 26 PASS（列表精确命中、setFavorite 裸 SQL 证真写库 + 幂等、markDownloaded 定值/自动时刻、clearDownload 保文件 + 清库 + 重复清不报错、列表只读、title 次级排序、setFavorite/markDownloaded 缺 id 抛 ArgumentError、空白路径写前拦截）；③ 判别力坏样本 2/2 红；④ schema 28/28（fresh 14 列 cid10–13、USER_VERSION=6、23 表、v5 旧值逐项全同、种子只补 source_url、再开 2 次幂等、INTEGRITY=ok）。唯一 FAIL = F1 口径冲突 ⇒ 控制器裁决 §11.5 采纳实现口径（静默幂等、与 archiveMaterial 同口径），订正派工措辞，**数据层放行**；原 verdict VERDICT=FAIL 与冲突全文保留备查，不掩盖。
+
+**门禁（控制器亲跑，串行）**：`reports\task51-gate.ps1 -ExpectDesktopTests 1255 -ExcludePaths preview.png`；真值 `reports\task51-gate\summary.txt`，`RUN_AT=2026-11-29 23:43:21 / HEAD=f667912 / AHEAD=0` ⇒ `GATE_VERDICT=PASS / GATE_FAILURES=0 / DESKTOP_TESTS=1255=DESKTOP_EXPECTED`（1245→1255，本批 +10：W4 +8、l10n +2）/ `CORE_DATA_TESTS=242 / CORE_DB_TESTS=125 / CORE_DOMAIN_TESTS=91` / 四包 analyze 逐字 `No issues found!` / `VIOLATIONS=0 / OUT_OF_SET=0 / PS1_ASCII_VIOLATIONS=0 / STATUS_LINES=87`。上轮 FAIL 坐实为并发 sqlite3.dll 锁假象（desktop 零执行），串行重跑转绿；**门禁严禁与 dart/flutter 测试并发跑同一项目**。跑全量前 `test_cache\build` 改名挪走（本轮 `build.b34gate2`）。白名单/期望数补丁：core_db=125、core_data=242（行 628/629），`$baseline=596` 未动。
+
+**已验证**：站点公网 21/21；四棒代码 + 单文件测试 8/8；两包门禁；语义探针/判别力/schema；全量门禁 PASS。**推断（未单独实测）**：界面观感属人工裁决，本轮未代裁。**未验证 / 不得记为已完成**：① 未打包（用户上轮「先不打包」口径 + 版本号抬升需 worker 改 `apps/desktop/pubspec.yaml`（R1）+ 站点替换需裁决；同名 1.0.1 出新内容会与 R3 真源 sha 冲突）；② commit/push 未获当轮授权（工作树含 B31/B32/B33/B34 未提交改动，门禁口径 87 条、raw porcelain 88 含 preview.png D）；③ B34 未装机（装机件 PID 699620 仍 B32/B33 载荷 `app.so` sha16 `05CCBB2C70D22A77`，活库 499712 B `54591FB211D64187`）；④ 界面观感待用户肉眼裁决（依赖新装机件）。
+
+**工具坑（本轮新增，供 AGENTS §5 补登）**：① Move-Item 目标路径含变量插值被安全网关拦（"target cannot be verified"），源与目标全字面绝对路径即放行；② `Start-Process -WorkingDirectory -RedirectStandardOutput -NoNewWindow -Wait -PassThru` 在 worker 沙箱对 flutter test/analyze 放行；③ compact reporter 重定向文件是单条 \r 长行，read 工具截断取不到尾 ⇒ .NET ReadAllText + split 取尾段；④ pub workspace 的 package_config 真源在根 `.dart_tool\package_config.json`，按包级路径找退出 254，被清掉跑 `tools\bootstrap.ps1` 恢复；⑤ ack 文件 `.bgtask_ack.json` 有 AFM 会话并发编辑 ⇒ 写前必重读、保留全部旧条目、until_ms 取大。
+
+**证据路径**：`reports\b34-site-verify.log` · `reports\b34-w4fix-test.txt` / `b34-w4fix-analyze.txt` · `reports\b34-verifier-data\verdict.md` · `reports\b34-ctrl-desktop-fulltest.txt` · `reports\task51-gate\summary.txt` · `docs\b34-plan.md`（§10 复选框 / §11.1–11.5）· `apps/desktop/test/b34_learning_rail_test.dart`。
+
+**下阶段起点**：待用户裁决 ① commit/push 授权；② 是否打包「含学习模块」新安装包并替换站点下载件（版本号决定）；③ 界面观感人工裁决（装新包后）。

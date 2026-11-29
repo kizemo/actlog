@@ -1,0 +1,15 @@
+{
+  "stage_done": 1,
+  "stage_fields": {
+    "session_id": "mvs_fd5e90216a54464fb142d6d6c05bd5",
+    "deliverable": "reports/b32-stage-1-report.md",
+    "acceptance": "PASS - controller-side rerun: targeted +10 all green, b16 +7 all green, analyze No issues found!"
+  },
+  "notes_append": [
+    "B32 stage 1 (2026-11-29): fix nav placeholder regression. Root cause: B32 W4 replaced _LearningPlaceholder (key learning-placeholder) with the real LearningPage (key learning-page-root); two existing test files still asserted the dead key (5 assertion sites: b17_nav_seven_test.dart x2, nav_shortcut_test.dart x3). Pre-fix evidence reports/b32-desktop-test.log lines 24-26 and 54-56 (Found 0 widgets with key learning-placeholder). Fix applied by a worker sub-session (R1: controller never edits apps/**); write set = apps/desktop/test/b17_nav_seven_test.dart + apps/desktop/test/nav_shortcut_test.dart only. Controller-side re-verified with reports/b32-stage-1-verify.ps1 (pure ASCII, CRLF). 4 stray worker logs under apps/desktop moved (not deleted) to reports/b32-stage-1/. No git write operation performed."
+  ],
+  "ledger_docs_append": [
+    "reports/b32-stage-1-report.md",
+    "reports/b32-stage-1-verify.ps1"
+  ]
+}

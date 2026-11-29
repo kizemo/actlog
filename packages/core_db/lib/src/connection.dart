@@ -17,6 +17,7 @@ import 'package:drift/native.dart';
 import 'package:sqlite3/sqlite3.dart' show Database;
 
 import 'migrations.dart';
+import 'learning_seed.dart';
 import 'tables.dart';
 
 part 'connection.g.dart';
@@ -24,7 +25,8 @@ part 'connection.g.dart';
 /// ActLog 数据库。
 ///
 /// 23 张表（schema v1 的 14 张 + v2 新增 2 张循环任务表 + v3 新增 2 张目标表
-/// + v5 新增 5 张学习表；v4 只给 project_milestone 加了一列，不新增表），
+/// + v5 新增 5 张学习表；v4 只给 project_milestone 加了一列、v6 只给
+/// learning_material 加了 4 列，都不新增表），
 /// schema 版本见 [currentSchemaVersion]。
 @DriftDatabase(
   tables: [
@@ -57,7 +59,19 @@ class ActLogDatabase extends _$ActLogDatabase {
   /// 用给定的执行器打开数据库。
   ///
   /// 参数名沿用 drift 生成代码的 `e`（executor）。
-  ActLogDatabase(super.e);
+  ///
+  /// [seedLearningOnOpen] 为 true 时，**每次打开**都会在 drift 的 `beforeOpen`
+  /// 阶段跑一遍 [seedLearningModule]（`INSERT OR IGNORE` + 固定 seed id，幂等）：
+  /// 新建空库、v4 → v5 升级、以及「已是 v5 但学习表为空」的老库都会补齐
+  /// 3 分类 / 1 资料 / 50 分节。默认 false —— 内存库（测试）保持不种，
+  /// 以便继续断言学习模块的空态。
+  ActLogDatabase(
+    super.e, {
+    this.seedLearningOnOpen = false,
+  });
+
+  /// 是否在开库（drift `beforeOpen`）时种入学习种子。见构造函数说明。
+  final bool seedLearningOnOpen;
 
   /// 当前 schema 版本。
   @override
@@ -65,7 +79,10 @@ class ActLogDatabase extends _$ActLogDatabase {
 
   /// 迁移策略。
   @override
-  MigrationStrategy get migration => buildMigrationStrategy();
+  MigrationStrategy get migration => buildMigrationStrategy(
+        beforeOpenHook:
+            seedLearningOnOpen ? () => seedLearningModule(this) : null,
+      );
 }
 
 /// 数据库文件名（放在用户数据目录下）。
@@ -74,6 +91,10 @@ const String defaultDatabaseFileName = 'actlog.db';
 /// 打开磁盘上的数据库。
 ///
 /// [file] 不存在时会被创建；父目录需已存在。
+///
+/// 磁盘库是**用户真实数据**：这里开启开库即种入学习种子（幂等），
+/// 保证装机件首次打开后学习模块不是空的。内存库（[openInMemoryActLogDatabase]）
+/// 不开这个开关，测试可继续断言空态。
 ActLogDatabase openActLogDatabase(
   File file, {
   bool logStatements = false,
@@ -84,6 +105,7 @@ ActLogDatabase openActLogDatabase(
       logStatements: logStatements,
       setup: (db) => applyConnectionPragmas(db, wal: true),
     ),
+    seedLearningOnOpen: true,
   );
 }
 

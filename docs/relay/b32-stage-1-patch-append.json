@@ -1,0 +1,8 @@
+{
+  "append_stage": {
+    "id": 1,
+    "title": "fix-nav-placeholder-regression",
+    "deliverable": "reports/b32-stage-1-report.md",
+    "acceptance": "flutter test test/b17_nav_seven_test.dart test/nav_shortcut_test.dart --reporter compact --concurrency 4 verbatim all green; zero learning-placeholder matches in the two files; b16_nav_learning_test.dart no regression; desktop analyze verbatim No issues found!"
+  }
+}

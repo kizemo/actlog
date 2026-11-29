@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart';
@@ -12,6 +13,8 @@ import '../../theme/app_fonts.dart';
 import '../../theme/app_tokens.dart';
 import 'add_learning_plan_dialog.dart';
 import 'learning_button_style.dart';
+import 'learning_download_service.dart';
+import 'learning_meta_store.dart';
 import 'learning_module_header.dart';
 
 /// 下部模块「学习资源」。
@@ -269,8 +272,16 @@ class _CategoryTab extends StatelessWidget {
   }
 }
 
-/// 一张学习资料卡：标题 + 分类 + 分节/总时长 + 进度 + 「加入学习计划」。
-class _LearningMaterialCard extends ConsumerWidget {
+/// 一张学习资料卡：标题 + 分类标签 + 分节数 / 总时长 + 右侧三枚按钮。
+///
+/// 三枚按钮（B34 计划 §7.3）：「＋」加入学习计划（复用
+/// [AddLearningPlanDialog]，**预置当前资料**）、「下载」（图标）、「收藏」（图标）。
+/// 三枚都是图标按钮 ⇒ **tooltip 是唯一语义来源**（也是测试抓手），
+/// 且都必须带**稳定 key**（`learning-material-add|download|favorite-<materialId>`）。
+///
+/// 样式口径（§7.5）：一行一卡、按钮组右对齐、hover 有底色反馈；
+/// 只用既有 `ThemeTokens` / `AppTokens`，不引新配色、不改既有字级。
+class _LearningMaterialCard extends ConsumerStatefulWidget {
   const _LearningMaterialCard({
     required this.material,
     required this.categoryName,
@@ -282,100 +293,133 @@ class _LearningMaterialCard extends ConsumerWidget {
   final LearningPlanData? plan;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_LearningMaterialCard> createState() =>
+      _LearningMaterialCardState();
+}
+
+class _LearningMaterialCardState extends ConsumerState<_LearningMaterialCard> {
+  /// 鼠标是否悬停在卡片上（hover 底色反馈）。
+  bool _hovered = false;
+
+  /// 是否正在下载（下载中按钮换图标、禁用重复点击）。
+  bool _downloading = false;
+
+  LearningMaterialData get material => widget.material;
+
+  @override
+  Widget build(BuildContext context) {
     final ThemeTokens t = context.tokens;
     final AppLocalizations l10n = ref.watch(appLocalizationsProvider);
     final List<LearningSectionData> sections =
         ref.watch(learningSectionsProvider(material.id)).asData?.value ??
         const <LearningSectionData>[];
-    final LearningPlanData? activePlan = plan;
+    final LearningPlanData? activePlan = widget.plan;
+    final bool favorite = material.favorite == 1;
+    final String? sourceUrl = material.sourceUrl;
+    final bool hasSource = sourceUrl != null && sourceUrl.trim().isNotEmpty;
+    final bool downloaded = (material.downloadedPath ?? '').trim().isNotEmpty;
 
-    return Container(
-      key: ValueKey<String>('learning-material-item-${material.id}'),
-      decoration: BoxDecoration(
-        color: t.card,
-        border: Border.all(color: t.hairStrong),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Text(
-            material.title,
-            key: ValueKey<String>('learning-material-title-${material.id}'),
-            style: TextStyle(
-              fontFamily: AppFonts.body,
-              fontFamilyFallback: AppFonts.bodyFallback,
-              fontSize: 15,
-              height: 1.5,
-              fontWeight: FontWeight.w600,
-              color: t.ink,
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: Container(
+        key: ValueKey<String>('learning-material-item-${material.id}'),
+        decoration: BoxDecoration(
+          color: _hovered ? t.sunken : t.card,
+          border: Border.all(color: _hovered ? t.hair : t.hairSoft),
+          borderRadius: BorderRadius.circular(AppTokens.radius),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    material.title,
+                    key: ValueKey<String>(
+                      'learning-material-title-${material.id}',
+                    ),
+                    style: TextStyle(
+                      fontFamily: AppFonts.body,
+                      fontFamilyFallback: AppFonts.bodyFallback,
+                      fontSize: 15,
+                      height: 1.5,
+                      fontWeight: FontWeight.w600,
+                      color: t.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: <Widget>[
+                      if (widget.categoryName != null)
+                        _CategoryChip(
+                          label: widget.categoryName!,
+                          chipKey: ValueKey<String>(
+                            'learning-material-category-${material.id}',
+                          ),
+                        ),
+                      Text(
+                        '${l10n.learningMaterialSectionCount(sections.length)}'
+                        ' · ${l10n.learningMaterialTotalMinutes(material.totalMinutes)}',
+                        key: ValueKey<String>(
+                          'learning-material-meta-${material.id}',
+                        ),
+                        style: TextStyle(
+                          fontFamily: AppFonts.mono,
+                          fontFamilyFallback: AppFonts.monoFallback,
+                          fontSize: 11,
+                          height: 1.4,
+                          color: t.meta,
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (activePlan != null) ...<Widget>[
+                    const SizedBox(height: 6),
+                    _MaterialPlanLine(plan: activePlan),
+                    const SizedBox(height: 2),
+                    Text(
+                      l10n.learningMaterialInPlan,
+                      key: ValueKey<String>(
+                        'learning-material-in-plan-${material.id}',
+                      ),
+                      style: TextStyle(
+                        fontFamily: AppFonts.body,
+                        fontFamilyFallback: AppFonts.bodyFallback,
+                        fontSize: 11,
+                        height: 1.4,
+                        color: t.accentInk,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ),
-          ),
-          if (categoryName != null) ...<Widget>[
-            const SizedBox(height: 2),
-            Text(
-              categoryName!,
-              key: ValueKey<String>(
-                'learning-material-category-${material.id}',
-              ),
-              style: TextStyle(
-                fontFamily: AppFonts.body,
-                fontFamilyFallback: AppFonts.bodyFallback,
-                fontSize: 11,
-                height: 1.4,
-                color: t.meta,
-              ),
+            const SizedBox(width: AppTokens.gapCard),
+            _MaterialActions(
+              materialId: material.id,
+              favorite: favorite,
+              hasSource: hasSource,
+              downloaded: downloaded,
+              downloading: _downloading,
+              onAdd: () => _openDialog(context, l10n),
+              onDownload: () => _download(context, l10n),
+              onToggleFavorite: () => _toggleFavorite(),
             ),
           ],
-          const SizedBox(height: 6),
-          Text(
-            '${l10n.learningMaterialSectionCount(sections.length)}'
-            ' · ${l10n.learningMaterialTotalMinutes(material.totalMinutes)}',
-            key: ValueKey<String>('learning-material-meta-${material.id}'),
-            style: TextStyle(
-              fontFamily: AppFonts.mono,
-              fontFamilyFallback: AppFonts.monoFallback,
-              fontSize: 11,
-              height: 1.4,
-              color: t.meta,
-            ),
-          ),
-          const SizedBox(height: 8),
-          if (activePlan == null)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                key: ValueKey<String>('learning-plan-add-${material.id}'),
-                style: learningTextButtonStyle(context, active: true),
-                onPressed: () => _openDialog(context, l10n),
-                child: Text(l10n.learningPlanAdd),
-              ),
-            )
-          else ...<Widget>[
-            _MaterialPlanLine(plan: activePlan),
-            const SizedBox(height: 4),
-            Text(
-              l10n.learningMaterialInPlan,
-              key: ValueKey<String>(
-                'learning-material-in-plan-${material.id}',
-              ),
-              style: TextStyle(
-                fontFamily: AppFonts.body,
-                fontFamilyFallback: AppFonts.bodyFallback,
-                fontSize: 11,
-                height: 1.4,
-                color: t.accentInk,
-              ),
-            ),
-          ],
-        ],
+        ),
       ),
     );
   }
 
+  /// 加入学习计划（复用既有弹窗，预置当前资料）。
   Future<void> _openDialog(BuildContext context, AppLocalizations l10n) async {
     final bool? created = await showDialog<bool>(
       context: context,
@@ -387,6 +431,162 @@ class _LearningMaterialCard extends ConsumerWidget {
     ScaffoldMessenger.maybeOf(
       context,
     )?.showSnackBar(SnackBar(content: Text(l10n.learningPlanCreated)));
+  }
+
+  /// 下载：落盘到 `<应用数据目录>/downloads/<分类名>/<文件名>`，成功后落库。
+  ///
+  /// 失败（网络 / 404 / 磁盘）**不写库**，只弹 `learningDownloadFailed`。
+  Future<void> _download(BuildContext context, AppLocalizations l10n) async {
+    if (_downloading) {
+      return;
+    }
+    setState(() => _downloading = true);
+    try {
+      final Directory root = await ref.read(learningDownloadRootProvider.future);
+      await downloadLearningMaterial(
+        material: material,
+        categoryName: widget.categoryName,
+        root: root,
+        repository: ref.read(learningRepositoryProvider),
+        client: ref.read(learningHttpClientProvider),
+      );
+      ref.invalidate(learningDownloadedProvider);
+      if (!context.mounted) {
+        return;
+      }
+      _notify(context, l10n.learningDownloaded);
+    } on Object {
+      if (!context.mounted) {
+        return;
+      }
+      _notify(context, l10n.learningDownloadFailed);
+    } finally {
+      if (mounted) {
+        setState(() => _downloading = false);
+      }
+    }
+  }
+
+  /// 收藏 / 取消收藏（写库后刷新右轨「收藏」面板）。
+  Future<void> _toggleFavorite() async {
+    final LearningRepository repo = ref.read(learningRepositoryProvider);
+    await repo.setFavorite(material.id, value: !(material.favorite == 1));
+    ref.invalidate(learningFavoritesProvider);
+  }
+
+  /// 可见提示（复用既有 SnackBar 机制）。
+  void _notify(BuildContext context, String message) {
+    ScaffoldMessenger.maybeOf(
+      context,
+    )?.showSnackBar(SnackBar(content: Text(message)));
+  }
+}
+
+/// 分类标签（既有 `inkWash` 底 + `AppTokens.radius` 圆角，不引新配色）。
+class _CategoryChip extends StatelessWidget {
+  const _CategoryChip({required this.label, required this.chipKey});
+
+  final String label;
+  final Key chipKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeTokens t = context.tokens;
+    return Container(
+      key: chipKey,
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: t.inkWash,
+        borderRadius: BorderRadius.circular(AppTokens.radius),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontFamily: AppFonts.body,
+          fontFamilyFallback: AppFonts.bodyFallback,
+          fontSize: 11,
+          height: 1.4,
+          color: t.ink2,
+        ),
+      ),
+    );
+  }
+}
+
+/// 资料卡右侧的按钮组：三枚图标按钮，右对齐。
+class _MaterialActions extends ConsumerWidget {
+  const _MaterialActions({
+    required this.materialId,
+    required this.favorite,
+    required this.hasSource,
+    required this.downloaded,
+    required this.downloading,
+    required this.onAdd,
+    required this.onDownload,
+    required this.onToggleFavorite,
+  });
+
+  final String materialId;
+  final bool favorite;
+  final bool hasSource;
+  final bool downloaded;
+  final bool downloading;
+  final VoidCallback onAdd;
+  final VoidCallback onDownload;
+  final VoidCallback onToggleFavorite;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ThemeTokens t = context.tokens;
+    final AppLocalizations l10n = ref.watch(appLocalizationsProvider);
+    final String downloadTooltip = downloading
+        ? l10n.learningDownloading
+        : !hasSource
+        ? l10n.learningDownloadNoSource
+        : downloaded
+        ? l10n.learningDownloaded
+        : l10n.learningDownloadHint;
+    final IconData downloadIcon = downloading
+        ? Icons.downloading
+        : downloaded
+        ? Icons.download_done
+        : Icons.download_outlined;
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        IconButton(
+          key: ValueKey<String>('learning-material-add-$materialId'),
+          icon: const Icon(Icons.add),
+          iconSize: 18,
+          tooltip: l10n.learningPlanAdd,
+          onPressed: onAdd,
+          color: t.ink2,
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+        ),
+        IconButton(
+          key: ValueKey<String>('learning-material-download-$materialId'),
+          icon: Icon(downloadIcon),
+          iconSize: 18,
+          tooltip: downloadTooltip,
+          onPressed: hasSource && !downloading ? onDownload : null,
+          color: t.ink2,
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+        ),
+        IconButton(
+          key: ValueKey<String>('learning-material-favorite-$materialId'),
+          icon: Icon(favorite ? Icons.star : Icons.star_outline),
+          iconSize: 18,
+          tooltip: favorite ? l10n.learningUnfavorite : l10n.learningFavorite,
+          onPressed: onToggleFavorite,
+          color: favorite ? t.accent : t.ink2,
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+        ),
+      ],
+    );
   }
 }
 

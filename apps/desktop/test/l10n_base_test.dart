@@ -24,9 +24,9 @@ import 'l10n_harness.dart';
 
 void main() {
   group('键表结构', () {
-    test('680 条 getter 全部登记在对照表里', () {
-      expect(L10nKeys.byGetter.length, 680);
-      expect(l10nAccessors.length, 680);
+    test('694 条 getter 全部登记在对照表里', () {
+      expect(L10nKeys.byGetter.length, 694);
+      expect(l10nAccessors.length, 694);
       // `byGetter` 是「getter 名 → 键」，访问器表是「键 → 取值」，所以这里比
       // 的是 `byGetter` 的**值**集合（都是 kebab 键）。
       expect(l10nAccessors.keys.toSet(), L10nKeys.byGetter.values.toSet());
@@ -111,13 +111,13 @@ void main() {
       });
     });
 
-    test('全部键值不重复（680 + 6 + 58 = 744）', () {
+    test('全部键值不重复（694 + 6 + 58 = 758）', () {
       final Set<String> all = <String>{
         ...L10nKeys.byGetter.values,
         ...L10nKeys.byListGetter.values,
         ...L10nKeys.byMethod.values,
       };
-      expect(all.length, 744);
+      expect(all.length, 758);
     });
 
     test('键一律 kebab-case（小写字母数字，单横线分隔）', () {
@@ -272,6 +272,95 @@ void main() {
           read(AppLocalizations.en),
           reason: '白名单里的 $key 其实中英不同，应当移出白名单',
         );
+      }
+    });
+  });
+
+  group('B34 资料下载 / 收藏文案', () {
+    // b34-plan §5 契约表逐字抄录：getter 名 →（zh, en）。
+    const Map<String, List<String>> contract = <String, List<String>>{
+      'learningDownload': <String>['下载', 'Download'],
+      'learningDownloadHint': <String>['下载到本地', 'Download to local'],
+      'learningDownloading': <String>['下载中…', 'Downloading…'],
+      'learningDownloaded': <String>['已下载', 'Downloaded'],
+      'learningDownloadFailed': <String>['下载失败', 'Download failed'],
+      'learningDownloadNoSource': <String>['该资料没有下载源', 'No download source'],
+      'learningDownloadedPanelTitle': <String>['已下载', 'Downloaded'],
+      'learningDownloadedPanelEmpty': <String>['还没有下载过的资料', 'Nothing downloaded yet'],
+      'learningRemoveDownload': <String>['删除下载', 'Remove download'],
+      'learningFavorite': <String>['收藏', 'Favorite'],
+      'learningUnfavorite': <String>['取消收藏', 'Remove favorite'],
+      'learningFavoritesPanelTitle': <String>['收藏', 'Favorites'],
+      'learningFavoritesPanelEmpty': <String>['还没有收藏的资料', 'No favorites yet'],
+      'learningOpenDownloaded': <String>['打开', 'Open'],
+    };
+
+    // 14 条新 getter 的取值闭包（zh / en 走的是同一批 getter）。
+    final Map<String, String Function(AppLocalizations)> readers =
+        <String, String Function(AppLocalizations)>{
+          'learningDownload': (AppLocalizations t) => t.learningDownload,
+          'learningDownloadHint': (AppLocalizations t) => t.learningDownloadHint,
+          'learningDownloading': (AppLocalizations t) => t.learningDownloading,
+          'learningDownloaded': (AppLocalizations t) => t.learningDownloaded,
+          'learningDownloadFailed': (AppLocalizations t) =>
+              t.learningDownloadFailed,
+          'learningDownloadNoSource': (AppLocalizations t) =>
+              t.learningDownloadNoSource,
+          'learningDownloadedPanelTitle': (AppLocalizations t) =>
+              t.learningDownloadedPanelTitle,
+          'learningDownloadedPanelEmpty': (AppLocalizations t) =>
+              t.learningDownloadedPanelEmpty,
+          'learningRemoveDownload': (AppLocalizations t) =>
+              t.learningRemoveDownload,
+          'learningFavorite': (AppLocalizations t) => t.learningFavorite,
+          'learningUnfavorite': (AppLocalizations t) => t.learningUnfavorite,
+          'learningFavoritesPanelTitle': (AppLocalizations t) =>
+              t.learningFavoritesPanelTitle,
+          'learningFavoritesPanelEmpty': (AppLocalizations t) =>
+              t.learningFavoritesPanelEmpty,
+          'learningOpenDownloaded': (AppLocalizations t) => t.learningOpenDownloaded,
+        };
+
+    test('14 条新 getter 在 zh/en 两态都取得到值，且与 §5 契约表逐字一致', () {
+      expect(contract.length, 14);
+      expect(readers.length, 14);
+      for (final MapEntry<String, List<String>> entry in contract.entries) {
+        final String Function(AppLocalizations)? maybe = readers[entry.key];
+        expect(maybe, isNotNull, reason: '缺少新 getter：${entry.key}');
+        final String Function(AppLocalizations) read = maybe!;
+        final String zh = read(AppLocalizations.zh);
+        final String en = read(AppLocalizations.en);
+        expect(zh.trim(), isNotEmpty, reason: '${entry.key} 中文态为空');
+        expect(en.trim(), isNotEmpty, reason: '${entry.key} 英文态为空');
+        // 逐字一致（去空格后比对，容忍排版空格差异）。
+        expect(
+          zh.replaceAll(' ', ''),
+          entry.value[0].replaceAll(' ', ''),
+          reason: '${entry.key} 中文态与 §5 契约表不一致',
+        );
+        expect(
+          en.replaceAll(' ', ''),
+          entry.value[1].replaceAll(' ', ''),
+          reason: '${entry.key} 英文态与 §5 契约表不一致',
+        );
+      }
+    });
+
+    test('14 条新 getter 的键都已登记进 byGetter（learning- 前缀 + kebab-case）', () {
+      final RegExp kebab = RegExp(r'^[a-z0-9]+(-[a-z0-9]+)*$');
+      for (final String getter in contract.keys) {
+        expect(
+          L10nKeys.byGetter.containsKey(getter),
+          isTrue,
+          reason: '未登记进 byGetter：$getter',
+        );
+        final String key = L10nKeys.byGetter[getter]!;
+        expect(
+          key.startsWith('learning-'),
+          isTrue,
+          reason: '键缺 learning- 前缀：$key',
+        );
+        expect(kebab.hasMatch(key), isTrue, reason: '不合规的键：$key');
       }
     });
   });

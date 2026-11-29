@@ -17,11 +17,11 @@ import 'support/schema_source.dart';
 
 void main() {
   group('迁移框架', () {
-    test('schema 版本常量 = 5', () {
-      expect(currentSchemaVersion, 5);
+    test('schema 版本常量 = 6', () {
+      expect(currentSchemaVersion, 6);
     });
 
-    test('空库建完后 user_version = 1 且完整性检查通过', () async {
+    test('空库建完后 user_version = currentSchemaVersion 且完整性检查通过', () async {
       final db = openInMemoryActLogDatabase();
       expect(db.schemaVersion, currentSchemaVersion);
 
@@ -82,7 +82,7 @@ void main() {
       await second.close();
     });
 
-    test('v1 库升级到最新版（v5）：补齐循环任务 / 目标 / 学习五表，旧数据原样保留', () async {
+    test('v1 库升级到最新版（v6）：补齐循环任务 / 目标 / 学习五表，旧数据原样保留', () async {
       final dir = Directory.systemTemp.createTempSync('actlog_migration_v2');
       addTearDown(() => dir.deleteSync(recursive: true));
       final file = File('${dir.path}${Platform.pathSeparator}actlog.db');
@@ -167,7 +167,7 @@ void main() {
       await upgraded.close();
     });
 
-    test('v2 库升级到最新版（v5）：新增目标两表、start_date 列与学习五表，循环任务两表原样保留', () async {
+    test('v2 库升级到最新版（v6）：新增目标两表、start_date 列与学习五表，循环任务两表原样保留', () async {
       final dir = Directory.systemTemp.createTempSync('actlog_migration_v3');
       addTearDown(() => dir.deleteSync(recursive: true));
       final file = File('${dir.path}${Platform.pathSeparator}actlog.db');

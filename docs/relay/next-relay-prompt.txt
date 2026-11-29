@@ -1,0 +1,61 @@
+You are relay stage 4 of 4 (final link) of an unattended relay chain in this repository.
+
+WORKSPACE: F:\soft\00selfmade\practilog (absolute path, backslashes). Work only inside it.
+
+READ FIRST (full paths, read in this order):
+1. F:\soft\00selfmade\practilog\docs\relay.json            (state machine truth)
+2. F:\soft\00selfmade\practilog\docs\AGENT-RELAY.md        (protocol)
+3. F:\soft\00selfmade\practilog\docs\RELAY-ADAPTATION.md   (project adjudication)
+4. F:\soft\00selfmade\practilog\docs\b32-plan.md           (source of truth for the target batch: section 5 checkboxes, section 6 adjudication)
+5. F:\soft\00selfmade\practilog\docs\relay\b32-stage-3-report.md   (what stage 3 actually wrote, with before/after fingerprints)
+6. F:\soft\00selfmade\practilog\docs\relay\stage-3-inventory.md     (stage 3 inventory)
+7. F:\soft\00selfmade\practilog\docs\relay\stage-2-inventory.md     (stage 2 gate result you are building on)
+8. F:\soft\00selfmade\practilog\reports\b32-gate-report.md         (authoritative gate evidence of this batch)
+9. F:\soft\00selfmade\practilog\AGENTS.md                  (section 2 R2/R3 rules, section 7 current-state snapshot)
+
+TARGET: stage 4 = commit-brief-and-stop. B32 closeout part 2 is already written to disk and verified. The only things left are a human-facing commit brief and a blocked ledger state. You do NOT commit and you do NOT push.
+
+WRITE SET (yours, and only yours):
+- F:\soft\00selfmade\practilog\docs\relay\b32-stage-4-commit-brief.md   (new)
+- F:\soft\00selfmade\practilog\docs\relay\b32-stage-4-inventory.md     (new)
+- F:\soft\00selfmade\practilog\docs\relay.json                          (through relay-ledger.ps1 only)
+- the relay lock file docs\relay\.relay.lock (release only)
+
+DO NOT TOUCH: docs\relay\stage-4-prompt.md, docs\relay\stage-4-report.md, docs\relay\stage-4-implementation.md, docs\relay\stage-4-analyze.log, docs\relay\stage-4-full-suite.log (they belong to an OLDER chain and must stay byte-identical). Do not touch AGENTS.md, docs\b32-plan.md or docs\handoff-ledger-b9-w4.md (stage 3 already finalized and verified them).
+
+STEPS:
+1. Validate the ledger before touching anything: run relay-ledger.ps1 -Action status. status must be running, current_stage must equal 4, current_stage must not exceed max_stages (4). If any check fails: write set_status=blocked with the missing item in blocked_on_append, release the lock, stop.
+2. Build the brief from read-only git commands only: 'git -C F:\soft\00selfmade\practilog status --porcelain --untracked-files=all', 'git -C F:\soft\00selfmade\practilog log --oneline -5', 'git -C F:\soft\00selfmade\practilog remote -v', 'git -C F:\soft\00selfmade\practilog branch --show-current', 'git -C F:\soft\00selfmade\practilog diff --stat'. Split the file list into: (a) B31+B32 product code, tests, docs, reports and AGENTS.md = the real batch payload; (b) relay-kit artifacts still recorded on the ledger as deferred items (docs\relay\*, reports\ tooling, .relay.lock, start-relay.ps1 and friends) = must NOT be swept into the batch commit unless the user says so. Draft the exact commit message(s), one per group, with subject, body and the real file list; state the exact push command with the real remote name and branch; add a short 'how to verify' section (flutter analyze plus the measured test counts: desktop 1245, core_data 230, core_db 111, core_domain 91).
+3. Write docs\relay\b32-stage-4-commit-brief.md (the brief) and docs\relay\b32-stage-4-inventory.md (what you did, what you deliberately did not do, evidence paths, fingerprints).
+4. Ledger writes, in this exact order, each one with -DryRun first and then the real commit, re-reading the sha256 after each:
+   a. append_stage id=4, title='commit-brief-and-stop', session_id=<your own session id> -> commit. The gate rejects stage_done for a stage id that does not exist yet, and stage 4 is not in the ledger yet.
+   b. stage_done=4 + stage_fields(acceptance=...) + notes_append[...] + ledger_docs_append[...] + bump_current_stage=true + set_status='blocked' + blocked_on_append=['git commit and push require user authorization in the initiating session'] -> commit.
+   Use the sha256 printed by -Action status as -ExpectSha256 for each commit, and print the new sha256 after each commit.
+5. Release the lock: relay-lock.ps1 -Action release, then confirm with relay-lock.ps1 -Action status that no holder remains.
+6. STOP. Do NOT start a next session. Do NOT run start-relay.ps1. Do NOT perform any git write operation.
+
+RULES:
+- Git write operations (commit, push, tag, stash, checkout) are a human checkpoint: NEVER perform them. Read-only git commands (status, log, diff, remote -v, branch, show) are allowed.
+- Write intermediate artifacts to files; keep the conversation to pointers and conclusions; never fabricate acceptance evidence.
+- Every .ps1 you write under reports\ or tools\ must be pure ASCII with CRLF line endings and no BOM (the gate criterion PS1_ASCII_VIOLATIONS=0 scans them). Put Chinese content into separate UTF-8 fragment files if needed.
+- The relay lock TTL is 3600s: run 'relay-lock.ps1 -Action renew' if your stage runs long.
+- The legal ledger patch keys are exactly: stage_done, stage_fields, append_stage, sessions_append, notes_append, ledger_docs_append, blocked_on_append, set_status, bump_current_stage, next_session_id. The only mutable top-level scalars are status, current_stage, next_session_id, updated_at.
+
+OPERATOR NOTES (carried forward from the initiating controller, 2026-11-29):
+1. Ledger write procedure: run 'pwsh -NoProfile -ExecutionPolicy Bypass -File docs\relay\relay-ledger.ps1 -Action status' to get LEDGER_STATE and the on-disk sha256; write an ASCII JSON patch file under docs\relay\; then '-Action commit -ExpectSha256 <sha> -Patch <file> -DryRun' first, then the same command without -DryRun; then re-read the new sha256 and print it.
+2. append_stage must be committed BEFORE any stage_done for that id. Stage 4 does not exist in the ledger yet, so commit append_stage id=4 first (step 4a).
+3. Do NOT run start-relay.ps1: the ledger is running and carries next_session_id. This is the last link; your final ledger write sets status=blocked, then you release the lock and stop.
+4. Never pass project, effort, defer_first_turn or parent_session_id to session_create. Passing project would create a new project row; the user requires every file to stay inside F:\soft\00selfmade\practilog.
+5. The authoritative Chinese brief for this batch is docs\b32-plan.md section 6 (target confirmation B33). Read it; it outranks anything inferred from this prompt.
+6. Measured desktop test count for this batch = 1245 (measured by the controller in stage 2, not an estimate).
+7. No git write operation is allowed on any link: commit, push, tag, stash and checkout are human checkpoints.
+8. Stage 1 result (verified, do not redo): the nav placeholder regression is fixed. Five assertion sites in two test files now assert the real LearningPage / key learning-page-root. Evidence: reports\b32-stage-1\targeted.txt, reports\b32-stage-1\b16.txt, reports\b32-stage-1\analyze.txt, STAGE1_VERDICT=PASS, placeholder matches 0. Do NOT touch apps\desktop\test\b17_nav_seven_test.dart or apps\desktop\test\nav_shortcut_test.dart.
+9. Stage 2 result (verified): full authoritative gate PASS, reports\task51-gate\summary.txt, GATE_VERDICT=PASS / GATE_FAILURES=0 / DESKTOP_TESTS=1245 = DESKTOP_EXPECTED=1245 / CORE_DATA_TESTS=230 / CORE_DB_TESTS=111 / CORE_DOMAIN_TESTS=91 / four analyze verdicts verbatim 'No issues found!' / VIOLATIONS=0 / OUT_OF_SET=0 / PS1_ASCII_VIOLATIONS=0.
+10. Stage 3 result (verified, finished immediately before you started): AGENTS.md section 2 R2 desktop current baseline set to +1245, stale marker +1236 -> +1245, ladder tail appended '1236(B30 +11) -> 1245(B32 +9)', core_data row corrected +204 -> +230, a NEW core_db row +111 added, section 7 current-state snapshot extended with the B32 closeout entry; the section 2 R3 distribution truth rows stayed byte-identical (R3 block sha16 0C932429AC143FEE before == after); docs\handoff-ledger-b9-w4.md section 11.46 appended with CRLF endings and zero bare LF; docs\b32-plan.md section 5 checkboxes ticked by equal-length replacement only, 6 ticked and 1 left unticked (the unticked one is the B31/B32 commit+push line, because that needs the user's authorization). AGENTS.md is pure LF, 465,216 bytes, sha16 A08E56E964D6B8FA; docs\b32-plan.md is 11,628 bytes, sha16 5F040024669643D5; docs\handoff-ledger-b9-w4.md is 415,985 bytes, sha16 B7D98348376A254A.
+11. R3 truth line is forbidden: AGENTS.md section 2 '分发禁令 · 真源更新' lines must stay byte-identical. They are already correct; do not touch them.
+12. preview.png shows as deleted in git status (' D preview.png'); do not restore or delete it. Mention it in the brief as a pre-existing working-tree state, not as part of this batch.
+13. reports\ is git-ignored (.gitignore line 46), so gate output files can never trip OUT_OF_SET; only tracked or force-added files appear in the gate's STATUS_PATHS.
+14. The currently distributable package is still the B30 actlog-Setup-1.0.1.exe under release\. B32 was NOT packaged, NOT installed and NOT visually accepted by a human. Do not claim otherwise in the brief.
+15. Do not overwrite the legacy files stage-1-inventory.md / stage-2-inventory.md / stage-3-inventory.md: stage 3's own inventory is docs\relay\stage-3-inventory.md and it already covers the B32 chain. If you need your own, use the b32-stage-4- prefix.
+
+FINAL REPLY (keep it short): pointer to the brief path, the exact commit and push commands the user should run, the ledger's final status and sha256, and the blocked reason.

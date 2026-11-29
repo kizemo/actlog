@@ -1,5 +1,5 @@
 // =============================================================================
-// core_db · 学习模块种子数据（schema v5）
+// core_db · 学习模块种子数据（schema v5 建表 / schema v6 补 source_url）
 // =============================================================================
 // 本文件只负责「首次建库后把默认分类与第一份学习资源灌进去」，不含任何 UI。
 //
@@ -71,6 +71,14 @@ const List<({String id, String name, int sortOrder})> learningSeedCategories =
 
 /// 第一份学习资源的标题。
 const String learningSeedMaterialTitle = '100小词走天下';
+
+/// 第一份学习资源在**站点**上的下载地址（schema v6 起）。
+///
+/// 逐字值；**中文路径不预编码** —— 客户端用 `Uri.parse` 自己编码，
+/// 禁止在库里存预编码串（会被二次编码）。
+/// 其余分类（诗词文学 / 管理营销）目前没有资料，故没有对应的下载地址。
+const String learningSeedMaterialSourceUrl =
+    'https://www.aiec.fun/actlog/study/语言/100小词走天下·学习文档.md';
 
 /// 第一份学习资源的分节（Day 1–50，标题逐字取自源文件 `## ` 之后）。
 ///
@@ -163,8 +171,8 @@ Future<void> seedLearningModule(ActLogDatabase db) async {
     await db.customStatement(
       'INSERT OR IGNORE INTO learning_material '
       '(id, category_id, title, source, summary, total_minutes, archived, '
-      'sort_order, created_at, updated_at) '
-      'VALUES (?, ?, ?, ?, NULL, ?, 0, 0, ?, ?)',
+      'sort_order, created_at, updated_at, source_url) '
+      'VALUES (?, ?, ?, ?, NULL, ?, 0, 0, ?, ?, ?)',
       <Object?>[
         learningSeedMaterial100WordsId,
         learningSeedCategoryLanguageId,
@@ -173,6 +181,20 @@ Future<void> seedLearningModule(ActLogDatabase db) async {
         learningSeedMaterialTotalMinutes,
         learningSeedTimestamp,
         learningSeedTimestamp,
+        learningSeedMaterialSourceUrl,
+      ],
+    );
+
+    // v5 → v6 升级上来的库里，种子行**已经存在**（上面的 INSERT OR IGNORE 不生效），
+    // 而 `source_url` 是 v6 新列 ⇒ 升级后它是 NULL。这里补写一次：
+    // 只碰固定 seed id 的这一列，且只在为空时写 ⇒ 幂等、不覆盖已有值、
+    // 不动该行的其它任何列。
+    await db.customStatement(
+      'UPDATE learning_material SET source_url = ? '
+      'WHERE id = ? AND source_url IS NULL',
+      <Object?>[
+        learningSeedMaterialSourceUrl,
+        learningSeedMaterial100WordsId,
       ],
     );
 

@@ -1,0 +1,5 @@
+OK workspace=F:/soft/00selfmade/practilog
+OK head=dcce549 dirty_files=25
+OK ledger_sha256=5704A6624447D99674125FA2F51200F2E872CF71FBCE21A70F4BF8667CDFDD60 status=done current_stage=6 stages=6 sessions=7
+FAIL reason=chain_exhausted current_stage=6 max_stages=6
+HINT=start a fresh chain by passing -MaxStages greater than the previous chain, or archive the old ledger.

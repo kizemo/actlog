@@ -1371,6 +1371,15 @@ class GoalLink extends Table {
 //   3. 不加正文 / content 列 —— 本模块是**进度追踪器**，不是阅读器。
 // `total_minutes` 是分节聚合缓存（派生值），`learning_session.minutes` 是
 // 计划生成时刻的**快照**，分节后续被改不影响已生成的日程。
+//
+// -----------------------------------------------------------------------------
+// schema v6 · 学习资料元数据（**只给 learning_material 加 4 列，不加表**）
+// -----------------------------------------------------------------------------
+// v6 不新增表、不改 v5 五表的既有列，只给 `learning_material` 追加 4 列
+// （favorite / source_url / downloaded_path / downloaded_at）。
+// 迁移走 `ALTER TABLE ... ADD COLUMN`（见 migrations.dart 的 `from < 6` 分支），
+// 因此这 4 列必须声明在 `LearningMaterial` 的**末尾** —— 新建库（onCreate）与
+// 升级库（ADD COLUMN）的物理列序才会逐字一致。
 // =============================================================================
 
 /// 学习资源分类（schema v5 新增；如「语言」「诗词文学」「管理营销」）。
@@ -1452,6 +1461,21 @@ class LearningMaterial extends Table {
 
   /// 最后更新时刻（Unix 毫秒）。
   IntColumn get updatedAt => integer()();
+
+  /// 收藏标记（schema v6 新增；1 = 已收藏，0 = 未收藏）。
+  IntColumn get favorite => integer().withDefault(const Constant(0))();
+
+  /// 资料在站点上的下载地址（schema v6 新增；可空，空 ⇒ 没有下载源）。
+  ///
+  /// 存**未预编码**的原始地址（中文路径保持原样）：客户端用 `Uri.parse` 自行
+  /// 编码，禁止在库里存预编码串（否则客户端会二次编码）。
+  TextColumn get sourceUrl => text().nullable()();
+
+  /// 已下载到本地的文件绝对路径（schema v6 新增；可空，空 ⇒ 未下载）。
+  TextColumn get downloadedPath => text().nullable()();
+
+  /// 下载完成时刻（schema v6 新增；Unix 毫秒，可空，空 ⇒ 未下载）。
+  IntColumn get downloadedAt => integer().nullable()();
 }
 
 /// 学习分节（schema v5 新增；资料内的 Day / 单元，是计划物化的最小单位）。

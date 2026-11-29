@@ -23,7 +23,13 @@ import 'learning_module_header.dart';
 /// 每行：资料标题 + 每周学习日 + 每日时长 + 进度 + 「暂停 / 结束」。
 class LearningPlanSection extends ConsumerWidget {
   /// 创建「学习计划」模块。
-  const LearningPlanSection({super.key});
+  ///
+  /// [showHeader] 为 `false` 时**不渲染模块标题** —— 用于右轨复用本模块的
+  /// 场景（面板标题由 `ShellRailPanel.title` 提供，避免标题渲染两遍）。
+  const LearningPlanSection({this.showHeader = true, super.key});
+
+  /// 是否渲染「学习计划」模块标题。
+  final bool showHeader;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -93,8 +99,10 @@ class LearningPlanSection extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        LearningModuleHeader(title: l10n.learningPlanModuleTitle),
-        const SizedBox(height: AppTokens.gapCard),
+        if (showHeader) ...<Widget>[
+          LearningModuleHeader(title: l10n.learningPlanModuleTitle),
+          const SizedBox(height: AppTokens.gapCard),
+        ],
         body,
       ],
     );

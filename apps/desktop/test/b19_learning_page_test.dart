@@ -23,6 +23,8 @@ import 'package:actlog/src/providers.dart';
 import 'package:actlog/src/theme/app_theme.dart';
 import 'package:actlog/src/theme/density_profile.dart';
 import 'package:actlog/src/theme/theme_tokens.dart';
+import 'package:actlog/src/widgets/learning/learning_rail_panels.dart';
+import 'package:actlog/src/widgets/shell/tool_rail.dart';
 
 import 'l10n_harness.dart';
 
@@ -83,7 +85,10 @@ Future<void> _flushTimers(WidgetTester tester) async {
   await tester.pump();
 }
 
-/// 挂真页面（浅/暗主题都走产品真主题 —— 坑 84）。
+/// 挂真页面 + 真右轨（浅/暗主题都走产品真主题 —— 坑 84）。
+///
+/// B34：学习计划**移进右轨**，所以页面测试必须同渲右轨（走**生产同一份清单**
+/// `learningRailPanels()`），否则「学习计划」模块根本不在树上。
 Future<void> _pumpPage(
   WidgetTester tester,
   _Harness harness, {
@@ -98,8 +103,21 @@ Future<void> _pumpPage(
       child: l10nScope(
         MaterialApp(
           theme: theme,
-          home: const Scaffold(
-            body: SingleChildScrollView(child: LearningPage()),
+          home: Scaffold(
+            body: Builder(
+              builder: (BuildContext context) => Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  const Expanded(
+                    child: SingleChildScrollView(child: LearningPage()),
+                  ),
+                  SizedBox(
+                    width: ToolRail.railWidth,
+                    child: ToolRail(panels: learningRailPanels(context)),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),

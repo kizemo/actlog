@@ -28,48 +28,50 @@
 - 验收结论必须来自**独立 `verifier` 子会话或门禁脚本的原始输出**，不接受实现者自我声明，也不接受「大概过」。
 - 派子会话 **不要传 `effort`**：本项目运行时实测 MiniMax M3 只支持 `on`/`off`，传 `high` 会直接失败。
 
-## 3. 每环的写集（本项目收紧版）
+## 3. 写集与并发检测（source: answers）
 
-通用协议 §2 只要求「追加台账 + 写交接文档」。本项目再收紧一档：
+- 允许被 agent 修改的目录 / 文件（逐条列全，写死）：
+  - `apps/desktop/lib/**`
+  - `apps/desktop/test/**`
+  - `packages/core_domain/**`
+  - `packages/core_db/**`
+  - `packages/core_data/**`
+  - `docs/**`
+  - `reports/**`
+- 禁止触碰（发布脚本、CI、签名、密钥、用户数据、门禁阈值）：
+  - `release/**`
+  - `scripts/installer.ps1`
+  - `docs/installer.ps1`
+  - `AGENTS.md R3 source line`
+  - `apps/desktop/pubspec.lock`
+  - `apps/desktop/windows/flutter/GeneratedPluginRegistrant.*`
+  - `.vscode/**`
+  - `docs/relay.json of another chain`
+- 并发检测口径（先跑什么命令，看到什么就停）：
+  - `git status --porcelain --untracked-files=all ; plus RELAY-ADAPTATION.md section 5: target file mtime within 30s means another writer is active`
+  - 退出码 4 或输出含 `LOCK_HELD` ⇒ 立刻停链回写 `blocked`，**不要抢锁**。
 
-| 环节类型 | 允许写 | 禁止写 |
-|---|---|---|
-| 盘点环（当前 stage 1） | **仅** `docs\relay.json` 中 `stages` 追加自身条目；新建 `docs\relay-stage-<N>-inventory.md` | 其余全部，含任何既有台账与代码 |
-| 实现环（stage ≥2） | `AGENTS.md` 写集表里本 Task 独占那一行；`docs\relay.json` 追加；新建本环交付文档 | 别人的写集行；`apps\**`/`packages\**` 直改（须走 worker） |
-| 验收环 | 门禁读数文件（`reports\` 下新建，不覆写既有）；台账对应行 | 任何源码 |
+> `source=defaults` 表示本节三段是安装器的**探测值**，不是用户确认值：起链前必须按
+> `docs/relay/adaptation-questions.md` 向用户逐项发问，拿到答案后用 `-AnswersFile` 重跑安装器。
 
-**追加纪律沿用通用协议 §2 的 3.2**：回写 `docs\relay.json` 前必须重读、只做追加、不许改写别人的条目，写完回读核对 `stages` 条数与自身署名。
+## 4. 验收门禁（source: answers）
 
-## 4. 人工验收点 = 一律 `blocked` 停链
+- 门禁命令：`pwsh -NoProfile -ExecutionPolicy Bypass -File F:\soft\00selfmade\practilog\reports\task51-gate.ps1 -ExpectDesktopTests 1012 ; plus flutter analyze == 'No issues found!' and flutter test --reporter compact >= +1012 per AGENTS.md R2`
+- 判绿口径：**只认产物文件里的结论字段，不认管道末端的 `$LASTEXITCODE`**。当前口径：`GATE_VERDICT`
+- 核数口径：`git status --porcelain` 一律带 `--untracked-files=all`。
+- 门禁脚本的阈值与白名单属**人工验收点**，agent 不得自行修改。
 
-链上任何一环，只要下一步动作落进下列清单，**不许自动执行**：把 `docs\relay.json` 写成 `status=blocked`、在 `stages` 里留下「卡在什么、需要人拍板什么、判据在哪」，然后停止建下一环会话。
+## 5. 模型与额度策略（source: answers）
 
-- `git commit` / `git push` / 打 tag
-- 打包、发布、分发（`AGENTS.md` 分发禁令优先：以最新真源行为准）
-- 删除或覆盖既有数据、既有文档正文、数据库文件
-- 修改用户级 `hooks.json`、运行时配置、额度相关配置
-- 付费、需要账号或凭据的动作
-- 与 `AGENTS.md` 真源行相矛盾的大规模代码改动（含重命名公开 API、迁移存储结构）
-
-## 5. 并发冲突检测（每环开工前必做）
-
-本项目此刻**存在另一个正在写仓库的会话**（Task 63 收口，root 会话 `mvs_e395774e42a84ff9a218fcb0b7349f98`）。因此每环第一步：
-
-1. `git -C <repo> status --porcelain` 计数 + 记下时间戳；
-2. 对本环要读/要写的每个文件取 `LastWriteTime` 与 sha16（`Get-FileHash -Algorithm SHA1` 前 16 位）；
-3. 若目标文件 mtime 距开工 **< 30 秒**，视为「有别人在写」⇒ 本环**不得写该文件**；写集表冲突时按 §4 写 `blocked` 停链，不抢锁、不重试；
-4. 收尾时再取一次 `git status` 计数。计数无规律跳变（既不是本环写集造成的增减）⇒ 交付文档里必须写明并降低结论置信度。
-5. **状态文件的「开工副本必然过期」问题**（2026-11-24 21:40 实测踩坑）。环在开工时读到的 `docs/relay.json`
-   只是一个时间点的快照；root 会话或并发的第三方会话**可能在环运行中途往同一个文件加字段**（本轮 root 就在
-   stage 1 运行期间追加了 `concurrency` 与 `next_stage_target`）。因此：
-   - 收尾回写前**必须重新读盘**，在最新字节上做定点替换/只追加，**严禁用开工时的内存副本整文件覆写** ——
-     那会静默抹掉别人的协调信息，且 JSON 仍然合法，门禁查不出来；
-   - 回写后除核对条数与署名外，还要确认「非本环负责」的顶层字段仍然存在（至少 `concurrency`、
-     `next_stage_target`、`model_policy`、`human_checkpoints`、`stop_conditions`），缺失即判失败；
-   - 同理适用于 `AGENTS.md`：本文件 484–494 行的接力章节是链的开关。链上任一环若发现该章节消失，
-     **不得自行补写**（改 `AGENTS.md` 属台账写集 + 人工验收点），直接写 `status=blocked` + note 停链等人。
-
-对齐 `AGENTS.md` 既有条款「门禁红灯且报错点不在本任务文件时，先查并发写入再怀疑自己的代码」。
+- 首选：`custom_provider:provider-aa5659/deepseek-v4.1-flash-1017`
+- 日间回退：`custom_provider:provider-aa5659/deepseek-v4.1-flash-1017`（08:00-19:00 Asia/Shanghai）
+- 夜间回退：`custom_provider:provider-aa5659/deepseek-v4.1-flash-1017`（19:01-08:00 Asia/Shanghai）
+- 上面两条 `custom_provider:provider-*` 是**本机 provider 注册 id**，属 device-specific, refill 项：换机器或换
+  profile 必须重填，否则回退那一环会指向不存在的 provider，白烧一轮才暴露。`tool\scripts\install-relay.ps1`
+  不会替你校验它（静态审计见 `tool\references\portability-audit-2026-11-25.md`）。
+- `session_create` **没有** `effort` 字段，任何情况下都不传；同样禁传 `defer_first_turn` / `parent_session_id`。
+- 建环即开跑（`turn.mode=activated`）：建环后立刻 `session get` 回读 `workspace_dir` / `effective_model` / `status` 三要素再登记。
+- 判活看 `session messages` 末条 timestamp，**不看** `session get.updatedAt`。
 
 ## 6. 状态与判据口径
 

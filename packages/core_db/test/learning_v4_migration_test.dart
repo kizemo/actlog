@@ -46,6 +46,11 @@ const Map<String, List<String>> expectedLearningTableColumns =
         'sort_order|INTEGER|notnull=1|default=0|pk=0',
         'created_at|INTEGER|notnull=1|default=null|pk=0',
         'updated_at|INTEGER|notnull=1|default=null|pk=0',
+        // schema v6 追加的 4 列（纯加列，不改上面 10 列）。
+        'favorite|INTEGER|notnull=1|default=0|pk=0',
+        'source_url|TEXT|notnull=0|default=null|pk=0',
+        'downloaded_path|TEXT|notnull=0|default=null|pk=0',
+        'downloaded_at|INTEGER|notnull=0|default=null|pk=0',
       ],
       'learning_section': <String>[
         'id|TEXT|notnull=1|default=null|pk=1',
@@ -105,8 +110,8 @@ void main() {
       await db.close();
     });
 
-    test('版本常量 = 5（v4 槽位已被 project_milestone.start_date 占用）', () {
-      expect(currentSchemaVersion, 5);
+    test('版本常量 = 6（v4 槽位已被 project_milestone.start_date 占用）', () {
+      expect(currentSchemaVersion, 6);
     });
 
     test('五张表都在，且列 / 类型 / 可空性 / 默认值 / 主键逐列符合 §3.2', () async {
@@ -256,7 +261,7 @@ void main() {
     });
   });
 
-  group('v4 老库 → v5', () {
+  group('v4 老库 → v6', () {
     test('五张学习表与六个索引补出，既有 18 张表的行与内容一行不动', () async {
       final dir = Directory.systemTemp.createTempSync('actlog_learning_v5');
       addTearDown(() => dir.deleteSync(recursive: true));
@@ -337,7 +342,7 @@ void main() {
       final userVersion = await upgraded
           .customSelect('PRAGMA user_version')
           .getSingle();
-      expect(userVersion.data['user_version'], 5);
+      expect(userVersion.data['user_version'], currentSchemaVersion);
 
       final integrity = await upgraded
           .customSelect('PRAGMA integrity_check')
@@ -461,6 +466,142 @@ void main() {
       expect(rows.map((r) => r.data['id']).toSet(), hasLength(50));
     });
   });
+
+  // ---------------------------------------------------------------------------
+  // 开库路径自动种入（b32 缺陷的判别性用例）
+  // ---------------------------------------------------------------------------
+  // 缺陷现场：装机件首次打开用户库后，learning_* 三张表是空的 ——
+  // 因为 `seedLearningModule` 只在测试里被显式调用，生产开库路径没接。
+  // 下面三条用例**不显式调用** seedLearningModule，只走 `openActLogDatabase`：
+  // 依次覆盖「新建空库」「已是 v5 但没有种子的旧库」「v4 升级上来」。
+  // 未接线时三者的行数都是 0 ⇒ 必红。
+  group('开库路径自动种入学习种子', () {
+    test('新建空库：打开即 3 分类 / 1 资料 / 50 分节，其它表一行未写', () async {
+      final dir = Directory.systemTemp.createTempSync('actlog_seed_fresh');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final file = File('${dir.path}${Platform.pathSeparator}actlog.db');
+
+      final counts = await _openPathLearningCounts(file);
+      expect(counts['learning_category'], 3, reason: '首次打开就该有 3 个分类');
+      expect(counts['learning_material'], 1, reason: '首次打开就该有 1 份资料');
+      expect(counts['learning_section'], 50, reason: '首次打开就该有 50 个分节');
+      expect(counts['learning_plan'], 0, reason: '种子不含学习计划');
+      expect(counts['learning_session'], 0, reason: '种子不含学习会话');
+
+      final db = openActLogDatabase(file);
+      addTearDown(db.close);
+      await db.customSelect('SELECT 1').get();
+
+      // 内容判据：标题 / 归属「语言」/ 50 × 30 = 1500 分钟。
+      final material = await db
+          .customSelect(
+            'SELECT title, category_id, total_minutes FROM learning_material',
+          )
+          .getSingle();
+      expect(material.data['title'], '100小词走天下');
+      expect(material.data['category_id'], learningSeedCategoryLanguageId);
+      expect(material.data['total_minutes'], 1500);
+
+      final sections = await db
+          .customSelect('SELECT minutes, sort_order FROM learning_section')
+          .get();
+      expect(sections, hasLength(50));
+      expect(
+        sections.map((r) => r.data['minutes']).toSet(),
+        <Object?>{30},
+        reason: '每节必须 30 分钟',
+      );
+      expect(
+        sections.fold<int>(0, (sum, r) => sum + (r.data['minutes']! as int)),
+        1500,
+        reason: '总计必须 1500 分钟',
+      );
+
+      final categoryNames = await db
+          .customSelect('SELECT name FROM learning_category ORDER BY sort_order')
+          .get();
+      expect(categoryNames.first.data['name'], '语言');
+
+      // 其它 18 张表一行都不该被种子写入。
+      final otherTables = await db
+          .customSelect(
+            "SELECT name FROM sqlite_master WHERE type = 'table' "
+            "AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'learning_%'",
+          )
+          .get();
+      expect(otherTables, hasLength(18), reason: 'v5 = 18 张非学习表');
+      for (final row in otherTables) {
+        final name = row.data['name']! as String;
+        final count = await db
+            .customSelect('SELECT COUNT(*) AS c FROM "$name"')
+            .getSingle();
+        expect(count.data['c'], 0, reason: '表 $name 不该被种子写入');
+      }
+    });
+
+    test('已是 v5 但学习表为空的旧库：再打开会补种，且不碰其它表', () async {
+      final dir = Directory.systemTemp.createTempSync('actlog_seed_v5empty');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final file = File('${dir.path}${Platform.pathSeparator}actlog.db');
+
+      // 造出「schema 已是 v5、学习表存在但空」的库（等价于装机件首次打开
+      // 之后没种子的现场），并塞一行非学习表数据当对照组。
+      final maker = openActLogDatabase(file);
+      await maker.customSelect('SELECT 1').get();
+      await maker.customStatement('DELETE FROM learning_section');
+      await maker.customStatement('DELETE FROM learning_material');
+      await maker.customStatement('DELETE FROM learning_category');
+      await maker.customStatement(
+        'INSERT INTO todo (id, title, created_at, updated_at, origin_device_id) '
+        "VALUES ('todo-v5', 'v5 老待办', 1000, 1000, 'dev-test')",
+      );
+      await maker.close();
+
+      final raw = sqlite.sqlite3.open(file.path);
+      expect(
+        raw.select('PRAGMA user_version').first['user_version'],
+        currentSchemaVersion,
+      );
+      expect(_count(raw, 'learning_section'), 0, reason: '前提：学习表确实是空的');
+      raw.close();
+
+      // 再打开一次：这次必须补种。
+      final counts = await _openPathLearningCounts(file);
+      expect(counts['learning_category'], 3);
+      expect(counts['learning_material'], 1);
+      expect(counts['learning_section'], 50);
+
+      final db = openActLogDatabase(file);
+      addTearDown(db.close);
+      final todos = await db.select(db.todo).get();
+      expect(todos, hasLength(1), reason: '补种不该动既有待办');
+      expect(todos.single.title, 'v5 老待办');
+      expect((await db.select(db.learningMaterial).get()).single.title, '100小词走天下');
+    });
+
+    test('v4 升级到 v5：升级那次打开就完成种入，旧表行与内容原样', () async {
+      final dir = Directory.systemTemp.createTempSync('actlog_seed_v4up');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final file = File('${dir.path}${Platform.pathSeparator}actlog.db');
+
+      await _buildV4Database(file);
+
+      final db = openActLogDatabase(file);
+      addTearDown(db.close);
+      // 第一次查询触发 onUpgrade(from < 5) + beforeOpen。
+      await db.customSelect('SELECT 1').get();
+
+      expect(await db.customSelect('SELECT COUNT(*) AS c FROM learning_category').getSingle().then((r) => r.data['c']), 3);
+      expect(await db.customSelect('SELECT COUNT(*) AS c FROM learning_material').getSingle().then((r) => r.data['c']), 1);
+      expect(await db.customSelect('SELECT COUNT(*) AS c FROM learning_section').getSingle().then((r) => r.data['c']), 50);
+
+      final todos = await db.select(db.todo).get();
+      expect(todos.map((r) => r.title), <String>['v4 待办']);
+      final milestone = (await db.select(db.projectMilestone).get()).single;
+      expect(milestone.startDate, '2026-11-01');
+      expect(milestone.note, '原样保留的备注');
+    });
+  });
 }
 
 // -----------------------------------------------------------------------------
@@ -502,6 +643,33 @@ Future<String> _tableSql(ActLogDatabase db, String table) async {
 Future<List<String>> _indexColumns(ActLogDatabase db, String name) async {
   final rows = await db.customSelect('PRAGMA index_info("$name")').get();
   return rows.map((r) => r.data['name']! as String).toList();
+}
+
+/// 只用**生产开库路径**（[openActLogDatabase]）打开文件库，读学习五表行数后关闭。
+///
+/// 不显式调用 `seedLearningModule` —— 这正是判别「种子是否已接进开库路径」的关键。
+Future<Map<String, int>> _openPathLearningCounts(File file) async {
+  final db = openActLogDatabase(file);
+  try {
+    // 第一次查询触发 onCreate / onUpgrade 与 beforeOpen。
+    await db.customSelect('SELECT 1').get();
+    final result = <String, int>{};
+    for (final table in <String>[
+      'learning_category',
+      'learning_material',
+      'learning_section',
+      'learning_plan',
+      'learning_session',
+    ]) {
+      final row = await db
+          .customSelect('SELECT COUNT(*) AS c FROM "$table"')
+          .getSingle();
+      result[table] = row.data['c']! as int;
+    }
+    return result;
+  } finally {
+    await db.close();
+  }
 }
 
 int _count(sqlite.Database db, String table) =>

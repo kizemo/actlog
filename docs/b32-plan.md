@@ -95,3 +95,37 @@
   `session_create` 只传 `workspace_dir`（反斜杠绝对路径，逐字），**禁传 `project`**（防新建项目行）。
 - 已知遗留：17:11 起的那次 desktop 全量跑由上一会话遗留、仍在后台运行（见 `reports/b32-desktop-test.log`），
   任何新测试跑之前必须确认它已退出，**禁并发跑**（OS Error 183 / 判据互相污染）。
+
+## 7. B33 补修写集（控制器 2026-11-29 装机阶段验收后追加）
+
+- **触发（实测，非推断）**：B32 装机阶段验收 —— 装机件首开用户活库后表数 **18 → 23**（schema v4→v5 迁移生效），
+  但五张学习表**行数全 0**；真机帧（`reports\b32-stage-install\frames\b32-learning-post.png`）显示学习管理页
+  「**还没有学习资料**」、分类列表只有「全部」。根因：全仓 grep `seedLearningModule` ⇒ 该函数**只在测试里被调用**，
+  产品代码（`packages\core_db` 开库路径）从不调用 ⇒ 违反本文件 §2 W1 判据「重复打开不重复建表/插种子」的契约含义
+  （种子必须在每次开库时幂等落库）。
+- **派工书（唯一实现契约）**：`docs\b32-fix-seed-dispatch.md`。
+- **写集（worker 独占）**：`packages\core_db\lib\src\connection.dart`、
+  `packages\core_db\lib\src\learning_seed.dart`（仅在必须时最小改动）、`packages\core_db\test\learning_v4_migration_test.dart`。
+- **判据**：先红后绿（红：learning_* 行数 0；绿：分类 3 / 资料 1 / 分节 50，且重复打开不变）+
+  `packages\core_db` 全量 `dart test` 全绿并报新总数 + `dart analyze` 逐字 `No issues found!`。
+- **禁触**：`apps\**`、`packages\core_db` 以外的 `packages\**`、`docs\**`、`tools\**`、`release\**`；禁 git 写操作；禁删文件（R4）。
+- **控制器后续**：worker 收口 → 重编（`flutter build windows --release`）→ **不打包**原地装配 → 重装复验
+  （DB 种子行 + 真机帧 OCR）→ 全量门禁 → 台账/AGENTS 补登。
+
+## 8. B32/B33 装机阶段验收收口（控制器 2026-11-29 · 用户当轮指令「请装机，先不打包，进行一次阶段验收」）
+
+- **用户当轮指令**：「请装机，先不打包，进行一次阶段验收」⇒ 本轮口径 = **编译 + 原地白名单装配 + 阶段验收**；**不**跑 `tools\build\make_installer.ps1`、**不出**新安装包、**不动 R3 分发真源行**（`release\` 顶层唯一可分发包仍是 B30 的 `actlog-Setup-1.0.1.exe`）。
+- **装机**（`reports\b32-stage-install\b32-install.ps1`）：构建树白名单复制到 `D:\Program Files\actlog\`，逐文件 sha256 对拍 —— 源文件 **42** 个 / 跳过 **6** 个（用户数据与 `*.db` / `*.db-wal` / `*.db-shm` / `*.sqlite` / `*.sqlite3` / `*.log`）/ 复制 **36** 个 / **60895954** B / 指纹不符 **0** 个；装机件 `app.so` 与构建树同为 **`05CCBB2C70D22A77`**（9618312 B）⇒ `PAYLOAD_MATCH=True`；用户活库装机前后 **499712** B / **`54591FB211D64187`** 未变 ⇒ `DB_UNCHANGED=True`；`INSTALL_VERDICT=PASS`。
+- **阶段验收**（`b32-stage-accept.ps1`，`RUN_AT=2026-11-29 21:15:33`）：启动 PID 699620、主窗「知行日志 actlog」、DPI=168、FLUTTERVIEW 3610478；活库表数 **23 → 23**（`USER_VERSION=5`；v4→v5 迁移已在本轮首开时落库，本轮复验前后表数不变）；学习五表行数 **learning_category=3,learning_material=1,learning_plan=0,learning_section=50,learning_session=0** ⇒ 分类 3 / 资料 1 / 分节 50 ⇒ `SEED_OK=True`；除 `learning_*` 外用户表零改动 ⇒ `USER_ROWS_UNCHANGED=True`。
+- **真机帧锚点**（`b32-nav-learn3.ps1`，`RUN_AT=2026-11-29 21:22:43`）：物理坐标点击 `139,594` ⇒ `FOREGROUND_OK=True` / **`ON_LEARNING_PAGE=True`**（**先证明探针真的到了学习页**，否则「空态消失」会是假绿）；L1 **1/1** / L2 **3/3** / L3 **1/3**（「走天下」命中；「1500」「语言」由 4 倍放大 OCR + 像素墨迹 + DB 归属补证）/ L4「还没有学习资料」缺席 **1/1**；右轨负控 `NEG_HITS=0`。
+- **种子归属（只读 DB，`USER_VERSION=5`）**：分类 语言 / 诗词文学 / 管理营销；资料「100小词走天下」⇒ `MATERIAL_CATEGORY_JOIN=100小词走天下 -> 语言`；分节 **50** 节 × 30 分钟 = **1500 分钟**（min=max=30）。
+- **门禁**（控制器亲跑 `reports\task51-gate.ps1 -ExpectDesktopTests 1245 -ExcludePaths preview.png`，真值 `reports\task51-gate\summary.txt`，`RUN_AT=2026-11-29 21:39:34` / `HEAD=f667912`）：`GATE_VERDICT=PASS` / `GATE_FAILURES=0` / `DESKTOP_TESTS=1245` = `DESKTOP_EXPECTED=1245` / `CORE_DATA_TESTS=230` / `CORE_DB_TESTS=114` / `CORE_DOMAIN_TESTS=91` / 四包 analyze 逐字 `No issues found!` / `VIOLATIONS=0` / `OUT_OF_SET=0` / `PS1_ASCII_VIOLATIONS=0`。
+  - 本轮两次判红均为**判据基线漂移，不是代码缺陷**：① `core_db.test` 期望写死 111，B33 新增 3 例后实测 114 ⇒ 只抬 `$expect`（并同步 `AGENTS.md` R2），**未改** `$baseline` / analyze 逐字判据 / 失败判定逻辑；② `OUT_OF_SET=2` = `preview.png`（并发会话删除的根目录产物，上一轮门禁同样以 `-ExcludePaths preview.png` 排除）+ `docs\b32-fix-seed-dispatch.md`（本批派工书未入白名单）⇒ 补白名单 + 排除参数。修后复跑即 `GATE_VERDICT=PASS`。
+- **复选框（控制器本轮新建，等长替换打勾）**：
+  - [x] 装机（不打包）+ 阶段验收
+  - [x] B33 种子修复（worker）+ 重编 + 重装 + 复验
+  - [x] 全量门禁 PASS + 台账/AGENTS 补登
+  - [ ] 打包安装包（用户当轮明确先不打包）
+  - [ ] commit / push（须用户当轮授权）
+- **诚实边界**：① **B32 仍未打包**（用户当轮明确先不打包）⇒ 不得登记「已打包 / 已发布」；② 界面**结构与内容**已客观坐实，但「好不好看」属人工裁决，本轮未代裁；③ 本轮**零 git 写操作**（commit / push 未获当轮授权，仍是人工验收点）；④ `preview.png` 在工作树显示为已删除（并发会话所致，非本轮写集）⇒ 本轮只做门禁排除、未恢复、未删任何文件（R4）。
+- **证据**：`reports\b32-stage-install\b32-stage-accept-report.md` · `b32-install.txt` · `b32-stage-accept.txt` · `b32-nav-learn.txt` · `b32-zoom-ocr.txt` · `b32-zoom-lab.txt` · `b32-db-verify.txt` · `frames\b32-learning-page.png` · `reports\task51-gate\summary.txt`。

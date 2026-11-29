@@ -1,0 +1,9 @@
+{
+  "append_stage": {
+    "id": 2,
+    "title": "full-authoritative-gate",
+    "session_id": "mvs_d14a3762abee43abb3bee74d74d11af6",
+    "deliverable": "reports/b32-gate-report.md",
+    "acceptance": "Controller runs reports/task51-gate.ps1 -ExpectDesktopTests 1245 -ExcludePaths preview.png; reports/task51-gate/summary.txt must show GATE_VERDICT=PASS, GATE_FAILURES=0, DESKTOP_TESTS=1245 = DESKTOP_EXPECTED=1245, CORE_DATA_TESTS=230, CORE_DB_TESTS=111, CORE_DOMAIN_TESTS=91, four analyze verdicts verbatim 'No issues found!', VIOLATIONS=0, OUT_OF_SET=0, PS1_ASCII_VIOLATIONS=0"
+  }
+}

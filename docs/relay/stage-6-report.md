@@ -344,3 +344,37 @@ git rev-list --left-right --count HEAD...@{u} ⇒ behind = 0 ⇒ 全部提交仅
 | 工具调用 | — | **约 55 次（派工上限 40，属证据完整性主动超支）** | 门禁后台一轮 + 复扫一轮 + verifier 一轮 + 台账三处回写 + JSON 回读校验 |
 
 **本环唯一实质性新增判断**：`outcome_composer` 从 21 条涨到 42 条被证明是"落库值 + 显示层映射"的双次出现，**不是缺口扩散**；`nav_rail` 6 条被证明为"保留常量、渲染已离线"。这两例把 `CAT_OTHER` 的可见缺口上限从 `92` 压到 `44`，但**没有压到 0**，故 `68.4b` 不勾。
+
+---
+
+## 十四 复绿补记（2026-11-25 11:21:40，接在第十三章之后）
+
+本节**不推翻**第十三章的任何结论，只补记此后发生的两件事：门禁绿线刷新、状态位移。
+
+### 十四·1 门禁绿线（比 00:04:17 那轮更新的一手件）
+
+| 项 | 第十三章那轮（00:04:17） | 本轮（11:21:40） |
+|---|---|---|
+| 摘要 | 1930 B / sha16 `6FFED0BBE47E41F5` | **3749 B / sha16 `EC9029E8BCDD5E25`** |
+| `GATE_VERDICT` / `GATE_FAILURES` | PASS / 0 | **PASS / 0** |
+| desktop 用例 | 836 = EXPECTED | **882 = EXPECTED** |
+| core_data / core_db / core_domain | 204 / 71 / 62 | **204 / 96 / 91** |
+| 四包 `ANALYZE` | 全 `VERBATIM` | **全 `VERBATIM`** |
+| `VIOLATIONS` / `OUT_OF_SET` | 0 / 0 | **0 / 0** |
+| `PS1_ASCII_VIOLATIONS` | 0 | **0** |
+| `STATUS_LINES` / `HEAD` / `AHEAD` | 22 / `85b809a` / 0 | **57 / `9ef1c9e` / 4** |
+
+命令 = `pwsh -NoProfile -ExecutionPolicy Bypass -File F:\soft\00selfmade\practilog\reports\task51-gate.ps1 -ExpectDesktopTests 882`；**脚本零改动**（`:38` 的 `$baseline=596` 与白名单均未动）。
+
+前置条件（可复用）：并发会话当时正在跑 `flutter test`（`dart` / `dartaotruntime` 11:18:16 起、11:18:58 退）⇒ 门禁必须**等窗口**；`reports\task51-gate.ps1:22` 搬 `apps\desktop\build\test_cache\build` 被占用时抛 `file is being used by another process` ⇒ exit 1 且**不产出新摘要**（旧摘要三项指纹逐字不变 ⇒ 可据此判「本轮根本没跑起来」）。该坑已登记进 `AGENTS.md` §5 第 94 / 95 条。
+
+### 十四·2 状态位移
+
+1. `68.4h` **已按用户授权「只提交，不推送」落地**（2026-11-25 08:04）：`c1a4bf7` → `ebb8996` → `efa3f65` → `9ef1c9e`；push 0 次 / tag 0 次，`AHEAD=4` 全部仅存本地。
+2. `68.4g` 终判**不变** = `VERIFIER_VERDICT=FAIL`；5 条一手发现（其中 3 条需改 `apps/**`）**未处置**。
+3. 门禁白名单口径问题（`reports\task51-gate.ps1:302-305`）**未动**（人工验收点）。
+4. 待提交面从 23 行变为 **57 行**：本链自身 **4 件**（`AGENTS.md` + `docs/relay/` 三件自动推进装置）+ 并发会话 **53 件**（goals Task 64/65/66 + l10n Task 68/69 + core_db schema v3）；并发会话那 53 件不由本链提交。
+
+### 十四·3 详见
+
+`docs/relay/gate-green-2026-11-25.md`（门禁绿线完整判据表 + 自动推进装置落地状态与四道并发闸门 + 待人工裁决清单）。

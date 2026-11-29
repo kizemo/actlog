@@ -6,13 +6,14 @@
 //  2. `LearningZhL10n` / `LearningEnL10n` 用 `mixin` 实现接口，`@override` 必须齐全；
 //  3. 聚合在 `app_localizations.dart`：zh / en 两个子类各混一个 mixin。
 //
-// 本 part 只收**学习页自己**的文案，来源三处契约（并集，无重复键）：
+// 本 part 只收**学习页自己**的文案，来源四处契约（并集，无重复键）：
 //  - `docs\b19-plan.md` §8.3 键草案 30 条（页面/资料/计划弹窗/右轨/分节表单）；
 //  - `docs\b19-plan.md` §14.14 补充键里属「文案」的 12 条（其余 `<id>` / `<n>`
 //    后缀键是 W4 的 widget / test key，不进 l10n 键表）；
-//  - `docs\b32-plan.md` §1 用户当轮新规格的 4 条模块/分类标题与空态。
+//  - `docs\b32-plan.md` §1 用户当轮新规格的 4 条模块/分类标题与空态；
+//  - `docs\b34-plan.md` §5 资料下载 / 收藏 14 条（B34 W3）。
 //
-// 合计 **46 条**：41 条无参 String getter + 5 条插值方法
+// 合计 **60 条**：55 条无参 String getter + 5 条插值方法
 // （总时长 / 分节数 / 右轨本周进度 / 单节分钟 / 资料已学进度）。
 //
 // 命名口径：kebab 键 `learning-<域>-<语义>` ↔ getter 名去掉首段后的驼峰
@@ -167,6 +168,50 @@ abstract class LearningL10n {
   /// 错误态的重试按钮。
   String get learningErrorRetry;
 
+  // --- 资料下载 / 收藏（B34 W3）-----------------------------------------------
+
+  /// 下载（按钮文案 / 图标语义）。
+  String get learningDownload;
+
+  /// 下载按钮的 tooltip：下载到本地。
+  String get learningDownloadHint;
+
+  /// 下载进行中。
+  String get learningDownloading;
+
+  /// 已下载。
+  String get learningDownloaded;
+
+  /// 下载失败。
+  String get learningDownloadFailed;
+
+  /// 该资料没有下载源（下载按钮禁用时的 tooltip）。
+  String get learningDownloadNoSource;
+
+  /// 右轨面板标题：已下载。
+  String get learningDownloadedPanelTitle;
+
+  /// 右轨「已下载」面板的空态。
+  String get learningDownloadedPanelEmpty;
+
+  /// 删除下载（文字链接）。
+  String get learningRemoveDownload;
+
+  /// 收藏（按钮文案 / 图标 tooltip）。
+  String get learningFavorite;
+
+  /// 取消收藏（按钮文案 / 图标 tooltip）。
+  String get learningUnfavorite;
+
+  /// 右轨面板标题：收藏。
+  String get learningFavoritesPanelTitle;
+
+  /// 右轨「收藏」面板的空态。
+  String get learningFavoritesPanelEmpty;
+
+  /// 打开已下载的文件。
+  String get learningOpenDownloaded;
+
   // --- 插值方法 --------------------------------------------------------------
 
   /// 资料总时长：`总时长 {n} 分钟` / `{n} min total`。
@@ -311,6 +356,48 @@ mixin LearningZhL10n implements LearningL10n {
   String get learningErrorRetry => '重试';
 
   @override
+  String get learningDownload => '下载';
+
+  @override
+  String get learningDownloadHint => '下载到本地';
+
+  @override
+  String get learningDownloading => '下载中…';
+
+  @override
+  String get learningDownloaded => '已下载';
+
+  @override
+  String get learningDownloadFailed => '下载失败';
+
+  @override
+  String get learningDownloadNoSource => '该资料没有下载源';
+
+  @override
+  String get learningDownloadedPanelTitle => '已下载';
+
+  @override
+  String get learningDownloadedPanelEmpty => '还没有下载过的资料';
+
+  @override
+  String get learningRemoveDownload => '删除下载';
+
+  @override
+  String get learningFavorite => '收藏';
+
+  @override
+  String get learningUnfavorite => '取消收藏';
+
+  @override
+  String get learningFavoritesPanelTitle => '收藏';
+
+  @override
+  String get learningFavoritesPanelEmpty => '还没有收藏的资料';
+
+  @override
+  String get learningOpenDownloaded => '打开';
+
+  @override
   String learningMaterialTotalMinutes(int minutes) => '总时长 $minutes 分钟';
 
   @override
@@ -450,6 +537,48 @@ mixin LearningEnL10n implements LearningL10n {
 
   @override
   String get learningErrorRetry => 'Retry';
+
+  @override
+  String get learningDownload => 'Download';
+
+  @override
+  String get learningDownloadHint => 'Download to local';
+
+  @override
+  String get learningDownloading => 'Downloading…';
+
+  @override
+  String get learningDownloaded => 'Downloaded';
+
+  @override
+  String get learningDownloadFailed => 'Download failed';
+
+  @override
+  String get learningDownloadNoSource => 'No download source';
+
+  @override
+  String get learningDownloadedPanelTitle => 'Downloaded';
+
+  @override
+  String get learningDownloadedPanelEmpty => 'Nothing downloaded yet';
+
+  @override
+  String get learningRemoveDownload => 'Remove download';
+
+  @override
+  String get learningFavorite => 'Favorite';
+
+  @override
+  String get learningUnfavorite => 'Remove favorite';
+
+  @override
+  String get learningFavoritesPanelTitle => 'Favorites';
+
+  @override
+  String get learningFavoritesPanelEmpty => 'No favorites yet';
+
+  @override
+  String get learningOpenDownloaded => 'Open';
 
   @override
   String learningMaterialTotalMinutes(int minutes) => '$minutes min total';

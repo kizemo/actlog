@@ -1,0 +1,11 @@
+{
+  "notes_append": [
+    "2026-11-29 20:15 user authorized \"commit A group and push origin main\" in the initiating session; the controller (mvs_ed9d78390b20444c8ef52f76c37d677d) then performed the git writes: commit feefe6a3e978fa8e41b21eca5d6544ee7095c845 (A group 39 paths, 15772 insertions / 5637 deletions), push origin main OK, ls-remote read-back equals local HEAD. Relay chain itself made zero git writes.",
+    "Scope actually committed: A group only. B group relay-kit artifacts (45 paths) and C group (docs/incident-20261125-phantom-rollback.md, preview.png deletion) were deliberately left uncommitted. B32 is still NOT packaged, NOT installed and NOT visually accepted: release\\ still holds only the B30 actlog-Setup-1.0.1.exe.",
+    "Follow-up docs commit after feefe6a: docs/b32-plan.md section 5 last checkbox ticked (equal-length replacement) and docs/handoff-ledger-b9-w4.md section 11.47 appended. Ledger status closed from blocked to done after the human checkpoint was cleared."
+  ],
+  "set_status": "done",
+  "sessions_append": [
+    "mvs_ed9d78390b20444c8ef52f76c37d677d"
+  ]
+}

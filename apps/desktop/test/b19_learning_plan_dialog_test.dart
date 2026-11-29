@@ -22,6 +22,8 @@ import 'package:actlog/src/pages/learning_page.dart';
 import 'package:actlog/src/providers.dart';
 import 'package:actlog/src/theme/app_theme.dart';
 import 'package:actlog/src/theme/density_profile.dart';
+import 'package:actlog/src/widgets/learning/learning_rail_panels.dart';
+import 'package:actlog/src/widgets/shell/tool_rail.dart';
 
 import 'l10n_harness.dart';
 
@@ -87,8 +89,21 @@ Future<void> _pumpPage(WidgetTester tester, _Harness harness) async {
       child: l10nScope(
         MaterialApp(
           theme: AppTheme.light(DensityProfile.comfortable),
-          home: const Scaffold(
-            body: SingleChildScrollView(child: LearningPage()),
+          home: Scaffold(
+            body: Builder(
+              builder: (BuildContext context) => Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  const Expanded(
+                    child: SingleChildScrollView(child: LearningPage()),
+                  ),
+                  SizedBox(
+                    width: ToolRail.railWidth,
+                    child: ToolRail(panels: learningRailPanels(context)),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -97,9 +112,12 @@ Future<void> _pumpPage(WidgetTester tester, _Harness harness) async {
   await _settle(tester);
 }
 
-/// 打开弹窗（页面上的「加入学习计划」按钮）。
+/// 打开弹窗（资料卡上的「＋」按钮；B34 起 key 从 `learning-plan-add-*` 迁到
+/// `learning-material-add-*`）。
 Future<void> _openDialog(WidgetTester tester) async {
-  await tester.tap(find.byKey(const ValueKey<String>('learning-plan-add-$_materialId')));
+  await tester.tap(
+    find.byKey(const ValueKey<String>('learning-material-add-$_materialId')),
+  );
   await _settle(tester);
   expect(
     find.byKey(const ValueKey<String>('learning-plan-dialog')),

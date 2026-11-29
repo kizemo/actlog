@@ -1,0 +1,9 @@
+{
+  "append_stage": {
+    "id": 3,
+    "title": "ledger-and-agents-writeback",
+    "session_id": "mvs_545bf303007345a3ae10f86568f8d4b9",
+    "deliverable": "docs/relay/b32-stage-3-report.md",
+    "acceptance": "Controller writes exactly three target files and nothing else in apps/** or packages/**: (a) AGENTS.md section 2 R2 desktop row - current baseline +1236 -> +1245, stale-marker +1236 -> +1245, ladder tail appended with '-> 1236(B30 +11) -> 1245(B32 +9)'; (b) AGENTS.md section 2 core rows - core_data row corrected to **+230** (2026-11-29 measured, old +204) and a NEW core_db row added with **+111** (2026-11-29 measured, old +98) because no core_db row existed in section 2 while R3 truth lines are forbidden to touch; (c) AGENTS.md section 7 snapshot - heading repointed to B32 plus a new 'batch B32 closure' entry before 7.1; (d) docs/b32-plan.md section 5 - only equal-length replacements '- [ ] ' -> '- [x] ' on the 6 achieved items, the B31/B32 commit+push item stays unchecked because it needs same-turn user authorization, file byte length must stay 11628; (e) docs/handoff-ledger-b9-w4.md - append section 11.46 with CRLF endings and zero bare LF; (f) the AGENTS.md section 2 R3 distribution truth rows must stay byte-identical, proven by R3 segment sha256 before == after == 0C932429AC143FEE"
+  }
+}

@@ -1625,7 +1625,8 @@ final class ActLogRepositories {
   /// 循环任务仓储（schema v2）。
   late final RecurringTaskRepository recurring;
 
-  /// 学习仓储（schema v5）：分类 / 资料 / 分节 / 计划 / 日程。
+  /// 学习仓储（schema v5 + v6 四列）：分类 / 资料 / 分节 / 计划 / 日程，
+  /// 以及资料的**收藏**与**已下载**记录（`favorite` / `downloaded_path`）。
   ///
   /// 学习五表**不在同步白名单**，没有 `origin_device_id` / `rev` /
   /// `deleted_at`，因此该仓储不走 oplog，详见 `learning.dart` 顶部注释。
