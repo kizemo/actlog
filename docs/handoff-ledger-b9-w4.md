@@ -2653,3 +2653,24 @@ run#1（`bg_c715df26`）FAIL 定性：唯一红 priority_chips「优先级标签
 
 完整交接：`docs\handoff-b31-20261129.md`（自带全文，新会话无需回翻派工书）。
 
+
+## 11.44 B30 commit+push 与 v1.0.1 正式发布收口（2026-11-29）
+
+**授权**：用户当轮指令队列「B30 commit+push → 发布 v1.0.1 → B31 小修批次 → 学习管理页大批次」，commit/push/发布均已当轮明确授权。
+
+**B30 提交与推送**：commit `6532095fdc8df951dd8c691d40a1494671ad87d6`（subject `fix(goals): whole-word English week-table wrapping; remove dead onEdit param (B30)`，英文；中文证据指针在 body）。
+写集 = B30 四 lib + 两新测试 + docs（b30-plan / handoff-b30 / handoff-b31 / 台账）+ AGENTS.md 部分暂存（按标记文本剥离 RELAY-PORT 托管块入库，工作树不动，sha16 `B35C84E733F715DF` 保持不变）。
+门禁未重跑：提交前 apps/packages 写集指纹与门禁时逐字一致，引用 `reports\task51-gate\summary.txt`（PASS / DESKTOP_TESTS=1236 / RUN_AT=2026-11-29 10:41:46；其 HEAD=5f28934 为英化重写前参考，树内容恒等，对照 `reports\b31-hash-map.txt`）。
+push 后硬判据：`git ls-remote origin refs/heads/main` == `git rev-parse HEAD` 逐字相等（脚本内断言通过）。
+
+**v1.0.1 发布（机制 b：只打包、不重编）**：构建树 app.so = 9,487,240 B / `5DB5E52A57725DB5` 盘上复核未变 ⇒ `make_installer.ps1 -Version '1.0.1'`（该脚本从不编译）。
+新包 `release\actlog-Setup-1.0.1.exe` = **22,913,052 B / sha16 `F846077360581B70` / 全串 `f846077360581b7073d3c4923c6b64362f714ba9d248cfd7b99b3ca50680d58d`**；staging `payload_20261129-152444`（36 文件 / 60,764,882 B）与构建树逐文件 sha256 全等 ⇒ PAYLOAD_IDENTITY=True。
+B30 包（22,913,012 B / `F6FEF5943FD60336`）改名归档 `reports\_release_archive_b30\actlog-Setup-1.0.0_b30prev_20261129-152351.exe`（回读同 sha16）；release 顶层 EXE_COUNT=1。
+载荷同一性证明代替重新装机：B30 装机回读（`reports\b30-install.txt` PAYLOAD_MATCH=True / DB_UNCHANGED=True）覆盖同一 app.so。**诚实边界：1.0.1 包未重新装机、未停用户运行实例**；英文周表六列表头肉眼验收仍挂用户人工项，不因发布闭合。
+GitHub：annotated tag v1.0.1（英文注解）+ `gh release create v1.0.1 --verify-tag`（资产位置参数，gh 2.96 无 --asset flag）；回读数见 `reports\v101-publish-report.txt`（size/sha/peeled/URL 逐项断言）。
+
+**真源补登**：AGENTS.md R3 新增 v1.0.1 真源行（B30 行降为历史）；R2 基线 +1225 → **+1236**（阶梯补 1236(B30 +11)）。
+
+**进行中**：B31 小修（Learning Management→Learning + 极窄周表断词余量）与 B32 学习管理页大批次（W1 core_db v4 ∥ W3 l10n 先行）已派工，契约真源 `docs\b32-plan.md`；B31/B32 自身 commit/push 未授权，收口后须问。
+
+证据：`reports\v101-publish-report.txt` / `reports\v101-installer-out.txt` / `reports\b30-commit-publish.py`。
