@@ -69,7 +69,7 @@
 - [x] W2 core_data 收口
 - [x] W4 UI 收口
 - [x] 全量门禁 PASS + 台账/AGENTS 补登
-- [ ] B31/B32 commit+push（须用户当轮授权）
+- [x] B31/B32 commit+push（须用户当轮授权）
 
 ## 6. 目标确认（B33，2026-11-29 控制器追加）
 

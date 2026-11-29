@@ -2783,3 +2783,20 @@ task61 +13 / b17 +7 / b16 +7 / b14 +6 = **33 全绿**；analyze 逐字 `No issue
 **本轮工具坑（写给后续环）**：① **门禁白名单补白必须按插入点定位**（§11.45 已记）：用「路径首次出现」定位会被既有同名条目误导；② **`.ps1` 必须纯 ASCII**，中文一律从 UTF-8 片段文件读入后拼装（本环中文在 `reports\b32-stage-3\fragments.md`，脚本 `reports\b32-stage-3\writeback-final.ps1` 纯 ASCII）；片段文件放 `reports\`（整目录被 gitignore，不进 `STATUS_LINES`）；③ **改 AGENTS.md 必须按内容锚点定位行、不得按行号硬写**（本环新增一行会让 §2 之后所有行号 +1，R3 区块行号随之位移，但内容必须逐字节相等）；④ **行尾分治**：`AGENTS.md` / `docs\b32-plan.md` 纯 LF，`docs\handoff-ledger-b9-w4.md` 纯 CRLF，追加台账必须按 CRLF 写入，混行尾即破。
 
 **台账回写（本环）**：`docs\relay.json` 先 `append_stage id=3`（stage 3 = ledger-and-agents-writeback），再 `stage_done=3` + `notes_append` + `ledger_docs_append` + `bump_current_stage`；每次提交前 `-DryRun`、提交后回读新 sha256；stage 3 的 `session_id` = `mvs_545bf303007345a3ae10f86568f8d4b9`（本环会话，门禁自动登记进 `sessions[]`）。**下一环 = stage 4（commit-brief-and-stop）**：产出 `git status --porcelain --untracked-files=all` 精确清单并切成 (a) B31+B32 产品代码 / 文档 / 报告 / `AGENTS.md` 与 (b) 台账上仍挂账的 relay 装置产物，给 commit message 草案与 push 目标，**零 git 写操作**，台账 `set_status=blocked` + `blocked_on_append`「git commit and push require user authorization in the initiating session」，`relay-lock.ps1 -Action release` 释放链锁，停链等用户当轮授权。
+## 11.47 B32 收口第 3 段：用户当轮授权后的 commit + push（A 组 39 条，2026-11-29 20:17:59）
+
+
+
+**背景**：§11.46 收口的是 relay stage 3（台账与 AGENTS 补登），当时 B31/B32 的 git 写操作属人工验收点、**未做**。stage 4（commit-brief-and-stop）产出 `docs\relay\b32-stage-4-commit-brief.md` 与两个 commit message 草案（`reports\b32-stage-4\commit-message-A.txt` / `-B.txt`），台账 `docs\relay.json` 收口为 `status=blocked` + `blocked_on`「git commit and push require user authorization in the initiating session」，链锁释放、停链等授权。
+
+
+
+**授权（用户当轮决定）**：2026-11-29 20:15 用户在问卷中勾选「提交 A 组并推送 origin main」——A 组＝B31+B32 批次载荷 **39 条**；B 组（relay 装置产物 45 条）与 C 组（`docs/incident-20261125-phantom-rollback.md`、`preview.png` 删除）**不提交**。
+
+
+
+**执行（发起会话 `mvs_ed9d78390b20444c8ef52f76c37d677d` 盘上实测）**：① 提交前暂存集合逐条核验：`git diff --cached --name-only` = **39 条**，与简报 A 组清单完全一致（`STAGED_NOT_IN_A=0`）；`docs/relay.json`、`docs/RELAY-ADAPTATION.md`、`docs/incident-20261125-phantom-rollback.md`、`preview.png` 均**未入暂存**，`docs/relay/**` 命中 0 条。② commit = **`feefe6a3e978fa8e41b21eca5d6544ee7095c845`**（`feat(learning): B31+B32 learning management page closeout`，39 files changed / 15772 insertions(+) / 5637 deletions(-)），message 逐字取自 `reports\b32-stage-4\commit-message-A.txt`。③ push：`3f3ae2d..feefe6a  main -> main`，`PUSH_EXIT=0`；回读 `git ls-remote origin main` = `feefe6a...` = 本地 HEAD，**远端与本地一致**。④ `docs\b32-plan.md` §5 最后一行在 A 组提交时**保持未勾选**，授权落地后由控制器**等长替换**为 `- [x]`，随本节单独入库。⑤ 工具坑：`docs/handoff-ledger-b9-w4.md` 提交时提示 `CRLF will be replaced by LF`，真因是仓库自带 `.gitattributes`（`*.md` → `text eol=lf`），非 `core.autocrlf`，属预期现象。
+
+
+
+**诚实边界（未闭合项照旧）**：① **B32 仍未打包、未装机、未肉眼验收**——`release\` 顶层唯一可分发包仍是 B30 的 `actlog-Setup-1.0.1.exe`（22,913,052 B / sha16 `F846077360581B70`），**不是** B32 的包；② B 组 relay 装置产物仍**未入库**（45 条留在工作区），如需入库须另走一次提交（`-B.txt`）；③ `preview.png` 的删除是工作区既有状态，本轮**未 restore 也未提交**；④ 门禁结论取自 stage 2 亲跑真值（`reports\task51-gate\summary.txt`，RUN_AT 2026-11-29 19:06:10，`GATE_VERDICT=PASS` / `DESKTOP_TESTS=1245` / `CORE_DATA_TESTS=230` / `CORE_DB_TESTS=111` / `CORE_DOMAIN_TESTS=91` / `VIOLATIONS=0` / `OUT_OF_SET=0` / `PS1_ASCII_VIOLATIONS=0`），本环**未重跑**门禁。
