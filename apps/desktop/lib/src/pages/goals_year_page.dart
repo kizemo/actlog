@@ -505,13 +505,13 @@ class _GoalsYearPageState extends ConsumerState<GoalsYearPage> {
           GoalRowActions(
             editKey: 'goal-year-row-edit-${goal.id}',
             deleteKey: 'goal-year-row-delete-${goal.id}',
-            onEdit: () => _editGoal(goal),
             onDelete: () => _deleteGoal(goal),
             t: t,
             goalId: goal.id,
             isDone: goal.isDone,
             onToggleDone: () => _toggleDone(goal),
             // B20：铅笔下线；行编辑入口在「方法和措施」格，标题格是就地编辑。
+            // B30 D-5：不再传 `onEdit`（铅笔永不渲染 ⇒ 死参数）。
             showEditButton: false,
           ),
         ],

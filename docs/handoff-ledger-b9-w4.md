@@ -2541,3 +2541,115 @@ run#1（`bg_c715df26`）FAIL 定性：唯一红 priority_chips「优先级标签
 
 1. 用户肉眼验收本轮新截图（今日页 / 待办池 / 目标页 / 项目页 / 日历页）。
 2. 若 03:30 之前任务未完，先 `shutdown /a` 再重设关机时间。
+## 11.42 B30 收口：英文态目标周表断词修复（W1）+ `GoalRowActions.onEdit` 死参数清理（W2）（2026-11-29 10:49:14）
+
+**本节是 B30 的权威结论**；所有数字由 `reports\b30-ledger-append.py` 在运行时从盘上产物回读（门禁真值 `reports\task51-gate\summary.txt`、构建日志 `reports\b30-build.log`、安装器回执 `reports\b30-installer.txt`、装机回读 `reports\b30-install.txt`），不是从摘要抄的。
+
+### 一、批次范围与裁决（合同：`docs\b30-plan.md`，12148 字节 / sha16 `1C407F9CC36D8A7E`）
+
+- **W1 英文态目标周表断词**：控制器从已发布 README 截图（`docs\task40\screenshots\goals-en.png`）裁切放大取证（`reports\b30-probe\goals-week-table-zoom.png`，226219 字节）看见表头「Quadrant」被硬断成「Quadran」+「t」；根因是 `apps\desktop\lib\src\widgets\goal_week_table.dart` 列宽硬编码（order 44 / quadrant 56 / due 92 / done 64，操作列 80）且表头 `Text` 无 `maxLines`/`softWrap` ⇒ Flutter 硬断单词。**订正一条控制器早先的错记**：被断成「Schedul」+「e it」的是**象限列**的 Q2 短标签 `Schedule it`（`apps\desktop\lib\src\l10n\parts\domain.dart:341` `quadrantQ2ShortLabel`），**不是**完成期限格的日期 —— 以源码与 W1 的复核为准。
+- **D-1**：列宽按本列实测文本自适应（`TextPainter` 量测 + UAX #14 断行单位），**不写死语言分支**；中文态实测宽度不大于旧常量时保持旧常量不变。
+- **D-2**：调整后「目标」标题列宽**不得低于调整前**；超预算时先从「服务于」弹性列回收、再从「优先顺序」列回收（其下限 = 表头实测宽 + 4）；**不得**从标题列扣。
+- **D-3**：表头单词完整（词间可折行）、完成期限格与象限格整词不拆、不出省略号。
+- **D-4**：不改窄屏堆叠分支、不改月/年页表格、不改 l10n 文案、不改列集合语义与既有 `ValueKey`、**不改版心上限 770/860**、不改上游面板位置与宽度。
+- **D-5**：`GoalRowActions.onEdit` 由 `required` 改**可选**；铅笔仅在 `showEditButton == true` **且** `onEdit != null` 时渲染；月页 / 年页不再传 `onEdit`，周页照旧；宽度口径 `widthFor` / `width` / `totalWidth` 沿用不变。
+- **D-6**：本批只交代码 + 用例 + 台账，**不动 README、不做 git 写操作**（commit / push / tag / release 均属人工验收点）。
+- **本批不做**：全仓约 200 个 Dart 文件末行无 LF —— 实测属既有约定，抽样结论不作数，本批不铺开无关 diff。
+
+### 二、真实版面宽度的控制器独立推导（B30 追加裁决）→ 已被 W1-fixup 实测链取代
+
+`GoalsWeekPage` 挂在 `apps\desktop\lib\src\pages\goals_page.dart:116` ⇒ 走普通壳层链：宽屏 `ledger_shell.dart:165-187` 的 `Row[Expanded(LedgerPaper(maxWidth: wide?860:770)), ToolRail(290)]`（纸面与右栏是兄弟列）+ 纸面默认内边距 `EdgeInsets.fromLTRB(26,20,26,30)`（横向 52）+ 周页 `goals_week_page.dart:122-152` 的 `Expanded(dropArea) + panelGap(14) + SizedBox(railWidth=290)`。**控制器初稿结论「周表可用宽 = 纸面宽 − 52 − 14 − 290 = 标准 414 / 宽 504」是错的**，原因有二：① **纸面内边距在限宽盒之外**（`LedgerPaper` 的 padding 不从 `maxWidth` 里扣），扣减模型不成立；② **周表外层卡片还要再扣 26**（`EdgeInsets.all(12)` + `Border.all(1)`，各边 1px）。W1-fixup 棒真挂 `LedgerShell` 实测纸面内容宽 == 770 / 860 对账后坐实：**表可用宽 = 530 / 440 / 394 / 917 / 462**（视口 1920 / 1440 / 1280 / 1279 / 520）。**以该实测链为真值**；控制器初稿 414 / 504 视为更紧的安全余量，「414」是窄纸面场景下的一个观测宽度，不是标准纸面宽。窄于 `ToolRail.minColumnWidth(210)+14+290=514` 时走堆叠分支，周表独占纸面内宽。
+
+### 三、门禁（控制器亲跑，不采信 worker 自报）
+
+- 脚本：`reports\task51-gate.ps1 -ExpectDesktopTests 1236`（白名单已由控制器补录 `apps/desktop/test/b30_*.dart`、`docs/b30-plan.md`、`docs/handoff-b30-*.md`、`reports/b30-*` 及 W1/W2 三个源文件；按 B26 / B27 / B28 同口径带 `-ExcludePaths 'preview.png'` —— 该文件是 relay 装置的既有删除，不属本批；**未**排除任何测试文件 ⇒ `GATE_EXCLUDED=8` 全部是 relay 装置文档）。
+- 真值文件：`reports\task51-gate\summary.txt`（`RUN_AT=2026-11-29 10:41:46` / `HEAD=5f28934`）。
+- `GATE_VERDICT=PASS` / `GATE_FAILURES=0` / **`DESKTOP_TESTS=1236` = `DESKTOP_EXPECTED=1236`** / `CORE_DATA_TESTS=204` / `CORE_DB_TESTS=98` / `CORE_DOMAIN_TESTS=91` / 四包 analyze 逐字 `No issues found!` / `VIOLATIONS=0` / `OUT_OF_SET=0` / `GATE_EXCLUDED=8` / `PS1_ASCII_VIOLATIONS=0`。
+- R2 前置：门禁脚本自带 `apps\desktop\build\test_cache\build` 改名挪走（`CACHE_MOVED=...`）。
+
+### 四、出包（R3 严格两步 + 旧包改名归档，不删文件）
+
+1. `reports\b30-build.ps1`（内部在 `apps\desktop` 目录内跑 `flutter build windows --release`）⇒ `BUILD_EXIT=0`（回执 `reports\b30-build-console.txt`；`reports\b30-build.log` 是构建原生日志，不含 `KEY=` 行）；构建树 `data\app.so` = **9487240 字节 / sha16 `5DB5E52A57725DB5` / mtime 2026-11-29 10:45:11**（≠ 上一轮构建树 `07914C477EC2FB8E` ⇒ `RECOMPILE_CHANGED=True`，确为重编）。**重编判据只比 `data\app.so` 的 sha16**；启动器 `actlog.exe` 恒定，**不得作判据**（坑 110）。
+2. `tools\build\make_installer.ps1 -Version '1.0.0'` ⇒ `INSTALLER_EXIT=0`；产物 `actlog-Setup-1.0.0.exe` = **22913012 字节 / sha16 `F6FEF5943FD60336`**。
+3. 旧包（B29，`actlog-Setup-1.0.0.exe`，**22909256 字节 / sha16 `F256E48408059669`**，亦即 GitHub Release v1.0.0 已发布资产）**改名**挪入 `reports\_release_archive_b30\actlog-Setup-1.0.0_b29prev_20261129-104659.exe`（归档件回读同字节同 sha16），**未删除**；`release\` 顶层现共 **1 个 exe，仅此 1 个可分发**（`RELEASE_EXE_COUNT_OK=True`）。
+
+### 五、装机回读（控制器亲跑）
+
+- `reports\b30-install.txt`：`INSTALLER_EXITCODE=0`；装机 `D:\Program Files\actlog\data\app.so` = **5DB5E52A57725DB5 / 9487240 字节**，与构建树逐字一致 ⇒ **`PAYLOAD_MATCH=True`**。
+- 用户活库 `D:\Program Files\actlog\userdata\actlog.db` = **499712 字节 / sha16 `54591FB211D64187`** ⇒ **`DB_UNCHANGED=True`**（零写入）。
+- 重拉：`RELAUNCH_PID=592512` / `RELAUNCH_ALIVE=1`。
+
+### 六、证据路径
+
+- 门禁真值：`reports\task51-gate\summary.txt`
+- 构建日志：`reports\b30-build.log`；安装器回执：`reports\b30-installer.txt`；装机回读：`reports\b30-install.txt`
+- W1 A/B 必红实证：`reports\b30-w1-ab.md`（6680 字节 / sha16 `81E009AB4CDCD41A`）
+- W2 A/B 必红实证：`reports\b30-w2-ab.md`（2479 字节 / sha16 `D3BBAAB2E8641C6C`）
+- 断词取证裁切图：`reports\b30-probe\goals-week-table-zoom.png`（226219 字节）；裁切脚本：`reports\b30-probe-crop.py`
+- 计划：`docs\b30-plan.md`（12148 字节 / sha16 `1C407F9CC36D8A7E`）；交接：`docs\handoff-b30-20261129.md`
+
+### 七、本轮踩到的坑
+
+- **坑 126（压缩摘要里的值几乎全错）**：控制器初稿把断词格记成「完成期限格」，worker 读源码后订正为**象限列** `Schedule it`（`parts\domain.dart:341`）⇒ 台账数字必须回读盘上产物，worker 的源码复核优先于控制器的截图目测。
+- **坑 127（推算宽度 ≠ 真实宽度）**：worker 初稿用 918 作测试场景宽度（推算值），控制器独立推导的 **414 / 504** 也同样是错的（漏了「padding 在限宽盒之外」与「卡片 EdgeInsets.all(12)+Border.all(1) 再扣 26」）⇒ **真值 = W1-fixup 实测的 530 / 440 / 394 / 917 / 462**（真挂 `LedgerShell` 对账 770 / 860）。**验收场景必须来自代码链推导 + 真挂实测，不能来自推算，也不能来自控制器的第一手推导**。
+- **坑 128（门禁白名单漏登记 ⇒ 首跑 `OUT_OF_SET=1`）**：新增测试文件与新报告文件必须先补录进 `reports\task51-gate.ps1` 的 `$patterns`，且**不传** `-ExcludePaths`。
+
+### 八、未做项与诚实边界
+
+- **观感类一律未做肉眼验收**：英文态周表表头不再断词这件事，控制器只有 widget 契约 + 几何断言证据，**没有**真机截图；真实字体（雅黑 / Segoe UI）下的字宽与 `flutter_test` 测试字体不同 ⇒ 「变宽量」的绝对数值只对测试字体成立，「整词不拆 / 中文不变 / 标题列不缩水」的行为结论与字体无关。
+- 未在真机 1280 / 1440 / 1920 视口下跑成品；窄屏堆叠分支按 D-4 未触碰、也未在窄屏下重测。
+- 窄纸面（414）下「Serves」表头是否仍断词，按 D-2（不得从标题列扣预算）可能无法同时满足，见 `reports\b30-w1-ab.md` 的实测记录与本批遗留登记。
+- git 写操作（commit / push / tag / release）**本批一律未做**，属人工验收点；工作树另混有上一轮 relay 装置产物（`docs\relay\*`、`docs\relay.json` 等）与 `preview.png` 删除，提交时须按坑 97 的偏移截断法**部分暂存**、不得整文件提交 `AGENTS.md`。
+- B30 新包**是否作为 v1.0.1 对外发布**待用户拍板。
+
+### 九、下一步
+
+1. 用户肉眼验收：英文态目标页周表表头（Quadrant / Due / Serves / Order / Goal / Done 六列不再断词）。
+2. 用户拍板 B30 新包是否对外发布（v1.0.1）。
+3. 下一批候选：窄纸面（414）下「Serves」表头断词（若本批登记为遗留）、英文态左导航「Learning Management」折行（B29 已登记）、学习管理页（`docs\b19-plan.md` §14）开工波次与验收口径。
+
+## 11.43 B31 前置：方案 A 历史英化重写收口（2026-11-29，控制器亲跑）
+
+**本节是方案 A（GitHub 对外可见文本英化）的权威结论**；所有数字由 `reports\b31-ledger-append.py` 在运行时从盘上产物回读（三个 result JSON、备份 bundle、门禁真值、release 包），不是从摘要抄的。
+
+### 一、背景与裁决
+
+- 用户指出 GitHub 仓库页文件列表右列（各路径最近提交标题）大量中文。侦察坐实：112 条提交中 91 条中文标题；被跟踪中文文件名 26 个（2 个根文件 + 24 个 docs\ 历史文档）；README 对两个根文件零引用；tag v1.0.0 注解已是英文。
+- 用户问卷裁决选**方案 A**：翻译全部历史提交标题 → 重写公开历史 → force push main → 重指向 annotated tag v1.0.0（Release 资产不动）→ 两个被跟踪中文根文件改英文名。**force push 已获用户明确授权**。
+- R9（对外可见文本一律英文：README / commit subject / Release 标题说明 / tag 注解 / 文件名；中文证据指针放 commit body；内部 docs/reports/台账可中文；历史重写须先经用户裁决）已写入 AGENTS.md §2（未提交，随 B30 提交）。
+
+### 二、执行架构（fresh-clone 重写，避开脏树）
+
+原仓库有 B30 + relay 未提交改动，filter-repo 拒脏树、filter-branch 收尾 reset --hard 会毁工作树 ⇒ 采用：bundle 全量备份 → `git clone --no-local` 到 `reports\_rewrite\actlog`（项目内，reports 被 gitignore）→ 克隆内 `git filter-repo --force --prune-empty never --prune-degenerate never --message-callback`（91 条精确 subject 映射，只换首行、body 逐字保留、未映射 CJK 立即失败）→ 树恒等校验 → 改名提交 → 从克隆 force push main 与 tag ref（强推 ref 不删 tag）→ 原仓库工作树改名 + fetch + `reset --mixed`（不动工作树，未提交改动全保留）。
+
+### 三、结果（运行时盘上回读）
+
+- 备份：`reports\b31-history-backup-20261129-121831.bundle`（21448300 字节 / sha16 `CC9C656B5F5483C3`，bundle verify 通过）。
+- 提交数 112 → **113**（91 条标题英化 + 1 条改名提交）；重写后中文标题 **0** 条；21 条原英文标题逐字未动；body 全部逐字保留。
+- OLD_HEAD=`5f289348a0791247f44a203e83af67552436df18` → NEW_HEAD=`24fb9323d2b7a267c5f4ed1e00a44966ed03c611`；改名提交的父树 == `9b4af29d963e7d9cca6b5296bb34a40d8cf4fa61`（与重写前 HEAD 树恒等 ⇒ 消息级重写未动任何内容）。
+- tag v1.0.0：对象 `72288f9201dc6a92fefaee528abb52b77f0cd98e` → `1db026a072d079adffbbb9498906fdece7b33f37`，peeled `8462afa805e07fc9d1aa92dc294bdc656ba7222f` → `a574ec4f5cd91978508ed4b78ca44b5154bed5e8`；注解仍为英文 `Actlog v1.0.0 - first public release`；强推 ref 未删 tag，Release 保持附着。
+- 远端硬判据：`ls-remote origin refs/heads/main` == NEW_HEAD 逐字相等（`24fb9323d2b7a267c5f4ed1e00a44966ed03c611`）；远端 tag peeled == `a574ec4f5cd91978508ed4b78ca44b5154bed5e8`。
+- GitHub Release v1.0.0 资产不变（gh release view 实测）：唯一资产 actlog-Setup-1.0.0.exe **22909256 字节**。
+- 根文件改名（内容未动，README 零引用无需修链）：核心需求MVP.md → `core-requirements-mvp.md`（8176 字节）；核心需求校验清单.md → `core-requirements-checklist.md`（431 字节）。改名提交 subject：`docs: rename core requirement docs to English filenames`。
+- 原仓库同步：`reset --mixed` 后 status 集合 == 基线 **46 行**（`reports\b31-status-before.txt`）逐字一致；B30 四个 lib 文件仍 M；relay 产物与 preview.png D 未动；根级被跟踪中文路径 = 0。
+- 旧 hash（5f28934 / 8462afa / 72288f9 等）在 docs/台账/AGENTS 中的引用自此均为「重写前参考」，旧→新对照表 `reports\b31-hash-map.txt`；历史文档本体不改。
+
+### 四、范围纪律与未决项
+
+- **24 个 docs\ 下被跟踪中文文件名**超出方案 A 裁决范围，未擅改，登记为用户决策项（批量改名会断大量内部引用）；清单见 `docs\handoff-b31-20261129.md`。
+- `高绩效人士的五项管理_全文.md` 被 .gitignore:57 忽略、未跟踪，GitHub 不可见，不动。
+- B30 英文周表六列表头肉眼验收仍挂（用户已选先行发布 v1.0.1，该项不因此闭合）。
+
+### 五、证据路径
+
+`reports\b31-rewrite-local.log` / `b31-rewrite-result.json` / `b31-push-result.json` / `b31-sync-result.json` / `b31-new-subjects.txt`（113 行）/ `b31-hash-map.txt` / `b31-msg-callback.py` / `b31-commit-subjects.txt`（重写前 112 行真源）/ `reports\b31-history-backup-20261129-121831.bundle`。
+
+### 六、下一步（接力新会话，队列顺序）
+
+1. **B30 commit+push**（英文 subject，R9；范围与部分暂存见 handoff；AGENTS.md 剥离 RELAY-PORT 托管块须按标记文本重定位——R9 插入后行号整体 +9 漂移，旧 BEGIN=697/END=721 失效）。
+2. **发布 v1.0.1**（机制先回读本台账 §11.41 与 make_installer/B29 先例；候选包 `release\actlog-Setup-1.0.0.exe` 22913012 字节 / sha16 `F6FEF5943FD60336`；B30 门禁基线 desktop 1236 / GATE_VERDICT=PASS / RUN_AT=2026-11-29 10:41:46；构建树 app.so 9487240 B / sha16 5DB5E52A57725DB5）。
+3. **B31 小修批次**（英文导航标签缩短 + 极窄周表断词余量；中文文案与栏宽 214 不动）。
+4. **学习管理页大批次**（`docs\b19-plan.md` §14；波次与验收口径待用户裁决）。
+
+完整交接：`docs\handoff-b31-20261129.md`（自带全文，新会话无需回翻派工书）。
+

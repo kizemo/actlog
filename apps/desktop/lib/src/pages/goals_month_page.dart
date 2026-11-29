@@ -658,12 +658,13 @@ class _GoalsMonthPageState extends ConsumerState<GoalsMonthPage> {
           GoalRowActions(
             editKey: 'goal-month-row-edit-${goal.id}',
             deleteKey: 'goal-month-row-delete-${goal.id}',
-            onEdit: () => _editGoal(goal),
             onDelete: () => _deleteGoal(goal),
             t: t,
             // B17 任务 F：行尾完成单选。`goalId` 只用来拼
             // `goal-row-done-<id>` 这个 ValueKey；宽度由 `totalWidth` 决定。
             // B20：铅笔下线，操作列宽度随之收窄（表头用同一个 widthFor）。
+            // B30 D-5：不再传 `onEdit` —— 铅笔永不渲染，传一个用不上的回调
+            // 就是死参数；`editKey` 保留（既有契约要求，且关掉铅笔时不渲染）。
             goalId: goal.id,
             isDone: goal.isDone,
             onToggleDone: () => _toggleDone(goal),

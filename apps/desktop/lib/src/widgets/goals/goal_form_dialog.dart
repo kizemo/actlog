@@ -630,12 +630,18 @@ class _GoalFormDialogState extends State<GoalFormDialog> {
 ///
 /// B20：新增 [showEditButton]（默认 true）。月 / 年页传 false 关掉铅笔、改由
 /// 点标题就地编辑，宽度按 [widthFor] 求值；周页与蓝图矩阵不传 ⇒ 行为不变。
+///
+/// B30（D-5）：[onEdit] 由必传改为**可选**。铅笔只在 [showEditButton] 为 true
+/// **且** [onEdit] 非 null 时渲染 —— 否则它就是「必传但永不触发」的死参数
+/// （月 / 年页 B20 起已把编辑入口搬到「方法和措施」格）。宽度口径不变：
+/// [widthFor] / [totalWidth] 仍只看 [showEditButton] 与 [onToggleDone]，
+/// 所以关掉铅笔的调用点必须显式传 `showEditButton: false` 才能一并收窄。
 class GoalRowActions extends StatelessWidget {
   /// 构造。
   const GoalRowActions({
     required this.editKey,
     required this.deleteKey,
-    required this.onEdit,
+    this.onEdit,
     required this.onDelete,
     required this.t,
     this.goalId,
@@ -664,8 +670,8 @@ class GoalRowActions extends StatelessWidget {
   /// 删除按钮的 ValueKey（如 `goal-month-row-delete-<id>`）。
   final String deleteKey;
 
-  /// 点「编辑」。
-  final VoidCallback onEdit;
+  /// 点「编辑」；null ⇒ 不渲染铅笔（B30 D-5）。
+  final VoidCallback? onEdit;
 
   /// 点「删除」。
   final VoidCallback onDelete;
@@ -686,6 +692,7 @@ class GoalRowActions extends StatelessWidget {
   ///
   /// B20：月 / 年页传 false（改由点标题就地编辑），周页与蓝图矩阵不传 ⇒
   /// 行为不变。
+  /// B30 D-5：铅笔真正渲染的条件是「本开关为 true」**且** [onEdit] 非 null。
   final bool showEditButton;
 
   /// 这一行操作列的实际宽度：铅笔关掉时按 [widthFor] 求值，完成单选再加宽。
@@ -700,6 +707,9 @@ class GoalRowActions extends StatelessWidget {
         ? 'goal-row-done'
         : 'goal-row-done-$id';
     final VoidCallback? toggle = onToggleDone;
+    // B30 D-5：铅笔 = 「开关打开」**且**「回调非 null」两条同时成立才渲染。
+    // 只关开关不传回调（或反之）都不渲染，杜绝「必传但永不触发」的死参数。
+    final VoidCallback? edit = showEditButton ? onEdit : null;
     // `IconButton` 默认按 `MaterialTapTargetSize.padded` 把点击区撑到 48×48，
     // 两个按钮就要 96 宽，会把这条 56 宽的操作列挤爆（实测溢出 40px）。
     // 这里显式 shrinkWrap，让点击区回到 `constraints` 给的尺寸。
@@ -712,10 +722,10 @@ class GoalRowActions extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            if (showEditButton)
+            if (edit != null)
               IconButton(
                 key: ValueKey<String>(editKey),
-                onPressed: onEdit,
+                onPressed: edit,
                 icon: const Icon(Icons.edit_outlined),
                 iconSize: 16,
                 padding: EdgeInsets.zero,
