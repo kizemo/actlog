@@ -2816,6 +2816,24 @@ task61 +13 / b17 +7 / b16 +7 / b14 +6 = **33 全绿**；analyze 逐字 `No issue
 
 
 
-**本段落盘范围**：① `AGENTS.md` §7 追加「批次 B32 提交与推送收口」条 + §5 追加坑 131（**§2 R3 真源行逐字节未动**：写前写后 R3 区块哈希对拍相等，另复核 §6/§7 标题在位、CR=0）；② 本节；③ `docs\relay.json` 追加一条 notes（台账 sha256 经 `-DryRun` → 正式提交 → 回读复核）。
+**本段落盘范围**：① `AGENTS.md` §7 追加「批次 B32 提交与推送收口」条 + §5 追加坑 131（**§2 R3 真源行逐字节未动**：写前写后 R3 区块哈希对拍相等，另复核 §6/§7 标题在位、CR=0）——**【更正，2026-11-29 事故后补注】此结论对提交 `ee690ed` 不成立**：那次写盘的内存自检虽报 R3 哈希相等，但落盘回读才暴 `R3_HASH_AFTER=NO_R3` / `LINES_AFTER=2` / `HAS_H6/H7/H8=False`，`AGENTS.md` 被整文件截断成 2 行、R3 真源行全部缺失，残缺文件仍被 commit 并 push（`ee690ed`，stat = 22 insertions / 736 deletions）；事故、还原与重做全过程见 §11.49，坑 132 已登记；② 本节；③ `docs\relay.json` 追加一条 notes（台账 sha256 经 `-DryRun` → 正式提交 → 回读复核）。
 
 **诚实边界（不变）**：① B32 **未打包、未装机、界面观感未肉眼验收**——`release\` 顶层唯一可分发包仍是 B30 的 `actlog-Setup-1.0.1.exe`（22,913,052 B / sha16 `F846077360581B70`），**不是** B32 的包；② B 组 relay 装置产物 45 条 + C 组 `docs\incident-20261125-phantom-rollback.md` + `preview.png` 的既有删除**仍未入库**（按用户当轮选择）；③ 门禁结论取自 stage 2 亲跑真值（`reports\task51-gate\summary.txt`，RUN_AT 2026-11-29 19:06:10，`GATE_VERDICT=PASS` / `DESKTOP_TESTS=1245` / `CORE_DATA_TESTS=230` / `CORE_DB_TESTS=111` / `CORE_DOMAIN_TESTS=91` / `VIOLATIONS=0` / `OUT_OF_SET=0` / `PS1_ASCII_VIOLATIONS=0`），本段**未重跑**门禁。
+
+## 11.49 事故更正与修复：`AGENTS.md` 写盘截断（`ee690ed` 已推送，本节所在提交即修复提交）
+
+**背景**：§11.48 记录了 `21c85e9` 推送成功与代理通道新坑（坑 131）。但那次写 `AGENTS.md` 的过程本身出了事故：提交 `ee690ed`（`docs(b32): record the authorized commit/push in the snapshot and log the proxy pitfall`，**已推送 origin/main**）把 `AGENTS.md` 从 736 行写成 **2 行**（stat = 22 insertions / 736 deletions），§2 R3 真源行（分发禁令 · 真源更新）被整段删除，远端 main 一度带着残缺真源文件。本节是事故的完整记录 + 更正 + 修复。
+
+**事故根因**：拼 `AGENTS.md` 全文件时用了 `[System.Collections.Generic.List[string]]` 的 `AddRange()` 接 PowerShell 数组，抛 `MethodException`（「无法将参数 collection 转换为类型 System.Object[]」）而脚本**未接住异常** ⇒ 拼装结果只剩随后单独 `Add()` 的两行 ⇒ 写盘后文件仅剩 2 行。与坑 129（管道摊平数组）同族，登记为 **坑 132**。
+
+**拦截点（为什么当时没当场拦住）**：写前**内存自检**曾报 R3 哈希相等（自检是在内存里做的），**落盘回读**才暴 `R3_HASH_AFTER=NO_R3` / `LINES_AFTER=2` / `HAS_H6/H7/H8=False`；这三项读数本应阻止入库，但残缺文件仍被 commit 并 push ⇒ 流程缺口 =「回读复检失败时没有硬拦提交」。本节连同坑 132 一并记为教训。
+
+**还原（字节级来源，不靠肉眼重写）**：写盘前已留字节级副本 `reports\agents-pre-commit-push-20261129.md`（465,216 B / 736 行 / 纯 LF / 无 BOM），用它一次性还原；判同用 `git diff 21c85e9 -- AGENTS.md --stat`（**不用** `git show | Out-String` 比 sha —— 它会把行尾转成 CRLF）。
+
+**重做（逐行 `ArrayList.Add()` + 两轮自检）**：改用 `[System.Collections.ArrayList]` 逐行 `.Add()`，**不用** `List[string].AddRange()`；写前内存自检通过（行数增量、§6/§7/§8 标题在位、R3 区块哈希写前写后相等）→ 写盘 → 回读复检。当前 `AGENTS.md` = **738 行 / 469,463 B / CR=0 / 无 BOM**，R3 区块 sha256 = `0C932429AC143FEE7B49D570B56E1A6FF88B99846D91550A43726C5637387F5E`（与真源基准 `0C932429…` 一致）；`git diff 21c85e9 -- AGENTS.md` = **仅 3 行新增**（§5 坑 131、坑 132、§7「批次 B32 提交与推送收口」条），**0 行删除**。
+
+**留证与更正**：① `reports\agents-pre-commit-push-20261129.md`（写盘前字节级副本）；② `reports\agents-good-21c85e9.bin`（`21c85e9` 的 `AGENTS.md` 导出）；③ 本节即更正件——§11.48「本段落盘范围」里那句「§2 R3 真源行逐字节未动」**对 `ee690ed` 不成立**，已在该处就地加注更正（append-only 原则下不改写历史段落）；④ 坑 132 已登记进 `AGENTS.md` §5。
+
+**修复后状态**：本节所在提交即修复提交（内容 = `AGENTS.md` 还原重做 + 本节更正），推送走本机代理 SOCKS5 通道 `socks5h://127.0.0.1:7897`（坑 131 口径）；推送结果与最终 sha 由 `docs\relay.json` 的追加 note 记录（链台账 append-only，属工作区状态，未随本提交入库）。
+
+**诚实边界（不变）**：① B32 **仍未打包、未装机、界面观感未肉眼验收**——`release\` 顶层唯一可分发包仍是 B30 的 `actlog-Setup-1.0.1.exe`（22,913,052 B / sha16 `F846077360581B70`）；② 本次修复**只动 `AGENTS.md` 与本台账**，零改动 `apps\**` / `packages\**`（R1）、零删除（R4）；③ 本段**未重跑**门禁（AGENTS.md 与台账不在用例/analyze 判据内，门禁结论仍取自 `reports\task51-gate\summary.txt`，RUN_AT 2026-11-29 19:06:10，`GATE_VERDICT=PASS` / `DESKTOP_TESTS=1245` / `CORE_DATA_TESTS=230` / `CORE_DB_TESTS=111` / `CORE_DOMAIN_TESTS=91` / `VIOLATIONS=0` / `OUT_OF_SET=0` / `PS1_ASCII_VIOLATIONS=0`）。
