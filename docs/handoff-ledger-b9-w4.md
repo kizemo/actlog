@@ -2800,3 +2800,22 @@ task61 +13 / b17 +7 / b16 +7 / b14 +6 = **33 全绿**；analyze 逐字 `No issue
 
 
 **诚实边界（未闭合项照旧）**：① **B32 仍未打包、未装机、未肉眼验收**——`release\` 顶层唯一可分发包仍是 B30 的 `actlog-Setup-1.0.1.exe`（22,913,052 B / sha16 `F846077360581B70`），**不是** B32 的包；② B 组 relay 装置产物仍**未入库**（45 条留在工作区），如需入库须另走一次提交（`-B.txt`）；③ `preview.png` 的删除是工作区既有状态，本轮**未 restore 也未提交**；④ 门禁结论取自 stage 2 亲跑真值（`reports\task51-gate\summary.txt`，RUN_AT 2026-11-29 19:06:10，`GATE_VERDICT=PASS` / `DESKTOP_TESTS=1245` / `CORE_DATA_TESTS=230` / `CORE_DB_TESTS=111` / `CORE_DOMAIN_TESTS=91` / `VIOLATIONS=0` / `OUT_OF_SET=0` / `PS1_ASCII_VIOLATIONS=0`），本环**未重跑**门禁。
+## 11.48 B32 收口第 4 段：第二次提交推送成功 + 代理通道新坑（2026-11-29 20:35）
+
+
+
+**背景**：§11.47 记录了主提交 `feefe6a` 与随节提交的记账提交。记账提交 `21c85e9`（`docs\b32-plan.md` §5 末行打勾 + §11.47）本地已提交，但 20:19 起推送被网络阻断，链在 `status=done` 状态下挂账等通道恢复。
+
+
+
+**推送终态（盘上实测）**：**20:35 一次成功**，走**本机代理 SOCKS5 通道** `socks5h://127.0.0.1:7897` ⇒ `feefe6a..21c85e9  main -> main`（exit 0）；`git ls-remote origin main` 回读 = `21c85e9b73e81a237f41d7c5487775343e579d97` = 本地 HEAD，`ahead/behind = 0/0`。
+
+
+
+**根因与新坑（已登记进 `AGENTS.md` §5 坑 131）**：用户全局 `~/.gitconfig` 的 `http.proxy` / `https.proxy` = `http://127.0.0.1:7897`，该端口 **HTTP CONNECT 路径死**（schannel `failed to receive handshake`、openssl `unexpected eof`）而**同端口 SOCKS5 仍通**（curl 200）；直连 443 被 RST（`Recv failure: Connection was reset` / `Failed to connect to github.com port 443 after 21s`）；`~/.ssh` 无密钥 ⇒ SSH 不可用。⇒ 判据必须**用 curl 不用 git**、两路都试、单次 `-c` 覆盖选通道、**不得改用户全局 git config**。
+
+
+
+**本段落盘范围**：① `AGENTS.md` §7 追加「批次 B32 提交与推送收口」条 + §5 追加坑 131（**§2 R3 真源行逐字节未动**：写前写后 R3 区块哈希对拍相等，另复核 §6/§7 标题在位、CR=0）；② 本节；③ `docs\relay.json` 追加一条 notes（台账 sha256 经 `-DryRun` → 正式提交 → 回读复核）。
+
+**诚实边界（不变）**：① B32 **未打包、未装机、界面观感未肉眼验收**——`release\` 顶层唯一可分发包仍是 B30 的 `actlog-Setup-1.0.1.exe`（22,913,052 B / sha16 `F846077360581B70`），**不是** B32 的包；② B 组 relay 装置产物 45 条 + C 组 `docs\incident-20261125-phantom-rollback.md` + `preview.png` 的既有删除**仍未入库**（按用户当轮选择）；③ 门禁结论取自 stage 2 亲跑真值（`reports\task51-gate\summary.txt`，RUN_AT 2026-11-29 19:06:10，`GATE_VERDICT=PASS` / `DESKTOP_TESTS=1245` / `CORE_DATA_TESTS=230` / `CORE_DB_TESTS=111` / `CORE_DOMAIN_TESTS=91` / `VIOLATIONS=0` / `OUT_OF_SET=0` / `PS1_ASCII_VIOLATIONS=0`），本段**未重跑**门禁。
