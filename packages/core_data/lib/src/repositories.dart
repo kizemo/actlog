@@ -23,11 +23,17 @@ import 'package:core_domain/core_domain.dart';
 import 'package:core_domain/core_domain.dart' as domain;
 import 'package:drift/drift.dart';
 
+import 'learning.dart';
 import 'mood.dart';
 import 'models.dart';
 import 'priority.dart';
 import 'recurring.dart';
 import 'support.dart';
+
+// 学习仓储（schema v5）单独成文件，但对外仍从本库导出 —— 这样
+// `package:core_data/core_data.dart` 的导出表（只 export 本文件）无需改动，
+// UI 侧 `repos.learning` 与 `LearningPlanStatus` 等类型一次性可见。
+export 'learning.dart';
 
 /// 日志模式：完整版。
 const String dayModeFull = 'full';
@@ -1589,6 +1595,7 @@ final class ActLogRepositories {
     habit = HabitRepository(db, oplog);
     settings = SettingsRepository(db, oplog);
     recurring = RecurringTaskRepository(db, oplog, planItem);
+    learning = LearningRepository(db);
   }
 
   /// 数据库句柄。
@@ -1617,4 +1624,10 @@ final class ActLogRepositories {
 
   /// 循环任务仓储（schema v2）。
   late final RecurringTaskRepository recurring;
+
+  /// 学习仓储（schema v5）：分类 / 资料 / 分节 / 计划 / 日程。
+  ///
+  /// 学习五表**不在同步白名单**，没有 `origin_device_id` / `rev` /
+  /// `deleted_at`，因此该仓储不走 oplog，详见 `learning.dart` 顶部注释。
+  late final LearningRepository learning;
 }

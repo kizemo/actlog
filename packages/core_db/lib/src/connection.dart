@@ -23,7 +23,8 @@ part 'connection.g.dart';
 
 /// ActLog 数据库。
 ///
-/// 18 张表（schema v1 的 14 张 + v2 新增 2 张循环任务表 + v3 新增 2 张目标表），
+/// 23 张表（schema v1 的 14 张 + v2 新增 2 张循环任务表 + v3 新增 2 张目标表
+/// + v5 新增 5 张学习表；v4 只给 project_milestone 加了一列，不新增表），
 /// schema 版本见 [currentSchemaVersion]。
 @DriftDatabase(
   tables: [
@@ -45,6 +46,11 @@ part 'connection.g.dart';
     RecurringOccurrence,
     Goal,
     GoalLink,
+    LearningCategory,
+    LearningMaterial,
+    LearningSection,
+    LearningPlan,
+    LearningSession,
   ],
 )
 class ActLogDatabase extends _$ActLogDatabase {

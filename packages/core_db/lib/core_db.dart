@@ -11,4 +11,5 @@ library;
 export 'src/tables.dart';
 export 'src/connection.dart';
 export 'src/migrations.dart';
+export 'src/learning_seed.dart';
 export 'src/oplog_writer.dart';

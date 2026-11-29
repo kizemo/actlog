@@ -81,6 +81,21 @@ abstract final class TableNames {
 
   /// 目标关联（schema v3 新增；多态指针，不建外键）。
   static const String goalLink = 'goal_link';
+
+  /// 学习资源分类（schema v5 新增）。
+  static const String learningCategory = 'learning_category';
+
+  /// 学习资料（一篇讲义 / 一本书 / 一套音频；schema v5 新增）。
+  static const String learningMaterial = 'learning_material';
+
+  /// 学习分节（资料内的 Day / 单元；schema v5 新增）。
+  static const String learningSection = 'learning_section';
+
+  /// 学习计划（资料 + 每周哪些天 + 每天多少分钟；schema v5 新增）。
+  static const String learningPlan = 'learning_plan';
+
+  /// 学习日程 / 打钩记录（计划物化到某天的分节；schema v5 新增）。
+  static const String learningSession = 'learning_session';
 }
 
 /// 用户配置（键值对，同步）。
@@ -1343,6 +1358,238 @@ class GoalLink extends Table {
         "CHECK (target_type != 'goal' OR target_id != goal_id)",
     'CONSTRAINT goal_link_target_unique '
         'UNIQUE (goal_id, target_type, target_id)',
+  ];
+}
+
+// =============================================================================
+// schema v5 · 学习五表
+// =============================================================================
+// 列清单逐字照 docs/b19-plan.md §3.2。三条与既有 18 表不同的约定，
+// 都是计划里的**显式裁决**，不是遗漏：
+//   1. 不建硬外键（引用完整性由仓储层校验）—— 与既有 18 表风格一致；
+//   2. 不加 deleted_at / origin_device_id / rev（学习数据本批不进同步白名单）；
+//   3. 不加正文 / content 列 —— 本模块是**进度追踪器**，不是阅读器。
+// `total_minutes` 是分节聚合缓存（派生值），`learning_session.minutes` 是
+// 计划生成时刻的**快照**，分节后续被改不影响已生成的日程。
+// =============================================================================
+
+/// 学习资源分类（schema v5 新增；如「语言」「诗词文学」「管理营销」）。
+@TableIndex(name: 'idx_learning_category_sort', columns: {#sortOrder, #name})
+class LearningCategory extends Table {
+  /// 表名。
+  @override
+  String get tableName => 'learning_category';
+
+  /// 主键（UUIDv7 文本 / 固定种子 id）。
+  @override
+  Set<Column> get primaryKey => {id};
+
+  /// 实体 ID。
+  TextColumn get id => text()();
+
+  /// 分类名（同库内唯一）。
+  TextColumn get name => text()();
+
+  /// 展示排序（升序；小在前）。
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+
+  /// 归档标记（1 = 已归档，列表默认不显示）。
+  IntColumn get archived => integer().withDefault(const Constant(0))();
+
+  /// 创建时刻（Unix 毫秒）。
+  IntColumn get createdAt => integer()();
+
+  /// 最后更新时刻（Unix 毫秒）。
+  IntColumn get updatedAt => integer()();
+
+  /// 具名约束（v5 新增）。
+  @override
+  List<String> get customConstraints => const [
+    'CONSTRAINT learning_category_name_unique UNIQUE (name)',
+  ];
+}
+
+/// 学习资料（schema v5 新增；一篇讲义 / 一套音频 / 一本书）。
+@TableIndex(
+  name: 'idx_learning_material_category',
+  columns: {#categoryId, #sortOrder},
+)
+class LearningMaterial extends Table {
+  /// 表名。
+  @override
+  String get tableName => 'learning_material';
+
+  /// 主键。
+  @override
+  Set<Column> get primaryKey => {id};
+
+  /// 实体 ID。
+  TextColumn get id => text()();
+
+  /// 所属分类 id（不建外键）。
+  TextColumn get categoryId => text()();
+
+  /// 资料标题。
+  TextColumn get title => text()();
+
+  /// 出处 / 作者（可空）。
+  TextColumn get source => text().nullable()();
+
+  /// 简介（可空）。
+  TextColumn get summary => text().nullable()();
+
+  /// 分节时长聚合缓存（分钟；派生值，物化分节表后重算）。
+  IntColumn get totalMinutes => integer().withDefault(const Constant(0))();
+
+  /// 归档标记。
+  IntColumn get archived => integer().withDefault(const Constant(0))();
+
+  /// 展示排序。
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+
+  /// 创建时刻（Unix 毫秒）。
+  IntColumn get createdAt => integer()();
+
+  /// 最后更新时刻（Unix 毫秒）。
+  IntColumn get updatedAt => integer()();
+}
+
+/// 学习分节（schema v5 新增；资料内的 Day / 单元，是计划物化的最小单位）。
+@TableIndex(
+  name: 'idx_learning_section_material',
+  columns: {#materialId, #sortOrder},
+)
+class LearningSection extends Table {
+  /// 表名。
+  @override
+  String get tableName => 'learning_section';
+
+  /// 主键。
+  @override
+  Set<Column> get primaryKey => {id};
+
+  /// 实体 ID。
+  TextColumn get id => text()();
+
+  /// 所属资料 id（不建外键）。
+  TextColumn get materialId => text()();
+
+  /// 分节标题。
+  TextColumn get title => text()();
+
+  /// 预计时长（分钟，> 0）。
+  IntColumn get minutes => integer()();
+
+  /// 资料内排序。
+  IntColumn get sortOrder => integer()();
+
+  /// 创建时刻（Unix 毫秒）。
+  IntColumn get createdAt => integer()();
+
+  /// 最后更新时刻（Unix 毫秒）。
+  IntColumn get updatedAt => integer()();
+
+  /// 具名约束（v5 新增）。
+  @override
+  List<String> get customConstraints => const [
+    'CONSTRAINT learning_section_minutes_check CHECK (minutes > 0)',
+  ];
+}
+
+/// 学习计划（schema v5 新增；把资料按「每周哪几天 + 每天多少分钟」摊成日程）。
+@TableIndex(name: 'idx_learning_plan_status', columns: {#status, #materialId})
+class LearningPlan extends Table {
+  /// 表名。
+  @override
+  String get tableName => 'learning_plan';
+
+  /// 主键。
+  @override
+  Set<Column> get primaryKey => {id};
+
+  /// 实体 ID。
+  TextColumn get id => text()();
+
+  /// 被排程的资料 id（不建外键）。
+  TextColumn get materialId => text()();
+
+  /// 星期掩码：bit0 = 周一 … bit6 = 周日，取值 1..127。
+  IntColumn get weekdayMask => integer()();
+
+  /// 每天投入分钟数。
+  IntColumn get dailyMinutes => integer()();
+
+  /// 起始日 'YYYY-MM-DD'。
+  TextColumn get startDay => text()();
+
+  /// 状态：active / paused / done / archived。
+  TextColumn get status => text()();
+
+  /// 创建时刻（Unix 毫秒）。
+  IntColumn get createdAt => integer()();
+
+  /// 最后更新时刻（Unix 毫秒）。
+  IntColumn get updatedAt => integer()();
+
+  /// 具名约束（v5 新增）。
+  @override
+  List<String> get customConstraints => const [
+    'CONSTRAINT learning_plan_weekday_mask_check '
+        'CHECK (weekday_mask BETWEEN 1 AND 127)',
+    "CONSTRAINT learning_plan_status_check "
+        "CHECK (status IN ('active','paused','done','archived'))",
+  ];
+}
+
+/// 学习日程 / 打钩记录（schema v5 新增；L5/L6 的唯一落点）。
+@TableIndex(name: 'idx_learning_session_plan_day', columns: {#planId, #day})
+@TableIndex(name: 'idx_learning_session_day_status', columns: {#day, #status})
+class LearningSession extends Table {
+  /// 表名。
+  @override
+  String get tableName => 'learning_session';
+
+  /// 主键。
+  @override
+  Set<Column> get primaryKey => {id};
+
+  /// 实体 ID。
+  TextColumn get id => text()();
+
+  /// 所属计划 id（不建外键）。
+  TextColumn get planId => text()();
+
+  /// 排到哪一天 'YYYY-MM-DD'。
+  TextColumn get day => text()();
+
+  /// 分节 id（不建外键；分节被删也保留历史日程）。
+  TextColumn get sectionId => text()();
+
+  /// 时长**快照**（分钟）：分节后续被改不影响已生成的日程。
+  IntColumn get minutes => integer()();
+
+  /// 当日内的排序。
+  IntColumn get sortOrder => integer()();
+
+  /// 状态：planned / done / skipped。
+  TextColumn get status => text()();
+
+  /// 完成时刻（Unix 毫秒；仅 done 时有值）。
+  IntColumn get completedAt => integer().nullable()();
+
+  /// 创建时刻（Unix 毫秒）。
+  IntColumn get createdAt => integer()();
+
+  /// 最后更新时刻（Unix 毫秒）。
+  IntColumn get updatedAt => integer()();
+
+  /// 具名约束（v5 新增）：`(plan_id, day, section_id)` 唯一是幂等物化的硬保证。
+  @override
+  List<String> get customConstraints => const [
+    "CONSTRAINT learning_session_status_check "
+        "CHECK (status IN ('planned','done','skipped'))",
+    'CONSTRAINT learning_session_slot_unique '
+        'UNIQUE (plan_id, day, section_id)',
   ];
 }
 

@@ -13,8 +13,9 @@
 //  - `nav_shortcut_test.dart` 锁 Ctrl 落点；
 //  - 本文件锁「学习项有真实落点 + 既有页面映射没变」。
 //
-// 判别性：删掉「学习」/ 把占位换成禁用项 / 换掉占位落点，本文件必红 ——
-// 断言都直接读实现（常量、运行期清单、占位 ValueKey），不是「跑通即过」。
+// 判别性：删掉「学习」/ 把落点换成禁用项 / 换掉落点页面，本文件必红 ——
+// 断言都直接读实现（常量、运行期清单、`LearningPage` 类型与页面根 ValueKey），
+// 不是「跑通即过」。
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart';
 import 'package:flutter/material.dart';
@@ -26,6 +27,7 @@ import 'package:actlog/src/app.dart';
 import 'package:actlog/src/l10n/app_localizations.dart';
 import 'package:actlog/src/pages/calendar_page.dart';
 import 'package:actlog/src/pages/goals_blueprint_page.dart';
+import 'package:actlog/src/pages/learning_page.dart';
 import 'package:actlog/src/pages/today_page.dart';
 import 'package:actlog/src/pages/todo_pool_page.dart';
 import 'package:actlog/src/providers.dart';
@@ -175,7 +177,7 @@ void main() {
       );
     });
 
-    test('运行期清单与常量同 id 同序；英文态「学习管理」= Learning Management', () {
+    test('运行期清单与常量同 id 同序；英文态「学习管理」= Learning', () {
       final List<ShellNavItem> zh = shellNavItemsFor(AppLocalizations.zh);
       expect(zh.length, _ids.length);
       expect(zh.map((ShellNavItem i) => i.id).toList(growable: false), _ids);
@@ -193,7 +195,7 @@ void main() {
         reason: '语言不影响 id 与顺序',
       );
       expect(en[5].id, 'learning');
-      expect(en[5].label, 'Learning Management');
+      expect(en[5].label, 'Learning');
       expect(en[6].label, AppLocalizations.en.shellNavCalendar);
       // 中文那条占位文案换到英文时真的变了（不是漏翻）。
       expect(en[5].label, isNot(zh[5].label));
@@ -222,12 +224,12 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('英文态竖排渲染 Learning Management（不是中文「学习管理」）', (
+    testWidgets('英文态竖排渲染 Learning（不是中文「学习管理」）', (
       WidgetTester tester,
     ) async {
       await _pumpRail(tester, language: AppLanguage.en);
 
-      expect(find.text('Learning Management'), findsOneWidget);
+      expect(find.text('Learning'), findsOneWidget);
       expect(find.text('学习管理'), findsNothing);
       expect(find.text('06'), findsOneWidget);
     });
@@ -244,38 +246,34 @@ void main() {
   });
 
   group('B16 壳宿主落点', () {
-    testWidgets('点「学习管理」→ 占位内容体；点「日志」→ 回今日页', (WidgetTester tester) async {
+    testWidgets('点「学习管理」→ 真页面落点；点「日志」→ 回今日页', (WidgetTester tester) async {
       _useTallSurface(tester);
       final _Harness harness = _Harness.create();
       await harness.mountHost(tester);
       await _settle(tester);
 
       expect(find.byType(TodayPage), findsOneWidget);
-      expect(
-        find.byKey(const ValueKey<String>('learning-placeholder')),
-        findsNothing,
-      );
+      expect(find.byType(LearningPage), findsNothing);
 
       await tester.tap(_navItem('学习管理'));
       await _settle(tester);
 
-      // 占位落点：有稳定 ValueKey，且正文文案取的是同一份 l10n。
+      // 落点：B32 W4 起换成真页面 `LearningPage`（B16 的占位已被替换）。
+      expect(find.byType(LearningPage), findsOneWidget);
       expect(
-        find.byKey(const ValueKey<String>('learning-placeholder')),
+        find.byKey(const ValueKey<String>('learning-page-root')),
         findsOneWidget,
       );
       expect(find.byType(TodayPage), findsNothing);
-      // 「学习管理」出现两次 = 导航项 + 占位正文，正好证明占位真的渲染了文案。
+      // 「学习管理」出现两次 = 导航项 + 页面标题（`learningPageTitle`），
+      // 正好证明页面真的渲染了标题文案。
       expect(find.text('学习管理'), findsNWidgets(2));
       expect(tester.takeException(), isNull, reason: '点「学习管理」不许抛异常');
 
       await tester.tap(_navItem('日志'));
       await _settle(tester);
       expect(find.byType(TodayPage), findsOneWidget);
-      expect(
-        find.byKey(const ValueKey<String>('learning-placeholder')),
-        findsNothing,
-      );
+      expect(find.byType(LearningPage), findsNothing);
 
       await _flushTimers(tester);
     });

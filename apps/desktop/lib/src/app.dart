@@ -12,6 +12,7 @@ import 'pages/calendar_page.dart';
 import 'pages/goals_blueprint_page.dart';
 import 'pages/goals_page.dart';
 import 'pages/habits_page.dart';
+import 'pages/learning_page.dart';
 import 'pages/projects_page.dart';
 import 'pages/settings_page.dart';
 import 'pages/today_page.dart';
@@ -363,9 +364,8 @@ class _ShellHostState extends State<ShellHost> {
       'projects' => ProjectsPage(
         onOpenDayLog: () => setState(() => _nav = ShellHost.kTodayNavId),
       ),
-      // B16：学习是占位项 —— 有真实落点（可点、可被 Ctrl+6 切到），
-      // 但内容体只是居中占位，不接数据、不写库。
-      'learning' => const _LearningPlaceholder(),
+      // B32 W4：学习管理换成真页面（上部学习计划 + 下部学习资源）。
+      'learning' => const LearningPage(),
       _ => const TodayPage(),
     };
   }
@@ -390,33 +390,6 @@ class _NavIntent extends Intent {
   /// 目标导航项 id（`today` / `inbox` / `blueprint` / `goals` /
   /// `projects` / `learning` / `calendar`）。
   final String navId;
-}
-
-/// 「学习」占位内容体（B16）。
-///
-/// 本批只给导航一个真实落点：**不建数据层、不建路由、不建存储**，也不新增
-/// `lib/` 下的文件 —— 占位内容内联在 [ShellHost] 所在的这份文件里。
-/// 下一批换真页面时，替换 [_ShellHostState._content] 的 `'learning'` 分支即可。
-///
-/// 文案取 [shellLocalizationsOf]（不在 `L10nScope` 之下时回落中文态），
-/// 理由与键条同一形状：既有 widget 测试会孤立构造壳内部件、不套 scope。
-class _LearningPlaceholder extends StatelessWidget {
-  const _LearningPlaceholder();
-
-  @override
-  Widget build(BuildContext context) {
-    final AppLocalizations t = shellLocalizationsOf(context);
-    return Center(
-      key: const ValueKey<String>('learning-placeholder'),
-      child: Text(
-        t.shellNavLearning,
-        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-          color: context.tokens.meta,
-          letterSpacing: 2,
-        ),
-      ),
-    );
-  }
 }
 
 /// 今日页右轨的五块面板（**顺序即展示顺序**）。

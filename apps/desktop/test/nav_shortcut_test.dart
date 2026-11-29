@@ -3,7 +3,7 @@
 // Task 20（裁定 K7 / K8）+ B2（2026-11-12 T10）+ Task 56 守切页快捷键：
 //  - B17 起 `Ctrl` 序号与左导航序位 **1:1 绑定**（导航回到 7 项）：
 //    `Ctrl+1` 日志 / `Ctrl+2` 待办池 / `Ctrl+3` 蓝图 / `Ctrl+4` 目标 /
-//    `Ctrl+5` 项目 / `Ctrl+6` 学习管理（可点击占位）/ `Ctrl+7` 日历；
+//    `Ctrl+5` 项目 / `Ctrl+6` 学习管理页（`LearningPage`）/ `Ctrl+7` 日历；
 //    `Ctrl+8` 无绑定（按下不切页、不抛异常）；
 //  - `Ctrl+1` / `Ctrl+2` 的语义自 Task 20 起从未变过（A10 仍依赖 `Ctrl+1` 回今日）；
 //  - 在待办池页按 `Ctrl+1` 回到今日页（A10）。
@@ -20,6 +20,7 @@ import 'package:actlog/src/pages/calendar_page.dart';
 import 'package:actlog/src/pages/goals_blueprint_page.dart';
 import 'package:actlog/src/pages/goals_page.dart';
 import 'package:actlog/src/pages/habits_page.dart';
+import 'package:actlog/src/pages/learning_page.dart';
 import 'package:actlog/src/pages/projects_page.dart';
 import 'package:actlog/src/pages/today_page.dart';
 import 'package:actlog/src/pages/todo_pool_page.dart';
@@ -154,7 +155,7 @@ void main() {
     await _flushTimers(tester);
   });
 
-  testWidgets('A9：Ctrl+5 切项目页；Ctrl+6 切学习管理占位；Ctrl+7 切日历；Ctrl+8 无绑定', (
+  testWidgets('A9：Ctrl+5 切项目页；Ctrl+6 切学习管理页；Ctrl+7 切日历；Ctrl+8 无绑定', (
     tester,
   ) async {
     _useTallSurface(tester);
@@ -175,11 +176,12 @@ void main() {
     expect(find.byType(CalendarPage), findsNothing);
     expect(tester.takeException(), isNull, reason: 'Ctrl+5 不许抛异常');
 
-    // 导航序位 06 = 学习管理（可点击占位）⇒ `Ctrl+6` 落到占位标记上。
+    // 导航序位 06 = 学习管理（`LearningPage` 真页面）⇒ `Ctrl+6` 落到学习管理页。
     // 注意：不能断 `find.text('学习管理')`，左导航同名项会撞成两个。
     await _sendCtrl(tester, LogicalKeyboardKey.digit6);
+    expect(find.byType(LearningPage), findsOneWidget);
     expect(
-      find.byKey(const ValueKey<String>('learning-placeholder')),
+      find.byKey(const ValueKey<String>('learning-page-root')),
       findsOneWidget,
     );
     expect(find.byType(ProjectsPage), findsNothing);
@@ -193,10 +195,7 @@ void main() {
     // 导航序位 07 = 日历 ⇒ `Ctrl+7` 切到日历页。
     await _sendCtrl(tester, LogicalKeyboardKey.digit7);
     expect(find.byType(CalendarPage), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey<String>('learning-placeholder')),
-      findsNothing,
-    );
+    expect(find.byType(LearningPage), findsNothing);
     expect(find.byType(ProjectsPage), findsNothing);
     expect(find.byType(GoalsPage), findsNothing);
     expect(find.byType(HabitsPage), findsNothing);
@@ -207,10 +206,7 @@ void main() {
     await _sendCtrl(tester, LogicalKeyboardKey.digit8);
     expect(find.byType(CalendarPage), findsOneWidget);
     expect(find.byType(TodayPage), findsNothing);
-    expect(
-      find.byKey(const ValueKey<String>('learning-placeholder')),
-      findsNothing,
-    );
+    expect(find.byType(LearningPage), findsNothing);
     expect(
       tester.takeException(),
       isNull,

@@ -1,0 +1,785 @@
+// =============================================================================
+// core_data · 学习仓储（schema v5）
+// =============================================================================
+// 五张表：learning_category / learning_material / learning_section /
+// learning_plan / learning_session。
+//
+// 与既有仓储的三条**显式差异**（原因写在 tables.dart 五表定义上方）：
+//   1. 学习数据本批不进同步白名单 ⇒ 五表没有 origin_device_id / rev /
+//      deleted_at，因此这里**不写 oplog**，直接走 drift 写；
+//   2. 没有 deleted_at ⇒ 「删除」一律是 archived = 1（归档），不做软删，
+//      这样已经排进历史日程的行不会因为资料被清理而消失；
+//   3. 没有硬外键 ⇒ 引用完整性（如 material.categoryId 是否存在）由本仓储
+//      在这里校验，SQLite 不会替我们挡。
+//
+// `learning_section.minutes` 与 `learning_session.minutes` 的关系：
+// 前者是预计时长，后者是**计划生成时刻的快照**。分节后续被改，已生成的日程
+// 时长不跟着变 —— 否则回看历史时「那天学了多久」会随时漂移。
+// =============================================================================
+
+import 'package:core_db/core_db.dart' hide nowMillis;
+import 'package:core_domain/core_domain.dart';
+import 'package:drift/drift.dart';
+
+import 'support.dart';
+
+/// 学习计划状态（落库值见 `learning_plan_status_check` 约束）。
+enum LearningPlanStatus {
+  /// 生效中：会被 `ensureWeek` 物化成日程。
+  active('active'),
+
+  /// 暂停：保留已生成的日程，但不再往后排。
+  paused('paused'),
+
+  /// 已完成：该资料的每一节都已经被某条日程消费。
+  ///
+  /// 由 `ensureWeek` 自动置位，**不是**用户手点的「完成」。
+  done('done'),
+
+  /// 已归档：从活动计划列表里消失。
+  archived('archived');
+
+  const LearningPlanStatus(this.code);
+
+  /// 落库字符串（与 CHECK 约束逐字一致）。
+  final String code;
+
+  /// 由落库字符串还原；未知值按 [archived] 处理。
+  ///
+  /// 兜底选 [archived] 而不是 [active]：未来版本新增的状态不该被本版本
+  /// 当成「生效中」去排课 —— 少排是可见的，多排会污染日程。
+  static LearningPlanStatus fromCode(String raw) {
+    for (final status in values) {
+      if (status.code == raw) {
+        return status;
+      }
+    }
+    return archived;
+  }
+}
+
+/// 学习日程状态（落库值见 `learning_session_status_check` 约束）。
+enum LearningSessionStatus {
+  /// 已排期，未完成。
+  planned('planned'),
+
+  /// 已完成（打钩；同时写 `completed_at`）。
+  done('done'),
+
+  /// 用户主动跳过：仍占用该分节，不再重排。
+  skipped('skipped');
+
+  const LearningSessionStatus(this.code);
+
+  /// 落库字符串（与 CHECK 约束逐字一致）。
+  final String code;
+
+  /// 由落库字符串还原；未知值按 [planned] 处理（= 未完成）。
+  static LearningSessionStatus fromCode(String raw) {
+    for (final status in values) {
+      if (status.code == raw) {
+        return status;
+      }
+    }
+    return planned;
+  }
+}
+
+/// `replaceSections` 的一行入参。
+///
+/// [id] 为 null 表示新行（由仓储生成 UUIDv7）；非 null 表示沿用既有行 ——
+/// 这是「事务内 diff」能保住行 id、从而保住历史日程外键的**唯一凭据**。
+final class LearningSectionDraft {
+  /// 创建一行分节草稿。
+  const LearningSectionDraft({
+    required this.title,
+    required this.minutes,
+    this.id,
+  });
+
+  /// 既有行 id（新行为 null）。
+  final String? id;
+
+  /// 节名。
+  final String title;
+
+  /// 预计时长（分钟，必须 > 0）。
+  final int minutes;
+}
+
+/// 一个学习计划的进度派生量（节数 / 分钟，原子地从一个查询出来）。
+final class LearningPlanProgress {
+  /// 创建进度快照。
+  const LearningPlanProgress({
+    required this.planId,
+    required this.totalSections,
+    required this.doneSections,
+    required this.totalMinutes,
+    required this.doneMinutes,
+  });
+
+  /// 计划 id。
+  final String planId;
+
+  /// 该计划涉及资料的分节总数（分母：来自 `learning_section`，稳定）。
+  final int totalSections;
+
+  /// 已完成分节数（分子：`status = 'done'` 的日程条数）。
+  final int doneSections;
+
+  /// 该资料全部预计分钟数。
+  final int totalMinutes;
+
+  /// 已完成分钟数（按日程快照累加）。
+  final int doneMinutes;
+
+  /// 剩余节数（不会为负）。
+  int get remainingSections {
+    final int left = totalSections - doneSections;
+    return left < 0 ? 0 : left;
+  }
+
+  /// 是否已全部学完（无分节时视为未完成，避免空资料显示 100%）。
+  bool get isComplete => totalSections > 0 && doneSections >= totalSections;
+
+  /// 完成比例 0.0..1.0（分母为 0 时返回 0）。
+  double get ratio => totalSections == 0 ? 0 : doneSections / totalSections;
+}
+
+/// 学习仓储：分类 / 资料 / 分节 / 计划 / 日程五表的读写与聚合。
+final class LearningRepository {
+  /// 创建仓储。
+  LearningRepository(this._db);
+
+  final ActLogDatabase _db;
+
+  // ---------------------------------------------------------------------------
+  // 分类
+  // ---------------------------------------------------------------------------
+
+  /// 订阅分类（默认不含已归档，按 `sort_order`、`name` 升序）。
+  Stream<List<LearningCategoryData>> watchCategories({
+    bool includeArchived = false,
+  }) {
+    final query = _db.select(_db.learningCategory)
+      ..where((t) {
+        Expression<bool> filter = const Constant(true);
+        if (!includeArchived) {
+          filter = filter & t.archived.equals(0);
+        }
+        return filter;
+      })
+      ..orderBy(<OrderingTerm Function($LearningCategoryTable)>[
+        (t) => OrderingTerm(expression: t.sortOrder),
+        (t) => OrderingTerm(expression: t.name),
+      ]);
+    return query.watch();
+  }
+
+  /// 新建（[id] 为 null）或更新分类；返回行 id。
+  ///
+  /// 分类名唯一由库层约束兜底，但这里先查一次：`ArgumentError` 的中文原因
+  /// 比 SQLite 的 `UNIQUE constraint failed` 好读，界面直接可展示。
+  Future<String> upsertCategory({
+    String? id,
+    required String name,
+    int sortOrder = 0,
+  }) async {
+    final String trimmed = name.trim();
+    if (trimmed.isEmpty) {
+      throw ArgumentError.value(name, 'name', '分类名不能为空');
+    }
+
+    final List<LearningCategoryData> sameName =
+        await (_db.select(_db.learningCategory)
+              ..where((t) => t.name.equals(trimmed)))
+            .get();
+    if (sameName.any((row) => row.id != id)) {
+      throw ArgumentError.value(name, 'name', '分类名已存在');
+    }
+
+    final int ts = nowMillis();
+    if (id == null) {
+      final String rowId = uuidV7();
+      await _db.into(_db.learningCategory).insert(
+            LearningCategoryCompanion.insert(
+              id: rowId,
+              name: trimmed,
+              sortOrder: Value<int>(sortOrder),
+              createdAt: ts,
+              updatedAt: ts,
+            ),
+          );
+      return rowId;
+    }
+
+    await (_db.update(_db.learningCategory)
+          ..where((t) => t.id.equals(id)))
+        .write(
+      LearningCategoryCompanion(
+        name: Value<String>(trimmed),
+        sortOrder: Value<int>(sortOrder),
+        // 改名/改排序视作「重新启用」：否则归档后的分类永远改不回来。
+        archived: const Value<int>(0),
+        updatedAt: Value<int>(ts),
+      ),
+    );
+    return id;
+  }
+
+  /// 归档分类（只动本行；其下资料保留，`archived` 各自独立）。
+  Future<void> archiveCategory(String id) async {
+    await (_db.update(_db.learningCategory)
+          ..where((t) => t.id.equals(id)))
+        .write(
+      LearningCategoryCompanion(
+        archived: const Value<int>(1),
+        updatedAt: Value<int>(nowMillis()),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 资料
+  // ---------------------------------------------------------------------------
+
+  /// 订阅资料（可按分类过滤 —— 过滤在 SQL 侧完成，不在内存里 filter）。
+  Stream<List<LearningMaterialData>> watchMaterials({
+    String? categoryId,
+    bool includeArchived = false,
+  }) {
+    final query = _db.select(_db.learningMaterial)
+      ..where((t) {
+        Expression<bool> filter = const Constant(true);
+        if (categoryId != null) {
+          filter = filter & t.categoryId.equals(categoryId);
+        }
+        if (!includeArchived) {
+          filter = filter & t.archived.equals(0);
+        }
+        return filter;
+      })
+      ..orderBy(<OrderingTerm Function($LearningMaterialTable)>[
+        (t) => OrderingTerm(expression: t.sortOrder),
+        (t) => OrderingTerm(expression: t.createdAt),
+        (t) => OrderingTerm(expression: t.id),
+      ]);
+    return query.watch();
+  }
+
+  /// 按 id 读一条资料（不存在返回 null）。
+  Future<LearningMaterialData?> findMaterial(String id) {
+    return (_db.select(_db.learningMaterial)..where((t) => t.id.equals(id)))
+        .getSingleOrNull();
+  }
+
+  /// 新建（[id] 为 null）或更新资料；返回行 id。
+  ///
+  /// 分类存在性在这里校验：五表不建硬外键，SQLite 不会挡悬空 categoryId。
+  Future<String> upsertMaterial({
+    String? id,
+    required String categoryId,
+    required String title,
+    String? source,
+    String? summary,
+    int sortOrder = 0,
+  }) async {
+    final String trimmed = title.trim();
+    if (trimmed.isEmpty) {
+      throw ArgumentError.value(title, 'title', '资料标题不能为空');
+    }
+    final LearningCategoryData? category =
+        await (_db.select(_db.learningCategory)
+              ..where((t) => t.id.equals(categoryId)))
+            .getSingleOrNull();
+    if (category == null) {
+      throw ArgumentError.value(categoryId, 'categoryId', '分类不存在');
+    }
+
+    final int ts = nowMillis();
+    if (id == null) {
+      final String rowId = uuidV7();
+      await _db.into(_db.learningMaterial).insert(
+            LearningMaterialCompanion.insert(
+              id: rowId,
+              categoryId: categoryId,
+              title: trimmed,
+              source: Value<String?>(_emptyToNull(source)),
+              summary: Value<String?>(_emptyToNull(summary)),
+              sortOrder: Value<int>(sortOrder),
+              createdAt: ts,
+              updatedAt: ts,
+            ),
+          );
+      return rowId;
+    }
+
+    await (_db.update(_db.learningMaterial)
+          ..where((t) => t.id.equals(id)))
+        .write(
+      LearningMaterialCompanion(
+        categoryId: Value<String>(categoryId),
+        title: Value<String>(trimmed),
+        source: Value<String?>(_emptyToNull(source)),
+        summary: Value<String?>(_emptyToNull(summary)),
+        sortOrder: Value<int>(sortOrder),
+        archived: const Value<int>(0),
+        updatedAt: Value<int>(ts),
+      ),
+    );
+    return id;
+  }
+
+  /// 归档资料（其下分节与历史日程都保留）。
+  Future<void> archiveMaterial(String id) async {
+    await (_db.update(_db.learningMaterial)
+          ..where((t) => t.id.equals(id)))
+        .write(
+      LearningMaterialCompanion(
+        archived: const Value<int>(1),
+        updatedAt: Value<int>(nowMillis()),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 分节
+  // ---------------------------------------------------------------------------
+
+  /// 订阅某份资料的分节（按 `sort_order`、`id` 升序）。
+  Stream<List<LearningSectionData>> watchSections(String materialId) {
+    final query = _db.select(_db.learningSection)
+      ..where((t) => t.materialId.equals(materialId))
+      ..orderBy(<OrderingTerm Function($LearningSectionTable)>[
+        (t) => OrderingTerm(expression: t.sortOrder),
+        (t) => OrderingTerm(expression: t.id),
+      ]);
+    return query.watch();
+  }
+
+  /// 整体替换某份资料的分节列表，并重算 `learning_material.total_minutes`。
+  ///
+  /// 一个事务里做 diff：带 [LearningSectionDraft.id] 的行原地更新（保住行 id，
+  /// 历史 `learning_session.section_id` 因此不会指向不存在的行），没有 id 的
+  /// 插入新行，不在入参里的旧行删除。`sort_order` 一律按入参顺序重排。
+  ///
+  /// 至少 1 节、节名非空、分钟 > 0 —— 三条都在写库前抛 `ArgumentError`：
+  /// 这些值直接进 `learning_section_minutes_check`，界面与仓储各挡一次。
+  Future<void> replaceSections(
+    String materialId,
+    List<LearningSectionDraft> drafts,
+  ) async {
+    if (drafts.isEmpty) {
+      throw ArgumentError.value(drafts, 'drafts', '至少需要 1 节');
+    }
+    for (final draft in drafts) {
+      if (draft.title.trim().isEmpty) {
+        throw ArgumentError.value(draft.title, 'title', '节名不能为空');
+      }
+      if (draft.minutes <= 0) {
+        throw ArgumentError.value(draft.minutes, 'minutes', '节时长必须大于 0');
+      }
+    }
+    final LearningMaterialData? material = await findMaterial(materialId);
+    if (material == null) {
+      throw ArgumentError.value(materialId, 'materialId', '资料不存在');
+    }
+
+    await _db.transaction(() async {
+      final int ts = nowMillis();
+      final List<LearningSectionData> existing = await (_db
+              .select(_db.learningSection)
+            ..where((t) => t.materialId.equals(materialId)))
+          .get();
+      final Set<String> kept = <String>{};
+
+      for (var index = 0; index < drafts.length; index++) {
+        final LearningSectionDraft draft = drafts[index];
+        final String rowId = draft.id ?? uuidV7();
+        kept.add(rowId);
+        final bool hasRow = existing.any((row) => row.id == rowId);
+        if (hasRow) {
+          await (_db.update(_db.learningSection)
+                ..where((t) => t.id.equals(rowId)))
+              .write(
+            LearningSectionCompanion(
+              title: Value<String>(draft.title.trim()),
+              minutes: Value<int>(draft.minutes),
+              sortOrder: Value<int>(index),
+              updatedAt: Value<int>(ts),
+            ),
+          );
+        } else {
+          await _db.into(_db.learningSection).insert(
+                LearningSectionCompanion.insert(
+                  id: rowId,
+                  materialId: materialId,
+                  title: draft.title.trim(),
+                  minutes: draft.minutes,
+                  sortOrder: index,
+                  createdAt: ts,
+                  updatedAt: ts,
+                ),
+              );
+        }
+      }
+
+      for (final LearningSectionData row in existing) {
+        if (kept.contains(row.id)) {
+          continue;
+        }
+        await (_db.delete(_db.learningSection)
+              ..where((t) => t.id.equals(row.id)))
+            .go();
+      }
+
+      final int total = drafts.fold<int>(
+        0,
+        (sum, draft) => sum + draft.minutes,
+      );
+      await (_db.update(_db.learningMaterial)
+            ..where((t) => t.id.equals(materialId)))
+          .write(
+        LearningMaterialCompanion(
+          totalMinutes: Value<int>(total),
+          updatedAt: Value<int>(ts),
+        ),
+      );
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // 计划
+  // ---------------------------------------------------------------------------
+
+  /// 订阅生效中的计划（`status = 'active'`）。
+  Stream<List<LearningPlanData>> watchActivePlans() {
+    return _activePlansQuery().watch();
+  }
+
+  /// 读一次生效中的计划（非响应式；`ensureWeek` 与测试用）。
+  Future<List<LearningPlanData>> listActivePlans() {
+    return _activePlansQuery().get();
+  }
+
+  SimpleSelectStatement<$LearningPlanTable, LearningPlanData> _activePlansQuery() {
+    return _db.select(_db.learningPlan)
+      ..where((t) => t.status.equals(LearningPlanStatus.active.code))
+      ..orderBy(<OrderingTerm Function($LearningPlanTable)>[
+        (t) => OrderingTerm(expression: t.startDay),
+        (t) => OrderingTerm(expression: t.id),
+      ]);
+  }
+
+  /// 新建计划；返回行 id。
+  ///
+  /// 允许同一资料存在多个计划（工作日 15 分钟 + 周末 45 分钟）——
+  /// 这是 b19-plan §6.2 的显式裁决，所以这里**不做唯一性拦截**。
+  Future<String> createPlan({
+    required String materialId,
+    required int weekdayMask,
+    required int dailyMinutes,
+    required String startDay,
+  }) async {
+    if (!WeekdayMask.isValid(weekdayMask) || weekdayMask == WeekdayMask.none) {
+      throw ArgumentError.value(weekdayMask, 'weekdayMask', '至少要选一个星期');
+    }
+    if (dailyMinutes <= 0) {
+      throw ArgumentError.value(dailyMinutes, 'dailyMinutes', '每天时长必须大于 0 分钟');
+    }
+    if (parseIsoDate(startDay) == null) {
+      throw ArgumentError.value(startDay, 'startDay', '必须是 YYYY-MM-DD');
+    }
+    final LearningMaterialData? material = await findMaterial(materialId);
+    if (material == null) {
+      throw ArgumentError.value(materialId, 'materialId', '资料不存在');
+    }
+
+    final int ts = nowMillis();
+    final String rowId = uuidV7();
+    await _db.into(_db.learningPlan).insert(
+          LearningPlanCompanion.insert(
+            id: rowId,
+            materialId: materialId,
+            weekdayMask: weekdayMask,
+            dailyMinutes: dailyMinutes,
+            startDay: startDay,
+            status: LearningPlanStatus.active.code,
+            createdAt: ts,
+            updatedAt: ts,
+          ),
+        );
+    return rowId;
+  }
+
+  /// 改计划状态（暂停 / 恢复 / 归档）。
+  ///
+  /// 不撤已生成的日程：暂停只影响「后续」物化，这一点与循环任务的停用一致。
+  Future<void> setPlanStatus(String id, LearningPlanStatus status) async {
+    await (_db.update(_db.learningPlan)..where((t) => t.id.equals(id)))
+        .write(
+      LearningPlanCompanion(
+        status: Value<String>(status.code),
+        updatedAt: Value<int>(nowMillis()),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 日程（L5 / L6 的唯一落点）
+  // ---------------------------------------------------------------------------
+
+  /// 幂等物化一周的日程，返回**新建行数**。
+  ///
+  /// 算法（逐字按 b19-plan §4 的取节四步）：
+  /// 1. 取所有 `status = 'active'` 的计划，只看 `[weekStartDay, +6]` 内
+  ///    `weekday_mask` 命中、且 `day >= plan.start_day` 的日子；
+  /// 2. 每一天按 `sort_order` 取该计划**尚未被任何日程消费**的分节，贪心累计
+  ///    到 `>= daily_minutes` 为止（至少 1 节；不够就取剩余全部）；
+  /// 3. 写 `learning_session`，用 `INSERT OR IGNORE` 靠
+  ///    `learning_session_slot_unique (plan_id, day, section_id)` 兜幂等；
+  /// 4. 该资料的分节全部被消费 ⇒ 计划置 `done`。
+  ///
+  /// 「消费」= 已被某条日程占用（含 `skipped`）：跳过等于放弃这一节，
+  /// 不再重排，否则每周都会把跳过的节又推回来。
+  ///
+  /// 整体一个事务：中途抛错不留半周日程。
+  /// 日期一律用本地日 key（`isoDate`），禁止 UTC。
+  Future<int> ensureWeek(String weekStartDay) async {
+    final DateTime? start = parseIsoDate(weekStartDay);
+    if (start == null) {
+      throw ArgumentError.value(weekStartDay, 'weekStartDay', '必须是 YYYY-MM-DD');
+    }
+    final List<String> days = <String>[
+      for (var offset = 0; offset < 7; offset++)
+        isoDate(DateTime(start.year, start.month, start.day + offset)),
+    ];
+    final String weekEnd = days.last;
+    final int ts = nowMillis();
+    var inserted = 0;
+
+    await _db.transaction(() async {
+      final List<LearningPlanData> plans = await listActivePlans();
+      for (final LearningPlanData plan in plans) {
+        // 计划尚未开始：整周都在 start_day 之前，直接跳过。
+        if (plan.startDay.compareTo(weekEnd) > 0) {
+          continue;
+        }
+
+        final List<LearningSectionData> sections = await (_db
+                .select(_db.learningSection)
+              ..where((t) => t.materialId.equals(plan.materialId))
+              ..orderBy(<OrderingTerm Function($LearningSectionTable)>[
+                (t) => OrderingTerm(expression: t.sortOrder),
+                (t) => OrderingTerm(expression: t.id),
+              ]))
+            .get();
+        if (sections.isEmpty) {
+          continue;
+        }
+
+        final List<LearningSessionData> consumed = await (_db
+                .select(_db.learningSession)
+              ..where((t) => t.planId.equals(plan.id)))
+            .get();
+        final Set<String> used = <String>{
+          for (final LearningSessionData session in consumed) session.sectionId,
+        };
+        final List<LearningSectionData> pending = sections
+            .where((section) => !used.contains(section.id))
+            .toList(growable: false);
+
+        // 当天**已排**的节数与分钟：`daily_minutes` 是「这一天的总量」，
+        // 不是「每次调用再排这么多」。缺了这一段，同一周调第二次就会把
+        // 当天的配额再排一遍 —— 幂等只在「一周刚好排完」时成立，那等于没保证。
+        final Map<String, int> dayMinutes = <String, int>{};
+        final Map<String, int> dayCount = <String, int>{};
+        for (final LearningSessionData session in consumed) {
+          dayMinutes[session.day] =
+              (dayMinutes[session.day] ?? 0) + session.minutes;
+          dayCount[session.day] = (dayCount[session.day] ?? 0) + 1;
+        }
+
+        var cursor = 0;
+        for (final String day in days) {
+          if (cursor >= pending.length) {
+            break;
+          }
+          if (day.compareTo(plan.startDay) < 0) {
+            continue;
+          }
+          final DateTime? parsedDay = parseIsoDate(day);
+          if (parsedDay == null) {
+            continue;
+          }
+          if (!WeekdayMask.includes(plan.weekdayMask, parsedDay.weekday)) {
+            continue;
+          }
+
+          var minutes = dayMinutes[day] ?? 0;
+          var sortOrder = dayCount[day] ?? 0;
+          if (sortOrder > 0 && minutes >= plan.dailyMinutes) {
+            continue;
+          }
+
+          while (cursor < pending.length &&
+              (sortOrder == 0 || minutes < plan.dailyMinutes)) {
+            final LearningSectionData section = pending[cursor];
+            cursor++;
+            await _db.into(_db.learningSession).insert(
+                  LearningSessionCompanion.insert(
+                    id: uuidV7(),
+                    planId: plan.id,
+                    day: day,
+                    sectionId: section.id,
+                    minutes: section.minutes,
+                    sortOrder: sortOrder,
+                    status: LearningSessionStatus.planned.code,
+                    createdAt: ts,
+                    updatedAt: ts,
+                  ),
+                  mode: InsertMode.insertOrIgnore,
+                );
+            minutes += section.minutes;
+            sortOrder++;
+            inserted++;
+          }
+        }
+
+        if (cursor >= pending.length) {
+          await (_db.update(_db.learningPlan)
+                ..where((t) => t.id.equals(plan.id)))
+              .write(
+            LearningPlanCompanion(
+              status: Value<String>(LearningPlanStatus.done.code),
+              updatedAt: Value<int>(ts),
+            ),
+          );
+        }
+      }
+    });
+
+    return inserted;
+  }
+
+  /// 订阅一周的日程（`[weekStartDay, +6]`，按 day、sort_order、id 升序）。
+  Stream<List<LearningSessionData>> watchWeek(String weekStartDay) {
+    final DateTime? start = parseIsoDate(weekStartDay);
+    if (start == null) {
+      throw ArgumentError.value(weekStartDay, 'weekStartDay', '必须是 YYYY-MM-DD');
+    }
+    final String weekEnd =
+        isoDate(DateTime(start.year, start.month, start.day + 6));
+    final query = _db.select(_db.learningSession)
+      ..where(
+        (t) =>
+            t.day.isBiggerOrEqualValue(weekStartDay) &
+            t.day.isSmallerOrEqualValue(weekEnd),
+      )
+      ..orderBy(<OrderingTerm Function($LearningSessionTable)>[
+        (t) => OrderingTerm(expression: t.day),
+        (t) => OrderingTerm(expression: t.sortOrder),
+        (t) => OrderingTerm(expression: t.id),
+      ]);
+    return query.watch();
+  }
+
+  /// 订阅某一天的日程（右轨「今天」段）。
+  Stream<List<LearningSessionData>> watchDay(String day) {
+    final query = _db.select(_db.learningSession)
+      ..where((t) => t.day.equals(day))
+      ..orderBy(<OrderingTerm Function($LearningSessionTable)>[
+        (t) => OrderingTerm(expression: t.sortOrder),
+        (t) => OrderingTerm(expression: t.id),
+      ]);
+    return query.watch();
+  }
+
+  /// 改日程状态；`done` 时写 `completed_at`，其余状态清空它。
+  ///
+  /// **不回写 `learning_plan`**：进度是派生量（见 [watchPlanProgress]），
+  /// 回写会造出第二个真源。
+  Future<void> setSessionStatus(
+    String id,
+    LearningSessionStatus status,
+  ) async {
+    final int ts = nowMillis();
+    await (_db.update(_db.learningSession)..where((t) => t.id.equals(id)))
+        .write(
+      LearningSessionCompanion(
+        status: Value<String>(status.code),
+        completedAt: Value<int?>(
+          status == LearningSessionStatus.done ? ts : null,
+        ),
+        updatedAt: Value<int>(ts),
+      ),
+    );
+  }
+
+  /// 改期：把一条日程挪到 [newDay]（L6 拖拽）。
+  ///
+  /// 只动 `day`；`status` / `completed_at` 不变 —— 改期不改变「学没学完」
+  /// 这件事。目标日重名冲突由 `learning_session_slot_unique` 兜底。
+  Future<void> rescheduleSession(String id, String newDay) async {
+    if (parseIsoDate(newDay) == null) {
+      throw ArgumentError.value(newDay, 'newDay', '必须是 YYYY-MM-DD');
+    }
+    await (_db.update(_db.learningSession)..where((t) => t.id.equals(id)))
+        .write(
+      LearningSessionCompanion(
+        day: Value<String>(newDay),
+        updatedAt: Value<int>(nowMillis()),
+      ),
+    );
+  }
+
+  /// 订阅单个计划的进度派生量（节数 / 分钟）。
+  ///
+  /// 分母取自**该计划所属资料的分节表**（而不是已排出的日程条数）：日程会随
+  /// 每周物化而增加，拿它当分母会让「已学 3/7 节」的分母一路长胖。
+  /// 一条 SQL 同时取四个聚合 ⇒ 一条 drift 流，节数与分钟永远同一快照。
+  Stream<LearningPlanProgress> watchPlanProgress(String planId) {
+    final query = _db.customSelect(
+      'SELECT '
+      '  (SELECT COUNT(*) FROM learning_section WHERE material_id IN '
+      '     (SELECT material_id FROM learning_plan WHERE id = ?)) '
+      '     AS total_sections, '
+      '  (SELECT COALESCE(SUM(minutes), 0) FROM learning_section WHERE material_id IN '
+      '     (SELECT material_id FROM learning_plan WHERE id = ?)) '
+      '     AS total_minutes, '
+      "  (SELECT COUNT(*) FROM learning_session WHERE plan_id = ? AND status = 'done') "
+      '     AS done_sections, '
+      "  (SELECT COALESCE(SUM(minutes), 0) FROM learning_session WHERE plan_id = ? AND status = 'done') "
+      '     AS done_minutes',
+      variables: <Variable<Object>>[
+        Variable<String>(planId),
+        Variable<String>(planId),
+        Variable<String>(planId),
+        Variable<String>(planId),
+      ],
+      readsFrom: {
+        _db.learningSection,
+        _db.learningPlan,
+        _db.learningSession,
+      },
+    );
+    return query.watchSingle().map(
+          (row) => LearningPlanProgress(
+            planId: planId,
+            totalSections: row.read<int>('total_sections'),
+            doneSections: row.read<int>('done_sections'),
+            totalMinutes: row.read<int>('total_minutes'),
+            doneMinutes: row.read<int>('done_minutes'),
+          ),
+        );
+  }
+
+  /// 把空串归一成 null（`source` / `summary` 是「可空」而不是「可空或空串」）。
+  static String? _emptyToNull(String? raw) {
+    if (raw == null) {
+      return null;
+    }
+    final String trimmed = raw.trim();
+    return trimmed.isEmpty ? null : trimmed;
+  }
+}

@@ -15,6 +15,7 @@
 //   parts\projects.dart      项目页（Task 56）
 //   parts\goals.dart         目标页（Task 65 UI 半批 B1）
 //   parts\shell.dart         应用外壳：导航 / 快捷键 / 右轨面板（Task 61）
+//   parts\learning.dart      学习管理页：计划 / 资源 / 分类 / 右轨（B32 W3）
 //
 // 为什么拆：一次波次只搬一个模块的文案，八波并行时各自只碰自己那一个 part，
 // 不会再在同一个大文件里互相撞写。拆分**不改变**任何一条 getter 的名字、签名与
@@ -40,6 +41,7 @@ import 'parts/dialog.dart';
 import 'parts/domain.dart';
 import 'parts/goals.dart';
 import 'parts/habit.dart';
+import 'parts/learning.dart';
 import 'parts/projects.dart';
 import 'parts/settings.dart';
 import 'parts/shell.dart';
@@ -84,6 +86,7 @@ abstract class AppLocalizations
         DialogL10n,
         ProjectsL10n,
         GoalsL10n,
+        LearningL10n,
         ShellL10n {
   /// 子类构造。
   const AppLocalizations();
@@ -135,7 +138,7 @@ abstract class AppLocalizations
   AppLanguage get language;
 }
 
-/// 简体中文文案表：把 11 个 zh mixin 拼起来。
+/// 简体中文文案表：把 13 个 zh mixin 拼起来。
 class _AppLocalizationsZh extends AppLocalizations
     with
         SettingsZhL10n,
@@ -149,12 +152,14 @@ class _AppLocalizationsZh extends AppLocalizations
         DialogZhL10n,
         ProjectsZhL10n,
         GoalsZhL10n,
+        LearningZhL10n,
         ShellZhL10n {
   const _AppLocalizationsZh();
-  @override AppLanguage get language => AppLanguage.zh;
+  @override
+  AppLanguage get language => AppLanguage.zh;
 }
 
-/// English 文案表：把 11 个 en mixin 拼起来。
+/// English 文案表：把 13 个 en mixin 拼起来。
 class _AppLocalizationsEn extends AppLocalizations
     with
         SettingsEnL10n,
@@ -168,7 +173,9 @@ class _AppLocalizationsEn extends AppLocalizations
         DialogEnL10n,
         ProjectsEnL10n,
         GoalsEnL10n,
+        LearningEnL10n,
         ShellEnL10n {
   const _AppLocalizationsEn();
-  @override AppLanguage get language => AppLanguage.en;
+  @override
+  AppLanguage get language => AppLanguage.en;
 }

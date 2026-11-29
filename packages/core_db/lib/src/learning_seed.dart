@@ -1,0 +1,196 @@
+// =============================================================================
+// core_db · 学习模块种子数据（schema v5）
+// =============================================================================
+// 本文件只负责「首次建库后把默认分类与第一份学习资源灌进去」，不含任何 UI。
+//
+// 三条纪律：
+//   1. **幂等**：全部走 `INSERT OR IGNORE` + 固定 seed id，
+//      重复调用（每次打开库都调用一次）不会产生第二份数据；
+//      `learning_category.name` 与 `learning_session(plan_id, day, section_id)`
+//      的唯一约束在表级兜底。
+//   2. **不改源文件**：种子内容是从下面这份只读讲义里抽取的标题文本，
+//      源文件本身只读，本仓库不复制、不修改它。
+//   3. **时刻固定**：`created_at` / `updated_at` 用固定常量而不是 `now()`，
+//      否则同一份种子在两次建库里内容不同，判据测试无法逐字比对。
+//
+// 源文件（仓库外，只读）：
+//   path   = G:/study/100小词走天下·学习文档.md
+//   sha256 = 4CD89A1D38D5901D2A947DE07C035BDCC10AA1D0B302E6AA5852DCBA19DC7170
+//   bytes  = 96453
+//   headings = 50 条 `## Day N｜…`（Day 1–50；Day 30 在源文件里只有音频，
+//              标题就是 `Day 30｜（无课件图片）`，按「用文件实际文本」原样保留）
+// =============================================================================
+
+import 'connection.dart';
+
+/// 种子来源文件路径（仓库外只读，仅作文档与溯源用）。
+const String learningSeedSourcePath = 'G:/study/100小词走天下·学习文档.md';
+
+/// 种子来源文件的 sha256（抽取标题时的那一版；源文件改动后须重核）。
+const String learningSeedSourceSha256 =
+    '4CD89A1D38D5901D2A947DE07C035BDCC10AA1D0B302E6AA5852DCBA19DC7170';
+
+/// 种子来源文件的字节数（与 sha256 同期核对）。
+const int learningSeedSourceBytes = 96453;
+
+/// 种子行的 `created_at` / `updated_at`（固定值，保证可复现）。
+///
+/// 2025-11-28T00:00:00Z 的 Unix 毫秒。
+const int learningSeedTimestamp = 1764288000000;
+
+/// 默认分类「语言」的固定 id（第一资源挂在这一类下）。
+const String learningSeedCategoryLanguageId = 'lcat-seed-language';
+
+/// 默认分类「诗词文学」的固定 id。
+const String learningSeedCategoryPoetryId = 'lcat-seed-poetry';
+
+/// 默认分类「管理营销」的固定 id。
+const String learningSeedCategoryManagementId = 'lcat-seed-management';
+
+/// 第一份学习资源（100 小词）的固定 id。
+const String learningSeedMaterial100WordsId = 'lmat-seed-100words';
+
+/// 分节 id 前缀；第 N 天 = `lsec-seed-<NN>`（两位补零）。
+const String learningSeedSectionIdPrefix = 'lsec-seed-';
+
+/// 每个分节的预计时长（分钟）。
+const int learningSeedSectionMinutes = 30;
+
+/// 第一份学习资源的分节条数（Day 1–Day 50）。
+const int learningSeedSectionCount = 50;
+
+/// 默认分类（顺序即 `sort_order`；首项固定是「语言」）。
+///
+/// 「语言」覆盖 b19-plan 的「语言学习」—— 分类名以本表为真源。
+const List<({String id, String name, int sortOrder})> learningSeedCategories =
+    <({String id, String name, int sortOrder})>[
+      (id: learningSeedCategoryLanguageId, name: '语言', sortOrder: 0),
+      (id: learningSeedCategoryPoetryId, name: '诗词文学', sortOrder: 1),
+      (id: learningSeedCategoryManagementId, name: '管理营销', sortOrder: 2),
+    ];
+
+/// 第一份学习资源的标题。
+const String learningSeedMaterialTitle = '100小词走天下';
+
+/// 第一份学习资源的分节（Day 1–50，标题逐字取自源文件 `## ` 之后）。
+///
+/// 列表按 Day 升序排列；`sort_order` 直接取 `day`。
+/// 注意源文件里 Day 31 出现在 Day 30 之前（Day 30 只有音频），
+/// 这里按天数重排，保证 UI 上是 Day 1 → Day 50。
+const List<({int day, String title})> learningSeedSections =
+    <({int day, String title})>[
+      (day: 1, title: 'Day 1｜小词 break'),
+      (day: 2, title: 'Day 2｜小词 turn'),
+      (day: 3, title: 'Day 3｜小词 give（Part 1）'),
+      (day: 4, title: 'Day 4｜小词 give（Part 2）'),
+      (day: 5, title: 'Day 5｜小词 send、wish/hope'),
+      (day: 6, title: 'Day 6｜小词 other、new'),
+      (day: 7, title: 'Day 7｜小词 good、high、take'),
+      (day: 8, title: 'Day 8｜小词 take'),
+      (day: 9, title: 'Day 9｜小词 take'),
+      (day: 10, title: 'Day 10｜小词 old、big'),
+      (day: 11, title: 'Day 11｜小词 small / young / come'),
+      (day: 12, title: 'Day 12｜小词 come（续）/ different'),
+      (day: 13, title: 'Day 13｜小词 long'),
+      (day: 14, title: 'Day 14｜小词 little / important / stand'),
+      (day: 15, title: 'Day 15｜小词 stand（续）/ fall / bad'),
+      (day: 16, title: 'Day 16｜小词 white / real / right / let'),
+      (day: 17, title: 'Day 17｜小词 work'),
+      (day: 18, title: 'Day 18｜小词 work（续）/ social / sure / try'),
+      (day: 19, title: 'Day 19｜小词 try（续）'),
+      (day: 20, title: 'Day 20｜小词 help / run'),
+      (day: 21, title: 'Day 21｜小词 run（含 sure、low 开头）'),
+      (day: 22, title: 'Day 22｜小词 low（续）、tell'),
+      (day: 23, title: 'Day 23｜小词 put（Part 1）'),
+      (day: 24, title: 'Day 24｜小词 put（Part 2）'),
+      (day: 25, title: 'Day 25｜小词 early、late（Part 1）'),
+      (day: 26, title: 'Day 26｜小词 late（Part 2）、hard（Part 1）'),
+      (day: 27, title: 'Day 27｜小词 hard（续）、hold'),
+      (day: 28, title: 'Day 28｜小词 better'),
+      (day: 29, title: 'Day 29｜小词 see'),
+      (day: 30, title: 'Day 30｜（无课件图片）'),
+      (day: 31, title: 'Day 31｜小词 make（续）'),
+      (day: 32, title: 'Day 32｜小词 make'),
+      (day: 33, title: 'Day 33｜小词 strong'),
+      (day: 34, title: 'Day 34｜小词 hit'),
+      (day: 35, title: 'Day 35｜小词 free'),
+      (day: 36, title: 'Day 36｜小词 talk'),
+      (day: 37, title: 'Day 37｜小词 up'),
+      (day: 38, title: 'Day 38｜小词 up'),
+      (day: 39, title: 'Day 39｜小词 set'),
+      (day: 40, title: 'Day 40｜小词 set'),
+      (day: 41, title: 'Day 41｜小词 set'),
+      (day: 42, title: 'Day 42｜小词 clear'),
+      (day: 43, title: 'Day 43｜小词 bring'),
+      (day: 44, title: 'Day 44｜小词 get'),
+      (day: 45, title: 'Day 45｜小词 go'),
+      (day: 46, title: 'Day 46｜小词 hot'),
+      (day: 47, title: 'Day 47｜小词 feel'),
+      (day: 48, title: 'Day 48｜小词 dead'),
+      (day: 49, title: 'Day 49｜小词 pick'),
+      (day: 50, title: 'Day 50｜小词 happy'),
+    ];
+
+/// 第一份学习资源的时长聚合缓存（分节数 × 每节分钟数）。
+// 50 节 × 30 分钟 = 1500；写成字面量是因为常量表达式不允许访问 List.length。
+const int learningSeedMaterialTotalMinutes =
+    learningSeedSectionCount * learningSeedSectionMinutes;
+
+/// 分节 id：第 [day] 天。
+String learningSeedSectionId(int day) =>
+    '$learningSeedSectionIdPrefix${day.toString().padLeft(2, '0')}';
+
+/// 把默认分类与第一份学习资源灌进库（**幂等**，可每次打开库后调用）。
+///
+/// 全部语句在一个事务里，任一条失败则整批回滚，不会留下半套种子。
+Future<void> seedLearningModule(ActLogDatabase db) async {
+  await db.transaction(() async {
+    for (final category in learningSeedCategories) {
+      await db.customStatement(
+        'INSERT OR IGNORE INTO learning_category '
+        '(id, name, sort_order, archived, created_at, updated_at) '
+        'VALUES (?, ?, ?, 0, ?, ?)',
+        <Object?>[
+          category.id,
+          category.name,
+          category.sortOrder,
+          learningSeedTimestamp,
+          learningSeedTimestamp,
+        ],
+      );
+    }
+
+    await db.customStatement(
+      'INSERT OR IGNORE INTO learning_material '
+      '(id, category_id, title, source, summary, total_minutes, archived, '
+      'sort_order, created_at, updated_at) '
+      'VALUES (?, ?, ?, ?, NULL, ?, 0, 0, ?, ?)',
+      <Object?>[
+        learningSeedMaterial100WordsId,
+        learningSeedCategoryLanguageId,
+        learningSeedMaterialTitle,
+        learningSeedSourcePath,
+        learningSeedMaterialTotalMinutes,
+        learningSeedTimestamp,
+        learningSeedTimestamp,
+      ],
+    );
+
+    for (final section in learningSeedSections) {
+      await db.customStatement(
+        'INSERT OR IGNORE INTO learning_section '
+        '(id, material_id, title, minutes, sort_order, created_at, updated_at) '
+        'VALUES (?, ?, ?, ?, ?, ?, ?)',
+        <Object?>[
+          learningSeedSectionId(section.day),
+          learningSeedMaterial100WordsId,
+          section.title,
+          learningSeedSectionMinutes,
+          section.day,
+          learningSeedTimestamp,
+          learningSeedTimestamp,
+        ],
+      );
+    }
+  });
+}

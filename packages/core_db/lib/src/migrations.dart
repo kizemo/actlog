@@ -33,8 +33,10 @@ import 'package:drift/drift.dart';
 /// schema v2 = v1 + 2 张循环任务表（recurring_task / recurring_occurrence）。
 /// schema v3 = v2 + 2 张目标表（goal / goal_link）。
 /// schema v4 = v3 + `project_milestone.start_date`（可空 TEXT，纯加列，不新增表）。
+/// schema v5 = v4 + 5 张学习表（learning_category / learning_material /
+///             learning_section / learning_plan / learning_session），纯新增表。
 /// 改动结构 = 版本号 +1 + 迁移分支，不允许原地改既有表的定义。
-const int currentSchemaVersion = 4;
+const int currentSchemaVersion = 5;
 
 /// v2 新增的 schema 实体（两张表 + 各自的索引）。
 ///
@@ -73,6 +75,33 @@ const Set<String> schemaV3EntityNames = <String>{
   'idx_goal_link_target',
 };
 
+/// v5 新增的 schema 实体（五张学习表 + 六个索引）。
+///
+/// 与 v2 / v3 同款纪律：索引名必须**逐字**写在这里，否则升级后的库会缺索引
+/// （`Migrator.createTable` 不建索引，只有 `createAll` 才会遍历索引实体）。
+///
+/// 六个索引对应 `tables.dart` 里学习五表的 `@TableIndex`：
+///   · idx_learning_category_sort      ON learning_category (sort_order, name)
+///   · idx_learning_material_category  ON learning_material (category_id, sort_order)
+///   · idx_learning_section_material   ON learning_section (material_id, sort_order)
+///   · idx_learning_plan_status        ON learning_plan (status, material_id)
+///   · idx_learning_session_plan_day   ON learning_session (plan_id, day)
+///   · idx_learning_session_day_status ON learning_session (day, status)
+/// 学习表没有 `deleted_at`，因此这些索引**不带** WHERE 子句（与 v3 的偏索引不同）。
+const Set<String> schemaV5EntityNames = <String>{
+  'learning_category',
+  'learning_material',
+  'learning_section',
+  'learning_plan',
+  'learning_session',
+  'idx_learning_category_sort',
+  'idx_learning_material_category',
+  'idx_learning_section_material',
+  'idx_learning_plan_status',
+  'idx_learning_session_plan_day',
+  'idx_learning_session_day_status',
+};
+
 /// 权威 DDL 文件路径（仓库相对路径）。
 const String schemaV1SqlPath = 'docs/schema_v1.sql';
 
@@ -99,6 +128,7 @@ MigrationStrategy buildMigrationStrategy({
     // v2 → v3 同理：只补两张目标表。
     // v3 → v4 只加 `project_milestone.start_date` 一列（`Migrator.addColumn`，
     // 即 `ALTER TABLE ... ADD COLUMN`），不重建表、既有行数据原样保留。
+    // v4 → v5 只补五张学习表与它们的六个索引，既有 18 张表一行不动。
     //
     // 为什么不早退：早退会让「v1 → v3」这种跨版本的升级**跳过 v2 那一步**
     // （结果就是库里没有 recurring_task 表，却已经标成 v3）。所以这里改成
@@ -129,6 +159,11 @@ MigrationStrategy buildMigrationStrategy({
           table,
           table.$columns.firstWhere((c) => c.$name == 'start_date'),
         );
+        upgraded = true;
+      }
+      if (from < 5 && to >= 5) {
+        // 纯新增表：五张学习表 + 六个索引，逐个按名字建。
+        await _createEntities(m, schemaV5EntityNames);
         upgraded = true;
       }
       if (!upgraded) {

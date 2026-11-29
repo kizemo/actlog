@@ -46,8 +46,9 @@ $env:FLUTTER_STORAGE_BASE_URL='https://storage.flutter-io.cn'
 | 判据 | 通过标准 |
 |---|---|
 | `flutter analyze`（desktop） | **逐字** `No issues found!`。error / warning / **info** 全 0。**不许**用「数 info 关键词」代替 |
-| desktop 全量 `flutter test` | 当前基线 **+1236**，零回退。基线阶梯（逐波实测）：539(Task 48) → 560(W0.5 +21) → 562(W1 +2) → 566(W1c-2b +4) → 570(W1c-3 +4) → 575(W1d +5) → 580(Task 49 +5) → 649(Task 55) → 664(Task 56 +15) → **666(Task 56 收口 B1 回归 +2)** → **682(Task 57 收口补轮 +5)** → **686(Task 57 收口补轮二 +4)** → **700(Task 59 +14)** → **709(Task 60 +9)** → **736(Task 61 +27)** → **834(Task 63 +98)** → **836(Task 68 +2)** → **882(Task 64/65/66 +46)** → **958(B10 收口 +76)** → **1000(B12 收口 +42)** → **1012(Task 95 · B13 收口 +12)** → **1030(B14 主体棒 +18)** → **1036(B14 · 760 宽缩放棒 +6)** → **1039(B14 收口 +3)** → **1041(B15 链 stage 4 收口 +2)** → **1061(B16 收口 +20)** → **1106(B17 收口 +45)**；`+882` 及以上旧值均已过期，以 **+1236** 为准（阶梯补登：1122(B19 续) → 1129(B20 +7) → 1163(B23 +34) → 1183(B24 +20) → 1196(B25 +13) → 1212(B26 +16) → 1217(B27 +5) → 1225(B28 +8)）；+207 是 Task 21 补测 A8/A9 之前的旧基线 |
-| core_data 全量 `dart test` | **+204**（2026-11-20 实测；旧记 +175 已过期） |
+| desktop 全量 `flutter test` | 当前基线 **+1245**，零回退。基线阶梯（逐波实测）：539(Task 48) → 560(W0.5 +21) → 562(W1 +2) → 566(W1c-2b +4) → 570(W1c-3 +4) → 575(W1d +5) → 580(Task 49 +5) → 649(Task 55) → 664(Task 56 +15) → **666(Task 56 收口 B1 回归 +2)** → **682(Task 57 收口补轮 +5)** → **686(Task 57 收口补轮二 +4)** → **700(Task 59 +14)** → **709(Task 60 +9)** → **736(Task 61 +27)** → **834(Task 63 +98)** → **836(Task 68 +2)** → **882(Task 64/65/66 +46)** → **958(B10 收口 +76)** → **1000(B12 收口 +42)** → **1012(Task 95 · B13 收口 +12)** → **1030(B14 主体棒 +18)** → **1036(B14 · 760 宽缩放棒 +6)** → **1039(B14 收口 +3)** → **1041(B15 链 stage 4 收口 +2)** → **1061(B16 收口 +20)** → **1106(B17 收口 +45)**；`+882` 及以上旧值均已过期，以 **+1245** 为准（阶梯补登：1122(B19 续) → 1129(B20 +7) → 1163(B23 +34) → 1183(B24 +20) → 1196(B25 +13) → 1212(B26 +16) → 1217(B27 +5) → 1225(B28 +8) → 1236(B30 +11) → 1245(B32 +9)）；+207 是 Task 21 补测 A8/A9 之前的旧基线 |
+| core_data 全量 `dart test` | **+230**（2026-11-29 实测；旧记 +204 已过期） |
+| core_db 全量 `dart test` | **+111**（2026-11-29 实测；旧记 +98 已过期） |
 | 越界比对 | `VIOLATIONS=0`（sha diff + mtime 窗口双判据） |
 | `.ps1` 脚本 | **纯 ASCII**（中文一律 `[char]0x....` 码点拼），CRLF，无 BOM；**门禁已内建判据**（Task 57 收口补轮三起）：`reports\task57-ps1-ascii-scan.ps1` 扫描 `reports\**\*.ps1` + `tools\**\*.ps1`，期望 `PS1_ASCII_VIOLATIONS=0` |
 | Dart 源 | LF，无 BOM，`[\x00-\x08]` 计数 = 0，`print(` 计数 = 0 |
@@ -476,7 +477,7 @@ practilog/
 
 ---
 
-## 7. 当前状态快照（批次 **B30 收口（英文态目标页周表断词修复 + `GoalRowActions.onEdit` 死参数清理；代码 / 门禁 / 出包装机全闭合；界面观感待用户肉眼验收）**，最新读数见本节末「批次 B30 收口」条与 §7.1）
+## 7. 当前状态快照（批次 **B32 收口（学习管理页真页面 + core_db schema v5 + core_data 学习数据层 + l10n 41 键 + B31 小修；代码与门禁全闭合；未打包、未装机、界面观感待用户肉眼验收）**，最新读数见本节末「批次 B32 收口」条与 §7.1）
 
 - **B8 挂账收口 + 窄屏 `KeyBar` 补 `Ctrl+7`（2026-11-26 · 控制器 · 只 commit 不 push）**：闭掉台账 `docs\handoff-ledger-b9-w4.md` §9.6 两条挂账（详见该文件 §10）。
   - **#1 今日页右栏「目标/项目」卡 = 已裁决、只读保留（不重问）**：盘上逐字依据 `docs\b83-dispatch-w3.md` L5–L7（用户 2026-11-25 原话「保留只读展示」）；B8-W3 已落地（`WeekGoalRailPanel` 只读化，卡仍挂在 `apps\desktop\lib\src\app.dart:428-431`）⇒ 台账原记「待裁决」属**口径滞后**，本轮只订正文档、**未动代码**。
@@ -646,6 +647,8 @@ practilog/
 
 - **批次 B30 收口（2026-11-29 10:55:27 · 控制器 + 两棒 worker（W1 周表断词 / W2 死参数）+ 一棒 W1-fixup（真实宽度验收）· 只写盘不 commit 不 push）**：① **英文态目标周表断词修复（W1 + W1-fixup）**：从已发布 README 截图 `docs\task40\screenshots\goals-en.png` 裁切取证（`reports\b30-probe\goals-week-table-zoom.png`）坐实表头「Quadrant」被硬断成「Quadran」+「t」，**订正控制器早先的错记**：被断成「Schedul」+「e it」的是**象限列**的 Q2 短标签 `Schedule it`（`apps\desktop\lib\src\l10n\parts\domain.dart:341` `quadrantQ2ShortLabel`），**不是**完成期限格的日期。根因 = `goal_week_table.dart` 列宽硬编码（44/56/92/64，操作列 80）且表头 `Text` 无 `maxLines`/`softWrap` ⇒ Flutter 硬断单词。修法（D-1…D-4）：`LayoutBuilder` + `TextPainter` 实测自适应列宽（UAX #14 断行单位，中文逐字可断 / 英文整词不可断，**不写死语言分支**）；D-2 标题列宽**不低于调整前**、超预算先从「服务于」回收再从「优先顺序」回收、**绝不从标题列扣**；D-3 整词不拆、不出省略号；D-4 不动窄屏堆叠分支 / 月年页 / l10n 文案 / 既有 `ValueKey` / 版心 770·860 / 上游面板。**W1-fixup 追加裁决**：① 真实宽度链 = 纸面内容宽（`min(可用−52, 770|860)`，padding 在限宽盒**之外**）− 304（右栏 290 + 间距 14）− 26（卡片 `EdgeInsets.all(12)` + `Border.all(1)`）⇒ 表可用宽 **530 / 440 / 394 / 917 / 462**（视口 1920 / 1440 / 1280 / 1279 / 520），并经真挂 `LedgerShell` 实测纸面内容宽 == 770 / 860 对账；② 「服务于」列新增**表头整词下限** `servesFloor`，缺口依次从 done → due → quadrant 回收（各止于自身实测需求）⇒ 窄视口下「Serves」不再被压到断词。新增用例 `apps\desktop\test\b30_week_table_no_word_break_test.dart` **6 例**（A/B 必红实证见 `reports\b30-w1-ab.md`）。② **`GoalRowActions.onEdit` 死参数清理（W2）**：`required this.onEdit` 改可选，铅笔仅在 `showEditButton == true` **且** `onEdit != null` 时渲染；月页 / 年页不再传 `onEdit`（铅笔 B20 起已下线 ⇒ 传一个永不触发的回调就是死参数），周页照旧；宽度口径 `widthFor` / `width` / `totalWidth` 沿用不变；新增用例 `apps\desktop\test\b30_row_actions_dead_param_test.dart` **5 例**（A/B 必红实证见 `reports\b30-w2-ab.md`）。③ **门禁（控制器亲跑 `reports\task51-gate.ps1`，真值 `reports\task51-gate\summary.txt`）**：`GATE_VERDICT=PASS` / `GATE_FAILURES=0` / **`DESKTOP_TESTS=1236` = `DESKTOP_EXPECTED=1236`**（B29 基线 1225 → 本批真实 +11 = 1225+6+5）/ `CORE_DATA_TESTS=204` / `CORE_DB_TESTS=98` / `CORE_DOMAIN_TESTS=91` / 四包 analyze 全逐字 `No issues found!` / `VIOLATIONS=0` / `OUT_OF_SET=0` / `PS1_ASCII_VIOLATIONS=0`。**门禁前两轮 FAIL 的诚实登记**：run#1 唯一红 = `OUT_OF_SET=1`（`preview.png` 是 relay 装置既有删除，本轮漏带 `-ExcludePaths`），run#2 唯一红 = `b26_inline_title_edit_test.dart` 6 例 `did not complete` ⇒ flutter test isolate 断链抖动（两轮落在不同文件、机器总内存 65,435 MB / 空闲 42,544 MB 排除 OOM、隔离复跑 6 例全绿、家规 B28 有同型先例）⇒ **重跑到绿，未改测试、未降判据**（`DESKTOP_EXPECTED` 始终 1236）。④ **出包（R3 严格两步 + 改名归档）**：见 §2 R3 真源行。⑤ **本批不做**：全仓约 200 个 Dart 文件末行无 LF（实测属既有约定，抽样结论不作数）；**不动 README**（对外文案 / 截图更新属发版口径）。⑥ **git 写操作（commit / push / tag / release）本批一律未做**，属人工验收点；工作树另混有上一轮 relay 装置产物与 `preview.png` 删除，提交时须按坑 97 的偏移截断法**部分暂存**、不得整文件提交 `AGENTS.md`（本轮 §7 新增条目使托管块行号下移，偏移须重算）。⑦ **未做肉眼验收**：英文态周表表头不再断词只有 widget 契约 + 几何断言证据，真机 / 真字体未验；窄纸面（414）下数据格「Monthly」仍硬断属既有现象、物理放不下，已登记为下一批候选。台账 `docs\handoff-ledger-b9-w4.md` §11.42；交接 `docs\handoff-b30-20261129.md`。
 
+- **批次 B32 收口（2026-11-29 19:31:31 · 控制器 + relay 链 stage 1–3 · 零 git 写操作）**：① **学习管理页真页面（W4）**：左导航第 06 项「学习管理」（快捷键 `Ctrl+6`）的占位组件 `_LearningPlaceholder`（`ValueKey('learning-placeholder')`）换成真页面 `LearningPage`（`ValueKey('learning-page-root')`，`apps\desktop\lib\src\pages\learning_page.dart`）；② **schema v5（W1 · core_db）**：学习五表落库，`core_db` 期望 98 → **111**；③ **学习数据层（W2 · core_data）**：`core_data` 期望 204 → **230**；④ **l10n（W3）**：新增 41 键；⑤ **B31 小修**：`apps\desktop\lib\src\l10n\parts\shell.dart:240` EN `Learning Management` → `Learning`（中文「学习管理」与导航栏宽 214 未动）。⑥ **门禁（控制器亲跑 `reports\task51-gate.ps1 -ExpectDesktopTests 1245 -ExcludePaths preview.png`，真值 `reports\task51-gate\summary.txt`，`RUN_AT=2026-11-29 19:06:10` / `HEAD=3f3ae2d` / `AHEAD=0`）**：`GATE_VERDICT=PASS` / `GATE_FAILURES=0` / **`DESKTOP_TESTS=1245` = `DESKTOP_EXPECTED=1245`**（B30 基线 1236 → **1245，本批真实 +9**）/ `CORE_DATA_TESTS=230` / `CORE_DB_TESTS=111` / `CORE_DOMAIN_TESTS=91` / 四包 analyze 逐字 `No issues found!` / `VIOLATIONS=0` / `OUT_OF_SET=0` / `PS1_ASCII_VIOLATIONS=0`；**门禁 run#1 唯一红 = `OUT_OF_SET=3`**（白名单**名录遗漏**：三条 `packages\core_db\...` 路径已在 `docs\b32-plan.md` §2 写集内，只补名录、**未改** `$expect`/`$baseline`/阈值/analyze 逐字判据/三条计数判据/失败判定逻辑，先例 AGENTS §3 的 B18/B19），run#2 全绿；**本环（stage 3）复核四包 analyze 仍逐字**（`reports\b32-stage-3-verify.ps1` → `reports\b32-stage-3\*.analyze.txt`，`ANALYZE_VERDICT=PASS count=4/4`）。⑦ **本环只做台账与 AGENTS 补登**：§2 R2 阶梯末步补登 `1236(B30 +11) → 1245(B32 +9)`、当前基线 **+1236 → +1245**、core 行订正 core_data **+204 → +230** 并**新增** core_db **+111** 行、§7 标题改指 B32 + 新增本条；**§2 R3「分发禁令 · 真源更新」各行逐字节未动**（写前写后区块哈希复核相等）。⑧ **未做 / 仍挂账**：B32 **未打包、未装机、未肉眼验收**；`release\` 顶层唯一可分发包仍是 B30 的 `actlog-Setup-1.0.1.exe`（22,913,052 B / sha16 `F846077360581B70` / 2026-11-29 15:25:48），**不是** B32 的包；**B31/B32 的 git commit / push 未获用户当轮授权**，属人工验收点（由 relay stage 4 出简报并正式请授权）；本环**零 git 写操作**、零删除（R4）、未改 `apps\**` / `packages\**`（R1）。台账 `docs\handoff-ledger-b9-w4.md` §11.45 / §11.46；门禁报告 `reports\b32-gate-report.md`；链台账 `docs\relay.json`。
+
 ### 7.1 设计标准（真源）与 Material 图标例外（批次 B12 建 · B14 扩充）
 
 **存在理由**：本项目是「墨纸编辑感」设计语言，而 Flutter 桌面端必须用 Material 控件；历史上「能不能用图标」「圆角该多大」「字号从哪来」每批都要重新考古。本节把口径钉死，后续批次只准引用本节，不准另立标准。
@@ -703,4 +706,30 @@ practilog/
 - **批次 B16 新增口径（2026-11-27 立；真源 = `docs\b16-plan.md` + 台账 §11.26）**：① **门禁白名单缺口的处置 = 「补录 + 重跑不带排除项」** —— 用户 2026-11-27 明确授权：漏掉的测试文件补进名单，然后**不传 `-ExcludePaths`** 重跑一轮，判据是 `OUT_OF_SET=0`；`GATE_EXCLUDED` 里若出现任何测试文件即视为未闭合（只允许 relay 装置文档）。② **「保存后按钮仍在」是验收口径** —— 蓝图格内新建目标保存后右侧「+」必须常驻、点它可换行续加，不得保存即收起；只写正文，不得再摊标题 / 关键词 / 备注。③ **「段头卡」≠「选项卡」** —— 用户说的「去除滚动候选」是三处**段头卡整块删除**（周 / 月 / 年页），删 UI 入口但**保留 l10n key 与 `goalsDraftSection` getter**，不得顺手删文案与数据层。④ **左导航序位是硬契约** —— 01 日志 / 02 待办 / 03 习惯 / 04 蓝图 / 05 目标 / 06 项目 / 07 学习 / 08 日历；`Ctrl+digit1…8` 必须逐位对应，改序位须同步 `key_bar.dart` 提示清单与 6 份导航 / 键条测试。⑤ **观感项不得据 widget 契约记 PASS**（沿用 B14 / B15）：七项观感 + 「760 宽英文态页签不换行不压线」一律等用户肉眼，且必须在新装机包上看。⑥ **日期区间组件口径**：`DatePickerSheet.show()` 只返回 `Future<String?>`、**不支持起止区间** ⇒ 区间仍用 `showGoalPeriodDialog`，不得为「点日期直开」另造半吊子区间组件。
 
 - **批次 B18 新增口径（2026-11-27 立；真源 = `docs\b18-plan.md` + 台账 §11.29）**：① **纯文本 → 图标的动作按钮口径**（细则见 §7.1 的 B18 条：只换呈现不换行为 / 命中盒 ≠ 绘制盒 / 可访问性不降级 / 状态表达唯一化）。② **托管块标记不得在 `AGENTS.md` 正文复述字面量** —— 对 RELAY-PORT 托管块的 BEGIN / END 标记**只准描述、不得复制字面量**：一旦正文出现该字面量，提交时「按 BEGIN 字符偏移截断」会命中**首次出现**（正文）而非真块 ⇒ **把 §7.1 与 §8 一并截掉**（B18 实测：正文 L608 + 真块 L665，提交前已改正为真块唯一命中）。③ **台账追加锚点** —— 续用 §11.28 定下的「**末条非空行 + 断言其后即文件末尾**」，插入后独立回读校验「原内容逐字节保留 / 新节标题命中 1 次 / 行尾统一（台账 CRLF）」；§11.29 实测 1,594 → 1,688 行、标题命中 1 次、原内容逐字节保留。④ **观感项仍不得据 widget 契约记 PASS**（沿用 B14 / B15 / B16 / B17）：B18 五项观感一律等用户肉眼。
+
+<!-- BEGIN RELAY-PORT -->
+
+## 自动接力（Relay）—— 硬规则
+
+本项目启用会话自动接力。状态机文件：`docs\relay.json`。协议：`docs\AGENT-RELAY.md`（通用）+ `docs\RELAY-ADAPTATION.md`（本项目裁决，**优先级高于通用协议，低于本文件其余家规**）。装置：`docs\relay\start-relay.ps1`（启动器）+ `docs\relay\relay-lock.ps1`（互斥锁）。
+
+### A. 启动：只在本项目内、由用户指令激活
+
+1. **激活触发**：仅当用户在**本项目会话**内明确下达「启动接力链 / 继续接力 / 自动推进」指令时才可起链。**禁止**由项目外的监督会话代起本仓库的链，也**禁止**为别的项目起链时把本仓库顺带拉进来（跨项目起链会落进私有 workspace，读不到仓库）。
+2. **起链必须走启动器**，不得手写 `session_create`：`pwsh -NoProfile -ExecutionPolicy Bypass -File docs\relay\start-relay.ps1 -Target "<目标批次>" -MaxStages <N>`。启动器负责工作区校验、并发闸门、锁获取、台账初始化（只新建不覆写）、生成 `docs\relay\next-relay-prompt.txt`。
+3. **启动器退出码**：`0` 可起链（`content` = `docs\relay\next-relay-prompt.txt` 全文）；`2` 工作区非法；`3` 已有链在跑 / 存在 `in_progress` 阶段 / 台账耗尽或 blocked（**不得起环**，如实汇报）；`4` 锁拿不到（**不得起环**，另一会话正在跑）。
+4. **起环后转交锁**：拿到 `session_id` 立刻 `docs\relay\relay-lock.ps1 -Action adopt -SessionId <id>`；起环失败则 `-Action release`，不留死锁。
+5. **起环参数**：`session_create` 只传 `agent_name` / `title` / `workspace_dir`（本仓库根，**反斜杠绝对路径**）/ `model` / `content`。**禁止**传 `effort` / `defer_first_turn` / `parent_session_id`（schema 无此字段，见 `RELAY-ADAPTATION.md` §9.5）。建环即开跑（`turn.mode=activated`），起环后立刻 `session get` 回读 `workspace_dir` / `effective_model` / `status` 三要素再登记。
+
+### B. 每环自律
+
+6. 开工第一步读 `docs\relay.json`。`status != "running"` ⇒ 不接力，正常收尾。
+7. 本环身份 = `current_stage`；只允许写 `stages[current_stage].scope` 声明的写集，且必须先过 `RELAY-ADAPTATION.md` §5 并发检测。
+8. 锁的持有者每几轮跑一次 `docs\relay\relay-lock.ps1 -Action renew` 续心跳（TTL 默认 1800 秒）；超时未续视为环已死，后继会话 `acquire` 会回收并留 `.stale.*` 存证。
+9. `status == "running"` 且本环 acceptance 已达成 ⇒ **回复用户之前**必须：先只追加方式回写 `relay.json`（本环 `status/session_id/model/tool_calls/finished_at` + `current_stage += 1` + `stages` 追加下一环），**回写前必须重读盘**（链上各环并发写同一文件，已实测读到过比前一环更旧的版本），回读核对条数与署名；再按 §9 模型策略用 `session_create` 起下一环（`workspace_dir` 反斜杠绝对路径，显式传 model，**不传 effort**），把返回的 `session_id` 回写 `next_session_id`；再 `relay-lock.ps1 -Action adopt -SessionId <新 id>` 转交锁。
+10. 命中 `human_checkpoints` / `stop_conditions` / 写集冲突 ⇒ 写 `status="blocked"` + `note`，**不起新会话**，停下等人，并 `relay-lock.ps1 -Action release` 释放锁。
+11. `current_stage > max_stages` ⇒ 写 `status="blocked"` 停链。不得自行加长 `max_stages`。
+12. `docs\relay.json` 的 `status` 改成 `running` 只有人能做。**agent 不得自行起链** —— 唯一例外是满足 §A 全部条件（用户在本项目内明确指令 + 启动器放行 + 拿到锁）。
+
+<!-- END RELAY-PORT -->
 

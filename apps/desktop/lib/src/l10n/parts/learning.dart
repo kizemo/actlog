@@ -1,0 +1,469 @@
+// =============================================================================
+// l10n part：学习管理页（B32 W3）
+// =============================================================================
+// 形状照 `parts\shell.dart`：
+//  1. `LearningL10n` 只声明 getter / 插值方法，不带实现；
+//  2. `LearningZhL10n` / `LearningEnL10n` 用 `mixin` 实现接口，`@override` 必须齐全；
+//  3. 聚合在 `app_localizations.dart`：zh / en 两个子类各混一个 mixin。
+//
+// 本 part 只收**学习页自己**的文案，来源三处契约（并集，无重复键）：
+//  - `docs\b19-plan.md` §8.3 键草案 30 条（页面/资料/计划弹窗/右轨/分节表单）；
+//  - `docs\b19-plan.md` §14.14 补充键里属「文案」的 12 条（其余 `<id>` / `<n>`
+//    后缀键是 W4 的 widget / test key，不进 l10n 键表）；
+//  - `docs\b32-plan.md` §1 用户当轮新规格的 4 条模块/分类标题与空态。
+//
+// 合计 **46 条**：41 条无参 String getter + 5 条插值方法
+// （总时长 / 分节数 / 右轨本周进度 / 单节分钟 / 资料已学进度）。
+//
+// 命名口径：kebab 键 `learning-<域>-<语义>` ↔ getter 名去掉首段后的驼峰
+// （`learning-material-in-plan` ↔ `learningMaterialInPlan`），与既有
+// `byGetter` / `byMethod` 两张表的登记方式一致。
+//
+// **键名与 getter 名一经落地不得改名** —— W4 UI 直接消费本文件。
+// =============================================================================
+
+/// 学习管理页文案。
+abstract class LearningL10n {
+  // --- 页面骨架 / 模块标题 ---------------------------------------------------
+
+  /// 页面标题（也用作面包屑 / 语义标签）。
+  String get learningPageTitle;
+
+  /// 上部模块标题：学习计划。
+  String get learningPlanModuleTitle;
+
+  /// 下部模块标题：学习资源。
+  String get learningResourcesModuleTitle;
+
+  // --- 资源分类（纵向标签） --------------------------------------------------
+
+  /// 分类标签栏标题。
+  String get learningCategoryTabsTitle;
+
+  /// 分类筛选里的「全部」。
+  String get learningCategoryAll;
+
+  /// 新建分类。
+  String get learningCategoryNew;
+
+  /// 某个分类下没有任何资料时的空态。
+  String get learningCategoryEmpty;
+
+  // --- 资料列表 / 详情 -------------------------------------------------------
+
+  /// 一条资料都没有时的空态。
+  String get learningMaterialEmpty;
+
+  /// 详情面板还没选中资料时的空态。
+  String get learningDetailEmpty;
+
+  /// 新建资料（按钮 / 入口）。
+  String get learningMaterialNew;
+
+  /// 资料已在某个学习计划里的标记。
+  String get learningMaterialInPlan;
+
+  // --- 资料表单 --------------------------------------------------------------
+
+  /// 新建资料表单标题。
+  String get learningMaterialFormNew;
+
+  /// 编辑资料表单标题。
+  String get learningMaterialFormEdit;
+
+  /// 表单字段：资料名称。
+  String get learningMaterialFieldTitle;
+
+  /// 表单字段：作者 / 出处。
+  String get learningMaterialFieldSource;
+
+  /// 表单字段：分类。
+  String get learningMaterialFieldCategory;
+
+  /// 表单字段：简介。
+  String get learningMaterialFieldSummary;
+
+  // --- 分节 ------------------------------------------------------------------
+
+  /// 添加分节。
+  String get learningSectionAdd;
+
+  /// 移除分节。
+  String get learningSectionRemove;
+
+  /// 表单字段：节名。
+  String get learningSectionFieldTitle;
+
+  /// 表单字段：分节时长（分钟）。
+  String get learningSectionFieldMinutes;
+
+  // --- 加入学习计划弹窗 ------------------------------------------------------
+
+  /// 入口按钮：加入学习计划。
+  String get learningPlanAdd;
+
+  /// 弹窗标题。
+  String get learningPlanDialogTitle;
+
+  /// 弹窗字段：每周学习日。
+  String get learningPlanWeekdayLabel;
+
+  /// 弹窗字段：每天学习时长。
+  String get learningPlanDailyMinutes;
+
+  /// 弹窗确认。
+  String get learningPlanConfirm;
+
+  /// 弹窗取消。
+  String get learningPlanCancel;
+
+  /// 加入成功后的提示。
+  String get learningPlanCreated;
+
+  /// 计划进度里的「已完成」。
+  String get learningPlanProgressDone;
+
+  // --- 学习计划清单 ----------------------------------------------------------
+
+  /// 计划清单标题。
+  String get learningPlanList;
+
+  /// 计划名称输入。
+  String get learningPlanName;
+
+  /// 暂停计划。
+  String get learningPlanPause;
+
+  /// 恢复（继续）计划。
+  String get learningPlanResume;
+
+  /// 结束计划。
+  String get learningPlanEnd;
+
+  // --- 学习记录 --------------------------------------------------------------
+
+  /// 学习记录列表标题。
+  String get learningHistoryList;
+
+  /// 学习记录的时间范围切换。
+  String get learningHistoryRange;
+
+  // --- 右轨面板 --------------------------------------------------------------
+
+  /// 右轨面板标题：学习计划。
+  String get learningRailTitle;
+
+  /// 右轨：今天。
+  String get learningRailToday;
+
+  /// 右轨：今天没有学习安排。
+  String get learningRailEmptyToday;
+
+  /// 右轨：拖到其他星期可改期的提示。
+  String get learningRailDeferHint;
+
+  // --- 通用 --------------------------------------------------------------
+
+  /// 错误态的重试按钮。
+  String get learningErrorRetry;
+
+  // --- 插值方法 --------------------------------------------------------------
+
+  /// 资料总时长：`总时长 {n} 分钟` / `{n} min total`。
+  String learningMaterialTotalMinutes(int minutes);
+
+  /// 资料分节数：`共 {n} 节` / `{n} sections`。
+  String learningMaterialSectionCount(int count);
+
+  /// 右轨本周进度：`本周 {done}/{total} 节` / `{done}/{total} this week`。
+  String learningRailProgress(int done, int total);
+
+  /// 单节时长：`{n} 分钟` / `{n} min`。
+  String learningSectionMinutes(int minutes);
+
+  /// 资料已学进度：`已学 {done}/{total} 节` / `{done}/{total} sections learned`。
+  String learningMaterialProgress(int done, int total);
+}
+
+/// 学习管理页文案：简体中文。
+mixin LearningZhL10n implements LearningL10n {
+  @override
+  String get learningPageTitle => '学习管理';
+
+  @override
+  String get learningPlanModuleTitle => '学习计划';
+
+  @override
+  String get learningResourcesModuleTitle => '学习资源';
+
+  @override
+  String get learningCategoryTabsTitle => '资源分类';
+
+  @override
+  String get learningCategoryAll => '全部';
+
+  @override
+  String get learningCategoryNew => '新建分类';
+
+  @override
+  String get learningCategoryEmpty => '该分类下还没有资料';
+
+  @override
+  String get learningMaterialEmpty => '还没有学习资料';
+
+  @override
+  String get learningDetailEmpty => '还没有选中资料';
+
+  @override
+  String get learningMaterialNew => '新建资料';
+
+  @override
+  String get learningMaterialInPlan => '已加入计划';
+
+  @override
+  String get learningMaterialFormNew => '新建学习资料';
+
+  @override
+  String get learningMaterialFormEdit => '编辑学习资料';
+
+  @override
+  String get learningMaterialFieldTitle => '资料名称';
+
+  @override
+  String get learningMaterialFieldSource => '作者 / 出处';
+
+  @override
+  String get learningMaterialFieldCategory => '分类';
+
+  @override
+  String get learningMaterialFieldSummary => '简介';
+
+  @override
+  String get learningSectionAdd => '添加分节';
+
+  @override
+  String get learningSectionRemove => '移除分节';
+
+  @override
+  String get learningSectionFieldTitle => '节名';
+
+  @override
+  String get learningSectionFieldMinutes => '分节时长（分钟）';
+
+  @override
+  String get learningPlanAdd => '加入学习计划';
+
+  @override
+  String get learningPlanDialogTitle => '加入学习计划';
+
+  @override
+  String get learningPlanWeekdayLabel => '每周学习日';
+
+  @override
+  String get learningPlanDailyMinutes => '每天学习时长';
+
+  @override
+  String get learningPlanConfirm => '确定';
+
+  @override
+  String get learningPlanCancel => '取消';
+
+  @override
+  String get learningPlanCreated => '已加入学习计划';
+
+  @override
+  String get learningPlanProgressDone => '已完成';
+
+  @override
+  String get learningPlanList => '学习计划清单';
+
+  @override
+  String get learningPlanName => '计划名称';
+
+  @override
+  String get learningPlanPause => '暂停';
+
+  @override
+  String get learningPlanResume => '恢复';
+
+  @override
+  String get learningPlanEnd => '结束';
+
+  @override
+  String get learningHistoryList => '学习记录';
+
+  @override
+  String get learningHistoryRange => '时间范围';
+
+  @override
+  String get learningRailTitle => '学习计划';
+
+  @override
+  String get learningRailToday => '今天';
+
+  @override
+  String get learningRailEmptyToday => '今天没有学习安排';
+
+  @override
+  String get learningRailDeferHint => '拖到其他星期可改期';
+
+  @override
+  String get learningErrorRetry => '重试';
+
+  @override
+  String learningMaterialTotalMinutes(int minutes) => '总时长 $minutes 分钟';
+
+  @override
+  String learningMaterialSectionCount(int count) => '共 $count 节';
+
+  @override
+  String learningRailProgress(int done, int total) => '本周 $done/$total 节';
+
+  @override
+  String learningSectionMinutes(int minutes) => '$minutes 分钟';
+
+  @override
+  String learningMaterialProgress(int done, int total) => '已学 $done/$total 节';
+}
+
+/// 学习管理页文案：English。
+mixin LearningEnL10n implements LearningL10n {
+  @override
+  String get learningPageTitle => 'Learning';
+
+  @override
+  String get learningPlanModuleTitle => 'Learning Plan';
+
+  @override
+  String get learningResourcesModuleTitle => 'Learning Resources';
+
+  @override
+  String get learningCategoryTabsTitle => 'Resource categories';
+
+  @override
+  String get learningCategoryAll => 'All';
+
+  @override
+  String get learningCategoryNew => 'New category';
+
+  @override
+  String get learningCategoryEmpty => 'No materials in this category';
+
+  @override
+  String get learningMaterialEmpty => 'No study materials yet';
+
+  @override
+  String get learningDetailEmpty => 'Nothing selected';
+
+  @override
+  String get learningMaterialNew => 'New material';
+
+  @override
+  String get learningMaterialInPlan => 'In a plan';
+
+  @override
+  String get learningMaterialFormNew => 'New study material';
+
+  @override
+  String get learningMaterialFormEdit => 'Edit study material';
+
+  @override
+  String get learningMaterialFieldTitle => 'Title';
+
+  @override
+  String get learningMaterialFieldSource => 'Author or source';
+
+  @override
+  String get learningMaterialFieldCategory => 'Category';
+
+  @override
+  String get learningMaterialFieldSummary => 'Summary';
+
+  @override
+  String get learningSectionAdd => 'Add section';
+
+  @override
+  String get learningSectionRemove => 'Remove section';
+
+  @override
+  String get learningSectionFieldTitle => 'Section title';
+
+  @override
+  String get learningSectionFieldMinutes => 'Section length (min)';
+
+  @override
+  String get learningPlanAdd => 'Add to plan';
+
+  @override
+  String get learningPlanDialogTitle => 'Add to study plan';
+
+  @override
+  String get learningPlanWeekdayLabel => 'Study days';
+
+  @override
+  String get learningPlanDailyMinutes => 'Daily minutes';
+
+  @override
+  String get learningPlanConfirm => 'Confirm';
+
+  @override
+  String get learningPlanCancel => 'Cancel';
+
+  @override
+  String get learningPlanCreated => 'Added to study plan';
+
+  @override
+  String get learningPlanProgressDone => 'Done';
+
+  @override
+  String get learningPlanList => 'Study plans';
+
+  @override
+  String get learningPlanName => 'Plan name';
+
+  @override
+  String get learningPlanPause => 'Pause';
+
+  @override
+  String get learningPlanResume => 'Resume';
+
+  @override
+  String get learningPlanEnd => 'End';
+
+  @override
+  String get learningHistoryList => 'Study history';
+
+  @override
+  String get learningHistoryRange => 'Range';
+
+  @override
+  String get learningRailTitle => 'Study plan';
+
+  @override
+  String get learningRailToday => 'Today';
+
+  @override
+  String get learningRailEmptyToday => 'Nothing scheduled today';
+
+  @override
+  String get learningRailDeferHint => 'Drag to another weekday to reschedule';
+
+  @override
+  String get learningErrorRetry => 'Retry';
+
+  @override
+  String learningMaterialTotalMinutes(int minutes) => '$minutes min total';
+
+  @override
+  String learningMaterialSectionCount(int count) => '$count sections';
+
+  @override
+  String learningRailProgress(int done, int total) => '$done/$total this week';
+
+  @override
+  String learningSectionMinutes(int minutes) => '$minutes min';
+
+  @override
+  String learningMaterialProgress(int done, int total) =>
+      '$done/$total sections learned';
+}

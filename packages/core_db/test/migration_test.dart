@@ -3,7 +3,7 @@
 // =============================================================================
 // 验证：schema 版本 = currentSchemaVersion、user_version 落库、integrity_check 通过、
 //       外键开关生效、重开已有库不会重复建表也不会丢数据、
-//       v1 / v2 / v3 三种老库都能升到 currentSchemaVersion（v4 只加一列）。
+//       v1 / v2 / v3 / v4 四种老库都能升到 currentSchemaVersion。
 // =============================================================================
 
 import 'dart:io';
@@ -17,8 +17,8 @@ import 'support/schema_source.dart';
 
 void main() {
   group('迁移框架', () {
-    test('schema 版本常量 = 4', () {
-      expect(currentSchemaVersion, 4);
+    test('schema 版本常量 = 5', () {
+      expect(currentSchemaVersion, 5);
     });
 
     test('空库建完后 user_version = 1 且完整性检查通过', () async {
@@ -71,7 +71,7 @@ void main() {
             "AND name NOT LIKE 'sqlite_%'",
           )
           .get();
-      expect(tables, hasLength(18));
+      expect(tables, hasLength(23));
       expect(await second.select(second.todo).get(), hasLength(1));
 
       final userVersion = await second
@@ -82,7 +82,7 @@ void main() {
       await second.close();
     });
 
-    test('v1 库升级到最新版（v4）：补齐循环任务与目标四张表，旧数据原样保留', () async {
+    test('v1 库升级到最新版（v5）：补齐循环任务 / 目标 / 学习五表，旧数据原样保留', () async {
       final dir = Directory.systemTemp.createTempSync('actlog_migration_v2');
       addTearDown(() => dir.deleteSync(recursive: true));
       final file = File('${dir.path}${Platform.pathSeparator}actlog.db');
@@ -107,7 +107,7 @@ void main() {
             "AND name NOT LIKE 'sqlite_%'",
           )
           .get();
-      expect(tables, hasLength(18));
+      expect(tables, hasLength(23));
       expect(await upgraded.select(upgraded.todo).get(), hasLength(1));
 
       final v2Tables = await upgraded
@@ -167,7 +167,7 @@ void main() {
       await upgraded.close();
     });
 
-    test('v2 库升级到最新版（v4）：只新增目标两表与 start_date 列，循环任务两表原样保留', () async {
+    test('v2 库升级到最新版（v5）：新增目标两表、start_date 列与学习五表，循环任务两表原样保留', () async {
       final dir = Directory.systemTemp.createTempSync('actlog_migration_v3');
       addTearDown(() => dir.deleteSync(recursive: true));
       final file = File('${dir.path}${Platform.pathSeparator}actlog.db');
@@ -205,7 +205,7 @@ void main() {
             "AND name NOT LIKE 'sqlite_%'",
           )
           .get();
-      expect(tables, hasLength(18));
+      expect(tables, hasLength(23));
 
       // 循环任务那两张表**没被重建**（v2 → v3 只补目标表）。
       final v2Tables = await upgraded
@@ -281,10 +281,27 @@ void main() {
           );
       await seeded.close();
 
-      // 把库退回真正的 v3 形态：摘掉 start_date 列，user_version 写 3。
+      // 把库退回真正的 v3 形态：摘掉 v5 的学习五表（连带其索引）、
+      // 摘掉 v4 的 start_date 列，user_version 写 3。
       final raw = sqlite.sqlite3.open(file.path);
+      for (final table in <String>[
+        'learning_session',
+        'learning_plan',
+        'learning_section',
+        'learning_material',
+        'learning_category',
+      ]) {
+        raw.execute('DROP TABLE IF EXISTS $table');
+      }
       raw.execute('ALTER TABLE project_milestone DROP COLUMN start_date');
       raw.execute('PRAGMA user_version = 3');
+      expect(
+        raw
+            .select("SELECT name FROM sqlite_master WHERE name LIKE 'learning_%'")
+            .map((r) => r['name']),
+        isEmpty,
+        reason: '退回 v3 必须真的没有学习五表，否则下面的升级断言是假的',
+      );
       expect(
         raw
             .select('PRAGMA table_info(project_milestone)')

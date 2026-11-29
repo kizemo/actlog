@@ -736,7 +736,8 @@ abstract final class L10nKeys {
   static const String projectsTaskUndoneAction = 'projects-task-undone-action';
 
   /// 任务徽标：已完成。
-  static const String projectsTaskAchievedBadge = 'projects-task-achieved-badge';
+  static const String projectsTaskAchievedBadge =
+      'projects-task-achieved-badge';
 
   /// 完成状态没保存成功。
   static const String projectsTaskDoneFailed = 'projects-task-done-failed';
@@ -2318,11 +2319,163 @@ abstract final class L10nKeys {
   static const String goalPeriodUnset = 'goal-period-unset';
 
   // ---------------------------------------------------------------------------
+  // 学习管理页（B32 W3；来源 b19-plan §8.3 / §14.14 + b32-plan §1）
+  // ---------------------------------------------------------------------------
+
+  /// 页面标题。
+  static const String learningPageTitle = 'learning-page-title';
+
+  /// 上部模块标题：学习计划。
+  static const String learningPlanModuleTitle = 'learning-plan-module-title';
+
+  /// 下部模块标题：学习资源。
+  static const String learningResourcesModuleTitle =
+      'learning-resources-module-title';
+
+  /// 分类标签栏标题。
+  static const String learningCategoryTabsTitle =
+      'learning-category-tabs-title';
+
+  /// 分类筛选里的「全部」。
+  static const String learningCategoryAll = 'learning-category-all';
+
+  /// 新建分类。
+  static const String learningCategoryNew = 'learning-category-new';
+
+  /// 某个分类下没有任何资料时的空态。
+  static const String learningCategoryEmpty = 'learning-category-empty';
+
+  /// 一条资料都没有时的空态。
+  static const String learningMaterialEmpty = 'learning-material-empty';
+
+  /// 详情面板还没选中资料时的空态。
+  static const String learningDetailEmpty = 'learning-detail-empty';
+
+  /// 新建资料（按钮 / 入口）。
+  static const String learningMaterialNew = 'learning-material-new';
+
+  /// 资料已在某个学习计划里的标记。
+  static const String learningMaterialInPlan = 'learning-material-in-plan';
+
+  /// 新建资料表单标题。
+  static const String learningMaterialFormNew = 'learning-material-form-new';
+
+  /// 编辑资料表单标题。
+  static const String learningMaterialFormEdit = 'learning-material-form-edit';
+
+  /// 表单字段：资料名称。
+  static const String learningMaterialFieldTitle =
+      'learning-material-field-title';
+
+  /// 表单字段：作者 / 出处。
+  static const String learningMaterialFieldSource =
+      'learning-material-field-source';
+
+  /// 表单字段：分类。
+  static const String learningMaterialFieldCategory =
+      'learning-material-field-category';
+
+  /// 表单字段：简介。
+  static const String learningMaterialFieldSummary =
+      'learning-material-field-summary';
+
+  /// 添加分节。
+  static const String learningSectionAdd = 'learning-section-add';
+
+  /// 移除分节。
+  static const String learningSectionRemove = 'learning-section-remove';
+
+  /// 表单字段：节名。
+  static const String learningSectionFieldTitle =
+      'learning-section-field-title';
+
+  /// 表单字段：分节时长（分钟）。
+  static const String learningSectionFieldMinutes =
+      'learning-section-field-minutes';
+
+  /// 入口按钮：加入学习计划。
+  static const String learningPlanAdd = 'learning-plan-add';
+
+  /// 加入学习计划弹窗标题。
+  static const String learningPlanDialogTitle = 'learning-plan-dialog-title';
+
+  /// 弹窗字段：每周学习日。
+  static const String learningPlanWeekdayLabel = 'learning-plan-weekday-label';
+
+  /// 弹窗字段：每天学习时长。
+  static const String learningPlanDailyMinutes = 'learning-plan-daily-minutes';
+
+  /// 弹窗确认。
+  static const String learningPlanConfirm = 'learning-plan-confirm';
+
+  /// 弹窗取消。
+  static const String learningPlanCancel = 'learning-plan-cancel';
+
+  /// 加入成功后的提示。
+  static const String learningPlanCreated = 'learning-plan-created';
+
+  /// 计划进度里的「已完成」。
+  static const String learningPlanProgressDone = 'learning-plan-progress-done';
+
+  /// 计划清单标题。
+  static const String learningPlanList = 'learning-plan-list';
+
+  /// 计划名称输入。
+  static const String learningPlanName = 'learning-plan-name';
+
+  /// 暂停计划。
+  static const String learningPlanPause = 'learning-plan-pause';
+
+  /// 恢复（继续）计划。
+  static const String learningPlanResume = 'learning-plan-resume';
+
+  /// 结束计划。
+  static const String learningPlanEnd = 'learning-plan-end';
+
+  /// 学习记录列表标题。
+  static const String learningHistoryList = 'learning-history-list';
+
+  /// 学习记录的时间范围切换。
+  static const String learningHistoryRange = 'learning-history-range';
+
+  /// 右轨面板标题：学习计划。
+  static const String learningRailTitle = 'learning-rail-title';
+
+  /// 右轨：今天。
+  static const String learningRailToday = 'learning-rail-today';
+
+  /// 右轨：今天没有学习安排。
+  static const String learningRailEmptyToday = 'learning-rail-empty-today';
+
+  /// 右轨：拖到其他星期可改期的提示。
+  static const String learningRailDeferHint = 'learning-rail-defer-hint';
+
+  /// 错误态的重试按钮。
+  static const String learningErrorRetry = 'learning-error-retry';
+
+  /// 资料总时长（插值）。
+  static const String learningMaterialTotalMinutes =
+      'learning-material-total-minutes';
+
+  /// 资料分节数（插值）。
+  static const String learningMaterialSectionCount =
+      'learning-material-section-count';
+
+  /// 右轨本周进度（插值）。
+  static const String learningRailProgress = 'learning-rail-progress';
+
+  /// 单节时长（插值）。
+  static const String learningSectionMinutes = 'learning-section-minutes';
+
+  /// 资料已学进度（插值）。
+  static const String learningMaterialProgress = 'learning-material-progress';
+
+  // ---------------------------------------------------------------------------
   // 对照表
   // ---------------------------------------------------------------------------
 
-  /// getter 名 → 键（503 条，覆盖 `AppLocalizations` 全部无参 String getter；
-  /// 另有 4 条列表型 getter 在 `byListGetter`）。
+  /// getter 名 → 键（680 条，覆盖 `AppLocalizations` 全部无参 String getter；
+  /// 另有 6 条列表型 getter 在 `byListGetter`）。
   ///
   /// 顺序与 `parts\*.dart` 的声明顺序一致，方便对读。
   static const Map<String, String> byGetter = <String, String>{
@@ -2999,6 +3152,48 @@ abstract final class L10nKeys {
     'dialogPoolStartInvalid': dialogPoolStartInvalid,
     'dialogPoolAddToToday': dialogPoolAddToToday,
     'dialogPoolEmptyLong': dialogPoolEmptyLong,
+    // 学习管理页 41 条（B32 W3）
+    'learningPageTitle': learningPageTitle,
+    'learningPlanModuleTitle': learningPlanModuleTitle,
+    'learningResourcesModuleTitle': learningResourcesModuleTitle,
+    'learningCategoryTabsTitle': learningCategoryTabsTitle,
+    'learningCategoryAll': learningCategoryAll,
+    'learningCategoryNew': learningCategoryNew,
+    'learningCategoryEmpty': learningCategoryEmpty,
+    'learningMaterialEmpty': learningMaterialEmpty,
+    'learningDetailEmpty': learningDetailEmpty,
+    'learningMaterialNew': learningMaterialNew,
+    'learningMaterialInPlan': learningMaterialInPlan,
+    'learningMaterialFormNew': learningMaterialFormNew,
+    'learningMaterialFormEdit': learningMaterialFormEdit,
+    'learningMaterialFieldTitle': learningMaterialFieldTitle,
+    'learningMaterialFieldSource': learningMaterialFieldSource,
+    'learningMaterialFieldCategory': learningMaterialFieldCategory,
+    'learningMaterialFieldSummary': learningMaterialFieldSummary,
+    'learningSectionAdd': learningSectionAdd,
+    'learningSectionRemove': learningSectionRemove,
+    'learningSectionFieldTitle': learningSectionFieldTitle,
+    'learningSectionFieldMinutes': learningSectionFieldMinutes,
+    'learningPlanAdd': learningPlanAdd,
+    'learningPlanDialogTitle': learningPlanDialogTitle,
+    'learningPlanWeekdayLabel': learningPlanWeekdayLabel,
+    'learningPlanDailyMinutes': learningPlanDailyMinutes,
+    'learningPlanConfirm': learningPlanConfirm,
+    'learningPlanCancel': learningPlanCancel,
+    'learningPlanCreated': learningPlanCreated,
+    'learningPlanProgressDone': learningPlanProgressDone,
+    'learningPlanList': learningPlanList,
+    'learningPlanName': learningPlanName,
+    'learningPlanPause': learningPlanPause,
+    'learningPlanResume': learningPlanResume,
+    'learningPlanEnd': learningPlanEnd,
+    'learningHistoryList': learningHistoryList,
+    'learningHistoryRange': learningHistoryRange,
+    'learningRailTitle': learningRailTitle,
+    'learningRailToday': learningRailToday,
+    'learningRailEmptyToday': learningRailEmptyToday,
+    'learningRailDeferHint': learningRailDeferHint,
+    'learningErrorRetry': learningErrorRetry,
   };
 
   /// 列表型 getter 名 → 键（6 条；`byGetter` 只收 String getter）。
@@ -3014,7 +3209,7 @@ abstract final class L10nKeys {
     'goalPositionStrengthTags': goalPositionStrengthTags,
   };
 
-  /// 插值方法名 → 键（53 条）。
+  /// 插值方法名 → 键（58 条）。
   static const Map<String, String> byMethod = <String, String>{
     'hoursCount': domainHoursCount,
     'minutesCount': domainMinutesCount,
@@ -3073,5 +3268,11 @@ abstract final class L10nKeys {
     'dialogPoolAvailable': dialogPoolAvailable,
     'dialogPoolHead': dialogPoolHead,
     'dialogPoolScheduled': dialogPoolScheduled,
+    // learning 5 条（B32 W3）
+    'learningMaterialTotalMinutes': learningMaterialTotalMinutes,
+    'learningMaterialSectionCount': learningMaterialSectionCount,
+    'learningRailProgress': learningRailProgress,
+    'learningSectionMinutes': learningSectionMinutes,
+    'learningMaterialProgress': learningMaterialProgress,
   };
 }

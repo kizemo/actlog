@@ -237,7 +237,7 @@ mixin ShellEnL10n implements ShellL10n {
   String get shellNavBlueprint => 'Blueprint';
 
   @override
-  String get shellNavLearning => 'Learning Management';
+  String get shellNavLearning => 'Learning';
 
   @override
   String get shellNavBlueprintDesc => 'Go to blueprint';

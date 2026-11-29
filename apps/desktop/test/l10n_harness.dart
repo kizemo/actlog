@@ -4,7 +4,7 @@
 // 为什么这些放在 test\ 而不是 lib\：它只为测试服务，进 lib 就是又造一层生产代码
 // 里的转发（本项目明令不要 `AppStrings.xxx => t.xxx` 那种壳）。
 //
-// `l10nAccessors` 是**测试数据**：把 523 条 getter 一条一条列成「键 → 取值闭包」
+// `l10nAccessors` 是**测试数据**：把 680 条 getter 一条一条列成「键 → 取值闭包」
 // （列表型 4 条在 `l10nListAccessors`）。
 // 有了它，测试才能不看 getter 名地遍历全部文案（校验非空、校验中英不同、校验
 // 键数与条数一致）。新增 getter 时两侧都要加一行 —— 少了就会在
@@ -24,7 +24,7 @@ import 'package:actlog/src/l10n/l10n_scope.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// 523 条 String getter 的访问器表：键 → 在当前语言下取该条文案。
+/// 680 条 String getter 的访问器表：键 → 在当前语言下取该条文案。
 final Map<String, String Function(AppLocalizations)>
 l10nAccessors = <String, String Function(AppLocalizations)>{
   // 设置页 32 条
@@ -254,8 +254,7 @@ l10nAccessors = <String, String Function(AppLocalizations)>{
       t.goalSplitDialogConfirm,
   L10nKeys.goalSplitDialogEmptyRow: (AppLocalizations t) =>
       t.goalSplitDialogEmptyRow,
-  L10nKeys.goalSplitDialogSaved: (AppLocalizations t) =>
-      t.goalSplitDialogSaved,
+  L10nKeys.goalSplitDialogSaved: (AppLocalizations t) => t.goalSplitDialogSaved,
   L10nKeys.goalSplitDialogFailed: (AppLocalizations t) =>
       t.goalSplitDialogFailed,
   L10nKeys.goalSplitTargetYearly: (AppLocalizations t) =>
@@ -957,8 +956,7 @@ l10nAccessors = <String, String Function(AppLocalizations)>{
   // B17 目标类别 / 表单字段 / 行控件 12 条
   L10nKeys.goalCategoryWealth: (AppLocalizations t) => t.goalCategoryWealth,
   L10nKeys.goalCategoryFamily: (AppLocalizations t) => t.goalCategoryFamily,
-  L10nKeys.goalCategoryLearning: (AppLocalizations t) =>
-      t.goalCategoryLearning,
+  L10nKeys.goalCategoryLearning: (AppLocalizations t) => t.goalCategoryLearning,
   L10nKeys.goalCategorySocial: (AppLocalizations t) => t.goalCategorySocial,
   L10nKeys.goalCategoryHealth: (AppLocalizations t) => t.goalCategoryHealth,
   L10nKeys.goalCategoryCustom: (AppLocalizations t) => t.goalCategoryCustom,
@@ -971,6 +969,69 @@ l10nAccessors = <String, String Function(AppLocalizations)>{
   L10nKeys.goalFormDateRange: (AppLocalizations t) => t.goalFormDateRange,
   L10nKeys.goalRowDoneTooltip: (AppLocalizations t) => t.goalRowDoneTooltip,
   L10nKeys.goalPeriodUnset: (AppLocalizations t) => t.goalPeriodUnset,
+  // 学习管理页 41 条（B32 W3）
+  L10nKeys.learningPageTitle: (AppLocalizations t) => t.learningPageTitle,
+  L10nKeys.learningPlanModuleTitle: (AppLocalizations t) =>
+      t.learningPlanModuleTitle,
+  L10nKeys.learningResourcesModuleTitle: (AppLocalizations t) =>
+      t.learningResourcesModuleTitle,
+  L10nKeys.learningCategoryTabsTitle: (AppLocalizations t) =>
+      t.learningCategoryTabsTitle,
+  L10nKeys.learningCategoryAll: (AppLocalizations t) => t.learningCategoryAll,
+  L10nKeys.learningCategoryNew: (AppLocalizations t) => t.learningCategoryNew,
+  L10nKeys.learningCategoryEmpty: (AppLocalizations t) =>
+      t.learningCategoryEmpty,
+  L10nKeys.learningMaterialEmpty: (AppLocalizations t) =>
+      t.learningMaterialEmpty,
+  L10nKeys.learningDetailEmpty: (AppLocalizations t) => t.learningDetailEmpty,
+  L10nKeys.learningMaterialNew: (AppLocalizations t) => t.learningMaterialNew,
+  L10nKeys.learningMaterialInPlan: (AppLocalizations t) =>
+      t.learningMaterialInPlan,
+  L10nKeys.learningMaterialFormNew: (AppLocalizations t) =>
+      t.learningMaterialFormNew,
+  L10nKeys.learningMaterialFormEdit: (AppLocalizations t) =>
+      t.learningMaterialFormEdit,
+  L10nKeys.learningMaterialFieldTitle: (AppLocalizations t) =>
+      t.learningMaterialFieldTitle,
+  L10nKeys.learningMaterialFieldSource: (AppLocalizations t) =>
+      t.learningMaterialFieldSource,
+  L10nKeys.learningMaterialFieldCategory: (AppLocalizations t) =>
+      t.learningMaterialFieldCategory,
+  L10nKeys.learningMaterialFieldSummary: (AppLocalizations t) =>
+      t.learningMaterialFieldSummary,
+  L10nKeys.learningSectionAdd: (AppLocalizations t) => t.learningSectionAdd,
+  L10nKeys.learningSectionRemove: (AppLocalizations t) =>
+      t.learningSectionRemove,
+  L10nKeys.learningSectionFieldTitle: (AppLocalizations t) =>
+      t.learningSectionFieldTitle,
+  L10nKeys.learningSectionFieldMinutes: (AppLocalizations t) =>
+      t.learningSectionFieldMinutes,
+  L10nKeys.learningPlanAdd: (AppLocalizations t) => t.learningPlanAdd,
+  L10nKeys.learningPlanDialogTitle: (AppLocalizations t) =>
+      t.learningPlanDialogTitle,
+  L10nKeys.learningPlanWeekdayLabel: (AppLocalizations t) =>
+      t.learningPlanWeekdayLabel,
+  L10nKeys.learningPlanDailyMinutes: (AppLocalizations t) =>
+      t.learningPlanDailyMinutes,
+  L10nKeys.learningPlanConfirm: (AppLocalizations t) => t.learningPlanConfirm,
+  L10nKeys.learningPlanCancel: (AppLocalizations t) => t.learningPlanCancel,
+  L10nKeys.learningPlanCreated: (AppLocalizations t) => t.learningPlanCreated,
+  L10nKeys.learningPlanProgressDone: (AppLocalizations t) =>
+      t.learningPlanProgressDone,
+  L10nKeys.learningPlanList: (AppLocalizations t) => t.learningPlanList,
+  L10nKeys.learningPlanName: (AppLocalizations t) => t.learningPlanName,
+  L10nKeys.learningPlanPause: (AppLocalizations t) => t.learningPlanPause,
+  L10nKeys.learningPlanResume: (AppLocalizations t) => t.learningPlanResume,
+  L10nKeys.learningPlanEnd: (AppLocalizations t) => t.learningPlanEnd,
+  L10nKeys.learningHistoryList: (AppLocalizations t) => t.learningHistoryList,
+  L10nKeys.learningHistoryRange: (AppLocalizations t) => t.learningHistoryRange,
+  L10nKeys.learningRailTitle: (AppLocalizations t) => t.learningRailTitle,
+  L10nKeys.learningRailToday: (AppLocalizations t) => t.learningRailToday,
+  L10nKeys.learningRailEmptyToday: (AppLocalizations t) =>
+      t.learningRailEmptyToday,
+  L10nKeys.learningRailDeferHint: (AppLocalizations t) =>
+      t.learningRailDeferHint,
+  L10nKeys.learningErrorRetry: (AppLocalizations t) => t.learningErrorRetry,
 };
 
 /// 列表型 getter（`List<String>`）的访问器表（4 条）。

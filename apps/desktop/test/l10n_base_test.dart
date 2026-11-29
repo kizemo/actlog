@@ -24,9 +24,9 @@ import 'l10n_harness.dart';
 
 void main() {
   group('键表结构', () {
-    test('639 条 getter 全部登记在对照表里', () {
-      expect(L10nKeys.byGetter.length, 639);
-      expect(l10nAccessors.length, 639);
+    test('680 条 getter 全部登记在对照表里', () {
+      expect(L10nKeys.byGetter.length, 680);
+      expect(l10nAccessors.length, 680);
       // `byGetter` 是「getter 名 → 键」，访问器表是「键 → 取值」，所以这里比
       // 的是 `byGetter` 的**值**集合（都是 kebab 键）。
       expect(l10nAccessors.keys.toSet(), L10nKeys.byGetter.values.toSet());
@@ -41,8 +41,8 @@ void main() {
       );
     });
 
-    test('53 条插值方法登记在方法表里', () {
-      expect(L10nKeys.byMethod.length, 53);
+    test('58 条插值方法登记在方法表里', () {
+      expect(L10nKeys.byMethod.length, 58);
       expect(L10nKeys.byMethod.keys.toSet(), <String>{
         // 既有 6 条（domain 4 + calendar 2）
         'hoursCount',
@@ -102,16 +102,22 @@ void main() {
         'dialogPoolAvailable',
         'dialogPoolHead',
         'dialogPoolScheduled',
+        // learning 5 条（B32 W3）
+        'learningMaterialTotalMinutes',
+        'learningMaterialSectionCount',
+        'learningRailProgress',
+        'learningSectionMinutes',
+        'learningMaterialProgress',
       });
     });
 
-    test('全部键值不重复（639 + 6 + 53 = 698）', () {
+    test('全部键值不重复（680 + 6 + 58 = 744）', () {
       final Set<String> all = <String>{
         ...L10nKeys.byGetter.values,
         ...L10nKeys.byListGetter.values,
         ...L10nKeys.byMethod.values,
       };
-      expect(all.length, 698);
+      expect(all.length, 744);
     });
 
     test('键一律 kebab-case（小写字母数字，单横线分隔）', () {
@@ -145,7 +151,8 @@ void main() {
               key.startsWith('habit-') ||
               key.startsWith('mood-') ||
               key.startsWith('priority-') ||
-              key.startsWith('dialog-'),
+              key.startsWith('dialog-') ||
+              key.startsWith('learning-'),
           isTrue,
           reason: 'getter 键必须以模块前缀开头：$key',
         );
@@ -159,7 +166,8 @@ void main() {
               key.startsWith('habit-') ||
               key.startsWith('mood-') ||
               key.startsWith('priority-') ||
-              key.startsWith('dialog-'),
+              key.startsWith('dialog-') ||
+              key.startsWith('learning-'),
           isTrue,
           reason: '方法键缺前缀：$key',
         );
@@ -481,6 +489,13 @@ void main() {
         '4 条待捞 · 捞入 今天',
       );
       expect(AppLocalizations.zh.dialogPoolScheduled('09:00'), '已排期 09:00');
+
+      // ---- learning（5） ----
+      expect(AppLocalizations.zh.learningMaterialTotalMinutes(30), '总时长 30 分钟');
+      expect(AppLocalizations.zh.learningMaterialSectionCount(50), '共 50 节');
+      expect(AppLocalizations.zh.learningRailProgress(2, 5), '本周 2/5 节');
+      expect(AppLocalizations.zh.learningSectionMinutes(30), '30 分钟');
+      expect(AppLocalizations.zh.learningMaterialProgress(2, 50), '已学 2/50 节');
     });
 
     test('英文输出非空且与中文不同', () {

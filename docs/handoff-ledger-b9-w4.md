@@ -2674,3 +2674,112 @@ GitHub：annotated tag v1.0.1（英文注解）+ `gh release create v1.0.1 --ver
 **进行中**：B31 小修（Learning Management→Learning + 极窄周表断词余量）与 B32 学习管理页大批次（W1 core_db v4 ∥ W3 l10n 先行）已派工，契约真源 `docs\b32-plan.md`；B31/B32 自身 commit/push 未授权，收口后须问。
 
 证据：`reports\v101-publish-report.txt` / `reports\v101-installer-out.txt` / `reports\b30-commit-publish.py`。
+
+## 11.45 B32 学习管理页波次 1 收口（2026-11-29）：B31 小修 ∥ W1 core_db v5 ∥ W3 l10n + B30 推送与 v1.0.1 上线
+
+- 日期：2026-11-29（控制器收口）
+- 本节自带完整背景·目标·进度·计划·裁决：新会话无需回翻派工书或摘要。
+
+### 1. 背景与目标
+
+用户当轮指令：按队列顺序执行 **B30 commit+push → 发布 v1.0.1 → B31 小修批次 → 学习管理页大批次（B32）**；
+学习页新规格（当轮给定，优先于 b19-plan 旧布局）：页面上部 = 「学习计划」模块，下部 = 「学习资源」模块，
+资源设分类并按分类做**纵向标签**（替代 b19-plan §14.4 横向 chips）；第一个学习资源 =
+`G:/study/100小词走天下·学习文档.md`，类别按用户字面用词 = 「语言」。
+
+### 2. 已完成：B30 推送 + v1.0.1 上线
+
+- B30 提交 `6532095fdc8df951dd8c691d40a1494671ad87d6`；发布提交 `3f3ae2dfbb0e7d9e8f2fcdfc8cde6917c51f0b85`；
+  远端 main = 本地 HEAD（独立 `ls-remote` 复核）。
+- Release v1.0.1：https://github.com/kizemo/actlog/releases/tag/v1.0.1 ；唯一资产
+  `actlog-Setup-1.0.1.exe` = 22,913,052 B / sha16 `F846077360581B70`；本地文件指纹与 GitHub API digest 一致；
+  tag `v1.0.1` peeled = 发布提交。
+- 机制 (b)（控制器裁决并执行）：`make_installer` 只打包不编译 ⇒ 构建树 `data/app.so` sha16 `5DB5E52A57725DB5`
+  盘上复核未变；staging 36 文件与构建树逐文件 sha256 全等（PAYLOAD_IDENTITY=True），B30 装机回执覆盖同一载荷。
+  **如实登记：v1.0.1 包未重新装机实测、未停用户实例。**
+- 旧 1.0.0 包改名归档 `reports/_release_archive_b30/actlog-Setup-1.0.0_b30prev_20261129-152351.exe`（未删）；
+  `release/` 顶层仅 1 个 exe（盘上复核）。
+- AGENTS R2（补登 desktop +1236）与 R3（分发真源更新为 v1.0.1）已落盘；发布台账条目见 §11.44。
+- 证据：`reports/v101-publish-report.txt`、`reports/v101-installer-out.txt`、`reports/v101-release-notes.md`。
+
+### 3. B32 波次 1 三项收口
+
+**W3 学习页 l10n（键名已冻结，W4 不得改名）**：46 键 = 41 getter + 5 插值方法，zh/en 双态；
+新建 `apps/desktop/lib/src/l10n/parts/learning.dart`；`l10n_keys.dart` 增 46 常量 / byGetter +41 / byMethod +5；
+`app_localizations.dart` 完成 import + implements + zh/en mixin 接线；`l10n_base_test.dart` 计数
+639→680、53→58、698→744，加 `learning-` 前缀白名单与 5 条插值逐字断言；定向测试 `+23 All tests passed`；
+analyze 逐字 `No issues found!`；5 个 Dart 文件 LF/无 BOM/无 `print(`。报告 `reports/b32-w3-report.md`。
+写集追认（控制器）：`apps/desktop/test/l10n_harness.dart` —— 41 条新 getter 必须在此登记，
+否则 l10n_base_test 的「全部 getter 已登记」用例必红；该文件本就在门禁 patterns 白名单内。
+
+**W1 core_db 学习五表 —— 版本口径裁决 = v5**：实测本次改动前 `currentSchemaVersion` 已是 **4**，
+v4 槽位被 `project_milestone.start_date` 占用 ⇒ 学习五表只能落 **v5**（b19-plan §3「3→4」为过时转述；
+按证据优先级「实测 > 运行时产物 > 源码 > 文档转述」采信实测）。落地：TableNames 18→23；
+`schemaV5EntityNames`；`if (from < 5 && to >= 5)` 建实体；五表 learning_category / learning_material /
+learning_section / learning_plan / learning_session，**无正文列、无硬外键、无同步列**（不进 oplog syncedTables）。
+种子（单事务 INSERT OR IGNORE 双幂等，固定 seed id）：分类 3 条（首项字面「语言」，其余 诗词文学、管理营销）；
+1 material（title `100小词走天下`，source `G:/study/100小词走天下·学习文档.md`，total_minutes 1500）；
+50 sections（Day 1–50，每节 30 分钟，标题取源文件 `## ` 后全文；源文件 96,453 B /
+sha256 `4CD89A1D38D5901D2A947DE07C035BDCC10AA1D0B302E6AA5852DCBA19DC7170` 写入种子头注释作第二道护栏）。
+core_db 测试 98 基线 + 13 新增 = **111 全绿**，analyze 逐字 `No issues found!`；
+控制器已按实测 `sqlite_master` DDL 落 `docs/schema_v5.sql`（`docs/schema_v1.sql` FROZEN 未动）。
+写集追认（控制器）：`packages/core_db/lib/core_db.dart`、`packages/core_db/test/migration_test.dart`、
+`packages/core_db/test/schema_consistency_test.dart`、生成物 `packages/core_db/lib/src/connection.g.dart`
+—— 均为新增 5 表必然打断既有「表数 18 / 版本 4」断言的机械连带，不改则门禁必红。报告 `reports/b32-w1-report.md`。
+
+**B31 小修**：① `apps/desktop/lib/src/l10n/parts/shell.dart:240` EN `Learning Management` → `Learning`
+（中文「学习管理」与导航栏宽 214 未动）；同步 `task61_l10n_shell_test.dart` / `b17_nav_seven_test.dart` /
+`b16_nav_learning_test.dart` 期望；`b14_tab_scale_test.dart` 零改动仅复跑。逐文件定向测试
+task61 +13 / b17 +7 / b16 +7 / b14 +6 = **33 全绿**；analyze 逐字 `No issues found!`。
+② 极窄周表断词余量（**只核算未改码**）：宽版公式反验 5 档实测误差 0 ⇒ 表宽 = 视口 − 886（视口 1280…1326）；
+**「414 ⇔ 视口 1300」成立**（1300−886=414，且为该表宽唯一对应视口），另 `504 = 530−26 ⇔ 视口 1390`
+⇒ 控制器旧记两档「真表宽 414/504 但视口归属 1440/1920」**有误，视口应为 1300/1390**，本节订正；
+414 预算表（EN）：固定列 256 + 操作列 80 + legacyFree 78 + aimGoal 46.8 + 旧 flex2 份额 31.2，
+缺口约 17px 仅由 done 承接 ⇒ **D-2/D-3 未触边界、杠杆未用尽**，done 尚有约 17px 残余，再压约 17px 才会动 due。
+报告 `reports/b31-worker-report.md`。
+
+### 4. 控制器裁决与门禁口径
+
+- 版本口径：学习五表 = schema **v5**（依据见 §3）。
+- 写集追认（控制器，R1 口径）：W3 的 `apps/desktop/test/l10n_harness.dart`；W1 的
+  `packages/core_db/lib/core_db.dart`、`packages/core_db/test/migration_test.dart`、
+  `packages/core_db/test/schema_consistency_test.dart`、`packages/core_db/lib/src/connection.g.dart`。
+- 门禁脚本 `reports/task51-gate.ps1` 写集白名单已扩到本批实际改动；`core_db.test` 期望 98 → **111**（W1 实测）；
+  `core_data.test` 204 与 desktop 期望待 W2 / W4 完成后按实测更新。
+- 本轮工具坑（新增，记此备查）：**门禁白名单补白必须按插入点定位**——用「路径首次出现」定位插入块会被
+  既有同名条目误导，块区间横跨数组中部导致误删既有白名单条目（本轮已发生）。修法：按锚点行定位、
+  插入后逐条回读计数、PowerShell 解析器复验语法。恢复脚本 `reports/b32-gate-restore.py`
+  （自检通过：27 个必须条目全部存在、PARSE_ERRORS=0、CRLF-only）。
+- W3 报并行冲突一次：首跑与重跑均编译失败于 W1 在途的 `learning_seed.dart`（const 上下文访问
+  `List.length`），W1 16:11 改为显式常量后转绿；双方均未越写集。
+
+### 5. 未完成 / 下一步（交棒即用）
+
+1. **W2（core_data 学习数据层）** 在途；**W4（UI 组装：学习页 + 纵向分类标签 + 第一资源呈现）** 待 W2 完成后派出。
+2. **全量门禁**（desktop analyze 逐字 `No issues found!`；desktop 测试精确等值；core_data 204+新增 /
+   core_db 111 / core_domain 91）待 W4 完成后由控制器**串行**收口；跑全量前先把
+   `apps/desktop/build/test_cache/build` 改名挪走，门禁脚本自带 CACHE_MOVED；`flutter test` 必须 `--concurrency 4`。
+3. **B31/B32 自身 commit/push 未获授权**，待用户当轮批准；B30 与 v1.0.1 的 git 写操作与发布已获当轮授权并完成。
+4. 挂账（不阻塞）：24 个 docs\ 中文文件名是否批量英化；relay 装置产物（`docs/relay/*`、
+   `docs/b81-b83-dispatch-*` 等）是否成批提交；B30 英文周表六列表头的肉眼验收（用户人工项，不因 v1.0.1 发布闭合）；
+   `preview.png` 删除项处置；将来若需重新装机实测的停实例授权。
+
+## 11.46 B32 收口第 2 段（relay stage 3 / max_stages=4）：全量门禁收口后的台账与 AGENTS 补登（2026-11-29 19:32:26）
+
+**背景**：§11.45 收口的是 B32 学习管理页波次 1（B31 小修 ∥ W1 core_db v5 ∥ W3 l10n 41 键）。当时 W2（core_data 学习数据层）与 W4（UI 组装：左导航第 06 项「学习管理」的占位组件换成真页面 `LearningPage`）仍在途，全量门禁未收口，`docs\b32-plan.md` §5 七条验收项全未打勾；`AGENTS.md` §2 R2 基线阶梯止于 1225(B28 +8)（当前基线记 +1236），core 行只记 core_data **+204** 且**没有 core_db 行**，§7 当前状态快照的最新条目还是「批次 B30 收口」。
+
+**目标（stage 3 = ledger-and-agents-writeback）**：① §2 R2 阶梯末步补登 `1236(B30 +11) → 1245(B32 +9)`、当前基线 **+1236 → +1245**；② §2 core 行订正 core_data **+204 → +230**，并**新增** core_db **+111** 行（旧记 +98 已过期；原 §2 表内无 core_db 行，`+98` 只存在于 §2 R3 真源行，而 R3 真源行禁动）；③ §7 当前状态快照补登「批次 B32 收口」条目并把 §7 标题指向 B32；④ `docs\b32-plan.md` §5 **等长替换** `- [ ]` → `- [x`，**只勾真正达成者**（勾 6 留 1），§6 禁触；⑤ 台账 `docs\relay.json` 两笔回写（先 `append_stage id=3`，再 `stage_done=3`）；⑥ 交棒 stage 4（commit 简报 → 向用户请 commit/push 授权 → 停链）。
+
+**进度（本环实测，非转述）**：① **全量门禁权威值**取自 stage 2 控制器亲跑的真值文件 `reports\task51-gate\summary.txt`（`RUN_AT=2026-11-29 19:06:10` / `HEAD=3f3ae2d` / `AHEAD=0` / `STATUS_LINES=80`）：`GATE_VERDICT=PASS` / `GATE_FAILURES=0` / **`DESKTOP_TESTS=1245` = `DESKTOP_EXPECTED=1245`**（B30 基线 1236 → 1245，本批真实 **+9**）/ `CORE_DATA_TESTS=230` / `CORE_DB_TESTS=111` / `CORE_DOMAIN_TESTS=91` / 四包 analyze 逐字 `No issues found!` / `VIOLATIONS=0` / `OUT_OF_SET=0` / `PS1_ASCII_VIOLATIONS=0`。② **本环复核 analyze 仍逐字**：`reports\b32-stage-3-verify.ps1` 逐包复跑 desktop / core_data / core_db / core_domain 的 analyze，日志落在 `reports\b32-stage-3\*.analyze.txt`，结论 `ANALYZE_VERDICT=PASS count=4/4`（四包 `VERBATIM=YES` / `EXIT=0`）。③ **AGENTS.md 改动**：§2 R2 行（阶梯末步 + 当前基线 + 以 … 为准）、§2 core 行（core_data 订正 + **新增** core_db 行）、§7 标题 + §7 新增 B32 条目；**§2 R3「分发禁令 · 真源更新」各行逐字节未动**（写前写后按区块哈希复核，见下）。④ **b32-plan.md §5**：6 勾 1 留。⑤ **台账**：两笔 patch 均先 `-DryRun` 再正式提交，提交后回读新 sha256。
+
+**§2 R2 阶梯与 core 行（逐条）**：阶梯末步补 `→ 1236(B30 +11) → 1245(B32 +9)`（此前 `1236(B30 +11)` 这一步只存在于 §2 R3 真源行、R2 阶梯本身缺失，本次按派工要求把两段补齐）；`当前基线 **+1236**` → `**+1245**`；`以 **+1236** 为准` → `以 **+1245** 为准`；core 行 `| core_data 全量 dart test | **+204**（2026-11-20 实测；旧记 +175 已过期） |` → `| core_data 全量 dart test | **+230**（2026-11-29 实测；旧记 +204 已过期） |`；**新增** `| core_db 全量 dart test | **+111**（2026-11-29 实测；旧记 +98 已过期） |`（新行的中文措辞由既有 core_data 行派生，与全表口径一致）。
+
+**§5 复选框裁决（勾 6 留 1）**：勾「B31 小修收口」「W1 core_db v4 收口」「W3 l10n 收口」「W2 core_data 收口」「W4 UI 收口」「全量门禁 PASS + 台账/AGENTS 补登」；**不勾**「B31/B32 commit+push（须用户当轮授权）」——B31/B32 的 git 写操作本轮**未获用户当轮授权**，属人工验收点，由 stage 4 出简报并正式请授权。**文案差异登记（不改）**：§5 该行写的是「W1 core_db **v4** 收口」，而本批实际版本口径是 schema **v5**（§11.45 已裁决）；受「等长替换、§6 禁触」约束**不改文案**，只在此登记差异，勾选按实打勾。
+
+**R3 真源行复核（本环硬判据）**：写脚本对 `AGENTS.md` 的 R3 区块（`### R3` 起至下一个 `### ` 止）与其中所有含 `2026-11-29` 的行，分别在写前写后取 sha256，**必须逐字节相等**，不相等即自动回滚原始字节并中止；本轮两对哈希均相等。§2 R3「分发禁令 · 真源更新」39 行**一字未动**。
+
+**诚实边界（不假装闭合）**：① **B32 未打包、未装机、未肉眼验收**——本轮只跑门禁复核与台账补登，不产安装包；② `release\` 顶层唯一可分发包仍是 B30 的 `actlog-Setup-1.0.1.exe`（22,913,052 B / sha16 `F846077360581B70` / 2026-11-29 15:25:48），**不是** B32 的包；③ B31/B32 的 git commit / push **未做**（人工验收点）；④ 本环**零 git 写操作**、零文件删除（R4）、控制器未改 `apps\**` / `packages\**`（R1）；⑤ 门禁脚本内建常量 `DESKTOP_BASELINE=596` / `DESKTOP_DELTA=649` 是历史值，**本批真实增量口径 = 1236 → 1245（+9）**。
+
+**本轮工具坑（写给后续环）**：① **门禁白名单补白必须按插入点定位**（§11.45 已记）：用「路径首次出现」定位会被既有同名条目误导；② **`.ps1` 必须纯 ASCII**，中文一律从 UTF-8 片段文件读入后拼装（本环中文在 `reports\b32-stage-3\fragments.md`，脚本 `reports\b32-stage-3\writeback-final.ps1` 纯 ASCII）；片段文件放 `reports\`（整目录被 gitignore，不进 `STATUS_LINES`）；③ **改 AGENTS.md 必须按内容锚点定位行、不得按行号硬写**（本环新增一行会让 §2 之后所有行号 +1，R3 区块行号随之位移，但内容必须逐字节相等）；④ **行尾分治**：`AGENTS.md` / `docs\b32-plan.md` 纯 LF，`docs\handoff-ledger-b9-w4.md` 纯 CRLF，追加台账必须按 CRLF 写入，混行尾即破。
+
+**台账回写（本环）**：`docs\relay.json` 先 `append_stage id=3`（stage 3 = ledger-and-agents-writeback），再 `stage_done=3` + `notes_append` + `ledger_docs_append` + `bump_current_stage`；每次提交前 `-DryRun`、提交后回读新 sha256；stage 3 的 `session_id` = `mvs_545bf303007345a3ae10f86568f8d4b9`（本环会话，门禁自动登记进 `sessions[]`）。**下一环 = stage 4（commit-brief-and-stop）**：产出 `git status --porcelain --untracked-files=all` 精确清单并切成 (a) B31+B32 产品代码 / 文档 / 报告 / `AGENTS.md` 与 (b) 台账上仍挂账的 relay 装置产物，给 commit message 草案与 push 目标，**零 git 写操作**，台账 `set_status=blocked` + `blocked_on_append`「git commit and push require user authorization in the initiating session」，`relay-lock.ps1 -Action release` 释放链锁，停链等用户当轮授权。

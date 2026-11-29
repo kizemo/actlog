@@ -50,7 +50,7 @@ const List<String> _enNavLabels = <String>[
   'Blueprint',
   'Goals',
   'Projects',
-  'Learning Management',
+  'Learning',
   'Calendar',
 ];
 
