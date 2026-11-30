@@ -96,7 +96,7 @@ class _LearningResourceSectionState
                       color: t.meta,
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 10),
                   _CategoryTab(
                     buttonKey: const ValueKey<String>('learning-category-all'),
                     indicatorKey: const ValueKey<String>(
@@ -107,17 +107,21 @@ class _LearningResourceSectionState
                     onTap: () => setState(() => _categoryId = null),
                   ),
                   for (final LearningCategoryData category in categories)
-                    _CategoryTab(
-                      buttonKey: ValueKey<String>(
-                        'learning-category-chip-${category.id}',
+                    Padding(
+                      // D-37-f ②：相邻分类标签之间插 4 间隔（首个标签「全部」之前不加）。
+                      padding: const EdgeInsets.only(top: 4),
+                      child: _CategoryTab(
+                        buttonKey: ValueKey<String>(
+                          'learning-category-chip-${category.id}',
+                        ),
+                        indicatorKey: ValueKey<String>(
+                          'learning-category-tab-indicator-${category.id}',
+                        ),
+                        label: category.name,
+                        active: selected == category.id,
+                        onTap: () =>
+                            setState(() => _categoryId = category.id),
                       ),
-                      indicatorKey: ValueKey<String>(
-                        'learning-category-tab-indicator-${category.id}',
-                      ),
-                      label: category.name,
-                      active: selected == category.id,
-                      onTap: () =>
-                          setState(() => _categoryId = category.id),
                     ),
                 ],
               ),
@@ -248,25 +252,30 @@ class _CategoryTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeTokens t = context.tokens;
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          ColoredBox(
-            key: indicatorKey,
-            color: active ? t.ink : Colors.transparent,
-            child: const SizedBox(width: 3),
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: TextButton(
-              key: buttonKey,
-              style: learningTextButtonStyle(context, active: active),
-              onPressed: onTap,
-              child: Text(label),
+    // D-37-f ①：标签外层加上下内边距 4（按钮自身 vertical 6 ⇒ 视觉上下各 10）。
+    // 只在本文件局部加，不改共享 learning_button_style.dart 的默认值。
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            ColoredBox(
+              key: indicatorKey,
+              color: active ? t.ink : Colors.transparent,
+              child: const SizedBox(width: 3),
             ),
-          ),
-        ],
+            const SizedBox(width: 6),
+            Expanded(
+              child: TextButton(
+                key: buttonKey,
+                style: learningTextButtonStyle(context, active: active),
+                onPressed: onTap,
+                child: Text(label),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

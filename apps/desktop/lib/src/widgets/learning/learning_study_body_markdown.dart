@@ -17,11 +17,20 @@ import 'package:flutter/material.dart';
 import '../../theme/app_fonts.dart';
 import '../../theme/app_tokens.dart';
 
-/// 块与块之间的垂直间距。
-const double _blockGap = 8;
+/// 普通块与块之间的垂直间距（D-37-b：普通块之间下距 12）。
+const double _blockGap = 12;
 
-/// 列表项与项之间的垂直间距。
-const double _itemGap = 2;
+/// 列表项与项之间的垂直间距（D-37-b：项间 6）。
+const double _itemGap = 6;
+
+/// 列表 marker 列宽（D-37-c：固定 20、右对齐 ⇒ 悬挂缩进）。
+const double _listMarkerWidth = 20;
+
+/// marker 列与正文之间的空隙（可读性微决策：右对齐后不贴字）。
+const double _listMarkerGap = 6;
+
+/// 列表块整体左缩进（D-37-c：6）。
+const double _listIndent = 6;
 
 /// 块类型。
 enum LearningMarkdownBlockKind {
@@ -279,6 +288,85 @@ List<InlineSpan> buildLearningInlineSpans(
   return spans;
 }
 
+// --- D-37-b 尺度表：标题字号 / 行高 / 字重 / 块上距 / 块下距 ----------------
+
+/// 标题字号（D-37-b）：H1 20 / H2 16.5 / H3 14.5。
+double _headingFontSize(int level) {
+  if (level <= 1) {
+    return 20;
+  }
+  if (level == 2) {
+    return 16.5;
+  }
+  return 14.5;
+}
+
+/// 标题行高（D-37-b）：H1 1.4 / H2 1.45 / H3 1.5。
+double _headingLineHeight(int level) {
+  if (level <= 1) {
+    return 1.4;
+  }
+  if (level == 2) {
+    return 1.45;
+  }
+  return 1.5;
+}
+
+/// 标题字重（D-37-b）：H1 / H2 用 `w700`，H3 用 `w600`。
+FontWeight _headingWeight(int level) =>
+    level >= 3 ? FontWeight.w600 : FontWeight.w700;
+
+/// 标题块上距（D-37-b）：H1 18 / H2 16 / H3 14。
+double _headingTopGap(int level) {
+  if (level <= 1) {
+    return 18;
+  }
+  if (level == 2) {
+    return 16;
+  }
+  return 14;
+}
+
+/// 标题块下距（D-37-b）：H1 6 / H2 5 / H3 4。
+double _headingBottomGap(int level) {
+  if (level <= 1) {
+    return 6;
+  }
+  if (level == 2) {
+    return 5;
+  }
+  return 4;
+}
+
+/// 相邻两块之间的垂直间距 = [_blockGap] + 上一块标题下距 + 本块标题上距。
+///
+/// 首个块不调用本函数（页面顶部不留白）。
+double _blockTopGap(LearningMarkdownBlock previous, LearningMarkdownBlock next) {
+  double gap = _blockGap;
+  if (previous.kind == LearningMarkdownBlockKind.heading) {
+    gap += _headingBottomGap(previous.level);
+  }
+  if (next.kind == LearningMarkdownBlockKind.heading) {
+    gap += _headingTopGap(next.level);
+  }
+  return gap;
+}
+
+/// 有序列表项的行首序号（`1.` / `1）`）。
+///
+/// 解析器把序号与正文用**一个半角空格**拼成一行（[parseLearningMarkdown]
+/// 语义冻结），渲染层在这里拆回两段交给 marker 列。
+String _orderedMarker(String line) {
+  final int space = line.indexOf(' ');
+  return space <= 0 ? line : line.substring(0, space);
+}
+
+/// 有序列表项的正文（去掉行首序号后的部分）。
+String _orderedText(String line) {
+  final int space = line.indexOf(' ');
+  return space <= 0 ? '' : line.substring(space + 1);
+}
+
 /// 把解析好的块列表渲染成一段连续正文。
 ///
 /// **不自带滚动**：学习页的滚动由外层 `LedgerPaper` 承担（D-36-e 明令不新增
@@ -296,8 +384,8 @@ class LearningMarkdownView extends StatelessWidget {
     final TextStyle base = TextStyle(
       fontFamily: AppFonts.body,
       fontFamilyFallback: AppFonts.bodyFallback,
-      fontSize: 13,
-      height: 1.7,
+      fontSize: 13.5,
+      height: 1.85,
       color: t.ink2,
     );
     final TextStyle strong = base.copyWith(
@@ -308,7 +396,9 @@ class LearningMarkdownView extends StatelessWidget {
       fontFamily: AppFonts.mono,
       fontFamilyFallback: AppFonts.monoFallback,
       fontSize: 12,
+      height: 1.6,
       backgroundColor: t.hairSoft,
+      color: t.ink2,
     );
 
     return Column(
@@ -317,7 +407,10 @@ class LearningMarkdownView extends StatelessWidget {
       children: <Widget>[
         for (int i = 0; i < blocks.length; i++)
           Padding(
-            padding: EdgeInsets.only(top: i == 0 ? 0 : _blockGap),
+            key: ValueKey<String>('md-block-$i'),
+            padding: EdgeInsets.only(
+              top: i == 0 ? 0 : _blockTopGap(blocks[i - 1], blocks[i]),
+            ),
             child: _buildBlock(t, base, strong, code, blocks[i]),
           ),
       ],
@@ -334,9 +427,9 @@ class LearningMarkdownView extends StatelessWidget {
     switch (block.kind) {
       case LearningMarkdownBlockKind.heading:
         final TextStyle heading = base.copyWith(
-          fontSize: block.level <= 1 ? 17 : (block.level == 2 ? 15 : 13.5),
-          height: 1.5,
-          fontWeight: FontWeight.w600,
+          fontSize: _headingFontSize(block.level),
+          height: _headingLineHeight(block.level),
+          fontWeight: _headingWeight(block.level),
           color: t.ink,
         );
         return Text.rich(
@@ -344,7 +437,7 @@ class LearningMarkdownView extends StatelessWidget {
             children: buildLearningInlineSpans(
               block.lines.isEmpty ? '' : block.lines.first,
               base: heading,
-              strong: heading,
+              strong: heading.copyWith(fontWeight: FontWeight.w700),
               code: code,
             ),
           ),
@@ -363,65 +456,86 @@ class LearningMarkdownView extends StatelessWidget {
           style: base,
         );
       case LearningMarkdownBlockKind.bulletList:
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            for (int i = 0; i < block.lines.length; i++)
-              Padding(
-                padding: EdgeInsets.only(top: i == 0 ? 0 : _itemGap),
-                child: _listRow(
-                  marker: '·',
-                  text: block.lines[i],
-                  base: base,
-                  strong: strong,
-                  code: code,
-                  markerColor: t.faint,
+        final TextStyle bulletItem = base.copyWith(height: 1.8);
+        return Padding(
+          padding: const EdgeInsets.only(left: _listIndent),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              for (int i = 0; i < block.lines.length; i++)
+                Padding(
+                  padding: EdgeInsets.only(top: i == 0 ? 0 : _itemGap),
+                  child: _listRow(
+                    marker: '·',
+                    markerStyle: bulletItem.copyWith(
+                      fontSize: 15,
+                      height: 1.62,
+                      fontWeight: FontWeight.w700,
+                      color: t.ink,
+                    ),
+                    text: block.lines[i],
+                    base: bulletItem,
+                    strong: bulletItem.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: t.ink,
+                    ),
+                    code: code,
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         );
       case LearningMarkdownBlockKind.orderedList:
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            for (int i = 0; i < block.lines.length; i++)
-              Padding(
-                padding: EdgeInsets.only(
-                  top: i == 0 ? 0 : _itemGap,
-                  left: 2,
-                ),
-                child: Text.rich(
-                  TextSpan(
-                    children: buildLearningInlineSpans(
-                      block.lines[i],
-                      base: base,
-                      strong: strong,
-                      code: code,
+        final TextStyle orderedItem = base.copyWith(height: 1.8);
+        return Padding(
+          padding: const EdgeInsets.only(left: _listIndent),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              for (int i = 0; i < block.lines.length; i++)
+                Padding(
+                  padding: EdgeInsets.only(top: i == 0 ? 0 : _itemGap),
+                  child: _listRow(
+                    marker: _orderedMarker(block.lines[i]),
+                    markerStyle: orderedItem.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: t.ink,
                     ),
+                    text: _orderedText(block.lines[i]),
+                    base: orderedItem,
+                    strong: orderedItem.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: t.ink,
+                    ),
+                    code: code,
                   ),
-                  style: base,
                 ),
-              ),
-          ],
+            ],
+          ),
         );
       case LearningMarkdownBlockKind.quote:
+        final TextStyle quote = base.copyWith(height: 1.8, color: t.meta);
         return Container(
-          padding: const EdgeInsets.only(left: 10),
+          padding: const EdgeInsets.fromLTRB(12, 6, 10, 6),
           decoration: BoxDecoration(
-            border: Border(left: BorderSide(color: t.hair)),
+            color: t.sunken,
+            border: Border(left: BorderSide(color: t.hair, width: 2)),
           ),
           child: Text.rich(
             TextSpan(
               children: buildLearningInlineSpans(
                 block.lines.join('\n'),
-                base: base,
-                strong: strong,
+                base: quote,
+                strong: quote.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: t.ink,
+                ),
                 code: code,
               ),
             ),
-            style: base.copyWith(color: t.meta),
+            style: quote,
           ),
         );
       case LearningMarkdownBlockKind.image:
@@ -431,19 +545,24 @@ class LearningMarkdownView extends StatelessWidget {
 
   Widget _listRow({
     required String marker,
+    required TextStyle markerStyle,
     required String text,
     required TextStyle base,
     required TextStyle strong,
     required TextStyle code,
-    required Color markerColor,
   }) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         SizedBox(
-          width: 16,
-          child: Text(marker, style: base.copyWith(color: markerColor)),
+          width: _listMarkerWidth,
+          child: Text(
+            marker,
+            textAlign: TextAlign.right,
+            style: markerStyle,
+          ),
         ),
+        const SizedBox(width: _listMarkerGap),
         Expanded(
           child: Text.rich(
             TextSpan(

@@ -223,7 +223,7 @@ class _LearningPlanRow extends ConsumerWidget {
             onPressed: () => unawaited(
               repo.setPlanStatus(plan.id, LearningPlanStatus.done),
             ),
-            child: Text(l10n.learningPlanEnd),
+            child: Text(l10n.learningPlanRemove),
           ),
         ],
       ),

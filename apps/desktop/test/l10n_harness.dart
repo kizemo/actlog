@@ -1023,6 +1023,7 @@ l10nAccessors = <String, String Function(AppLocalizations)>{
   L10nKeys.learningPlanPause: (AppLocalizations t) => t.learningPlanPause,
   L10nKeys.learningPlanResume: (AppLocalizations t) => t.learningPlanResume,
   L10nKeys.learningPlanEnd: (AppLocalizations t) => t.learningPlanEnd,
+  L10nKeys.learningPlanRemove: (AppLocalizations t) => t.learningPlanRemove,
   L10nKeys.learningHistoryList: (AppLocalizations t) => t.learningHistoryList,
   L10nKeys.learningHistoryRange: (AppLocalizations t) => t.learningHistoryRange,
   L10nKeys.learningRailTitle: (AppLocalizations t) => t.learningRailTitle,

@@ -143,6 +143,9 @@ abstract class LearningL10n {
   /// 结束计划。
   String get learningPlanEnd;
 
+  /// 把计划移出学习计划列表（按钮文案：点击 = 移出计划）。
+  String get learningPlanRemove;
+
   // --- 学习记录 --------------------------------------------------------------
 
   /// 学习记录列表标题。
@@ -396,6 +399,9 @@ mixin LearningZhL10n implements LearningL10n {
   String get learningPlanEnd => '结束';
 
   @override
+  String get learningPlanRemove => '移出计划';
+
+  @override
   String get learningHistoryList => '学习记录';
 
   @override
@@ -634,6 +640,9 @@ mixin LearningEnL10n implements LearningL10n {
 
   @override
   String get learningPlanEnd => 'End';
+
+  @override
+  String get learningPlanRemove => 'Remove from plan';
 
   @override
   String get learningHistoryList => 'Study history';

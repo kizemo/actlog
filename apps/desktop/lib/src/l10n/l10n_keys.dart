@@ -2433,6 +2433,9 @@ abstract final class L10nKeys {
   /// 结束计划。
   static const String learningPlanEnd = 'learning-plan-end';
 
+  /// 把计划移出学习计划列表（按钮文案：点击 = 移出计划）。
+  static const String learningPlanRemove = 'learning-plan-remove';
+
   /// 学习记录列表标题。
   static const String learningHistoryList = 'learning-history-list';
 
@@ -3259,7 +3262,7 @@ abstract final class L10nKeys {
     'dialogPoolStartInvalid': dialogPoolStartInvalid,
     'dialogPoolAddToToday': dialogPoolAddToToday,
     'dialogPoolEmptyLong': dialogPoolEmptyLong,
-    // 学习管理页 55 条（B32 W3 41 条 + B34 W3 14 条）
+    // 学习管理页 56 条（B32 W3 41 条 + B34 W3 14 条 + B37 W1 1 条）
     'learningPageTitle': learningPageTitle,
     'learningPlanModuleTitle': learningPlanModuleTitle,
     'learningResourcesModuleTitle': learningResourcesModuleTitle,
@@ -3294,6 +3297,7 @@ abstract final class L10nKeys {
     'learningPlanPause': learningPlanPause,
     'learningPlanResume': learningPlanResume,
     'learningPlanEnd': learningPlanEnd,
+    'learningPlanRemove': learningPlanRemove,
     'learningHistoryList': learningHistoryList,
     'learningHistoryRange': learningHistoryRange,
     'learningRailTitle': learningRailTitle,
