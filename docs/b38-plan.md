@@ -113,7 +113,7 @@
 - [x] 出包 1.2.3（先 `flutter build windows --release` 再 `tools\build\make_installer.ps1 -Version '1.2.3'`，**严格两步**，坑 127）+ 1.2.2 改名归档（R4 不删）+ 装机回读 + 真机取证（统一左基线 / 标题段前距 两帧，Default 桌面 + `PrintWindow`）
 - [x] 台账 §11.57 + `AGENTS.md` §7 / R2 基线 / R3 真源行补登（数字一律盘上回读）
 - [x] commit / push（gh api Git Data API 通道，blob 用 LF 规范化；期望父**实读远端**，坑 134 / 139）
-- [ ] 用户观感裁决 ⇒ 决定是否替换站内下载件（**须用户当轮明确授权**，R3）
+- [x] 用户观感裁决 ⇒ 决定是否替换站内下载件（**须用户当轮明确授权**，R3）
 
 ## 6. 调整点登记（用户亲列，到一条记一条）
 
@@ -130,4 +130,13 @@
 - **出包 + 装机**：`release\actlog-Setup-1.2.3_20261130-205847.exe`（23,007,426 B / sha16 `E6D8C745859541EF`）；1.2.2 改名归档 `reports\_release_archive_b38\`（未删）；装机 `PAYLOAD_MATCH=1 / APP_LAUNCHED=1 / 100 节 · SUM=1500 守恒`。
 - **真机取证**：23 帧（主证据 `b38-learntab.png`）+ 像素复测（v3 装置：新版正文 15 个文字带 TEXTSTART=58/59、TEXTSTART_SPREAD=1 px；旧版整窗正文带散布 39 px、多条左线并存；两帧取景/DPI 不同，比较为结构性）。
 - **推送**：gh api Git Data API 两笔（第一笔 = 代码 + 文档现状；第二笔 = 本收口文档），期望父实读远端。
-- **仍挂用户**：① v1.2.3 界面观感裁决；② 站内下载件替换授权（站内仍供 v1.2.2）；③ 全角 `）` marker 溢出（孤立 `)` 行）= 旧版既有缺陷，登记为下一批调整点。
+- **仍挂用户**：后续调整点清单（用户亲列、到一条记一条）。已登记：① 全角 `）` marker 溢出（孤立 `)` 行）= 旧版既有缺陷，下一批调整点。观感裁决与站内替换授权已收口（见 §8）。
+
+## 8. 站内替换收口（2026-11-30 22:29 · 控制器）
+
+- **授权**：用户当轮原话「观感通过，替换站内为1.2.3」⇒ 观感裁决**通过** + R3 授权满足。
+- **站内现状**：https://www.aiec.fun/actlog/ 已供 v1.2.3（`actlog-Setup_1.2.3_x64-setup.exe`，23,007,426 B / sha16 `E6D8C745859541EF`）；旧 1.2.2 本地+远端均改名 `.superseded-20261130` 归档（R4 不删）；version.json version=1.2.3 / bytes=23007426 / pub_date=`2026-11-30T14:20:54Z` / history=[1.2.2, 1.0.1]；download.php 未改（按目录最高版本自动指向）。
+- **公网回读**：**SITE_VERIFY=PASS 29/29（硬失败 0）**（下载页 3 + version.json 7 + download.php 3 + 源站/边缘 HEAD 2 + 公网整包 sha256 2 + 旧包 404 1 + /study/ 6 + 抽样 3 + 种子 2）；证据 `reports\b38-site-publish.log` / `reports\b38-site-verify.log`；台账 §11.58。
+- **推送**：三笔（①`1a437e9ca6cc2501fc0489b27ed1326006017995` ②`fe1c1430f945eab3b8124480d0eedc5880bc91c3` ③ 本收口文档，sha 以 `reports\b38-push\b38-push.txt` 回执与远端 git log 为准，坑 134 不内嵌）。
+- **诚实边界**：GitHub Release 通道未发（B37 先例只换站内）；用户浏览器实际下载体验未另取证（以公网回读为准）。
+- **下一步**：只等用户后续调整点清单；收到后按本标准路径开新批次（先读台账与 AGENTS 再动手）。
