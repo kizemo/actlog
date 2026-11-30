@@ -108,11 +108,11 @@
 
 ## 5. 控制器后续（W1 收工后，复选框只控制器打，R6）
 
-- [ ] W1 收工复核：写集对拍（`git status` 白名单外零改动 + mtime 判别）+ 报告盘上回读
-- [ ] 全量门禁：`reports\task51-gate.ps1 -ExpectDesktopTests <1301+N>`，只认 `reports\task51-gate\summary.txt` 的 `GATE_VERDICT=PASS`
-- [ ] 出包 1.2.3（先 `flutter build windows --release` 再 `tools\build\make_installer.ps1 -Version '1.2.3'`，**严格两步**，坑 127）+ 1.2.2 改名归档（R4 不删）+ 装机回读 + 真机取证（统一左基线 / 标题段前距 两帧，Default 桌面 + `PrintWindow`）
-- [ ] 台账 §11.57 + `AGENTS.md` §7 / R2 基线 / R3 真源行补登（数字一律盘上回读）
-- [ ] commit / push（gh api Git Data API 通道，blob 用 LF 规范化；期望父**实读远端**，坑 134 / 139）
+- [x] W1 收工复核：写集对拍（`git status` 白名单外零改动 + mtime 判别）+ 报告盘上回读
+- [x] 全量门禁：`reports\task51-gate.ps1 -ExpectDesktopTests <1301+N>`，只认 `reports\task51-gate\summary.txt` 的 `GATE_VERDICT=PASS`
+- [x] 出包 1.2.3（先 `flutter build windows --release` 再 `tools\build\make_installer.ps1 -Version '1.2.3'`，**严格两步**，坑 127）+ 1.2.2 改名归档（R4 不删）+ 装机回读 + 真机取证（统一左基线 / 标题段前距 两帧，Default 桌面 + `PrintWindow`）
+- [x] 台账 §11.57 + `AGENTS.md` §7 / R2 基线 / R3 真源行补登（数字一律盘上回读）
+- [x] commit / push（gh api Git Data API 通道，blob 用 LF 规范化；期望父**实读远端**，坑 134 / 139）
 - [ ] 用户观感裁决 ⇒ 决定是否替换站内下载件（**须用户当轮明确授权**，R3）
 
 ## 6. 调整点登记（用户亲列，到一条记一条）
@@ -121,4 +121,13 @@
 2. ~~md 文档显示样式优化（标题 / 加粗 / 列表分级）~~ —— B37 已收口（§11.55）。
 3. ~~右栏学习计划「结束」改「移出计划」~~ —— B37 已收口（§11.55）。
 4. ~~学习管理左侧资源分类行距放宽~~ —— B37 已收口（§11.55）。
-5. **学习内容：标题 / 列表 / 段落左对齐统一（不参差）+ 标题段前间距等优化（提高可读性）** —— 本批 W1（调整点 4）。
+5. **学习内容：标题 / 列表 / 段落左对齐统一（不参差）+ 标题段前间距等优化（提高可读性）** —— B38 已收口（台账 §11.57）。
+
+## 7. 收口记录（2026-11-30 21:58 · 控制器）
+
+- **W1 复核**：worker `bg_03c23a80-8c85-43f5-9a40-d4190e2537d4` 回报 `reports\b38-w1-report.md`（246 行 / 17,145 B）；写集对拍 = 白名单 4 项全部命中、`packages\**` 零触碰（⇒ core 三包计数不变）、l10n 零新增键（713 / 778 不变）。
+- **门禁**：`reports\task51-gate.ps1 -ExpectDesktopTests 1310` ⇒ `GATE_VERDICT=PASS / DESKTOP_TESTS=1310 / CORE_DATA 258 / CORE_DB 144 / CORE_DOMAIN 91 / VIOLATIONS=0 / OUT_OF_SET=0 / PS1_ASCII_VIOLATIONS=0`（RUN_AT 2026-11-30 20:57:06）。
+- **出包 + 装机**：`release\actlog-Setup-1.2.3_20261130-205847.exe`（23,007,426 B / sha16 `E6D8C745859541EF`）；1.2.2 改名归档 `reports\_release_archive_b38\`（未删）；装机 `PAYLOAD_MATCH=1 / APP_LAUNCHED=1 / 100 节 · SUM=1500 守恒`。
+- **真机取证**：23 帧（主证据 `b38-learntab.png`）+ 像素复测（v3 装置：新版正文 15 个文字带 TEXTSTART=58/59、TEXTSTART_SPREAD=1 px；旧版整窗正文带散布 39 px、多条左线并存；两帧取景/DPI 不同，比较为结构性）。
+- **推送**：gh api Git Data API 两笔（第一笔 = 代码 + 文档现状；第二笔 = 本收口文档），期望父实读远端。
+- **仍挂用户**：① v1.2.3 界面观感裁决；② 站内下载件替换授权（站内仍供 v1.2.2）；③ 全角 `）` marker 溢出（孤立 `)` 行）= 旧版既有缺陷，登记为下一批调整点。
