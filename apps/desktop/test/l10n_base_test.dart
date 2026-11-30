@@ -24,9 +24,9 @@ import 'l10n_harness.dart';
 
 void main() {
   group('键表结构', () {
-    test('694 条 getter 全部登记在对照表里', () {
-      expect(L10nKeys.byGetter.length, 694);
-      expect(l10nAccessors.length, 694);
+    test('705 条 getter 全部登记在对照表里', () {
+      expect(L10nKeys.byGetter.length, 705);
+      expect(l10nAccessors.length, 705);
       // `byGetter` 是「getter 名 → 键」，访问器表是「键 → 取值」，所以这里比
       // 的是 `byGetter` 的**值**集合（都是 kebab 键）。
       expect(l10nAccessors.keys.toSet(), L10nKeys.byGetter.values.toSet());
@@ -41,8 +41,8 @@ void main() {
       );
     });
 
-    test('58 条插值方法登记在方法表里', () {
-      expect(L10nKeys.byMethod.length, 58);
+    test('59 条插值方法登记在方法表里', () {
+      expect(L10nKeys.byMethod.length, 59);
       expect(L10nKeys.byMethod.keys.toSet(), <String>{
         // 既有 6 条（domain 4 + calendar 2）
         'hoursCount',
@@ -108,16 +108,18 @@ void main() {
         'learningRailProgress',
         'learningSectionMinutes',
         'learningMaterialProgress',
+        // learning 1 条（B35 W3）
+        'learningSectionIndex',
       });
     });
 
-    test('全部键值不重复（694 + 6 + 58 = 758）', () {
+    test('全部键值不重复（705 + 6 + 59 = 770）', () {
       final Set<String> all = <String>{
         ...L10nKeys.byGetter.values,
         ...L10nKeys.byListGetter.values,
         ...L10nKeys.byMethod.values,
       };
-      expect(all.length, 758);
+      expect(all.length, 770);
     });
 
     test('键一律 kebab-case（小写字母数字，单横线分隔）', () {
@@ -365,6 +367,106 @@ void main() {
     });
   });
 
+  group('B35 学习页双标签页 / 分节导航文案', () {
+    // b35-plan §3.3 契约表逐字抄录：getter 名 →（zh, en）。
+    const Map<String, List<String>> contract = <String, List<String>>{
+      'learningTabManage': <String>['学习管理', 'Manage'],
+      'learningTabStudy': <String>['学习', 'Study'],
+      'learningStartNow': <String>['立刻学习', 'Study now'],
+      'learningPreviousSection': <String>['上一节', 'Previous section'],
+      'learningNextSection': <String>['下一节', 'Next section'],
+      'learningTableOfContents': <String>['目录', 'Contents'],
+      'learningSectionLearned': <String>['已学', 'Learned'],
+      'learningSectionNotLearned': <String>['未学', 'Not learned'],
+      'learningMarkSectionLearned': <String>['标记本节已学', 'Mark section learned'],
+      'learningStudyEmpty': <String>[
+        '这门课还没有分节',
+        'This course has no sections yet',
+      ],
+      'learningStudyNoPlan': <String>['还没有进行中的学习计划', 'No active study plan'],
+    };
+
+    // 11 条新 getter 的取值闭包（zh / en 走的是同一批 getter）。
+    final Map<String, String Function(AppLocalizations)> readers =
+        <String, String Function(AppLocalizations)>{
+          'learningTabManage': (AppLocalizations t) => t.learningTabManage,
+          'learningTabStudy': (AppLocalizations t) => t.learningTabStudy,
+          'learningStartNow': (AppLocalizations t) => t.learningStartNow,
+          'learningPreviousSection': (AppLocalizations t) =>
+              t.learningPreviousSection,
+          'learningNextSection': (AppLocalizations t) => t.learningNextSection,
+          'learningTableOfContents': (AppLocalizations t) =>
+              t.learningTableOfContents,
+          'learningSectionLearned': (AppLocalizations t) =>
+              t.learningSectionLearned,
+          'learningSectionNotLearned': (AppLocalizations t) =>
+              t.learningSectionNotLearned,
+          'learningMarkSectionLearned': (AppLocalizations t) =>
+              t.learningMarkSectionLearned,
+          'learningStudyEmpty': (AppLocalizations t) => t.learningStudyEmpty,
+          'learningStudyNoPlan': (AppLocalizations t) => t.learningStudyNoPlan,
+        };
+
+    test('11 条新 getter 在 zh/en 两态都取得到值，且与 §3.3 契约表逐字一致', () {
+      expect(contract.length, 11);
+      expect(readers.length, 11);
+      for (final MapEntry<String, List<String>> entry in contract.entries) {
+        final String Function(AppLocalizations)? maybe = readers[entry.key];
+        expect(maybe, isNotNull, reason: '缺少新 getter：${entry.key}');
+        final String Function(AppLocalizations) read = maybe!;
+        final String zh = read(AppLocalizations.zh);
+        final String en = read(AppLocalizations.en);
+        expect(zh.trim(), isNotEmpty, reason: '${entry.key} 中文态为空');
+        expect(en.trim(), isNotEmpty, reason: '${entry.key} 英文态为空');
+        // 逐字一致（去空格后比对，容忍排版空格差异）。
+        expect(
+          zh.replaceAll(' ', ''),
+          entry.value[0].replaceAll(' ', ''),
+          reason: '${entry.key} 中文态与 §3.3 契约表不一致',
+        );
+        expect(
+          en.replaceAll(' ', ''),
+          entry.value[1].replaceAll(' ', ''),
+          reason: '${entry.key} 英文态与 §3.3 契约表不一致',
+        );
+      }
+    });
+
+    test('11 条新 getter 的键都已登记进 byGetter（learning- 前缀 + kebab-case）', () {
+      final RegExp kebab = RegExp(r'^[a-z0-9]+(-[a-z0-9]+)*$');
+      for (final String getter in contract.keys) {
+        expect(
+          L10nKeys.byGetter.containsKey(getter),
+          isTrue,
+          reason: '未登记进 byGetter：$getter',
+        );
+        final String key = L10nKeys.byGetter[getter]!;
+        expect(
+          key.startsWith('learning-'),
+          isTrue,
+          reason: '键缺 learning- 前缀：$key',
+        );
+        expect(kebab.hasMatch(key), isTrue, reason: '不合规的键：$key');
+      }
+    });
+
+    test('learningSectionIndex 插值方法：zh/en 逐字一致，且键已登记进 byMethod', () {
+      expect(AppLocalizations.zh.learningSectionIndex(1), '第 1 节');
+      expect(AppLocalizations.zh.learningSectionIndex(42), '第 42 节');
+      expect(AppLocalizations.en.learningSectionIndex(1), 'Section 1');
+      expect(AppLocalizations.en.learningSectionIndex(42), 'Section 42');
+      expect(
+        L10nKeys.byMethod['learningSectionIndex'],
+        'learning-section-index',
+      );
+    });
+
+    test('learningSectionIndex 真的把序号带进输出（不是写死的常量）', () {
+      expect(AppLocalizations.zh.learningSectionIndex(7), contains('7'));
+      expect(AppLocalizations.en.learningSectionIndex(7), contains('7'));
+    });
+  });
+
   group('语言分流', () {
     test('forLanguage：en 取英文，zh 与未知回落中文', () {
       expect(AppLocalizations.forLanguage(AppLanguage.en), AppLocalizations.en);
@@ -585,6 +687,7 @@ void main() {
       expect(AppLocalizations.zh.learningRailProgress(2, 5), '本周 2/5 节');
       expect(AppLocalizations.zh.learningSectionMinutes(30), '30 分钟');
       expect(AppLocalizations.zh.learningMaterialProgress(2, 50), '已学 2/50 节');
+      expect(AppLocalizations.zh.learningSectionIndex(3), '第 3 节');
     });
 
     test('英文输出非空且与中文不同', () {

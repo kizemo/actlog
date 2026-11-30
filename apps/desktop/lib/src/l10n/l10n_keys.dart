@@ -3,7 +3,7 @@
 // =============================================================================
 // 这层**不做转发**。它不进渲染路径 —— 页面上仍然写 `t.settingsTitle`，编译器
 // 仍然保证漏翻是 error。键的作用只有两个：
-//   1. 测试能遍历 key 集合，校验「694 条 getter 一条不少」「中英两态都不为空」
+//   1. 测试能遍历 key 集合，校验「705 条 getter 一条不少」「中英两态都不为空」
 //      「除白名单外中英必须不同」；
 //   2. 将来若要把文案导出成 ARB / 交给翻译工具，键名是稳定的对接面，不必从
 //      Dart 标识符里反推。
@@ -2319,7 +2319,8 @@ abstract final class L10nKeys {
   static const String goalPeriodUnset = 'goal-period-unset';
 
   // ---------------------------------------------------------------------------
-  // 学习管理页（B32 W3；来源 b19-plan §8.3 / §14.14 + b32-plan §1）
+  // 学习管理页（B32 W3；来源 b19-plan §8.3 / §14.14 + b32-plan §1
+  // + b34-plan §5 + b35-plan §3.3）
   // ---------------------------------------------------------------------------
 
   /// 页面标题。
@@ -2495,6 +2496,41 @@ abstract final class L10nKeys {
   /// 打开已下载的文件。
   static const String learningOpenDownloaded = 'learning-open-downloaded';
 
+  /// 标签页：学习管理（B35 W3）。
+  static const String learningTabManage = 'learning-tab-manage';
+
+  /// 标签页：学习（B35 W3）。
+  static const String learningTabStudy = 'learning-tab-study';
+
+  /// 右轨计划行的「立刻学习」链接（B35 W3）。
+  static const String learningStartNow = 'learning-start-now';
+
+  /// 「上一节」按钮（B35 W3）。
+  static const String learningPreviousSection = 'learning-previous-section';
+
+  /// 「下一节」按钮（B35 W3）。
+  static const String learningNextSection = 'learning-next-section';
+
+  /// 目录（TOC）按钮（B35 W3）。
+  static const String learningTableOfContents = 'learning-table-of-contents';
+
+  /// 目录条目的已学标记（B35 W3）。
+  static const String learningSectionLearned = 'learning-section-learned';
+
+  /// 目录条目的未学标记（B35 W3）。
+  static const String learningSectionNotLearned =
+      'learning-section-not-learned';
+
+  /// 「标记本节已学」按钮（B35 W3）。
+  static const String learningMarkSectionLearned =
+      'learning-mark-section-learned';
+
+  /// 空态：课程还没有分节（B35 W3）。
+  static const String learningStudyEmpty = 'learning-study-empty';
+
+  /// 空态：没有进行中的学习计划（B35 W3）。
+  static const String learningStudyNoPlan = 'learning-study-no-plan';
+
   /// 资料总时长（插值）。
   static const String learningMaterialTotalMinutes =
       'learning-material-total-minutes';
@@ -2512,11 +2548,14 @@ abstract final class L10nKeys {
   /// 资料已学进度（插值）。
   static const String learningMaterialProgress = 'learning-material-progress';
 
+  /// 当前节序号（插值；B35 W3）。
+  static const String learningSectionIndex = 'learning-section-index';
+
   // ---------------------------------------------------------------------------
   // 对照表
   // ---------------------------------------------------------------------------
 
-  /// getter 名 → 键（694 条，覆盖 `AppLocalizations` 全部无参 String getter；
+  /// getter 名 → 键（705 条，覆盖 `AppLocalizations` 全部无参 String getter；
   /// 另有 6 条列表型 getter 在 `byListGetter`）。
   ///
   /// 顺序与 `parts\*.dart` 的声明顺序一致，方便对读。
@@ -3251,6 +3290,18 @@ abstract final class L10nKeys {
     'learningFavoritesPanelTitle': learningFavoritesPanelTitle,
     'learningFavoritesPanelEmpty': learningFavoritesPanelEmpty,
     'learningOpenDownloaded': learningOpenDownloaded,
+    // 学习管理页 11 条双标签页 / 分节导航（B35 W3）
+    'learningTabManage': learningTabManage,
+    'learningTabStudy': learningTabStudy,
+    'learningStartNow': learningStartNow,
+    'learningPreviousSection': learningPreviousSection,
+    'learningNextSection': learningNextSection,
+    'learningTableOfContents': learningTableOfContents,
+    'learningSectionLearned': learningSectionLearned,
+    'learningSectionNotLearned': learningSectionNotLearned,
+    'learningMarkSectionLearned': learningMarkSectionLearned,
+    'learningStudyEmpty': learningStudyEmpty,
+    'learningStudyNoPlan': learningStudyNoPlan,
   };
 
   /// 列表型 getter 名 → 键（6 条；`byGetter` 只收 String getter）。
@@ -3266,7 +3317,7 @@ abstract final class L10nKeys {
     'goalPositionStrengthTags': goalPositionStrengthTags,
   };
 
-  /// 插值方法名 → 键（58 条）。
+  /// 插值方法名 → 键（59 条）。
   static const Map<String, String> byMethod = <String, String>{
     'hoursCount': domainHoursCount,
     'minutesCount': domainMinutesCount,
@@ -3331,5 +3382,6 @@ abstract final class L10nKeys {
     'learningRailProgress': learningRailProgress,
     'learningSectionMinutes': learningSectionMinutes,
     'learningMaterialProgress': learningMaterialProgress,
+    'learningSectionIndex': learningSectionIndex,
   };
 }

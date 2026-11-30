@@ -20,7 +20,11 @@ import 'learning_module_header.dart';
 /// `watchActivePlans`，`b19-plan` §14.16 要求的 `watchAllPlans` 尚未落盘，
 /// 本棒不擅自扩写 `packages/` 写集（缺口已登记进报告）。
 ///
-/// 每行：资料标题 + 每周学习日 + 每日时长 + 进度 + 「暂停 / 结束」。
+/// 每行：资料标题 + 每周学习日 + 每日时长 + 进度 + 「立刻学习 / 结束」。
+///
+/// B35（`docs/b35-plan.md` §3.4-4）：「暂停」按钮**删除**（`b35-plan` D-35-i），
+/// 换成「立刻学习」—— 点它切到学习页的「学习」标签并定位到第一个未完成的节。
+/// `learningPlanPause` 键本身保留不删（键表只增不减）。
 class LearningPlanSection extends ConsumerWidget {
   /// 创建「学习计划」模块。
   ///
@@ -206,12 +210,12 @@ class _LearningPlanRow extends ConsumerWidget {
             ),
           ),
           TextButton(
-            key: ValueKey<String>('learning-plan-pause-${plan.id}'),
-            style: learningTextButtonStyle(context),
-            onPressed: () => unawaited(
-              repo.setPlanStatus(plan.id, LearningPlanStatus.paused),
-            ),
-            child: Text(l10n.learningPlanPause),
+            key: ValueKey<String>('learning-plan-start-${plan.id}'),
+            style: learningTextButtonStyle(context, active: true),
+            onPressed: () => ref
+                .read(learningPageControllerProvider.notifier)
+                .studyNow(planId: plan.id, materialId: plan.materialId),
+            child: Text(l10n.learningStartNow),
           ),
           TextButton(
             key: ValueKey<String>('learning-plan-end-${plan.id}'),

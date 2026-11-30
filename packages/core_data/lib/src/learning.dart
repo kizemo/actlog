@@ -11,6 +11,13 @@
 //   - 写方法写完**立即读回该行**再返回，调用方直接用它刷新界面；
 //   - 「删除下载」只清库里的记录，**不删本地文件**（删文件是 UI 层的事）。
 //
+// B35 新增「分节进度」一节（逐片的「已学 / 未学」状态 + 手动标记已学）：
+//   - 「已学」的判定 = 该 `(plan_id, section_id)` 下存在 `status = 'done'`
+//     的日程 —— **不新增表、不新增列**，进度是派生量；
+//   - 只读列表方法一次 SELECT 出全部分节与各自状态，**不写库**；
+//   - 「标记已学」幂等：已有该分节日程 ⇒ 就地置 done 并写 `completed_at`；
+//     没有 ⇒ 补一条 done 日程，绝不产生第二条同槽位的日程。
+//
 // 与既有仓储的三条**显式差异**（原因写在 tables.dart 五表定义上方）：
 //   1. 学习数据本批不进同步白名单 ⇒ 五表没有 origin_device_id / rev /
 //      deleted_at，因此这里**不写 oplog**，直接走 drift 写；
@@ -151,6 +158,37 @@ final class LearningPlanProgress {
 
   /// 完成比例 0.0..1.0（分母为 0 时返回 0）。
   double get ratio => totalSections == 0 ? 0 : doneSections / totalSections;
+}
+
+/// 一片分节 + 它在某个计划下的学习状态。
+///
+/// 「已学」的判定口径 = 该 `(plan_id, section_id)` 下存在 `status = 'done'`
+/// 的 `learning_session` 行 —— **沿用既有真源，不新增表、不新增列**
+/// （进度是派生量，不是第二份账）。
+final class LearningSectionProgress {
+  /// 创建分节进度快照。
+  const LearningSectionProgress({
+    required this.sectionId,
+    required this.title,
+    required this.minutes,
+    required this.sortOrder,
+    required this.done,
+  });
+
+  /// 分节 id（`learning_section.id`）。
+  final String sectionId;
+
+  /// 分节标题（`learning_section.title`）。
+  final String title;
+
+  /// 分节时长（分钟，`learning_section.minutes`）。
+  final int minutes;
+
+  /// 资料内顺序（`learning_section.sort_order`）。
+  final int sortOrder;
+
+  /// 该计划下是否已有 `status = 'done'` 的日程。
+  final bool done;
 }
 
 /// 学习仓储：分类 / 资料 / 分节 / 计划 / 日程五表的读写与聚合。
@@ -892,6 +930,189 @@ final class LearningRepository {
             doneMinutes: row.read<int>('done_minutes'),
           ),
         );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 分节进度（B35：逐片「已学 / 未学」状态 + 手动标记已学）
+  // ---------------------------------------------------------------------------
+
+  /// 订阅某计划在某资料下的全部分节 + 学习状态（按 `sort_order` 升序）。
+  ///
+  /// 「已学」的判定口径 = 该 `(plan_id, section_id)` 下存在 `status = 'done'`
+  /// 的日程 —— 与 [watchPlanProgress] 的分子同源，**不新增表、不新增列**。
+  ///
+  /// 只读方法：**绝不写库**（分节行与日程行都不碰）。
+  /// 一条 SQL 出全部分节与各自状态 ⇒ 一条 drift 流；分节表与日程表任一变动
+  /// 都会推新快照（`readsFrom` 覆盖这两张表）。
+  ///
+  /// 分节是**资料**的（不是计划的）⇒ 计划还不存在时仍列得出来，只是
+  /// 「已学」全为 false；资料不存在才是空列表。
+  Stream<List<LearningSectionProgress>> watchSectionProgress(
+    String planId,
+    String materialId,
+  ) {
+    return _sectionProgressQuery(planId, materialId).watch().map(
+          (List<QueryRow> rows) => rows
+              .map(_sectionProgressOf)
+              .toList(growable: false),
+        );
+  }
+
+  /// 读一次某计划在某资料下的全部分节 + 学习状态（按 `sort_order` 升序）。
+  ///
+  /// 只读方法：不写库。与 [watchSectionProgress] 共用同一条 SQL
+  /// ⇒ 两个口径逐字一致。
+  ///
+  /// 分节是**资料**的（不是计划的）⇒ 计划还不存在时仍列得出来，只是
+  /// 「已学」全为 false；资料不存在才是空列表。
+  Future<List<LearningSectionProgress>> listSectionProgress(
+    String planId,
+    String materialId,
+  ) async {
+    final List<QueryRow> rows =
+        await _sectionProgressQuery(planId, materialId).get();
+    return rows.map(_sectionProgressOf).toList(growable: false);
+  }
+
+  /// 把某分节标记为「已学」。
+  ///
+  /// 已有该分节（`plan_id` + `section_id`）的日程 ⇒ 把那条日程置 `done`
+  /// 并写 `completed_at`；**不再插第二条**（无论原状态是 planned / done /
+  /// skipped）。
+  /// 没有 ⇒ 补一条 `done` 日程：
+  ///   - `day` = 传入值，缺省**今天**（本地日历日 `YYYY-MM-DD`）；
+  ///   - `minutes` = 该分节的时长（快照口径，与 [ensureWeek] 一致）；
+  ///   - `sort_order` = 该 `(plan_id, day)` 下**已有**的日程条数。
+  ///
+  /// 幂等：重复调用不会产生第二条同 `(plan_id, day, section_id)` 的日程
+  /// —— 本方法先查后写，`learning_session_slot_unique` 再兜一道底。
+  ///
+  /// 写入后**立即可读回**：[listSectionProgress] 里该分节的 `done` 立刻为 true。
+  ///
+  /// 五表不建硬外键 ⇒ 引用完整性在这里校验（计划 / 分节必须在库里，
+  /// 且分节得属于该计划的资料），否则会插进一条指向幽灵的日程。
+  Future<void> markSectionDone({
+    required String planId,
+    required String sectionId,
+    String? day,
+  }) async {
+    final String targetDay = day ?? today();
+    if (parseIsoDate(targetDay) == null) {
+      throw ArgumentError.value(targetDay, 'day', '必须是 YYYY-MM-DD');
+    }
+
+    final LearningPlanData? plan = await (_db.select(_db.learningPlan)
+          ..where((t) => t.id.equals(planId)))
+        .getSingleOrNull();
+    if (plan == null) {
+      throw ArgumentError.value(planId, 'planId', '计划不存在');
+    }
+    final LearningSectionData? section = await (_db.select(_db.learningSection)
+          ..where((t) => t.id.equals(sectionId)))
+        .getSingleOrNull();
+    if (section == null) {
+      throw ArgumentError.value(sectionId, 'sectionId', '分节不存在');
+    }
+    if (section.materialId != plan.materialId) {
+      throw ArgumentError.value(
+        sectionId,
+        'sectionId',
+        '分节不属于该计划的资料',
+      );
+    }
+
+    final int ts = nowMillis();
+    await _db.transaction(() async {
+      final List<LearningSessionData> existing = await (_db
+              .select(_db.learningSession)
+            ..where(
+              (t) => t.planId.equals(planId) & t.sectionId.equals(sectionId),
+            ))
+          .get();
+      if (existing.isNotEmpty) {
+        for (final LearningSessionData row in existing) {
+          if (row.status == LearningSessionStatus.done.code &&
+              row.completedAt != null) {
+            // 已经打钩 ⇒ 一行都不改（幂等：重复调用不产生副作用）。
+            continue;
+          }
+          await (_db.update(_db.learningSession)
+                ..where((t) => t.id.equals(row.id)))
+              .write(
+            LearningSessionCompanion(
+              status: Value<String>(LearningSessionStatus.done.code),
+              completedAt: Value<int?>(ts),
+              updatedAt: Value<int>(ts),
+            ),
+          );
+        }
+        return;
+      }
+
+      final int dayCount = (await (_db.select(_db.learningSession)
+                ..where(
+                  (t) => t.planId.equals(planId) & t.day.equals(targetDay),
+                ))
+              .get())
+          .length;
+      await _db.into(_db.learningSession).insert(
+            LearningSessionCompanion.insert(
+              id: uuidV7(),
+              planId: planId,
+              day: targetDay,
+              sectionId: sectionId,
+              minutes: section.minutes,
+              sortOrder: dayCount,
+              status: LearningSessionStatus.done.code,
+              completedAt: Value<int?>(ts),
+              createdAt: ts,
+              updatedAt: ts,
+            ),
+            mode: InsertMode.insertOrIgnore,
+          );
+    });
+  }
+
+  /// 分节进度的统一查询（列表与订阅共用同一条 SQL）。
+  ///
+  /// 「已学」用**相关子查询逐分节**算 ⇒ 某个分节没有 done 日程时它的
+  /// `done` 必然是 false，不会被别的分节的 done 日程「带」成 true。
+  Selectable<QueryRow> _sectionProgressQuery(
+    String planId,
+    String materialId,
+  ) {
+    return _db.customSelect(
+      'SELECT '
+      '  s.id AS section_id, '
+      '  s.title AS title, '
+      '  s.minutes AS minutes, '
+      '  s.sort_order AS sort_order, '
+      '  (SELECT COUNT(*) FROM learning_session '
+      "     WHERE plan_id = ? AND section_id = s.id AND status = 'done') "
+      '     AS done_count '
+      'FROM learning_section s '
+      'WHERE s.material_id = ? '
+      'ORDER BY s.sort_order ASC, s.id ASC',
+      variables: <Variable<Object>>[
+        Variable<String>(planId),
+        Variable<String>(materialId),
+      ],
+      readsFrom: {
+        _db.learningSection,
+        _db.learningSession,
+      },
+    );
+  }
+
+  /// 把一行查询结果读成分节进度。
+  static LearningSectionProgress _sectionProgressOf(QueryRow row) {
+    return LearningSectionProgress(
+      sectionId: row.read<String>('section_id'),
+      title: row.read<String>('title'),
+      minutes: row.read<int>('minutes'),
+      sortOrder: row.read<int>('sort_order'),
+      done: row.read<int>('done_count') > 0,
+    );
   }
 
   /// 把空串归一成 null（`source` / `summary` 是「可空」而不是「可空或空串」）。

@@ -110,8 +110,8 @@ void main() {
       await db.close();
     });
 
-    test('版本常量 = 6（v4 槽位已被 project_milestone.start_date 占用）', () {
-      expect(currentSchemaVersion, 6);
+    test('版本常量 = 7（v4 槽位已被 project_milestone.start_date 占用）', () {
+      expect(currentSchemaVersion, 7);
     });
 
     test('五张表都在，且列 / 类型 / 可空性 / 默认值 / 主键逐列符合 §3.2', () async {
@@ -386,7 +386,7 @@ void main() {
       final second = await openAndSeed();
       final third = await openAndSeed();
 
-      expect(first, (23, 3, 1, 50), reason: '首次打开：23 表 + 3 分类 + 1 资料 + 50 分节');
+      expect(first, (23, 3, 1, 100), reason: '首次打开：23 表 + 3 分类 + 1 资料 + 100 分片');
       expect(second, first, reason: '第二次打开不应该任何东西翻倍');
       expect(third, first, reason: '第三次打开同理（幂等）');
     });
@@ -418,7 +418,7 @@ void main() {
       expect(rows.first.data['name'], '语言');
     });
 
-    test('第一资源：标题 / 源路径 / 归属「语言」/ 总时长 = 50 × 30', () async {
+    test('第一资源：标题 / 源路径 / 归属「语言」/ 总时长 = 1500（切片后不变）', () async {
       final material = await db
           .customSelect(
             'SELECT title, source, category_id, total_minutes FROM learning_material',
@@ -430,40 +430,46 @@ void main() {
       expect(material.data['total_minutes'], 1500);
     });
 
-    test('50 个分节：Day 1–50 连续、标题以「Day N｜」开头、每节 30 分钟', () async {
+    test('100 个分片：Day 1–50 每 Day 两片、每片 15 分钟、标题带（i/2）', () async {
       final rows = await db
           .customSelect(
             'SELECT title, minutes, sort_order FROM learning_section '
             'ORDER BY sort_order',
           )
           .get();
-      expect(rows, hasLength(50));
+      expect(rows, hasLength(100));
 
       for (var i = 0; i < rows.length; i++) {
-        final day = i + 1;
+        final day = i ~/ 2 + 1;
+        final piece = i % 2 + 1;
         final title = rows[i].data['title']! as String;
-        expect(title, startsWith('Day $day｜'), reason: '第 $day 条标题不符');
-        expect(rows[i].data['minutes'], 30);
-        expect(rows[i].data['sort_order'], day);
+        expect(title, startsWith('Day $day｜'), reason: '第 ${i + 1} 片标题不符');
+        expect(
+          title,
+          endsWith('（$piece/2）'),
+          reason: '第 ${i + 1} 片标题后缀不符',
+        );
+        expect(rows[i].data['minutes'], 15);
+        expect(rows[i].data['sort_order'], i + 1);
       }
 
       // Day 30 在源文件里只有音频：标题用文件实际文本，不臆造词条。
       expect(
-        rows[29].data['title'],
-        'Day 30｜（无课件图片）',
+        rows[58].data['title'],
+        'Day 30｜（无课件图片）（1/2）',
       );
-      expect(rows.first.data['title'], 'Day 1｜小词 break');
-      expect(rows.last.data['title'], 'Day 50｜小词 happy');
+      expect(rows.first.data['title'], 'Day 1｜小词 break（1/2）');
+      expect(rows.last.data['title'], 'Day 50｜小词 happy（2/2）');
     });
 
     test('种子 id 固定且与标题一一对应（换机器也一致）', () async {
       final rows = await db
           .customSelect('SELECT id FROM learning_section ORDER BY sort_order')
           .get();
-      expect(rows.first.data['id'], 'lsec-seed-01');
-      expect(rows[29].data['id'], 'lsec-seed-30');
-      expect(rows.last.data['id'], 'lsec-seed-50');
-      expect(rows.map((r) => r.data['id']).toSet(), hasLength(50));
+      expect(rows.first.data['id'], 'lsec-seed-01#1');
+      expect(rows[58].data['id'], 'lsec-seed-30#1');
+      expect(rows.last.data['id'], 'lsec-seed-50#2');
+      expect(rows.map((r) => r.data['id']).toSet(), hasLength(100));
     });
   });
 
@@ -476,7 +482,7 @@ void main() {
   // 依次覆盖「新建空库」「已是 v5 但没有种子的旧库」「v4 升级上来」。
   // 未接线时三者的行数都是 0 ⇒ 必红。
   group('开库路径自动种入学习种子', () {
-    test('新建空库：打开即 3 分类 / 1 资料 / 50 分节，其它表一行未写', () async {
+    test('新建空库：打开即 3 分类 / 1 资料 / 100 分片，其它表一行未写', () async {
       final dir = Directory.systemTemp.createTempSync('actlog_seed_fresh');
       addTearDown(() => dir.deleteSync(recursive: true));
       final file = File('${dir.path}${Platform.pathSeparator}actlog.db');
@@ -484,7 +490,7 @@ void main() {
       final counts = await _openPathLearningCounts(file);
       expect(counts['learning_category'], 3, reason: '首次打开就该有 3 个分类');
       expect(counts['learning_material'], 1, reason: '首次打开就该有 1 份资料');
-      expect(counts['learning_section'], 50, reason: '首次打开就该有 50 个分节');
+      expect(counts['learning_section'], 100, reason: '首次打开就该有 100 个分片');
       expect(counts['learning_plan'], 0, reason: '种子不含学习计划');
       expect(counts['learning_session'], 0, reason: '种子不含学习会话');
 
@@ -492,7 +498,7 @@ void main() {
       addTearDown(db.close);
       await db.customSelect('SELECT 1').get();
 
-      // 内容判据：标题 / 归属「语言」/ 50 × 30 = 1500 分钟。
+      // 内容判据：标题 / 归属「语言」/ 100 × 15 = 1500 分钟。
       final material = await db
           .customSelect(
             'SELECT title, category_id, total_minutes FROM learning_material',
@@ -505,11 +511,11 @@ void main() {
       final sections = await db
           .customSelect('SELECT minutes, sort_order FROM learning_section')
           .get();
-      expect(sections, hasLength(50));
+      expect(sections, hasLength(100));
       expect(
         sections.map((r) => r.data['minutes']).toSet(),
-        <Object?>{30},
-        reason: '每节必须 30 分钟',
+        <Object?>{15},
+        reason: '每片必须 15 分钟',
       );
       expect(
         sections.fold<int>(0, (sum, r) => sum + (r.data['minutes']! as int)),
@@ -569,7 +575,7 @@ void main() {
       final counts = await _openPathLearningCounts(file);
       expect(counts['learning_category'], 3);
       expect(counts['learning_material'], 1);
-      expect(counts['learning_section'], 50);
+      expect(counts['learning_section'], 100);
 
       final db = openActLogDatabase(file);
       addTearDown(db.close);
@@ -593,7 +599,7 @@ void main() {
 
       expect(await db.customSelect('SELECT COUNT(*) AS c FROM learning_category').getSingle().then((r) => r.data['c']), 3);
       expect(await db.customSelect('SELECT COUNT(*) AS c FROM learning_material').getSingle().then((r) => r.data['c']), 1);
-      expect(await db.customSelect('SELECT COUNT(*) AS c FROM learning_section').getSingle().then((r) => r.data['c']), 50);
+      expect(await db.customSelect('SELECT COUNT(*) AS c FROM learning_section').getSingle().then((r) => r.data['c']), 100);
 
       final todos = await db.select(db.todo).get();
       expect(todos.map((r) => r.title), <String>['v4 待办']);

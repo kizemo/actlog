@@ -1,5 +1,6 @@
 // =============================================================================
-// core_db · 学习模块种子数据（schema v5 建表 / schema v6 补 source_url）
+// core_db · 学习模块种子数据（schema v5 建表 / schema v6 补 source_url /
+//             schema v7 分节按 15 分钟分片）
 // =============================================================================
 // 本文件只负责「首次建库后把默认分类与第一份学习资源灌进去」，不含任何 UI。
 //
@@ -13,6 +14,12 @@
 //   3. **时刻固定**：`created_at` / `updated_at` 用固定常量而不是 `now()`，
 //      否则同一份种子在两次建库里内容不同，判据测试无法逐字比对。
 //
+// v7（B35 · D-35-a）：「一节」= **15 分钟的时间片**。
+// 种子因此**直接按片插入**：50 个 Day × 30 分钟 ⇒ 100 片 × 15 分钟，
+// 片 id = `lsec-seed-NN#1` / `lsec-seed-NN#2`，片标题 = `Day N｜…（1/2）`。
+// 切分规则来自 `learning_split.dart`（**与 v7 迁移共用同一份函数**）
+// ⇒ 新建库与升级库的种子行逐字一致。`total_minutes` 仍是 1500。
+//
 // 源文件（仓库外，只读）：
 //   path   = G:/study/100小词走天下·学习文档.md
 //   sha256 = 4CD89A1D38D5901D2A947DE07C035BDCC10AA1D0B302E6AA5852DCBA19DC7170
@@ -22,6 +29,7 @@
 // =============================================================================
 
 import 'connection.dart';
+import 'learning_split.dart';
 
 /// 种子来源文件路径（仓库外只读，仅作文档与溯源用）。
 const String learningSeedSourcePath = 'G:/study/100小词走天下·学习文档.md';
@@ -51,9 +59,14 @@ const String learningSeedCategoryManagementId = 'lcat-seed-management';
 const String learningSeedMaterial100WordsId = 'lmat-seed-100words';
 
 /// 分节 id 前缀；第 N 天 = `lsec-seed-<NN>`（两位补零）。
+///
+/// v7 起这是**源分节**（Day）的 id；落库的**片** id = `<本 id>#<序号>`。
 const String learningSeedSectionIdPrefix = 'lsec-seed-';
 
-/// 每个分节的预计时长（分钟）。
+/// 每个**源分节**（Day）的预计时长（分钟）。
+///
+/// v7 起它只用于推导片：30 分钟 ⇒ 2 片 × 15 分钟（分片规则见
+/// `learning_split.dart`）。桌面端「每天投入分钟数」的默认值仍引用它。
 const int learningSeedSectionMinutes = 30;
 
 /// 第一份学习资源的分节条数（Day 1–Day 50）。
@@ -80,9 +93,11 @@ const String learningSeedMaterialTitle = '100小词走天下';
 const String learningSeedMaterialSourceUrl =
     'https://www.aiec.fun/actlog/study/语言/100小词走天下·学习文档.md';
 
-/// 第一份学习资源的分节（Day 1–50，标题逐字取自源文件 `## ` 之后）。
+/// 第一份学习资源的**源分节**（Day 1–50，标题逐字取自源文件 `## ` 之后）。
 ///
-/// 列表按 Day 升序排列；`sort_order` 直接取 `day`。
+/// 列表按 Day 升序排列；Day 的序号即其源分节 id（`lsec-seed-<NN>`）。
+/// v7 起落库的是**片**：每个 Day 按 15 分钟切成 2 片，片在资料内的
+/// `sort_order` 连续编号（1..100）。
 /// 注意源文件里 Day 31 出现在 Day 30 之前（Day 30 只有音频），
 /// 这里按天数重排，保证 UI 上是 Day 1 → Day 50。
 const List<({int day, String title})> learningSeedSections =
@@ -139,8 +154,10 @@ const List<({int day, String title})> learningSeedSections =
       (day: 50, title: 'Day 50｜小词 happy'),
     ];
 
-/// 第一份学习资源的时长聚合缓存（分节数 × 每节分钟数）。
-// 50 节 × 30 分钟 = 1500；写成字面量是因为常量表达式不允许访问 List.length。
+/// 第一份学习资源的时长聚合缓存（源分节数 × 每个源分节的分钟数）。
+// 50 节 × 30 分钟 = 1500；v7 切成 100 片 × 15 分钟后**仍是 1500**
+// （片分钟之和 = 源分钟之和，迁移与种子都不改这个值）。
+// 写成字面量是因为常量表达式不允许访问 List.length。
 const int learningSeedMaterialTotalMinutes =
     learningSeedSectionCount * learningSeedSectionMinutes;
 
@@ -198,21 +215,32 @@ Future<void> seedLearningModule(ActLogDatabase db) async {
       ],
     );
 
+    // v7：分节**按 15 分钟片**插入（片 id = `lsec-seed-NN#<序号>`），
+    // 与 v7 迁移切出来的片逐字一致 ⇒ 新建库与升级库的种子行全等。
+    var sortOrder = 0;
     for (final section in learningSeedSections) {
-      await db.customStatement(
-        'INSERT OR IGNORE INTO learning_section '
-        '(id, material_id, title, minutes, sort_order, created_at, updated_at) '
-        'VALUES (?, ?, ?, ?, ?, ?, ?)',
-        <Object?>[
-          learningSeedSectionId(section.day),
-          learningSeedMaterial100WordsId,
-          section.title,
-          learningSeedSectionMinutes,
-          section.day,
-          learningSeedTimestamp,
-          learningSeedTimestamp,
-        ],
+      final pieces = splitLearningSection(
+        learningSeedSectionId(section.day),
+        section.title,
+        learningSeedSectionMinutes,
       );
+      for (final piece in pieces) {
+        sortOrder++;
+        await db.customStatement(
+          'INSERT OR IGNORE INTO learning_section '
+          '(id, material_id, title, minutes, sort_order, created_at, updated_at) '
+          'VALUES (?, ?, ?, ?, ?, ?, ?)',
+          <Object?>[
+            piece.id,
+            learningSeedMaterial100WordsId,
+            piece.title,
+            piece.minutes,
+            sortOrder,
+            learningSeedTimestamp,
+            learningSeedTimestamp,
+          ],
+        );
+      }
     }
   });
 }

@@ -1,20 +1,22 @@
 // =============================================================================
-// l10n part：学习管理页（B32 W3）
+// l10n part：学习管理页（B32 W3 / B34 W3 / B35 W3）
 // =============================================================================
 // 形状照 `parts\shell.dart`：
 //  1. `LearningL10n` 只声明 getter / 插值方法，不带实现；
 //  2. `LearningZhL10n` / `LearningEnL10n` 用 `mixin` 实现接口，`@override` 必须齐全；
 //  3. 聚合在 `app_localizations.dart`：zh / en 两个子类各混一个 mixin。
 //
-// 本 part 只收**学习页自己**的文案，来源四处契约（并集，无重复键）：
+// 本 part 只收**学习页自己**的文案，来源五处契约（并集，无重复键）：
 //  - `docs\b19-plan.md` §8.3 键草案 30 条（页面/资料/计划弹窗/右轨/分节表单）；
 //  - `docs\b19-plan.md` §14.14 补充键里属「文案」的 12 条（其余 `<id>` / `<n>`
 //    后缀键是 W4 的 widget / test key，不进 l10n 键表）；
 //  - `docs\b32-plan.md` §1 用户当轮新规格的 4 条模块/分类标题与空态；
-//  - `docs\b34-plan.md` §5 资料下载 / 收藏 14 条（B34 W3）。
+//  - `docs\b34-plan.md` §5 资料下载 / 收藏 14 条（B34 W3）；
+//  - `docs\b35-plan.md` §3.3 双标签页 / 立刻学习 / 分节导航 12 条（B35 W3：
+//    11 条 getter + 1 条插值方法）。
 //
-// 合计 **60 条**：55 条无参 String getter + 5 条插值方法
-// （总时长 / 分节数 / 右轨本周进度 / 单节分钟 / 资料已学进度）。
+// 合计 **72 条**：66 条无参 String getter + 6 条插值方法
+// （总时长 / 分节数 / 右轨本周进度 / 单节分钟 / 资料已学进度 / 当前节序号）。
 //
 // 命名口径：kebab 键 `learning-<域>-<语义>` ↔ getter 名去掉首段后的驼峰
 // （`learning-material-in-plan` ↔ `learningMaterialInPlan`），与既有
@@ -212,6 +214,41 @@ abstract class LearningL10n {
   /// 打开已下载的文件。
   String get learningOpenDownloaded;
 
+  // --- 学习页双标签页 / 分节导航（B35 W3）-------------------------------------
+
+  /// 标签页：学习管理。
+  String get learningTabManage;
+
+  /// 标签页：学习。
+  String get learningTabStudy;
+
+  /// 右轨计划行的「立刻学习」链接。
+  String get learningStartNow;
+
+  /// 「上一节」按钮。
+  String get learningPreviousSection;
+
+  /// 「下一节」按钮。
+  String get learningNextSection;
+
+  /// 目录（TOC）按钮。
+  String get learningTableOfContents;
+
+  /// 目录条目的已学标记。
+  String get learningSectionLearned;
+
+  /// 目录条目的未学标记。
+  String get learningSectionNotLearned;
+
+  /// 「标记本节已学」按钮。
+  String get learningMarkSectionLearned;
+
+  /// 空态：课程还没有分节。
+  String get learningStudyEmpty;
+
+  /// 空态：没有进行中的学习计划。
+  String get learningStudyNoPlan;
+
   // --- 插值方法 --------------------------------------------------------------
 
   /// 资料总时长：`总时长 {n} 分钟` / `{n} min total`。
@@ -228,6 +265,9 @@ abstract class LearningL10n {
 
   /// 资料已学进度：`已学 {done}/{total} 节` / `{done}/{total} sections learned`。
   String learningMaterialProgress(int done, int total);
+
+  /// 当前节序号：`第 {index} 节` / `Section {index}`。
+  String learningSectionIndex(int index);
 }
 
 /// 学习管理页文案：简体中文。
@@ -398,6 +438,39 @@ mixin LearningZhL10n implements LearningL10n {
   String get learningOpenDownloaded => '打开';
 
   @override
+  String get learningTabManage => '学习管理';
+
+  @override
+  String get learningTabStudy => '学习';
+
+  @override
+  String get learningStartNow => '立刻学习';
+
+  @override
+  String get learningPreviousSection => '上一节';
+
+  @override
+  String get learningNextSection => '下一节';
+
+  @override
+  String get learningTableOfContents => '目录';
+
+  @override
+  String get learningSectionLearned => '已学';
+
+  @override
+  String get learningSectionNotLearned => '未学';
+
+  @override
+  String get learningMarkSectionLearned => '标记本节已学';
+
+  @override
+  String get learningStudyEmpty => '这门课还没有分节';
+
+  @override
+  String get learningStudyNoPlan => '还没有进行中的学习计划';
+
+  @override
   String learningMaterialTotalMinutes(int minutes) => '总时长 $minutes 分钟';
 
   @override
@@ -411,6 +484,9 @@ mixin LearningZhL10n implements LearningL10n {
 
   @override
   String learningMaterialProgress(int done, int total) => '已学 $done/$total 节';
+
+  @override
+  String learningSectionIndex(int index) => '第 $index 节';
 }
 
 /// 学习管理页文案：English。
@@ -581,6 +657,39 @@ mixin LearningEnL10n implements LearningL10n {
   String get learningOpenDownloaded => 'Open';
 
   @override
+  String get learningTabManage => 'Manage';
+
+  @override
+  String get learningTabStudy => 'Study';
+
+  @override
+  String get learningStartNow => 'Study now';
+
+  @override
+  String get learningPreviousSection => 'Previous section';
+
+  @override
+  String get learningNextSection => 'Next section';
+
+  @override
+  String get learningTableOfContents => 'Contents';
+
+  @override
+  String get learningSectionLearned => 'Learned';
+
+  @override
+  String get learningSectionNotLearned => 'Not learned';
+
+  @override
+  String get learningMarkSectionLearned => 'Mark section learned';
+
+  @override
+  String get learningStudyEmpty => 'This course has no sections yet';
+
+  @override
+  String get learningStudyNoPlan => 'No active study plan';
+
+  @override
   String learningMaterialTotalMinutes(int minutes) => '$minutes min total';
 
   @override
@@ -595,4 +704,7 @@ mixin LearningEnL10n implements LearningL10n {
   @override
   String learningMaterialProgress(int done, int total) =>
       '$done/$total sections learned';
+
+  @override
+  String learningSectionIndex(int index) => 'Section $index';
 }

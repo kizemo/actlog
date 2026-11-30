@@ -158,7 +158,9 @@ void main() {
       expect(find.text('学习计划'), findsOneWidget);
       expect(find.text('学习资源'), findsOneWidget);
 
-      // 只消费不造：W2 种子里的第一份资料 + 其分类 + 50×30 = 1500 分钟。
+      // 只消费不造：W2 种子里的第一份资料 + 其分类。
+      // v7 起分节按 15 分钟分片：50 个源 Day × 30 分钟 ⇒ 100 片 × 15 分钟，
+      // 而 `total_minutes` 守恒（仍是 50×30 = 1500 分钟）⇒ 节数变、总时长不变。
       const String materialId = 'lmat-seed-100words';
       expect(
         find.byKey(ValueKey<String>('learning-material-item-$materialId')),
@@ -178,7 +180,7 @@ void main() {
       final Text meta = tester.widget<Text>(
         find.byKey(ValueKey<String>('learning-material-meta-$materialId')),
       );
-      expect(meta.data, '共 50 节 · 总时长 1500 分钟');
+      expect(meta.data, '共 100 节 · 总时长 1500 分钟');
 
       // 还没有计划 ⇒ 上部给的是弱化空态（不是骨架、不是异常）。
       expect(

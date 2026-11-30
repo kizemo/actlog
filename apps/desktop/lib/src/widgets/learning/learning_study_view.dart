@@ -1,0 +1,523 @@
+import 'dart:async';
+
+import 'package:core_data/core_data.dart';
+import 'package:core_db/core_db.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../data/learning_store.dart';
+import '../../l10n/app_localizations.dart';
+import '../../providers.dart';
+import '../../theme/app_fonts.dart';
+import '../../theme/app_tokens.dart';
+import 'learning_button_style.dart';
+
+/// 学习页的「学习」标签页（B35 W4）。
+///
+/// 结构（自上而下）：
+/// 1. **进度头**：资料标题 + `已学 x/y 节` + 按分节逐片着色的进度条；
+///    鼠标悬停整行 ⇒ 露出「目录」按钮（点击弹全部分节列表，条目可跳转）。
+/// 2. **当前节卡片**：`第 N 节` + 节标题 + 时长 + 「标记本节已学」。
+/// 3. **上一节 / 下一节**：首 / 末禁用。
+///
+/// 所有「第几节」「已学几节」都是**派生量**：只读
+/// [learningSectionProgressProvider]（W2 `watchSectionProgress` 的快照），
+/// 「当前打开哪一节」只读 [learningPageControllerProvider] 的意图
+/// （`sectionId == null` ⇒ 第一个未完成的节；全完成 ⇒ 最后一节）。
+class LearningStudyView extends ConsumerWidget {
+  /// 创建「学习」标签页。
+  const LearningStudyView({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppLocalizations l10n = ref.watch(appLocalizationsProvider);
+    final LearningPageState page = ref.watch(learningPageControllerProvider);
+    final List<LearningPlanData> plans =
+        ref.watch(learningActivePlansProvider).asData?.value ??
+        const <LearningPlanData>[];
+    final List<LearningMaterialData> materials =
+        ref.watch(learningMaterialsProvider(null)).asData?.value ??
+        const <LearningMaterialData>[];
+
+    return Column(
+      key: const ValueKey<String>('learning-study-view'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: _content(context, ref, l10n, page, plans, materials),
+    );
+  }
+
+  /// 内容按三种状态分流（B35 裁决 1）：
+  ///  - **有分节**：进度头 + 当前节卡片 + 上一节 / 下一节；
+  ///  - **有计划但无分节**：`learningStudyEmpty` 提示；
+  ///  - **没有生效中计划**：进度头照出（全部未学）+ `learningStudyNoPlan` 提示句 ——
+  ///    「学习」页不能退化成一块没有内容的白板。
+  ///
+  /// 只有资料库本身为空（连一条资料都没有）时才只剩一句提示。
+  List<Widget> _content(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+    LearningPageState page,
+    List<LearningPlanData> plans,
+    List<LearningMaterialData> materials,
+  ) {
+    final ThemeTokens t = context.tokens;
+    final LearningPlanData? plan = _resolvePlan(plans, page.planId);
+    // 没有计划时也要能画进度：资料 id 走「计划 → 页面意图 → 资料库首条」回退链。
+    final String materialId =
+        plan?.materialId ??
+        page.materialId ??
+        (materials.isEmpty ? '' : materials.first.id);
+    if (materialId.isEmpty) {
+      return <Widget>[
+        Text(
+          l10n.learningStudyNoPlan,
+          key: const ValueKey<String>('learning-study-no-plan'),
+          style: _bodyStyle(t),
+        ),
+      ];
+    }
+
+    // 未知 planId（空串）W2 不抛错：仍列出该资料全部分节、`done` 全 false。
+    final AsyncValue<List<LearningSectionProgress>> sectionsAsync = ref.watch(
+      learningSectionProgressProvider((
+        planId: plan?.id ?? page.planId ?? '',
+        materialId: materialId,
+      )),
+    );
+    if (!sectionsAsync.hasValue) {
+      // 流尚未出值（内存库下极快）：不渲染骨架，避免闪一屏假内容。
+      return const <Widget>[SizedBox.shrink()];
+    }
+    final List<LearningSectionProgress> sections = sectionsAsync.requireValue;
+    if (sections.isEmpty) {
+      return <Widget>[
+        Text(
+          l10n.learningStudyEmpty,
+          key: const ValueKey<String>('learning-study-empty'),
+          style: _bodyStyle(t),
+        ),
+        if (plan == null) ...<Widget>[
+          const SizedBox(height: AppTokens.gapCard),
+          Text(
+            l10n.learningStudyNoPlan,
+            key: const ValueKey<String>('learning-study-no-plan'),
+            style: _bodyStyle(t),
+          ),
+        ],
+      ];
+    }
+
+    final int index = _currentIndex(sections, page.sectionId);
+    final int doneCount = sections
+        .where((LearningSectionProgress s) => s.done)
+        .length;
+
+    return <Widget>[
+      _StudyProgressHeader(
+        l10n: l10n,
+        materialTitle: _materialTitle(materials, materialId),
+        sections: sections,
+        doneCount: doneCount,
+        onOpenSection: (String sectionId) => ref
+            .read(learningPageControllerProvider.notifier)
+            .openSection(sectionId),
+      ),
+      if (plan == null) ...<Widget>[
+        const SizedBox(height: AppTokens.gapCard),
+        Text(
+          l10n.learningStudyNoPlan,
+          key: const ValueKey<String>('learning-study-no-plan'),
+          style: _bodyStyle(t),
+        ),
+      ] else ...<Widget>[
+        const SizedBox(height: AppTokens.gapCard),
+        // 「标记本节已学」只在有真计划时出现（`plan != null` 即证明 planId /
+        // materialId 归属成立），异常不冒到 UI 层。
+        _StudySectionCard(plan: plan, section: sections[index], index: index),
+        const SizedBox(height: AppTokens.gapCard),
+        Row(
+          children: <Widget>[
+            TextButton(
+              key: const ValueKey<String>('learning-study-prev'),
+              style: learningTextButtonStyle(context),
+              onPressed: index > 0
+                  ? () => ref
+                        .read(learningPageControllerProvider.notifier)
+                        .openSection(sections[index - 1].sectionId)
+                  : null,
+              child: Text(l10n.learningPreviousSection),
+            ),
+            const SizedBox(width: AppTokens.gapSec),
+            TextButton(
+              key: const ValueKey<String>('learning-study-next'),
+              style: learningTextButtonStyle(context),
+              onPressed: index < sections.length - 1
+                  ? () => ref
+                        .read(learningPageControllerProvider.notifier)
+                        .openSection(sections[index + 1].sectionId)
+                  : null,
+              child: Text(l10n.learningNextSection),
+            ),
+          ],
+        ),
+      ],
+    ];
+  }
+}
+
+LearningPlanData? _resolvePlan(List<LearningPlanData> plans, String? planId) {
+  if (planId != null) {
+    for (final LearningPlanData plan in plans) {
+      if (plan.id == planId) {
+        return plan;
+      }
+    }
+  }
+  return plans.isEmpty ? null : plans.first;
+}
+
+String _materialTitle(List<LearningMaterialData> materials, String materialId) {
+  for (final LearningMaterialData m in materials) {
+    if (m.id == materialId) {
+      return m.title;
+    }
+  }
+  return '';
+}
+
+/// 当前应在第几节（0 基）。
+///
+/// 优先级：显式打开的节 → 第一个未完成的节 → 最后一节（全完成）。
+int _currentIndex(List<LearningSectionProgress> sections, String? sectionId) {
+  if (sectionId != null) {
+    for (int i = 0; i < sections.length; i++) {
+      if (sections[i].sectionId == sectionId) {
+        return i;
+      }
+    }
+  }
+  for (int i = 0; i < sections.length; i++) {
+    if (!sections[i].done) {
+      return i;
+    }
+  }
+  return sections.length - 1;
+}
+
+TextStyle _bodyStyle(ThemeTokens t) => TextStyle(
+  fontFamily: AppFonts.body,
+  fontFamilyFallback: AppFonts.bodyFallback,
+  fontSize: 12,
+  height: 1.4,
+  color: t.meta,
+);
+
+TextStyle _metaStyle(ThemeTokens t) => TextStyle(
+  fontFamily: AppFonts.mono,
+  fontFamilyFallback: AppFonts.monoFallback,
+  fontSize: 11,
+  height: 1.4,
+  color: t.meta,
+);
+
+/// 进度头：资料标题 + 进度文字 + 逐片进度条 + 悬停露出的「目录」按钮。
+class _StudyProgressHeader extends StatefulWidget {
+  const _StudyProgressHeader({
+    required this.l10n,
+    required this.materialTitle,
+    required this.sections,
+    required this.doneCount,
+    required this.onOpenSection,
+  });
+
+  final AppLocalizations l10n;
+  final String materialTitle;
+  final List<LearningSectionProgress> sections;
+  final int doneCount;
+  final ValueChanged<String> onOpenSection;
+
+  @override
+  State<_StudyProgressHeader> createState() => _StudyProgressHeaderState();
+}
+
+class _StudyProgressHeaderState extends State<_StudyProgressHeader> {
+  bool _hovering = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeTokens t = context.tokens;
+    final AppLocalizations l10n = widget.l10n;
+    return MouseRegion(
+      key: const ValueKey<String>('learning-study-progress-hover'),
+      onEnter: (PointerEnterEvent _) => setState(() => _hovering = true),
+      onExit: (PointerExitEvent _) => setState(() => _hovering = false),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  widget.materialTitle,
+                  key: const ValueKey<String>('learning-study-material-title'),
+                  style: TextStyle(
+                    fontFamily: AppFonts.body,
+                    fontFamilyFallback: AppFonts.bodyFallback,
+                    fontSize: 14,
+                    height: 1.5,
+                    fontWeight: FontWeight.w600,
+                    color: t.ink,
+                  ),
+                ),
+              ),
+              Text(
+                l10n.learningMaterialProgress(
+                  widget.doneCount,
+                  widget.sections.length,
+                ),
+                key: const ValueKey<String>('learning-study-progress-text'),
+                style: _metaStyle(t),
+              ),
+              const SizedBox(width: AppTokens.gapSec),
+              // 悬停前也占位（32×32），避免进度文字随悬停左右跳动。
+              SizedBox(
+                width: 32,
+                height: 32,
+                child: _hovering
+                    ? IconButton(
+                        key: const ValueKey<String>('learning-study-toc-button'),
+                        tooltip: l10n.learningTableOfContents,
+                        icon: const Icon(Icons.list_outlined, size: 18),
+                        color: t.ink2,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints.tightFor(
+                          width: 32,
+                          height: 32,
+                        ),
+                        onPressed: _openTableOfContents,
+                      )
+                    : null,
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            key: const ValueKey<String>('learning-study-progress-bar'),
+            children: <Widget>[
+              for (int i = 0; i < widget.sections.length; i++)
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      right: i == widget.sections.length - 1 ? 0 : 2,
+                    ),
+                    child: Container(
+                      key: ValueKey<String>(
+                        'learning-study-progress-segment-'
+                        '${widget.sections[i].sectionId}',
+                      ),
+                      height: 6,
+                      // 已学 = 实墨色，未学 = 极浅分隔色（只用既有 token）。
+                      color: widget.sections[i].done ? t.ink : t.hairSoft,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openTableOfContents() async {
+    final AppLocalizations l10n = widget.l10n;
+    final ThemeTokens t = context.tokens;
+    final String? picked = await showDialog<String>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return Dialog(
+          key: const ValueKey<String>('learning-study-toc-dialog'),
+          backgroundColor: t.card,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420, maxHeight: 520),
+            child: Padding(
+              padding: const EdgeInsets.all(AppTokens.gapCard),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Text(
+                    l10n.learningTableOfContents,
+                    style: TextStyle(
+                      fontFamily: AppFonts.body,
+                      fontFamilyFallback: AppFonts.bodyFallback,
+                      fontSize: 14,
+                      height: 1.5,
+                      fontWeight: FontWeight.w600,
+                      color: t.ink,
+                    ),
+                  ),
+                  const SizedBox(height: AppTokens.gapCard),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          for (int i = 0; i < widget.sections.length; i++)
+                            _tocEntry(dialogContext, l10n, t, i),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+    if (!mounted || picked == null) {
+      return;
+    }
+    widget.onOpenSection(picked);
+  }
+
+  Widget _tocEntry(
+    BuildContext dialogContext,
+    AppLocalizations l10n,
+    ThemeTokens t,
+    int i,
+  ) {
+    final LearningSectionProgress section = widget.sections[i];
+    return TextButton(
+      key: ValueKey<String>('learning-study-toc-item-${section.sectionId}'),
+      style: learningTextButtonStyle(dialogContext),
+      onPressed: () => Navigator.of(dialogContext).pop(section.sectionId),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Text(
+              '${l10n.learningSectionIndex(i + 1)} · ${section.title}',
+              style: TextStyle(
+                fontFamily: AppFonts.body,
+                fontFamilyFallback: AppFonts.bodyFallback,
+                fontSize: 13,
+                height: 1.4,
+                color: section.done ? t.ink2 : t.ink,
+              ),
+            ),
+          ),
+          const SizedBox(width: AppTokens.gapSec),
+          Text(
+            section.done
+                ? l10n.learningSectionLearned
+                : l10n.learningSectionNotLearned,
+            key: ValueKey<String>(
+              'learning-study-toc-state-${section.sectionId}',
+            ),
+            style: TextStyle(
+              fontFamily: AppFonts.mono,
+              fontFamilyFallback: AppFonts.monoFallback,
+              fontSize: 11,
+              height: 1.4,
+              color: section.done ? t.meta : t.faint,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 当前节卡片：`第 N 节` + 标题 + 时长 + 「标记本节已学」。
+class _StudySectionCard extends ConsumerWidget {
+  const _StudySectionCard({
+    required this.plan,
+    required this.section,
+    required this.index,
+  });
+
+  final LearningPlanData plan;
+  final LearningSectionProgress section;
+  final int index;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ThemeTokens t = context.tokens;
+    final AppLocalizations l10n = ref.watch(appLocalizationsProvider);
+    final LearningRepository repo = ref.watch(learningRepositoryProvider);
+
+    return Container(
+      key: const ValueKey<String>('learning-study-section'),
+      padding: const EdgeInsets.all(AppTokens.gapCard),
+      decoration: BoxDecoration(
+        color: t.card,
+        borderRadius: BorderRadius.circular(AppTokens.radius),
+        border: Border.all(color: t.hair),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(
+            l10n.learningSectionIndex(index + 1),
+            key: const ValueKey<String>('learning-study-section-index'),
+            style: _metaStyle(t),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            section.title,
+            key: const ValueKey<String>('learning-study-section-title'),
+            style: TextStyle(
+              fontFamily: AppFonts.body,
+              fontFamilyFallback: AppFonts.bodyFallback,
+              fontSize: 16,
+              height: 1.4,
+              fontWeight: FontWeight.w600,
+              color: t.ink,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            l10n.learningSectionMinutes(section.minutes),
+            key: const ValueKey<String>('learning-study-section-minutes'),
+            style: _bodyStyle(t),
+          ),
+          const SizedBox(height: AppTokens.gapCard),
+          if (section.done)
+            Text(
+              l10n.learningSectionLearned,
+              key: const ValueKey<String>('learning-study-current-learned'),
+              style: TextStyle(
+                fontFamily: AppFonts.body,
+                fontFamilyFallback: AppFonts.bodyFallback,
+                fontSize: 12,
+                height: 1.4,
+                color: t.ink2,
+              ),
+            )
+          else
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                key: const ValueKey<String>('learning-study-mark-done'),
+                style: learningTextButtonStyle(context, active: true),
+                onPressed: () => unawaited(
+                  repo.markSectionDone(
+                    planId: plan.id,
+                    sectionId: section.sectionId,
+                    day: ref.read(todayProvider),
+                  ),
+                ),
+                child: Text(l10n.learningMarkSectionLearned),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}

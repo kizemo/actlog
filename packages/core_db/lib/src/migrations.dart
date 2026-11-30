@@ -27,6 +27,13 @@
 
 import 'package:drift/drift.dart';
 
+import 'learning_split.dart';
+
+// 切分规则（v7 迁移与 onCreate 种子共用同一份）在此 re-export：
+// 下游包（core_data / 桌面）从 `package:core_db/core_db.dart` 就能拿到
+// 同一份分片口径，不必各自复刻一份。
+export 'learning_split.dart';
+
 /// 当前 schema 版本。
 ///
 /// schema v1 = 14 张表（权威 DDL：docs/schema_v1.sql，已 FROZEN）。
@@ -37,8 +44,10 @@ import 'package:drift/drift.dart';
 ///             learning_section / learning_plan / learning_session），纯新增表。
 /// schema v6 = v5 + `learning_material` 的 4 列（favorite / source_url /
 ///             downloaded_path / downloaded_at），纯加列，**不加表**。
+/// schema v7 = v6 + **分节按 15 分钟切成片**（只改行内容：**不加表、不加列**，
+///             schema 实体集合与 v6 逐字相同；表数仍是 23）。
 /// 改动结构 = 版本号 +1 + 迁移分支，不允许原地改既有表的定义。
-const int currentSchemaVersion = 6;
+const int currentSchemaVersion = 7;
 
 /// v2 新增的 schema 实体（两张表 + 各自的索引）。
 ///
@@ -146,6 +155,8 @@ MigrationStrategy buildMigrationStrategy({
     // v4 → v5 只补五张学习表与它们的六个索引，既有 18 张表一行不动。
     // v5 → v6 只给 `learning_material` 加 4 列（同样走 `Migrator.addColumn`），
     // 不重建表、不加表、不动 v5 的 10 个既有列与既有行。
+    // v6 → v7 只改**行内容**：把分节按 15 分钟切成片、把指向原分节的日程
+    // 拆成 N 条；不加表、不加列、不重建表（见 `_splitLearningSections`）。
     //
     // 为什么不早退：早退会让「v1 → v3」这种跨版本的升级**跳过 v2 那一步**
     // （结果就是库里没有 recurring_task 表，却已经标成 v3）。所以这里改成
@@ -186,6 +197,11 @@ MigrationStrategy buildMigrationStrategy({
       if (from < 6 && to >= 6) {
         // 纯加列：给 `learning_material` 补 4 列（ALTER TABLE ADD COLUMN）。
         await _addLearningMaterialMetaColumns(m);
+        upgraded = true;
+      }
+      if (from < 7 && to >= 7) {
+        // 纯改行内容：分节按 15 分钟切成片（见 `_splitLearningSections`）。
+        await _splitLearningSections(m);
         upgraded = true;
       }
       if (!upgraded) {
@@ -252,4 +268,293 @@ Future<void> _addLearningMaterialMetaColumns(Migrator m) async {
 Future<Set<String>> _existingColumnNames(Migrator m, String table) async {
   final rows = await m.database.customSelect('PRAGMA table_info("$table")').get();
   return rows.map((r) => r.data['name']! as String).toSet();
+}
+
+// -----------------------------------------------------------------------------
+// v7 · 分节按 15 分钟分片（只改行内容，不动 schema 实体）
+// -----------------------------------------------------------------------------
+
+/// v7 增量：把存量分节按 15 分钟切成片，并把指向原分节的日程拆成 N 条。
+///
+/// 纪律：
+///   · **一个事务** —— drift 的 `onUpgrade` 本身**不**包事务（drift 文档的
+///     `MigrationStrategy.onUpgrade` 示例要调用方自己 `transaction(() => ...)`），
+///     这里显式包一层：中途抛错 ⇒ 整批回滚，不留半套片。
+///   · **不重建表、不加表、不加列** —— v7 的 schema 实体集合与 v6 逐字相同
+///     （表数仍 23），只改行内容。
+///   · **幂等** —— 分节 id 含 `#` ⇒ 视为已切过，跳过（重跑不拆两次）。
+///   · **历史日程不丢** —— 指向原分节的日程拆成 N 条同日同计划的日程，
+///     `status` / `completed_at` / `created_at` / `updated_at` 原样继承。
+///   · **`learning_material.total_minutes` 不变** —— 片分钟之和 = 原分钟。
+Future<void> _splitLearningSections(Migrator m) async {
+  final GeneratedDatabase db = m.database;
+  await db.transaction(() async {
+    // 1. 读全表：分节按 (资料, 顺序, id) 排，日程按 (计划, 日, 顺序, id) 排。
+    final sectionRows = await db
+        .customSelect(
+          'SELECT id, material_id, title, minutes, sort_order, created_at, '
+          'updated_at FROM learning_section '
+          'ORDER BY material_id, sort_order, id',
+        )
+        .get();
+    final sessionRows = await db
+        .customSelect(
+          'SELECT id, plan_id, day, section_id, minutes, sort_order, status, '
+          'completed_at, created_at, updated_at FROM learning_session '
+          'ORDER BY plan_id, day, sort_order, id',
+        )
+        .get();
+
+    final Map<String, List<_SessionRow>> sessionsBySection =
+        <String, List<_SessionRow>>{};
+    for (final row in sessionRows) {
+      final _SessionRow session = _SessionRow.fromData(row.data);
+      sessionsBySection
+          .putIfAbsent(session.sectionId, () => <_SessionRow>[])
+          .add(session);
+    }
+
+    final List<_SessionRow> newSessions = <_SessionRow>[];
+    final Map<String, int> pieceIndexes = <String, int>{};
+    final Set<String> replacedSessionIds = <String>{};
+    final Set<String> affectedSlots = <String>{};
+
+    // 2. 逐资料把分节切成片：片在资料内按 sort_order 连续编号（1..N），
+    //    原相对顺序不变。
+    var sortOrder = 1;
+    String? materialId;
+    for (final row in sectionRows) {
+      final Map<String, Object?> data = row.data;
+      final String id = data['id']! as String;
+      final String rowMaterialId = data['material_id']! as String;
+      if (rowMaterialId != materialId) {
+        materialId = rowMaterialId;
+        sortOrder = 1;
+      }
+
+      if (id.contains(learningSplitIdSeparator)) {
+        // 已切过：行留着（不重复拆），只把资料内顺序归位。
+        await _setSectionSortOrder(db, id, sortOrder);
+        sortOrder++;
+        continue;
+      }
+
+      final String title = data['title']! as String;
+      final int minutes = data['minutes']! as int;
+      final int createdAt = data['created_at']! as int;
+      final int updatedAt = data['updated_at']! as int;
+      final List<LearningSectionPiece> pieces =
+          splitLearningSection(id, title, minutes);
+      for (final piece in pieces) {
+        await db.customStatement(
+          'INSERT INTO learning_section (id, material_id, title, minutes, '
+          'sort_order, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+          <Object?>[
+            piece.id,
+            rowMaterialId,
+            piece.title,
+            piece.minutes,
+            sortOrder,
+            createdAt,
+            updatedAt,
+          ],
+        );
+        sortOrder++;
+      }
+
+      // 指向原分节的日程：拆成 N 条（状态与时刻原样继承）。
+      final List<_SessionRow>? attached = sessionsBySection[id];
+      if (attached != null) {
+        for (final _SessionRow session in attached) {
+          for (var index = 0; index < pieces.length; index++) {
+            final _SessionRow piece = session.asPiece(pieces[index], index + 1);
+            newSessions.add(piece);
+            pieceIndexes[piece.id] = index + 1;
+          }
+          replacedSessionIds.add(session.id);
+          affectedSlots.add(_slotKey(session.planId, session.day));
+        }
+      }
+
+      await db.customStatement(
+        'DELETE FROM learning_section WHERE id = ?',
+        <Object?>[id],
+      );
+    }
+
+    // 3. 写入拆出来的日程，再删掉被拆开的原日程。
+    //    （片 id 与原 section_id 不同 ⇒ 不撞 `learning_session_slot_unique`。）
+    for (final _SessionRow session in newSessions) {
+      await db.customStatement(
+        'INSERT INTO learning_session (id, plan_id, day, section_id, minutes, '
+        'sort_order, status, completed_at, created_at, updated_at) '
+        'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        <Object?>[
+          session.id,
+          session.planId,
+          session.day,
+          session.sectionId,
+          session.minutes,
+          session.sortOrder,
+          session.status,
+          session.completedAt,
+          session.createdAt,
+          session.updatedAt,
+        ],
+      );
+    }
+    for (final String id in replacedSessionIds) {
+      await db.customStatement(
+        'DELETE FROM learning_session WHERE id = ?',
+        <Object?>[id],
+      );
+    }
+
+    // 4. 拆分会撞序号 ⇒ **受影响**的 (plan_id, day) 组重排 sort_order 为
+    //    0,1,2…（保留原相对顺序：先按原 sort_order，再按片序号）。
+    //    未受影响的组一行不动。
+    if (affectedSlots.isNotEmpty) {
+      final rows = await db
+          .customSelect(
+            'SELECT id, plan_id, day, section_id, minutes, sort_order, status, '
+            'completed_at, created_at, updated_at FROM learning_session '
+            'ORDER BY plan_id, day, sort_order, id',
+          )
+          .get();
+      final Map<String, List<_SessionRow>> slots = <String, List<_SessionRow>>{};
+      for (final row in rows) {
+        final _SessionRow session = _SessionRow.fromData(row.data);
+        slots
+            .putIfAbsent(_slotKey(session.planId, session.day), () => <_SessionRow>[])
+            .add(session);
+      }
+      for (final String slot in affectedSlots) {
+        final List<_SessionRow> slotRows = slots[slot] ?? <_SessionRow>[];
+        slotRows.sort(
+          (a, b) => _compareSessionOrder(a, b, pieceIndexes),
+        );
+        for (var index = 0; index < slotRows.length; index++) {
+          if (slotRows[index].sortOrder == index) {
+            continue;
+          }
+          await db.customStatement(
+            'UPDATE learning_session SET sort_order = ? WHERE id = ?',
+            <Object?>[index, slotRows[index].id],
+          );
+        }
+      }
+    }
+  });
+}
+
+/// 把一张分节的 `sort_order` 改成给定值。
+Future<void> _setSectionSortOrder(
+  GeneratedDatabase db,
+  String id,
+  int sortOrder,
+) async {
+  await db.customStatement(
+    'UPDATE learning_section SET sort_order = ? WHERE id = ?',
+    <Object?>[sortOrder, id],
+  );
+}
+
+/// (计划, 日) 的分组键（内部用；` ` 不会出现在 id 里）。
+String _slotKey(String planId, String day) => '$planId $day';
+
+/// 日程在同一天内的先后顺序：先按原 `sort_order`，再按片序号，最后按 id 兜底。
+int _compareSessionOrder(
+  _SessionRow a,
+  _SessionRow b,
+  Map<String, int> pieceIndexes,
+) {
+  final int byOrder = a.sortOrder.compareTo(b.sortOrder);
+  if (byOrder != 0) {
+    return byOrder;
+  }
+  final int byPiece =
+      (pieceIndexes[a.id] ?? 0).compareTo(pieceIndexes[b.id] ?? 0);
+  if (byPiece != 0) {
+    return byPiece;
+  }
+  return a.id.compareTo(b.id);
+}
+
+/// v7 迁移内部用的一条 `learning_session` 行（值对象）。
+class _SessionRow {
+  _SessionRow({
+    required this.id,
+    required this.planId,
+    required this.day,
+    required this.sectionId,
+    required this.minutes,
+    required this.sortOrder,
+    required this.status,
+    required this.completedAt,
+    required this.createdAt,
+    required this.updatedAt,
+    this.pieceIndex = 0,
+  });
+
+  /// 从一行查询结果还原（`row.data`）。
+  factory _SessionRow.fromData(Map<String, Object?> data) => _SessionRow(
+        id: data['id']! as String,
+        planId: data['plan_id']! as String,
+        day: data['day']! as String,
+        sectionId: data['section_id']! as String,
+        minutes: data['minutes']! as int,
+        sortOrder: data['sort_order']! as int,
+        status: data['status']! as String,
+        completedAt: data['completed_at'] as int?,
+        createdAt: data['created_at']! as int,
+        updatedAt: data['updated_at']! as int,
+      );
+
+  /// 日程 id。
+  final String id;
+
+  /// 所属计划 id。
+  final String planId;
+
+  /// 排到哪一天。
+  final String day;
+
+  /// 分节 id（拆开后指向某一片）。
+  final String sectionId;
+
+  /// 时长快照（分钟）。
+  final int minutes;
+
+  /// 当日内排序。
+  final int sortOrder;
+
+  /// 状态：planned / done / skipped。
+  final String status;
+
+  /// 完成时刻（可空）。
+  final int? completedAt;
+
+  /// 创建时刻。
+  final int createdAt;
+
+  /// 最后更新时刻。
+  final int updatedAt;
+
+  /// 拆出来的第几片（1 起；未拆的行是 0）。
+  final int pieceIndex;
+
+  /// 拆成 [piece]（第 [index] 片，1 起）后的新行：状态与时刻**原样继承**。
+  _SessionRow asPiece(LearningSectionPiece piece, int index) => _SessionRow(
+        id: '$id$learningSplitIdSeparator$index',
+        planId: planId,
+        day: day,
+        sectionId: piece.id,
+        minutes: piece.minutes,
+        sortOrder: sortOrder,
+        status: status,
+        completedAt: completedAt,
+        createdAt: createdAt,
+        updatedAt: updatedAt,
+        pieceIndex: index,
+      );
 }

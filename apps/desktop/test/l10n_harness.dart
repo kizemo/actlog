@@ -4,7 +4,7 @@
 // 为什么这些放在 test\ 而不是 lib\：它只为测试服务，进 lib 就是又造一层生产代码
 // 里的转发（本项目明令不要 `AppStrings.xxx => t.xxx` 那种壳）。
 //
-// `l10nAccessors` 是**测试数据**：把 694 条 getter 一条一条列成「键 → 取值闭包」
+// `l10nAccessors` 是**测试数据**：把 705 条 getter 一条一条列成「键 → 取值闭包」
 // （列表型 4 条在 `l10nListAccessors`）。
 // 有了它，测试才能不看 getter 名地遍历全部文案（校验非空、校验中英不同、校验
 // 键数与条数一致）。新增 getter 时两侧都要加一行 —— 少了就会在
@@ -24,7 +24,7 @@ import 'package:actlog/src/l10n/l10n_scope.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// 694 条 String getter 的访问器表：键 → 在当前语言下取该条文案。
+/// 705 条 String getter 的访问器表：键 → 在当前语言下取该条文案。
 final Map<String, String Function(AppLocalizations)>
 l10nAccessors = <String, String Function(AppLocalizations)>{
   // 设置页 32 条
@@ -1053,6 +1053,23 @@ l10nAccessors = <String, String Function(AppLocalizations)>{
   L10nKeys.learningFavoritesPanelEmpty: (AppLocalizations t) =>
       t.learningFavoritesPanelEmpty,
   L10nKeys.learningOpenDownloaded: (AppLocalizations t) => t.learningOpenDownloaded,
+  // 学习管理页 11 条双标签页 / 分节导航（B35 W3）
+  L10nKeys.learningTabManage: (AppLocalizations t) => t.learningTabManage,
+  L10nKeys.learningTabStudy: (AppLocalizations t) => t.learningTabStudy,
+  L10nKeys.learningStartNow: (AppLocalizations t) => t.learningStartNow,
+  L10nKeys.learningPreviousSection: (AppLocalizations t) =>
+      t.learningPreviousSection,
+  L10nKeys.learningNextSection: (AppLocalizations t) => t.learningNextSection,
+  L10nKeys.learningTableOfContents: (AppLocalizations t) =>
+      t.learningTableOfContents,
+  L10nKeys.learningSectionLearned: (AppLocalizations t) =>
+      t.learningSectionLearned,
+  L10nKeys.learningSectionNotLearned: (AppLocalizations t) =>
+      t.learningSectionNotLearned,
+  L10nKeys.learningMarkSectionLearned: (AppLocalizations t) =>
+      t.learningMarkSectionLearned,
+  L10nKeys.learningStudyEmpty: (AppLocalizations t) => t.learningStudyEmpty,
+  L10nKeys.learningStudyNoPlan: (AppLocalizations t) => t.learningStudyNoPlan,
 };
 
 /// 列表型 getter（`List<String>`）的访问器表（4 条）。

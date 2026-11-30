@@ -179,11 +179,12 @@ void main() {
       await _pumpPage(tester, harness);
       await _openDialog(tester);
 
-      // 默认时长 = 分节时长的第一项（种子 30 分钟）。
+      // 默认时长 = 分节时长的第一项。v7 起「一节」= 15 分钟的时间片
+      // （种子 50 个源 Day × 30 分钟 ⇒ 100 片 × 15 分钟）⇒ 默认值 15。
       final DropdownButton<int> dropdown = tester.widget<DropdownButton<int>>(
         find.byKey(const ValueKey<String>('learning-plan-daily-minutes')),
       );
-      expect(dropdown.value, learningSeedSectionMinutes);
+      expect(dropdown.value, 15);
 
       await tester.tap(_weekday(1));
       await _settle(tester);
@@ -232,7 +233,7 @@ void main() {
         final LearningPlanData plan = plans.single;
         expect(plan.materialId, _materialId);
         expect(plan.weekdayMask, WeekdayMask.monday);
-        expect(plan.dailyMinutes, learningSeedSectionMinutes);
+        expect(plan.dailyMinutes, 15);
         // drift 数据类的 `status` 是落库字符串（写入侧才用枚举）。
         expect(plan.status, 'active');
         expect(plan.startDay, '2026-11-09');
