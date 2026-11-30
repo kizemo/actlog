@@ -2531,6 +2531,32 @@ abstract final class L10nKeys {
   /// 空态：没有进行中的学习计划（B35 W3）。
   static const String learningStudyNoPlan = 'learning-study-no-plan';
 
+  /// 讲义正文：正在读取本机文件（B36 W1）。
+  static const String learningStudyBodyLoading = 'learning-study-body-loading';
+
+  /// 讲义正文：正在自动下载（B36 W1）。
+  static const String learningStudyBodyDownloading =
+      'learning-study-body-downloading';
+
+  /// 讲义正文：没有本机文件也没有下载地址（B36 W1）。
+  static const String learningStudyBodyNoSource =
+      'learning-study-body-no-source';
+
+  /// 讲义正文：本机文件读不到（B36 W1）。
+  static const String learningStudyBodyFileMissing =
+      'learning-study-body-file-missing';
+
+  /// 讲义正文：自动下载失败（B36 W1）。
+  static const String learningStudyBodyDownloadFailed =
+      'learning-study-body-download-failed';
+
+  /// 讲义正文：讲义里没有这一节（B36 W1）。
+  static const String learningStudyBodyNoMatch = 'learning-study-body-no-match';
+
+  /// 讲义正文：这一节没有正文（B36 W1）。
+  static const String learningStudyBodyEmptySection =
+      'learning-study-body-empty-section';
+
   /// 资料总时长（插值）。
   static const String learningMaterialTotalMinutes =
       'learning-material-total-minutes';
@@ -3302,6 +3328,13 @@ abstract final class L10nKeys {
     'learningMarkSectionLearned': learningMarkSectionLearned,
     'learningStudyEmpty': learningStudyEmpty,
     'learningStudyNoPlan': learningStudyNoPlan,
+    'learningStudyBodyLoading': learningStudyBodyLoading,
+    'learningStudyBodyDownloading': learningStudyBodyDownloading,
+    'learningStudyBodyNoSource': learningStudyBodyNoSource,
+    'learningStudyBodyFileMissing': learningStudyBodyFileMissing,
+    'learningStudyBodyDownloadFailed': learningStudyBodyDownloadFailed,
+    'learningStudyBodyNoMatch': learningStudyBodyNoMatch,
+    'learningStudyBodyEmptySection': learningStudyBodyEmptySection,
   };
 
   /// 列表型 getter 名 → 键（6 条；`byGetter` 只收 String getter）。

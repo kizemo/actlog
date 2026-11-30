@@ -249,6 +249,27 @@ abstract class LearningL10n {
   /// 空态：没有进行中的学习计划。
   String get learningStudyNoPlan;
 
+  /// 讲义正文：正在读取本机文件。
+  String get learningStudyBodyLoading;
+
+  /// 讲义正文：正在按下载地址自动取文。
+  String get learningStudyBodyDownloading;
+
+  /// 讲义正文：资料既没有本机文件也没有下载地址。
+  String get learningStudyBodyNoSource;
+
+  /// 讲义正文：资料声称有本机文件，但文件读不到。
+  String get learningStudyBodyFileMissing;
+
+  /// 讲义正文：自动下载失败。
+  String get learningStudyBodyDownloadFailed;
+
+  /// 讲义正文：讲义里找不到这一节的标题。
+  String get learningStudyBodyNoMatch;
+
+  /// 讲义正文：标题找到了但那一节没有正文。
+  String get learningStudyBodyEmptySection;
+
   // --- 插值方法 --------------------------------------------------------------
 
   /// 资料总时长：`总时长 {n} 分钟` / `{n} min total`。
@@ -471,6 +492,27 @@ mixin LearningZhL10n implements LearningL10n {
   String get learningStudyNoPlan => '还没有进行中的学习计划';
 
   @override
+  String get learningStudyBodyLoading => '正在读取讲义…';
+
+  @override
+  String get learningStudyBodyDownloading => '正在下载讲义…';
+
+  @override
+  String get learningStudyBodyNoSource => '这条资料还没有讲义文件';
+
+  @override
+  String get learningStudyBodyFileMissing => '本机找不到讲义文件，请先下载';
+
+  @override
+  String get learningStudyBodyDownloadFailed => '讲义下载失败';
+
+  @override
+  String get learningStudyBodyNoMatch => '讲义里找不到这一节';
+
+  @override
+  String get learningStudyBodyEmptySection => '这一节还没有正文';
+
+  @override
   String learningMaterialTotalMinutes(int minutes) => '总时长 $minutes 分钟';
 
   @override
@@ -688,6 +730,29 @@ mixin LearningEnL10n implements LearningL10n {
 
   @override
   String get learningStudyNoPlan => 'No active study plan';
+
+  @override
+  String get learningStudyBodyLoading => 'Loading handout…';
+
+  @override
+  String get learningStudyBodyDownloading => 'Downloading handout…';
+
+  @override
+  String get learningStudyBodyNoSource => 'This material has no handout file';
+
+  @override
+  String get learningStudyBodyFileMissing =>
+      'Handout file not found; download it first';
+
+  @override
+  String get learningStudyBodyDownloadFailed =>
+      'Failed to download the handout';
+
+  @override
+  String get learningStudyBodyNoMatch => 'This section is not in the handout';
+
+  @override
+  String get learningStudyBodyEmptySection => 'This section has no text yet';
 
   @override
   String learningMaterialTotalMinutes(int minutes) => '$minutes min total';

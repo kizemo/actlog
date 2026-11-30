@@ -1070,6 +1070,20 @@ l10nAccessors = <String, String Function(AppLocalizations)>{
       t.learningMarkSectionLearned,
   L10nKeys.learningStudyEmpty: (AppLocalizations t) => t.learningStudyEmpty,
   L10nKeys.learningStudyNoPlan: (AppLocalizations t) => t.learningStudyNoPlan,
+  L10nKeys.learningStudyBodyLoading: (AppLocalizations t) =>
+      t.learningStudyBodyLoading,
+  L10nKeys.learningStudyBodyDownloading: (AppLocalizations t) =>
+      t.learningStudyBodyDownloading,
+  L10nKeys.learningStudyBodyNoSource: (AppLocalizations t) =>
+      t.learningStudyBodyNoSource,
+  L10nKeys.learningStudyBodyFileMissing: (AppLocalizations t) =>
+      t.learningStudyBodyFileMissing,
+  L10nKeys.learningStudyBodyDownloadFailed: (AppLocalizations t) =>
+      t.learningStudyBodyDownloadFailed,
+  L10nKeys.learningStudyBodyNoMatch: (AppLocalizations t) =>
+      t.learningStudyBodyNoMatch,
+  L10nKeys.learningStudyBodyEmptySection: (AppLocalizations t) =>
+      t.learningStudyBodyEmptySection,
 };
 
 /// 列表型 getter（`List<String>`）的访问器表（4 条）。

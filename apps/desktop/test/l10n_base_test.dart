@@ -24,9 +24,9 @@ import 'l10n_harness.dart';
 
 void main() {
   group('键表结构', () {
-    test('705 条 getter 全部登记在对照表里', () {
-      expect(L10nKeys.byGetter.length, 705);
-      expect(l10nAccessors.length, 705);
+    test('712 条 getter 全部登记在对照表里', () {
+      expect(L10nKeys.byGetter.length, 712);
+      expect(l10nAccessors.length, 712);
       // `byGetter` 是「getter 名 → 键」，访问器表是「键 → 取值」，所以这里比
       // 的是 `byGetter` 的**值**集合（都是 kebab 键）。
       expect(l10nAccessors.keys.toSet(), L10nKeys.byGetter.values.toSet());
@@ -113,13 +113,13 @@ void main() {
       });
     });
 
-    test('全部键值不重复（705 + 6 + 59 = 770）', () {
+    test('全部键值不重复（712 + 6 + 59 = 777）', () {
       final Set<String> all = <String>{
         ...L10nKeys.byGetter.values,
         ...L10nKeys.byListGetter.values,
         ...L10nKeys.byMethod.values,
       };
-      expect(all.length, 770);
+      expect(all.length, 777);
     });
 
     test('键一律 kebab-case（小写字母数字，单横线分隔）', () {

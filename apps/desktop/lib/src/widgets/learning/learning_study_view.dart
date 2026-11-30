@@ -12,6 +12,7 @@ import '../../providers.dart';
 import '../../theme/app_fonts.dart';
 import '../../theme/app_tokens.dart';
 import 'learning_button_style.dart';
+import 'learning_study_body.dart';
 
 /// 学习页的「学习」标签页（B35 W4）。
 ///
@@ -115,10 +116,12 @@ class LearningStudyView extends ConsumerWidget {
         .where((LearningSectionProgress s) => s.done)
         .length;
 
+    final LearningMaterialData? material = _findMaterial(materials, materialId);
+
     return <Widget>[
       _StudyProgressHeader(
         l10n: l10n,
-        materialTitle: _materialTitle(materials, materialId),
+        materialTitle: material?.title ?? '',
         sections: sections,
         doneCount: doneCount,
         onOpenSection: (String sectionId) => ref
@@ -132,38 +135,49 @@ class LearningStudyView extends ConsumerWidget {
           key: const ValueKey<String>('learning-study-no-plan'),
           style: _bodyStyle(t),
         ),
-      ] else ...<Widget>[
+      ],
+      const SizedBox(height: AppTokens.gapCard),
+      // 当前节卡片只留「这一节是什么」；标记按钮下移到正文之后（D-36-e）。
+      _StudySectionCard(l10n: l10n, section: sections[index], index: index),
+      const SizedBox(height: AppTokens.gapCard),
+      // 讲义正文：先读本机文件，没有就按 sourceUrl 自动下载，再不行给提示 + 重试。
+      LearningStudyBody(
+        material: material,
+        sectionId: sections[index].sectionId,
+        sectionTitle: sections[index].title,
+      ),
+      if (plan != null) ...<Widget>[
         const SizedBox(height: AppTokens.gapCard),
         // 「标记本节已学」只在有真计划时出现（`plan != null` 即证明 planId /
         // materialId 归属成立），异常不冒到 UI 层。
-        _StudySectionCard(plan: plan, section: sections[index], index: index),
-        const SizedBox(height: AppTokens.gapCard),
-        Row(
-          children: <Widget>[
-            TextButton(
-              key: const ValueKey<String>('learning-study-prev'),
-              style: learningTextButtonStyle(context),
-              onPressed: index > 0
-                  ? () => ref
-                        .read(learningPageControllerProvider.notifier)
-                        .openSection(sections[index - 1].sectionId)
-                  : null,
-              child: Text(l10n.learningPreviousSection),
-            ),
-            const SizedBox(width: AppTokens.gapSec),
-            TextButton(
-              key: const ValueKey<String>('learning-study-next'),
-              style: learningTextButtonStyle(context),
-              onPressed: index < sections.length - 1
-                  ? () => ref
-                        .read(learningPageControllerProvider.notifier)
-                        .openSection(sections[index + 1].sectionId)
-                  : null,
-              child: Text(l10n.learningNextSection),
-            ),
-          ],
-        ),
+        _MarkSectionDone(plan: plan, section: sections[index]),
       ],
+      const SizedBox(height: AppTokens.gapCard),
+      Row(
+        children: <Widget>[
+          TextButton(
+            key: const ValueKey<String>('learning-study-prev'),
+            style: learningTextButtonStyle(context),
+            onPressed: index > 0
+                ? () => ref
+                      .read(learningPageControllerProvider.notifier)
+                      .openSection(sections[index - 1].sectionId)
+                : null,
+            child: Text(l10n.learningPreviousSection),
+          ),
+          const SizedBox(width: AppTokens.gapSec),
+          TextButton(
+            key: const ValueKey<String>('learning-study-next'),
+            style: learningTextButtonStyle(context),
+            onPressed: index < sections.length - 1
+                ? () => ref
+                      .read(learningPageControllerProvider.notifier)
+                      .openSection(sections[index + 1].sectionId)
+                : null,
+            child: Text(l10n.learningNextSection),
+          ),
+        ],
+      ),
     ];
   }
 }
@@ -179,13 +193,17 @@ LearningPlanData? _resolvePlan(List<LearningPlanData> plans, String? planId) {
   return plans.isEmpty ? null : plans.first;
 }
 
-String _materialTitle(List<LearningMaterialData> materials, String materialId) {
+/// 资料 id → 资料对象（找不到就 `null`，调用方一律按「没有资料」处理）。
+LearningMaterialData? _findMaterial(
+  List<LearningMaterialData> materials,
+  String materialId,
+) {
   for (final LearningMaterialData m in materials) {
     if (m.id == materialId) {
-      return m.title;
+      return m;
     }
   }
-  return '';
+  return null;
 }
 
 /// 当前应在第几节（0 基）。
@@ -433,23 +451,23 @@ class _StudyProgressHeaderState extends State<_StudyProgressHeader> {
   }
 }
 
-/// 当前节卡片：`第 N 节` + 标题 + 时长 + 「标记本节已学」。
-class _StudySectionCard extends ConsumerWidget {
+/// 当前节卡片：`第 N 节` + 标题 + 时长。
+///
+/// B36 W1：标记按钮搬到卡片之后的 [_MarkSectionDone]，卡片只为正文做定位。
+class _StudySectionCard extends StatelessWidget {
   const _StudySectionCard({
-    required this.plan,
+    required this.l10n,
     required this.section,
     required this.index,
   });
 
-  final LearningPlanData plan;
+  final AppLocalizations l10n;
   final LearningSectionProgress section;
   final int index;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final ThemeTokens t = context.tokens;
-    final AppLocalizations l10n = ref.watch(appLocalizationsProvider);
-    final LearningRepository repo = ref.watch(learningRepositoryProvider);
 
     return Container(
       key: const ValueKey<String>('learning-study-section'),
@@ -487,36 +505,50 @@ class _StudySectionCard extends ConsumerWidget {
             key: const ValueKey<String>('learning-study-section-minutes'),
             style: _bodyStyle(t),
           ),
-          const SizedBox(height: AppTokens.gapCard),
-          if (section.done)
-            Text(
-              l10n.learningSectionLearned,
-              key: const ValueKey<String>('learning-study-current-learned'),
-              style: TextStyle(
-                fontFamily: AppFonts.body,
-                fontFamilyFallback: AppFonts.bodyFallback,
-                fontSize: 12,
-                height: 1.4,
-                color: t.ink2,
-              ),
-            )
-          else
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                key: const ValueKey<String>('learning-study-mark-done'),
-                style: learningTextButtonStyle(context, active: true),
-                onPressed: () => unawaited(
-                  repo.markSectionDone(
-                    planId: plan.id,
-                    sectionId: section.sectionId,
-                    day: ref.read(todayProvider),
-                  ),
-                ),
-                child: Text(l10n.learningMarkSectionLearned),
-              ),
-            ),
         ],
+      ),
+    );
+  }
+}
+
+/// 「标记本节已学」/ 已学回执（B36 W1 从当前节卡片里搬出来）。
+class _MarkSectionDone extends ConsumerWidget {
+  const _MarkSectionDone({required this.plan, required this.section});
+
+  final LearningPlanData plan;
+  final LearningSectionProgress section;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ThemeTokens t = context.tokens;
+    final AppLocalizations l10n = ref.watch(appLocalizationsProvider);
+    if (section.done) {
+      return Text(
+        l10n.learningSectionLearned,
+        key: const ValueKey<String>('learning-study-current-learned'),
+        style: TextStyle(
+          fontFamily: AppFonts.body,
+          fontFamilyFallback: AppFonts.bodyFallback,
+          fontSize: 12,
+          height: 1.4,
+          color: t.ink2,
+        ),
+      );
+    }
+    final LearningRepository repo = ref.watch(learningRepositoryProvider);
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: TextButton(
+        key: const ValueKey<String>('learning-study-mark-done'),
+        style: learningTextButtonStyle(context, active: true),
+        onPressed: () => unawaited(
+          repo.markSectionDone(
+            planId: plan.id,
+            sectionId: section.sectionId,
+            day: ref.read(todayProvider),
+          ),
+        ),
+        child: Text(l10n.learningMarkSectionLearned),
       ),
     );
   }

@@ -23,6 +23,8 @@ import 'package:actlog/src/providers.dart';
 import 'package:actlog/src/theme/app_theme.dart';
 import 'package:actlog/src/theme/density_profile.dart';
 import 'package:actlog/src/widgets/learning/learning_rail_panels.dart';
+import 'package:actlog/src/widgets/learning/learning_study_body.dart';
+import 'package:actlog/src/widgets/learning/learning_study_body_markdown.dart';
 import 'package:actlog/src/widgets/shell/tool_rail.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart';
@@ -47,6 +49,18 @@ const List<LearningSectionDraft> _drafts = <LearningSectionDraft>[
   LearningSectionDraft(id: 'sec-4', title: '复习巩固', minutes: 15),
 ];
 
+/// B36 起学习页会在当前节卡片下方内联读讲义正文。widget 测试一律用固定夹具：
+/// 既避免真实磁盘 IO（`G:\study\...` 不保证存在），也让正文内容可断言。
+Future<LearningStudyBodyResult> _stubBodyLoader(
+  LearningMaterialData? material,
+  String sectionTitle, {
+  void Function(LearningStudyBodyPhase phase)? onPhase,
+}) async {
+  return LearningStudyBodyLoaded(
+    blocks: parseLearningMarkdown('**$sectionTitle**\n\n占位正文。'),
+  );
+}
+
 /// 内存真库 + 真仓储 + 固定今天。
 final class _Harness {
   _Harness._(this.db, this.repos, this.container);
@@ -66,6 +80,7 @@ final class _Harness {
         databaseProvider.overrideWithValue(db),
         todayProvider.overrideWithValue(_today),
         repositoriesProvider.overrideWithValue(repos),
+        learningSectionBodyLoaderProvider.overrideWithValue(_stubBodyLoader),
       ],
     );
     addTearDown(db.close);
