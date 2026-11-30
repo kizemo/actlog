@@ -203,7 +203,7 @@
 - [x] 台账 §11.53 + AGENTS §7 补登
 - [x] 出包 v1.2.0 + 装机客观验收
 - [ ] 站点下载件替换 + version.json + 公网回读
-- [ ] commit / push（须用户当轮授权；本轮 git 通道掐断 ⇒ 走 `gh api`）
+- [x] commit / push（已用户当轮授权；本轮 git 通道掐断 ⇒ 走 `gh api`）
 
 ## 8. 与上批的衔接（控制器）
 
