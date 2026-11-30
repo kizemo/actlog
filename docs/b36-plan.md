@@ -66,11 +66,11 @@
 
 ## 5. 控制器后续（W1 收工后，复选框只控制器打，R6）
 
-- [ ] W1 收工复核：写集对拍（git status 白名单外零改动）+ 报告盘上回读
-- [ ] 全量门禁：`reports\task51-gate.ps1 -ExpectDesktopTests <1268+N>`，只认 `reports\task51-gate\summary.txt` 的 `GATE_VERDICT=PASS`
-- [ ] 出包 1.2.1（`tools\build\make_installer.ps1` 显式 `-Version`）+ 装机验收 + 真机取证（正文可见：真实学习页帧像素 + DB 双证；抓屏走 Default 桌面、PrintWindow）
-- [ ] 台账 §11.54 + AGENTS §7 补登（数字一律盘上回读）
-- [ ] commit/push（gh api Git Data API 通道，blob 用 LF 规范化内容；docs 回执第二笔）
+- [x] W1 收工复核：写集对拍（git status 白名单外零改动）+ 报告盘上回读
+- [x] 全量门禁：`reports\task51-gate.ps1 -ExpectDesktopTests <1268+N>`，只认 `reports\task51-gate\summary.txt` 的 `GATE_VERDICT=PASS`
+- [x] 出包 1.2.1（`tools\build\make_installer.ps1` 显式 `-Version`）+ 装机验收 + 真机取证（正文可见：真实学习页帧像素 + DB 双证；抓屏走 Default 桌面、PrintWindow）
+- [x] 台账 §11.54 + AGENTS §7 补登（数字一律盘上回读）
+- [x] commit/push（gh api Git Data API 通道，blob 用 LF 规范化内容；docs 回执第二笔）
 - [ ] 用户观感 ⇒ 站点替换裁决（仍暂缓，须当轮明确授权）
 
 ## 6. 调整点登记（用户亲列，到一条记一条）
@@ -92,3 +92,13 @@
 **链接渲染兜底确认**：仓库内确无外部打开通道（无 `url_launcher`、无 `Process.start`），链接渲染为可见文本 `label（url）` 属 D-36-d 预设兜底分支 ⇒ 认可，不视为偏离。
 
 **门禁**：控制器亲跑 `reports\task51-gate.ps1 -ExpectDesktopTests 1289`（后台 task `bg_2decf3d7-f05e-42ae-9a22-53f09a5cbe39`；跑前已字面路径 `Move-Item` 挪走 `test_cache\build` → `build_stale_b36gate_20261130`，不删）。判据只认 `reports\task51-gate\summary.txt` 的 `GATE_VERDICT`。
+
+## 8. 收口记录（控制器，2026-11-30）
+
+- 门禁：`reports\task51-gate\summary.txt` `GATE_VERDICT=PASS / GATE_FAILURES=0`（RUN_AT 2026-11-30 14:30:54 / HEAD=ac2baa4 / AHEAD=4）；desktop **1289 = 1268 + 21**（本轮真实新增 21 例；summary 的 BASELINE=1255/DELTA=34 是装置常量口径，见 AGENTS R2）/ core_data 258 / core_db 144 / core_domain 91；四包 analyze 逐字 `No issues found!`；`VIOLATIONS=0 / OUT_OF_SET=0 / PS1_ASCII_VIOLATIONS=0 / STATUS_LINES=30`。
+- 出包：`release\actlog-Setup-1.2.1_20261130-143251.exe`（23,006,282 B / sha16 `71ABDAEB4B4CB926` / 全串 `71ABDAEB4B4CB9260916F0F847DE658A935CCA2ABE57990673AB20F0BB4A6235` / mtime 14:33:27）；构建树 app.so 9,798,536 B / `ED26302533D70CB9`（≠ B35 `BB69DAC8EF916C2E` ⇒ 确为重编）；1.2.0 改名归档 `reports\_release_archive_b36\actlog-Setup-1.2.0_20261130-115526.exe`（22,989,349 B / `00AF151EFFEF9B4E`，R4 未删）；`RELEASE_EXE_COUNT=1`。
+- 装机：`reports\b36-install\b36-install-verify.txt`（70 行）`INSTALL_EXIT=0 / PAYLOAD_MATCH=1`；v7 · 100 节 · SUM=1500 守恒 · integrity ok；6 份 DB 备份在 `reports\b36-install\backup-20261130\`；Default 桌面取证。
+- 真机取证：`reports\b36-install\frames\` 3 帧（`b36-study-body.png` / `b36-study-bottom.png` / `b36-study-marked.png`）+ WinRT OCR 剥空白复查 **8/9 命中**；点「标记本节已学」(1198,1965) ⇒ DB `done=1`（`lsec-seed-01#1`，completed_at 1796021558175）+ 界面「已学1/100」「第2节（2/2）」；bottom 帧「下一节」OCR MISS 如实登记、不作生效证据；**无取消标记通道**（`_MarkSectionDone` done 态只渲染 Text）⇒ done=1 保留并向用户披露（备份可恢复）。
+- 推送：gh api Git Data API 第一笔 **`d0edd0b11cbf3781082ba04ca2d9211ad72a51c9`**（30 路径，READBACK_MISMATCHES=0，回执 `reports\b36-push\b36-push-commit1.txt`）；第二笔（本收口 docs）sha 以 `reports\b36-push\b36-push.txt` 回执与远端 git log 为准；装置 `reports\b36-push.ps1` 树闸门改编为**期望父校验**（非 FollowUp 期望 `14d29809f1ad…`，FollowUp 自读 commit1 回执；本地 HEAD tree 陈旧是 API 推送必然结果，非阻塞）。
+- 台账与 AGENTS：台账 `docs/handoff-ledger-b9-w4.md` **§11.54**（L2960 起，自带全文）；AGENTS.md R2 基线 **+1289**、R3 真源行（2026-11-30 15:35:25）、§7 标题与「批次 B36 收口」条补登。
+- 站点替换仍暂缓（上方第 6 个复选框不打）：须界面调整完成 + 用户观感通过 + 当轮明确授权。
