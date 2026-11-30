@@ -87,8 +87,8 @@
 - [x] W1 收工复核：写集对拍（`git status` 白名单外零改动 + mtime 判别）+ 报告盘上回读
 - [x] 全量门禁：`reports\task51-gate.ps1 -ExpectDesktopTests <1289+N>`，只认 `reports\task51-gate\summary.txt` 的 `GATE_VERDICT=PASS`（实测 N=12 ⇒ 期望 **1301**，`RUN_AT=2026-11-30 18:43:14`，`GATE_VERDICT=PASS / GATE_FAILURES=0 / DESKTOP_TESTS=1301 / VIOLATIONS=0 / OUT_OF_SET=0`）
 - [x] 出包 1.2.2（先 `flutter build windows --release` 再 `tools\build\make_installer.ps1 -Version '1.2.2'`，**严格两步**）+ 1.2.1 改名归档（R4 不删）+ 装机回读 + 真机取证（学习页正文样式 / 右栏按钮文案 / 分类行距 三帧，Default 桌面 + `PrintWindow`）—— 实测：包 `release\actlog-Setup-1.2.2_20261130-184508.exe`（23,007,053 B / sha16 `CEAC604CC3BE6D22`）、1.2.1 归档 `reports\_release_archive_b37\`、`release\` 顶层 EXE_COUNT=1；装机回执 `reports\b37-install\b37-install-verify.txt`（`INSTALL_EXIT=0 / PAYLOAD_MATCH=1 / DB 守恒 v7·100 节·SUM=1500·SESSION=26`）；真机三帧 `b37-plan-crop.png` / `b37-cat-crop.png` / `b37-study-list.png` 坐实三条调整点
-- [ ] 台账 §11.55 + `AGENTS.md` §7 / R2 基线 / R3 真源行补登（数字一律盘上回读）
-- [ ] commit / push（gh api Git Data API 通道，blob 用 LF 规范化；docs 回执第二笔）
+- [x] 台账 §11.55 + `AGENTS.md` §7 / R2 基线 / R3 真源行补登（数字一律盘上回读）—— 已补登：R2 基线 **+1301**（阶梯 `1289(B36 +21) → 1301(B37 +12)`）、R3 新真源行（1.2.2 包 / 构建树 sha16 / 两轮门禁 / 装机回读 / 三帧 / 推送回执）、§7 快照标题改写 + 「批次 B37 收口」条、§5 工具坑 **133–136**
+- [x] commit / push（gh api Git Data API 通道，blob 用 LF 规范化；docs 回执第二笔）—— 第一笔 **`77947e43f2f696ca8f63226edae2e7908a5464da`**（tree `c83ff0a1…`，33 路径，`READBACK_MISMATCHES=0 / PUSH_VERDICT=PASS`，回执 `reports\b37-push\b37-push-commit1.txt`）；第二笔（台账 §11.55 + AGENTS 补登 + 本节）sha 以 `reports\b37-push\b37-push.txt` 回执与远端 git log 为准（自指不可能）
 - [ ] 用户观感 ⇒ 站点替换裁决（仍暂缓，须当轮明确授权）
 
 ## 6. 调整点登记（用户亲列，到一条记一条）
@@ -144,4 +144,16 @@
 
 ## 8. 收口记录（控制器，2026-11-30）
 
-（待收口后填写）
+**收口状态**：三条调整点全部落地并**真机坐实**；门禁两轮 PASS；v1.2.2 已出包 + 装机 + 取证；代码与文档已推送（两笔）。
+
+1. **W1 交付**（worker `bg_3c25c1bf-b632-4967-82ed-5cc8ee98d1d3`；控制器零触碰 `apps\`/`packages\`，R1）：7 个生产文件 + 1 个新测试文件，desktop 基线 **1289 → 1301（N = 12，精确等值）**，core 三包零改动（258 / 144 / 91）。
+2. **门禁（控制器亲跑，串行两轮）**：run#1 `RUN_AT=2026-11-30 18:43:14` PASS；**收官重跑（最终树状态）`RUN_AT=2026-11-30 19:15:50`** ⇒ `GATE_VERDICT=PASS / GATE_FAILURES=0 / DESKTOP_TESTS=1301=DESKTOP_EXPECTED / CORE_DATA_TESTS=258 / CORE_DB_TESTS=144 / CORE_DOMAIN_TESTS=91 / 4×ANALYZE=VERBATIM / VIOLATIONS=0 / OUT_OF_SET=0 / PS1_ASCII_VIOLATIONS=0 / STATUS_LINES=33`。
+3. **出包 + 归档**：构建树 `app.so` **9,814,920 B / `6AF80AD047609A25`**（≠ B36 树 `ED26302533D70CB9` ⇒ 确为重编）→ `release\actlog-Setup-1.2.2_20261130-184508.exe`（**23,007,053 B / sha256 `CEAC604CC3BE6D22C9553D339B2939599BB0BCA653E30644AD1E970F644427B9`**）；1.2.1 改名归档 `reports\_release_archive_b37\actlog-Setup-1.2.1_20261130-143251.exe`（23,006,282 B / `71ABDAEB4B4CB926`，R4 未删）；`release\` 顶层 `EXE_COUNT=1`。
+4. **装机客观验收**：`reports\b37-install\b37-install-verify.txt` `INSTALL_EXIT=0 / PAYLOAD_MATCH=1 / DB_BEFORE_USER_VERSION=7 / SECTION_COUNT=100 / MINUTES_SUM=1500 / SESSION_COUNT=26` ⇒ 装机后 `USER_VERSION=7 / SESSION=26` 守恒；备份 `reports\b37-install\backup-20261130\`。
+5. **真机取证（Default 桌面 + `PrintWindow` + 放大裁剪）**：
+   - **调整点 1** = `b37-head41.png`（2584×1380）+ `b37-h3-crop.png`（×2.6）：正文 **H3 标题「31—try（续）」**（md `### 31—try（续）`）+ 行内加粗（`例：`）+ 有序列表 **marker 列右对齐 + 悬挂缩进** + 段落行距；H1（文档标题）/ H2（节卡标题）另见 `b37-study-head.png` / `b37-study-sechead.png`。
+   - **调整点 2** = `b37-plan-crop.png`：右栏学习计划行 = 「**立即学习**」+「**移出计划**」（旧文案「结束」）。
+   - **调整点 3** = `b37-cat-crop.png`：左侧资源分类（全部 / 语言 / 诗词文学 / 管理营销）行距明显放宽。
+   - 副作用核查：批量推进 30 节后活库 `learning_session` `status='done'` = **1**、`count` = **26** ⇒ **未误触「标记本节已学」**。
+6. **推送（gh api Git Data API）**：第一笔 **`77947e43f2f696ca8f63226edae2e7908a5464da`**（tree `c83ff0a10b3d38366e7628778b6a1fab5439e65d`，33 路径，`READBACK_MISMATCHES=0 / PUSH_VERDICT=PASS`，回执 `reports\b37-push\b37-push-commit1.txt`）；第二笔（台账 §11.55 + AGENTS 补登 + 本节）sha 以 `reports\b37-push\b37-push.txt` 回执与远端 git log 为准（自指不可能）。
+7. **诚实边界**：① **界面观感仍属人工裁决**，控制器不代裁 —— 用户对新装机件（1.2.2）的观感裁决仍挂用户；② **站内 https://www.aiec.fun/actlog/ 仍提供 v1.0.1**，替换 1.2.2 + `version.json` + 公网回读 **须用户当轮明确授权**；③ `_MarkSectionDone` **无取消标记通道** ⇒ done=1 保留（备份可恢复）；④ mcode-tools 多模态 connector **402 余额耗尽** ⇒ 帧分析全走本地 read 工具 + 放大裁剪；⑤ 本地 `origin/main` 引用未刷新（git 传输通道断），对齐留待通道恢复；⑥ 真机画面覆盖的是 `###` 级标题 / 列表 / 加粗 / 段落，**引用块（`>`）与行内代码的真机画面未单独取证**（`>` 块在 Day 21，本次推进止于 Day 19 续），由鉴别力单测 T1b 坐实。
