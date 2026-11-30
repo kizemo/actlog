@@ -12,6 +12,13 @@
 // * 渲染是**纯 Widget**（[LearningMarkdownView]），只吃解析结果；
 // * 链接**没有**外部打开通道 ⇒ 渲染成「文字（地址）」这种可见文本，不做死按钮
 //   （D-36-d 原文：无可用通道则渲染为可见文本）。
+//
+// B38 W1（`docs/b38-plan.md` D-38-b/c/d）：
+// * **唯一正文左基线** [_textLeft] = 26 —— 标题 / 段落 / 列表项文字 / 引用文字 /
+//   图片全部落在同一条线上；marker 与引用竖条挂在基线**左侧**的固定槽位里；
+// * 标题尺度表按 D-38-c 重排（22 / 18 / 15.5 + 段前 24 / 20 / 16）；
+// * 有序序号识别放宽到全角 `）` / 全角 `．` / 序号后无空白，且不误判小数与
+//   普通数字开头的句子。
 import 'package:flutter/material.dart';
 
 import '../../theme/app_fonts.dart';
@@ -29,8 +36,14 @@ const double _listMarkerWidth = 20;
 /// marker 列与正文之间的空隙（可读性微决策：右对齐后不贴字）。
 const double _listMarkerGap = 6;
 
-/// 列表块整体左缩进（D-37-c：6）。
-const double _listIndent = 6;
+/// **唯一正文左基线**（D-38-b）：所有块级文字的左边缘都落在这里。
+///
+/// 标题 / 段落 / 图片文字靠块内左内边距；列表项文字靠「marker 列 20 + 空隙 6」
+/// 正好顶到 26；引用文字靠「左竖条 2 + 内边距 24」。三处口径一致 ⇒ 左线不再参差。
+const double _textLeft = 26;
+
+/// 引用块内容的左内边距（D-38-b）：左竖条 2 + 24 = [_textLeft]。
+const double _quoteContentLeft = _textLeft - 2;
 
 /// 块类型。
 enum LearningMarkdownBlockKind {
@@ -83,9 +96,14 @@ final class LearningMarkdownBlock {
 
 final RegExp _headingPattern = RegExp(r'^(#{1,6})\s+(.*)$');
 final RegExp _bulletPattern = RegExp(r'^\s*[-*+]\s+(.*)$');
-// 有序列表：半角 `1.` / `1)` 与全角 `1）` 都认 —— 讲义（`100小词走天下`）里
-// 有 95 行走全角，漏掉会把它们当成普通段落渲染。
-final RegExp _orderedPattern = RegExp(r'^\s*(\d+[.)）])\s+(.*)$');
+// 有序列表（D-38-d 放宽后）必须**同时**满足四条：
+//   1. 序号 = 数字 + 半角 `.` / 半角 `)` / 全角 `）` / 全角 `．`(U+FF0E)；
+//   2. 序号字符后**允许 0 个或多个**空白（真实讲义里 `1）正文` / `1．正文` 没空格）；
+//   3. 序号字符后**不许紧跟数字**（`(?!\d)`）⇒ `3.5 万` 仍按段落，不是列表项；
+//   4. 序号之后必须还有非空正文（`(\S.*)`）。
+// 旧正则要求「序号后必须有空白、且只认半角 . ) 与全角 ）」⇒ 真实讲义 172 行
+// 有序条目掉成普通段落（无 marker、无悬挂缩进，左线直接跑到 0）。
+final RegExp _orderedPattern = RegExp(r'^\s*(\d+[.)）．])(?!\d)\s*(\S.*)$');
 final RegExp _quotePattern = RegExp(r'^\s*>\s?(.*)$');
 final RegExp _imagePattern = RegExp(r'^\s*!\[([^\]]*)\]\(([^)]*)\)\s*$');
 
@@ -288,52 +306,52 @@ List<InlineSpan> buildLearningInlineSpans(
   return spans;
 }
 
-// --- D-37-b 尺度表：标题字号 / 行高 / 字重 / 块上距 / 块下距 ----------------
+// --- D-38-c 尺度表：标题字号 / 行高 / 字重 / 块上距 / 块下距 ----------------
 
-/// 标题字号（D-37-b）：H1 20 / H2 16.5 / H3 14.5。
+/// 标题字号（D-38-c）：H1 22 / H2 18 / H3 15.5。
 double _headingFontSize(int level) {
   if (level <= 1) {
-    return 20;
+    return 22;
   }
   if (level == 2) {
-    return 16.5;
+    return 18;
   }
-  return 14.5;
+  return 15.5;
 }
 
-/// 标题行高（D-37-b）：H1 1.4 / H2 1.45 / H3 1.5。
+/// 标题行高（D-38-c）：H1 1.35 / H2 1.4 / H3 1.5。
 double _headingLineHeight(int level) {
   if (level <= 1) {
-    return 1.4;
+    return 1.35;
   }
   if (level == 2) {
-    return 1.45;
+    return 1.4;
   }
   return 1.5;
 }
 
-/// 标题字重（D-37-b）：H1 / H2 用 `w700`，H3 用 `w600`。
+/// 标题字重（D-38-c）：H1 / H2 用 `w700`，H3 用 `w600`。
 FontWeight _headingWeight(int level) =>
     level >= 3 ? FontWeight.w600 : FontWeight.w700;
 
-/// 标题块上距（D-37-b）：H1 18 / H2 16 / H3 14。
+/// 标题块上距（D-38-c）：H1 24 / H2 20 / H3 16。
 double _headingTopGap(int level) {
   if (level <= 1) {
-    return 18;
+    return 24;
   }
   if (level == 2) {
-    return 16;
+    return 20;
   }
-  return 14;
+  return 16;
 }
 
-/// 标题块下距（D-37-b）：H1 6 / H2 5 / H3 4。
+/// 标题块下距（D-38-c）：H1 8 / H2 6 / H3 4。
 double _headingBottomGap(int level) {
   if (level <= 1) {
-    return 6;
+    return 8;
   }
   if (level == 2) {
-    return 5;
+    return 6;
   }
   return 4;
 }
@@ -432,93 +450,92 @@ class LearningMarkdownView extends StatelessWidget {
           fontWeight: _headingWeight(block.level),
           color: t.ink,
         );
-        return Text.rich(
-          TextSpan(
-            children: buildLearningInlineSpans(
-              block.lines.isEmpty ? '' : block.lines.first,
-              base: heading,
-              strong: heading.copyWith(fontWeight: FontWeight.w700),
-              code: code,
+        return _inset(
+          Text.rich(
+            TextSpan(
+              children: buildLearningInlineSpans(
+                block.lines.isEmpty ? '' : block.lines.first,
+                base: heading,
+                strong: heading.copyWith(fontWeight: FontWeight.w700),
+                code: code,
+              ),
             ),
+            style: heading,
           ),
-          style: heading,
         );
       case LearningMarkdownBlockKind.paragraph:
-        return Text.rich(
-          TextSpan(
-            children: buildLearningInlineSpans(
-              block.lines.join('\n'),
-              base: base,
-              strong: strong,
-              code: code,
+        return _inset(
+          Text.rich(
+            TextSpan(
+              children: buildLearningInlineSpans(
+                block.lines.join('\n'),
+                base: base,
+                strong: strong,
+                code: code,
+              ),
             ),
+            style: base,
           ),
-          style: base,
         );
       case LearningMarkdownBlockKind.bulletList:
         final TextStyle bulletItem = base.copyWith(height: 1.8);
-        return Padding(
-          padding: const EdgeInsets.only(left: _listIndent),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              for (int i = 0; i < block.lines.length; i++)
-                Padding(
-                  padding: EdgeInsets.only(top: i == 0 ? 0 : _itemGap),
-                  child: _listRow(
-                    marker: '·',
-                    markerStyle: bulletItem.copyWith(
-                      fontSize: 15,
-                      height: 1.62,
-                      fontWeight: FontWeight.w700,
-                      color: t.ink,
-                    ),
-                    text: block.lines[i],
-                    base: bulletItem,
-                    strong: bulletItem.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: t.ink,
-                    ),
-                    code: code,
+        // 列表块**不再**整体左缩进：marker 列 20 + 空隙 6 ⇒ 文字正落在 26。
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            for (int i = 0; i < block.lines.length; i++)
+              Padding(
+                padding: EdgeInsets.only(top: i == 0 ? 0 : _itemGap),
+                child: _listRow(
+                  marker: '·',
+                  markerStyle: bulletItem.copyWith(
+                    fontSize: 15,
+                    height: 1.62,
+                    fontWeight: FontWeight.w700,
+                    color: t.ink,
                   ),
+                  text: block.lines[i],
+                  base: bulletItem,
+                  strong: bulletItem.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: t.ink,
+                  ),
+                  code: code,
                 ),
-            ],
-          ),
+              ),
+          ],
         );
       case LearningMarkdownBlockKind.orderedList:
         final TextStyle orderedItem = base.copyWith(height: 1.8);
-        return Padding(
-          padding: const EdgeInsets.only(left: _listIndent),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              for (int i = 0; i < block.lines.length; i++)
-                Padding(
-                  padding: EdgeInsets.only(top: i == 0 ? 0 : _itemGap),
-                  child: _listRow(
-                    marker: _orderedMarker(block.lines[i]),
-                    markerStyle: orderedItem.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: t.ink,
-                    ),
-                    text: _orderedText(block.lines[i]),
-                    base: orderedItem,
-                    strong: orderedItem.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: t.ink,
-                    ),
-                    code: code,
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            for (int i = 0; i < block.lines.length; i++)
+              Padding(
+                padding: EdgeInsets.only(top: i == 0 ? 0 : _itemGap),
+                child: _listRow(
+                  marker: _orderedMarker(block.lines[i]),
+                  markerStyle: orderedItem.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: t.ink,
                   ),
+                  text: _orderedText(block.lines[i]),
+                  base: orderedItem,
+                  strong: orderedItem.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: t.ink,
+                  ),
+                  code: code,
                 ),
-            ],
-          ),
+              ),
+          ],
         );
       case LearningMarkdownBlockKind.quote:
         final TextStyle quote = base.copyWith(height: 1.8, color: t.meta);
         return Container(
-          padding: const EdgeInsets.fromLTRB(12, 6, 10, 6),
+          padding: const EdgeInsets.fromLTRB(_quoteContentLeft, 6, 10, 6),
           decoration: BoxDecoration(
             color: t.sunken,
             border: Border(left: BorderSide(color: t.hair, width: 2)),
@@ -539,9 +556,13 @@ class LearningMarkdownView extends StatelessWidget {
           ),
         );
       case LearningMarkdownBlockKind.image:
-        return _buildImage(t, base, block);
+        return _inset(_buildImage(t, base, block));
     }
   }
+
+  /// 把标题 / 段落 / 图片顶到唯一正文左基线 [_textLeft]（D-38-b）。
+  Widget _inset(Widget child) =>
+      Padding(padding: const EdgeInsets.only(left: _textLeft), child: child);
 
   Widget _listRow({
     required String marker,

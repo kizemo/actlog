@@ -6,20 +6,24 @@
 //  T1（4 例）markdown 正文尺度表：标题三级 / 段落·加粗·行内代码·引用 /
 //            块间距（普通 12 + 标题上距 + 上块标题下距）/ 列表项行高与项间；
 //  T2（2 例）列表 marker 列：无序·有序共用 20px 右对齐定宽列；长行折行后
-//            正文左边界仍与首行一致（块缩进 6 + 列 20 + 空隙 6 = 32）；
+//            正文左边界仍与首行一致（marker 列 20 + 空隙 6 = 26，B38 去掉了块缩进 6）；
 //  T3（3 例）「结束」按钮改文案为「移出计划」/ `Remove from plan`：key 不变、
 //            动作仍是 `setPlanStatus(done)`（点完计划行消失）、窄栏 240 不溢出；
 //  T4（2 例）分类标签行距：相邻标签 `dy` 差 ≥ 旧按钮高 + 4、标题→首标签 6→10、
 //            指示条仍 3px；
-//  T5（1 例）版本 `1.2.2+3`：常量三项 + pubspec 逐字 + `lib/` 下无 `1.2.1` 残留。
+//  T5（1 例）版本 `1.2.3+4`：常量三项 + pubspec 逐字 + `lib/` 下无 `1.2.2` 残留。
+//
+// B38 同步（`docs/b38-plan.md` D-38-i，规格变更非弱化）：T1a 标题尺度改 22/18/15.5，
+//  T1b 引用内边距 12→24，T1c 块间距按 D-38-c 等式表，T2b 左边界 32→26、正文宽
+//  268→274，T5 版本 1.2.2+3→1.2.3+4。逐条理由见 `reports/b38-w1-report.md` §5。
 //
 // 判别性（旧实现必红，逐条自证见报告 `reports/b37-w1-report.md`）：
-//  * 标题仍用旧统一字级 ⇒ T1a 红；段落仍 13/1.6 ⇒ T1b 红；块间距仍是固定值
+//  * 标题仍用旧统一字级 ⇒ T1a 红；引用仍是旧内边距 ⇒ T1b 红；块间距仍是固定值
 //    ⇒ T1c 红；列表项仍 13/1.5、marker 仍是旧小圆点 ⇒ T1d 红；
-//  * marker 还是自由宽度 `Text` ⇒ T2a 红；没有 20px 列 ⇒ T2b 的 32 左边界红；
+//  * marker 还是自由宽度 `Text` ⇒ T2a 红；没有 20px 列 ⇒ T2b 的 26 左边界红；
 //  * 按钮仍用 `learningPlanEnd` ⇒ T3a / T3b 红；把动作改成只改本地状态 ⇒ T3c 红；
 //  * 标签没有上下 4 内边距 / 标签间没有 4 间隔 ⇒ T4a 红；标题间距仍 6 ⇒ T4b 红；
-//  * 版本停在 `1.2.1+2` ⇒ T5 红。
+//  * 版本停在 `1.2.2+3` ⇒ T5 红。
 import 'dart:io';
 
 import 'package:actlog/src/app_version.dart';
@@ -278,16 +282,16 @@ void main() {
   final ThemeTokens t = _tokens();
 
   group('B37 W1 T1 · markdown 正文尺度表（D-37-b）', () {
-    testWidgets('::B37-T1a:: 标题 H1 20/1.4/w700、H2 16.5/1.45/w700、H3 14.5/1.5/w600，色 ink', (
+    testWidgets('::B37-T1a:: 标题 H1 22/1.35/w700、H2 18/1.4/w700、H3 15.5/1.5/w600，色 ink', (
       WidgetTester tester,
     ) async {
       await _pumpMarkdown(tester, _styleDoc);
 
       final List<(int, double, double, FontWeight)> expects =
           <(int, double, double, FontWeight)>[
-            (0, 20, 1.4, FontWeight.w700), // H1
-            (2, 16.5, 1.45, FontWeight.w700), // H2
-            (3, 14.5, 1.5, FontWeight.w600), // H3
+            (0, 22, 1.35, FontWeight.w700), // H1
+            (2, 18, 1.4, FontWeight.w700), // H2
+            (3, 15.5, 1.5, FontWeight.w600), // H3
           ];
       for (final (int index, double size, double height, FontWeight weight)
           in expects) {
@@ -329,7 +333,8 @@ void main() {
       expect(code.backgroundColor, t.hairSoft);
       expect(code.color, t.ink2);
 
-      // 引用块：2px hair 左竖条 + sunken 底 + 内边距（上下 6 / 左 12 / 右 10）。
+      // 引用块：2px hair 左竖条 + sunken 底 + 内边距（上下 6 / 左 24 / 右 10）。
+      // 左 24 + 竖条 2 = 26，与 `_textLeft` 唯一左基线对齐（D-38-a）。
       final Container box = tester.widget<Container>(
         find.descendant(of: _block(6), matching: find.byType(Container)),
       );
@@ -338,7 +343,7 @@ void main() {
       final Border border = decoration.border! as Border;
       expect(border.left.width, 2, reason: '左竖条仍是 2px');
       expect(border.left.color, t.hair);
-      expect(box.padding, const EdgeInsets.fromLTRB(12, 6, 10, 6));
+      expect(box.padding, const EdgeInsets.fromLTRB(24, 6, 10, 6));
 
       final TextStyle quote = _blockText(tester, 6).style!;
       expect(quote.fontSize, 13.5);
@@ -351,12 +356,13 @@ void main() {
     ) async {
       await _pumpMarkdown(tester, _styleDoc);
 
-      // 0 H1 → 1 段落：12 + H1 下距 6 = 18
-      expect(_gap(tester, 0, 1), closeTo(18, 0.01));
-      // 1 段落 → 2 H2：12 + H2 上距 16 = 28
-      expect(_gap(tester, 1, 2), closeTo(28, 0.01));
-      // 2 H2 → 3 H3：12 + H2 下距 5 + H3 上距 14 = 31
-      expect(_gap(tester, 2, 3), closeTo(31, 0.01));
+      // 尺度表按 D-38-c 重排后的 8 条等式（段前 24/20/16、段后 8/6/4）。
+      // 0 H1 → 1 段落：12 + H1 下距 8 = 20
+      expect(_gap(tester, 0, 1), closeTo(20, 0.01));
+      // 1 段落 → 2 H2：12 + H2 上距 20 = 32
+      expect(_gap(tester, 1, 2), closeTo(32, 0.01));
+      // 2 H2 → 3 H3：12 + H2 下距 6 + H3 上距 16 = 34
+      expect(_gap(tester, 2, 3), closeTo(34, 0.01));
       // 3 H3 → 4 无序列表：12 + H3 下距 4 = 16
       expect(_gap(tester, 3, 4), closeTo(16, 0.01));
       // 4 → 5、5 → 6：两侧都不是标题 ⇒ 普通块间距 12
@@ -430,7 +436,7 @@ void main() {
       expect(_textContaining('1. 有序甲'), findsNothing, reason: '序号不许留在正文里');
     });
 
-    testWidgets('::B37-T2b:: 长行折行后正文左边界仍与首行一致（6 + 20 + 6 = 32）', (
+    testWidgets('::B37-T2b:: 长行折行后正文左边界仍与首行一致（20 + 6 = 26）', (
       WidgetTester tester,
     ) async {
       await _pumpMarkdown(tester, _markerDoc, width: 300);
@@ -443,12 +449,12 @@ void main() {
       );
       expect(
         tester.getTopLeft(body).dx - tester.getTopLeft(_block(0)).dx,
-        closeTo(32, 0.01),
-        reason: '正文左边界 = 块缩进 6 + marker 列 20 + 空隙 6；'
+        closeTo(26, 0.01),
+        reason: '正文左边界 = marker 列 20 + 空隙 6 = 唯一左基线 26（D-38-a）；'
             '折行后的第二行沿用同一左边界（不是跑到 marker 列下）',
       );
-      // 正文列确实被 marker 列挤窄（268 = 300 - 32），不是整宽绘制。
-      expect(tester.getSize(body).width, closeTo(268, 0.01));
+      // 正文列确实被 marker 列挤窄（274 = 300 - 26），不是整宽绘制。
+      expect(tester.getSize(body).width, closeTo(274, 0.01));
     });
   });
 
@@ -619,18 +625,18 @@ void main() {
     });
   });
 
-  group('B37 W1 T5 · 版本 1.2.2+3（D-37-g）', () {
-    test('::B37-T5:: 常量三项 + pubspec 逐字一致，lib 下无 1.2.1 残留', () {
-      expect(kAppVersion, '1.2.2');
-      expect(kAppBuildNumber, '3');
-      expect(kAppVersionFull, '1.2.2+3');
+  group('B37 W1 T5 · 版本 1.2.3+4（D-37-g）', () {
+    test('::B37-T5:: 常量三项 + pubspec 逐字一致，lib 下无 1.2.2 残留', () {
+      expect(kAppVersion, '1.2.3');
+      expect(kAppBuildNumber, '4');
+      expect(kAppVersionFull, '1.2.3+4');
 
       final Directory root = _packageRoot();
       final String pubspec = File('${root.path}/pubspec.yaml').readAsStringSync();
       expect(
-        RegExp(r'^version:\s*1\.2\.2\+3\s*$', multiLine: true).hasMatch(pubspec),
+        RegExp(r'^version:\s*1\.2\.3\+4\s*$', multiLine: true).hasMatch(pubspec),
         isTrue,
-        reason: 'pubspec.yaml 的 version 行必须逐字是 `version: 1.2.2+3`',
+        reason: 'pubspec.yaml 的 version 行必须逐字是 `version: 1.2.3+4`',
       );
 
       final List<String> stale = <String>[];
@@ -638,14 +644,14 @@ void main() {
       for (final FileSystemEntity entity in lib.listSync(recursive: true)) {
         if (entity is File &&
             entity.path.endsWith('.dart') &&
-            entity.readAsStringSync().contains('1.2.1')) {
+            entity.readAsStringSync().contains('1.2.2')) {
           stale.add(entity.path.substring(root.path.length + 1));
         }
       }
       expect(
         stale,
         isEmpty,
-        reason: 'D-37-g：`grep -rn "1.2.1" apps\\desktop` 逐处同步；'
+        reason: 'D-37-g：`grep -rn "1.2.2" apps\\desktop` 逐处同步；'
             'lib 下不许留旧版本号：$stale',
       );
     });
