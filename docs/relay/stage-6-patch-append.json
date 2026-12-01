@@ -1,0 +1,9 @@
+{
+  "append_stage": {
+    "id": 6,
+    "title": "B39 stage 6: final brief (reports\\b39-brief.md) + plan section 7 closeout record + plan 5.1 stage-6 checkbox, then ledger status=blocked (human acceptance point) and the chain stops",
+    "session_id": "mvs_3e6bdb84f4f141f7b38cbc0672733fe4",
+    "scope": "reports\\b39-brief.md, docs\\b39-plan.md (section 5.1 stage-6 checkbox only + section 7 closeout record only), docs\\relay\\stage-6-inventory.md, docs\\relay\\stage-6-patch-append.json, docs\\relay\\stage-6-patch-done.json",
+    "plan_doc": "docs\\b39-plan.md"
+  }
+}

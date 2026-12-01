@@ -10,6 +10,7 @@ import '../theme/app_tokens.dart';
 import '../widgets/chip_row.dart';
 import '../widgets/date_bar.dart';
 import '../widgets/est_duration_text.dart';
+import '../widgets/priority_marks.dart';
 import '../widgets/timeline/slot_state.dart';
 import '../widgets/timeline/timeline_store.dart';
 
@@ -20,9 +21,13 @@ import '../widgets/timeline/timeline_store.dart';
 ///
 /// 页面是**内容体**：`Scaffold` / `AppBar` 由 `LedgerShell` 承担。
 ///
-/// 五列口径（brief §1 修订 G）：标题 / 优先级 / 预估 / 象限 / 到期 + 动作。
+/// 六列口径（B39）：完成 / 标题 / 优先级 / 预估 / 象限 / 到期 + 动作。
+/// 「完成」列在最左（勾选前先看得到它是哪一行，动作列固定在最右）。
 /// 「领域」列**不存在** —— `todo` 表与 `Todo` 实体都没有 `domain` 字段，
-/// 为了凑六列编一个假列，等于在界面上说谎。
+/// 为了凑列编一个假列，等于在界面上说谎。
+///
+/// B39 之后表单只剩 标题 / 截止日期 / 紧急 / 重要 四项 + 唯一动作
+/// 「加入主页计划」：登记与排期一步完成，不再要求用户先建后捞。
 class TodoPoolPage extends ConsumerStatefulWidget {
   /// 创建待办池页。
   const TodoPoolPage({super.key});
@@ -33,21 +38,19 @@ class TodoPoolPage extends ConsumerStatefulWidget {
 
 class _TodoPoolPageState extends ConsumerState<TodoPoolPage> {
   final TextEditingController _title = TextEditingController();
-  final TextEditingController _est = TextEditingController();
   final TextEditingController _due = TextEditingController();
 
-  /// 可选起始时间（`HH:mm`，留空 = 不排期；15 分钟吸附）。
-  final TextEditingController _start = TextEditingController();
+  /// 紧急轴的选择：`'urgent'` / `'noturgent'` / `null`（没点过 = 不紧急）。
+  String? _urgentChoice;
 
-  /// 新建表单的优先级 / 象限选择（`Set` 是 [ChipRow] 的接口形态）。
-  Set<String> _priority = <String>{};
-  Set<String> _quadrant = <String>{};
-
-  /// 新建表单的预估单位（数量 × 单位 ⇒ 分钟；默认「分钟」）。
-  EstUnit _estUnit = EstUnit.minute;
+  /// 重要轴的选择：`'important'` / `'notimportant'` / `null`（没点过 = 不重要）。
+  String? _importantChoice;
 
   /// 新建请求进行中。
   bool _creating = false;
+
+  /// 正在勾完成的待办 id（只禁用那一行的勾选框，不冻整页）。
+  String? _completingId;
 
   /// 正在捞取的待办 id（只禁用那一行的按钮，不冻整页）。
   String? _pullingId;
@@ -61,23 +64,24 @@ class _TodoPoolPageState extends ConsumerState<TodoPoolPage> {
   @override
   void dispose() {
     _title.dispose();
-    _est.dispose();
     _due.dispose();
-    _start.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final pool = ref.watch(todoPoolProvider);
+    final pool = ref.watch(todoPoolWithDoneProvider);
     final target = ref.watch(todoPullTargetDateProvider);
     // 「已填时间」是派生事实：加载中 / 出错就当没有徽标，绝不编造。
     final slotted =
         ref.watch(slottedTodosProvider).asData?.value ??
             const <String, SlottedTodo>{};
     final countLabel = pool.maybeWhen(
-      data: (rows) => l10n.dialogPoolAvailable(rows.length),
+      // 计数只算还没做完的：已完成的行留在表里是为了给 ✅，不该灌进「可用 N 条」。
+      data: (rows) => l10n.dialogPoolAvailable(
+        rows.where((row) => row.status == TodoStatus.open).length,
+      ),
       orElse: () => l10n.dialogPoolLoading,
     );
     final error = _error;
@@ -149,55 +153,11 @@ class _TodoPoolPageState extends ConsumerState<TodoPoolPage> {
             ),
           ),
           const SizedBox(height: 8),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              SizedBox(
-                width: 96,
-                child: TextField(
-                  key: const ValueKey<String>('todo-new-est'),
-                  controller: _est,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  style: _bodyStyle(tokens: t, size: 13, color: t.ink),
-                  decoration: _fieldDecoration(
-                    tokens: t,
-                    hint: l10n.dialogTodoEstHint,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              // 单位选择器与手写面板共用同一个 widget ⇒ 口径只有一份实现。
-              Expanded(
-                child: EstUnitPicker(
-                  keyPrefix: 'todo-pool',
-                  t: l10n,
-                  selected: _estUnit,
-                  enabled: !_creating,
-                  onChanged: (EstUnit unit) => setState(() => _estUnit = unit),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: <Widget>[
-              SizedBox(
-                width: 108,
-                child: TextField(
-                  key: const ValueKey<String>('todo-new-start'),
-                  controller: _start,
-                  style: _bodyStyle(tokens: t, size: 13, color: t.ink),
-                  decoration: _fieldDecoration(
-                    tokens: t,
-                    hint: l10n.dialogPoolStartHint,
-                  ),
-                ),
-              ),
               SizedBox(
                 width: 148,
                 child: TextField(
@@ -210,34 +170,67 @@ class _TodoPoolPageState extends ConsumerState<TodoPoolPage> {
                   ),
                 ),
               ),
-              ChipRow(
-                options: const <ChipOption>[
-                  ChipOption(key: 'A', label: 'A'),
-                  ChipOption(key: 'B', label: 'B'),
-                  ChipOption(key: 'C', label: 'C'),
-                ],
-                selected: _priority,
-                onChanged: (next) => setState(() => _priority = next),
+              // 两条轴各两枚芯片：同一轴互斥由「点谁就把状态改成谁」保证，
+              // 两轴都没点 ⇒ 不紧急 / 不重要 ⇒ Q4。
+              _axisChip(
+                keyName: 'todo-new-urgent-urgent',
+                label: l10n.commonAxisUrgent,
+                selected: _urgentChoice == 'urgent',
+                onPressed: () => setState(() => _urgentChoice = 'urgent'),
               ),
-              ChipRow(
-                options: const <ChipOption>[
-                  ChipOption(key: 'Q1', label: 'Q1'),
-                  ChipOption(key: 'Q2', label: 'Q2'),
-                  ChipOption(key: 'Q3', label: 'Q3'),
-                  ChipOption(key: 'Q4', label: 'Q4'),
-                ],
-                selected: _quadrant,
-                onChanged: (next) => setState(() => _quadrant = next),
+              _axisChip(
+                keyName: 'todo-new-urgent-noturgent',
+                label: l10n.commonAxisNotUrgent,
+                selected: _urgentChoice == 'noturgent',
+                onPressed: () => setState(() => _urgentChoice = 'noturgent'),
+              ),
+              _axisChip(
+                keyName: 'todo-new-important-important',
+                label: l10n.commonAxisImportant,
+                selected: _importantChoice == 'important',
+                onPressed: () => setState(() => _importantChoice = 'important'),
+              ),
+              _axisChip(
+                keyName: 'todo-new-important-notimportant',
+                label: l10n.commonAxisNotImportant,
+                selected: _importantChoice == 'notimportant',
+                onPressed: () =>
+                    setState(() => _importantChoice = 'notimportant'),
               ),
               _PoolButton(
                 key: const ValueKey<String>('todo-new-submit'),
-                label: l10n.dialogPoolNew,
+                label: l10n.dialogPoolAddToToday,
                 primary: true,
                 onPressed: _creating ? null : _submit,
               ),
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  /// 一枚「轴芯片」：单选项 [ChipRow] 外面挂一个固定 widget key。
+  ///
+  /// [ChipRow] 只接受整条 key（`_ChipButton` 是私有实现，不透传 per-chip key，
+  /// 且 `chip_row.dart` 不在本批写集内），所以把 key 挂在外层 [KeyedSubtree]。
+  /// `KeyedSubtree` 的 render object 就是子节点的 —— `tester.tap(find.byKey(…))`
+  /// 依然打在芯片本体上，不是打在空气里。
+  ///
+  /// [selected] 为假时传空集：芯片回到「未选」的常态外观，而不是自己记一个
+  /// 「被取消」的三态。四个 key 的名字由实现契约 C 定死。
+  Widget _axisChip({
+    required String keyName,
+    required String label,
+    required bool selected,
+    required VoidCallback onPressed,
+  }) {
+    return KeyedSubtree(
+      key: ValueKey<String>(keyName),
+      child: ChipRow(
+        options: <ChipOption>[ChipOption(key: keyName, label: label)],
+        selected: selected ? <String>{keyName} : const <String>{},
+        onChanged: (_) => onPressed(),
       ),
     );
   }
@@ -264,6 +257,8 @@ class _TodoPoolPageState extends ConsumerState<TodoPoolPage> {
             ),
             child: Row(
               children: <Widget>[
+                // 「完成」列在最左：勾选框挨着行首，扫读时不会和动作按钮混淆。
+                _fixed(_wDone, _headCell(l10n.goalsColumnDone)),
                 Expanded(child: _headCell(l10n.commonTitle)),
                 _fixed(_wPriority, _headCell(l10n.dialogPoolColPriority)),
                 _fixed(_wEst, _headCell(l10n.dialogPoolColEst)),
@@ -277,7 +272,7 @@ class _TodoPoolPageState extends ConsumerState<TodoPoolPage> {
             _TodoRow(
               key: ValueKey<String>('todo-row-${rows[i].id}'),
               todo: rows[i],
-              // 只读徽标，放在标题单元格内 ⇒ 表头仍是严格五列。
+              // 只读徽标，放在标题单元格内 ⇒ 表头列数不受影响。
               slottedLabel: slotted[rows[i].id] == null
                   ? null
                   : l10n.dialogPoolScheduled(
@@ -286,8 +281,10 @@ class _TodoPoolPageState extends ConsumerState<TodoPoolPage> {
               last: i == rows.length - 1,
               pulling: _pullingId == rows[i].id,
               planning: _planningId == rows[i].id,
+              completing: _completingId == rows[i].id,
               onPull: () => _pull(rows[i]),
               onPlan: () => _planToMain(rows[i]),
+              onDone: () => _complete(rows[i]),
             ),
         ],
       ),
@@ -303,45 +300,27 @@ class _TodoPoolPageState extends ConsumerState<TodoPoolPage> {
     return SizedBox(width: width, child: Align(alignment: Alignment.centerLeft, child: child));
   }
 
-  /// 新建一条待办。
+  /// 新建一条待办，并**立即**把它加入主页计划（B39 表单的唯一动作）。
+  ///
+  /// 建待办与排期合成一步：用户点一次就得到「池子里有这条、计划里也有这条」，
+  /// 不必先新建再回行尾点第二下。
+  ///
+  /// 落点 = 待办自己的 `due_date`；没填到期日就进今天（C6）。象限恒有值：
+  /// 两轴都没点 ⇒ 不紧急 / 不重要 ⇒ Q4，写库不留 NULL（C3）。
   Future<void> _submit() async {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final title = _title.text.trim();
+    final String title = _title.text.trim();
     if (title.isEmpty) {
       setState(() => _error = l10n.dialogTodoTitleRequired);
       return;
     }
 
-    // 数量 × 单位 ⇒ 分钟；留空 ⇒ 不写库（NULL）。口径与手写面板同一份实现。
-    final estText = _est.text.trim();
-    int? estMinutes;
-    if (estText.isNotEmpty) {
-      final amount = double.tryParse(estText);
-      if (amount == null || amount <= 0) {
-        setState(() => _error = l10n.dialogTodoEstInvalid);
-        return;
-      }
-      // 四舍五入到 0 视为未填（例如 0.001 分钟），存 NULL。
-      estMinutes = estMinutesOf(amount, _estUnit);
-    }
-
-    final dueText = _due.text.trim();
-    final dueDate = dueText.isEmpty ? null : dueText;
-
-    // 起始时间留空 ⇒ 只建待办（现状不变）；填了 ⇒ 待办 + 当天计划同事务落库。
-    final String startText = _start.text.trim();
-    int? startMinute;
-    if (startText.isNotEmpty) {
-      final int? parsed = _parseMinute(startText);
-      if (parsed == null) {
-        setState(() => _error = l10n.dialogPoolStartInvalid);
-        return;
-      }
-      // 15 分钟吸附：`planned_start` 永远落在格线上。
-      startMinute = alignMinuteDown(parsed);
-    }
-    final String? quadrant = _quadrant.isEmpty ? null : _quadrant.first;
-    final String? priorityAbc = _priority.isEmpty ? null : _priority.first;
+    final String dueText = _due.text.trim();
+    final String? dueDate = dueText.isEmpty ? null : dueText;
+    final Quadrant quadrant = quadrantOf(
+      important: _importantChoice == 'important',
+      urgent: _urgentChoice == 'urgent',
+    );
 
     setState(() {
       _creating = true;
@@ -349,37 +328,18 @@ class _TodoPoolPageState extends ConsumerState<TodoPoolPage> {
     });
     try {
       final repos = ref.read(repositoriesProvider);
-      final int? start = startMinute;
-      if (start == null) {
-        await repos.todo.create(
-          title: title,
-          estMinutes: estMinutes,
-          dueDate: dueDate,
-          quadrant: quadrant,
-          priorityAbc: priorityAbc,
-        );
-      } else {
-        // 排期落在**今天**：待办池的「当天」口径与今日页一致。
-        final int rawEnd = start + (estMinutes ?? kSlotMinutes);
-        await TimelineStore(repos).createTodoWithSlot(
-          date: ref.read(todayProvider),
-          title: title,
-          startMinute: start,
-          endMinute: alignMinuteUp(rawEnd),
-          estMinutes: estMinutes,
-          dueDate: dueDate,
-          quadrant: quadrant,
-          priorityAbc: priorityAbc,
-        );
-      }
+      final String todoId = await repos.todo.create(
+        title: title,
+        dueDate: dueDate,
+        quadrant: quadrant.code,
+      );
+      await repos.todo.pullToPlan(todoId, dueDate ?? ref.read(todayProvider));
       _title.clear();
-      _est.clear();
       _due.clear();
-      _start.clear();
-      _priority = <String>{};
-      _quadrant = <String>{};
-      _estUnit = EstUnit.minute;
+      _urgentChoice = null;
+      _importantChoice = null;
       ref.invalidate(todoPoolProvider);
+      ref.invalidate(todoPoolWithDoneProvider);
       ref.invalidate(slottedTodosProvider);
     } on ArgumentError catch (error) {
       // 仓储层对空标题 / 非法日历日抛 ArgumentError；原文直接给用户看。
@@ -389,6 +349,31 @@ class _TodoPoolPageState extends ConsumerState<TodoPoolPage> {
     } finally {
       if (mounted) {
         setState(() => _creating = false);
+      }
+    }
+  }
+
+  /// 勾选一条待办为已完成。
+  ///
+  /// 只写 `todo` 本体（`status` + `completed_at`），**不碰**计划行 ——
+  /// 见 `TodoRepository.markDone` 的注释。这里失效 `todoPoolProvider` 是给
+  /// 右栏看的：右栏只查 `status='open'`，勾掉的条目会自然消失，右栏本身零改动。
+  Future<void> _complete(Todo todo) async {
+    setState(() {
+      _completingId = todo.id;
+      _error = null;
+    });
+    try {
+      await ref.read(repositoriesProvider).todo.markDone(todo.id);
+      ref.invalidate(todoPoolProvider);
+      ref.invalidate(todoPoolWithDoneProvider);
+    } on StateError catch (error) {
+      setState(() => _error = error.message);
+    } catch (error) {
+      setState(() => _error = '$error');
+    } finally {
+      if (mounted) {
+        setState(() => _completingId = null);
       }
     }
   }
@@ -404,6 +389,7 @@ class _TodoPoolPageState extends ConsumerState<TodoPoolPage> {
       await ref.read(repositoriesProvider).todo.pullToPlan(todo.id, date);
       // 池子是 FutureProvider ⇒ 必须显式失效；今日计划是 Stream ⇒ 自动 +1。
       ref.invalidate(todoPoolProvider);
+      ref.invalidate(todoPoolWithDoneProvider);
     } on StateError catch (error) {
       // 非 open / 已被删 / 不存在：仓储层抛 StateError，`message` 就是原因。
       setState(() => _error = error.message);
@@ -430,6 +416,7 @@ class _TodoPoolPageState extends ConsumerState<TodoPoolPage> {
     try {
       await ref.read(repositoriesProvider).todo.pullToPlan(todo.id, date);
       ref.invalidate(todoPoolProvider);
+      ref.invalidate(todoPoolWithDoneProvider);
       ref.invalidate(slottedTodosProvider);
     } on StateError catch (error) {
       // 同一天已经捞过 ⇒ 仓储层抛 StateError，`message` 就是原因。
@@ -445,27 +432,14 @@ class _TodoPoolPageState extends ConsumerState<TodoPoolPage> {
 }
 
 /// 列宽（与表头、行共用同一组常量）。
+/// 「完成」列只装一枚勾选框 / 一个 ✅，窄到不抢标题的宽度。
+const double _wDone = 34;
 const double _wPriority = 72;
 const double _wEst = 72;
 const double _wQuadrant = 64;
 const double _wDue = 96;
 /// 动作列宽：装得下「捞入」+「加入主页计划」两个按钮（Task 56）。
 const double _wAction = 132;
-
-/// `H:mm` / `HH:mm` → 当日分钟数（0–1439）。格式非法或越界返回 `null`。
-int? _parseMinute(String text) {
-  final RegExpMatch? match = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(text);
-  if (match == null) {
-    return null;
-  }
-  final int hour = int.parse(match.group(1)!);
-  final int minute = int.parse(match.group(2)!);
-  if (minute > 59) {
-    return null;
-  }
-  final int total = hour * 60 + minute;
-  return total >= 24 * 60 ? null : total;
-}
 
 /// 页头：标题 + 副标（条数 · 捞入日期）。
 class _PoolHead extends StatelessWidget {
@@ -507,8 +481,10 @@ class _TodoRow extends StatelessWidget {
     required this.last,
     required this.pulling,
     required this.planning,
+    required this.completing,
     required this.onPull,
     required this.onPlan,
+    required this.onDone,
     required this.slottedLabel,
   });
 
@@ -519,8 +495,10 @@ class _TodoRow extends StatelessWidget {
   final bool last;
   final bool pulling;
   final bool planning;
+  final bool completing;
   final VoidCallback onPull;
   final VoidCallback onPlan;
+  final VoidCallback onDone;
 
   @override
   Widget build(BuildContext context) {
@@ -535,6 +513,33 @@ class _TodoRow extends StatelessWidget {
       ),
       child: Row(
         children: <Widget>[
+          // 「完成」列：未完成给勾选框，勾完立刻变成 ✅（行不消失，看得见结果）。
+          SizedBox(
+            width: _wDone,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: todo.status == TodoStatus.done
+                  ? Text(
+                      '✅',
+                      key: ValueKey<String>('todo-done-mark-${todo.id}'),
+                      style: _bodyStyle(tokens: t, size: 13, color: t.ink),
+                    )
+                  : SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: Checkbox(
+                        key: ValueKey<String>('todo-done-${todo.id}'),
+                        value: false,
+                        onChanged: completing ? null : (_) => onDone(),
+                        visualDensity: VisualDensity.compact,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        side: BorderSide(color: t.hairStrong),
+                        activeColor: t.ink,
+                        checkColor: t.paper,
+                      ),
+                    ),
+            ),
+          ),
           Expanded(
             child: Row(
               children: <Widget>[
@@ -589,18 +594,22 @@ class _TodoRow extends StatelessWidget {
                 runSpacing: 4,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: <Widget>[
-                  _PoolButton(
-                    key: ValueKey<String>('todo-pull-${todo.id}'),
-                    label: l10n.dialogTodoPull,
-                    dense: true,
-                    onPressed: pulling ? null : onPull,
-                  ),
-                  _PoolButton(
-                    key: ValueKey<String>('todo-plan-${todo.id}'),
-                    label: l10n.dialogPoolAddToToday,
-                    dense: true,
-                    onPressed: planning ? null : onPlan,
-                  ),
+                  // 已完成行不给动作（C10）：它已经从「池子里的活」退场，
+                  // 捞入 / 加入计划都没有意义，也要防误点。
+                  if (todo.status != TodoStatus.done) ...<Widget>[
+                    _PoolButton(
+                      key: ValueKey<String>('todo-pull-${todo.id}'),
+                      label: l10n.dialogTodoPull,
+                      dense: true,
+                      onPressed: pulling ? null : onPull,
+                    ),
+                    _PoolButton(
+                      key: ValueKey<String>('todo-plan-${todo.id}'),
+                      label: l10n.dialogPoolAddToToday,
+                      dense: true,
+                      onPressed: planning ? null : onPlan,
+                    ),
+                  ],
                 ],
               ),
             ),

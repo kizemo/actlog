@@ -1,0 +1,9 @@
+{
+  "append_stage": {
+    "id": 4,
+    "title": "B39 stage 4: install 1.2.4 on the real machine, collect criterion frames (A/B/C/C7), attribute the live plan_item 27->30 growth, triage the narrow-window overflow, inventory the live-db impact",
+    "session_id": "mvs_12f64afc35d441e0b7a4b36ad840ab9a",
+    "scope": "reports\\b39-install\\*, reports\\b39-frames\\*, reports\\b39-frames-v3.ps1, reports\\b39-patch-stage4.ps1, reports\\b39-patch-stage4b.ps1, reports\\b39-plan-diff.ps1, reports\\b39-narrow-probe.ps1, reports\\b39-*.ps1, reports\\b39-*.txt, docs\\relay\\stage-4-inventory.md, docs\\relay\\stage-4-patch-append.json, docs\\relay\\stage-4-patch-done.json, docs\\relay\\stage-4-patch-next.json, docs\\relay\\next-relay-prompt.txt",
+    "plan_doc": "docs\\b39-plan.md"
+  }
+}

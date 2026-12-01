@@ -1,0 +1,9 @@
+{
+  "append_stage": {
+    "id": 1,
+    "title": "B39 stage 1: inventory + worker implementation (todo pool form simplification + completion checkbox)",
+    "session_id": "mvs_dc75ca8917804f7d8da809e924f20958",
+    "scope": "reports\\task51-gate.ps1 (whitelist lines only), reports\\b39-w1-report.md, docs\\relay\\stage-1-inventory.md",
+    "plan_doc": "docs\\b39-plan.md"
+  }
+}

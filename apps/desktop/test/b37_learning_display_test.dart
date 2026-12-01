@@ -11,11 +11,11 @@
 //            动作仍是 `setPlanStatus(done)`（点完计划行消失）、窄栏 240 不溢出；
 //  T4（2 例）分类标签行距：相邻标签 `dy` 差 ≥ 旧按钮高 + 4、标题→首标签 6→10、
 //            指示条仍 3px；
-//  T5（1 例）版本 `1.2.3+4`：常量三项 + pubspec 逐字 + `lib/` 下无 `1.2.2` 残留。
+//  T5（1 例）版本 `1.2.4+5`：常量三项 + pubspec 逐字 + `lib/` 下无 `1.2.2` 残留。
 //
 // B38 同步（`docs/b38-plan.md` D-38-i，规格变更非弱化）：T1a 标题尺度改 22/18/15.5，
 //  T1b 引用内边距 12→24，T1c 块间距按 D-38-c 等式表，T2b 左边界 32→26、正文宽
-//  268→274，T5 版本 1.2.2+3→1.2.3+4。逐条理由见 `reports/b38-w1-report.md` §5。
+//  268→274，T5 版本 1.2.2+3→1.2.4+5。逐条理由见 `reports/b38-w1-report.md` §5。
 //
 // 判别性（旧实现必红，逐条自证见报告 `reports/b37-w1-report.md`）：
 //  * 标题仍用旧统一字级 ⇒ T1a 红；引用仍是旧内边距 ⇒ T1b 红；块间距仍是固定值
@@ -625,18 +625,18 @@ void main() {
     });
   });
 
-  group('B37 W1 T5 · 版本 1.2.3+4（D-37-g）', () {
+  group('B37 W1 T5 · 版本 1.2.4+5（D-37-g）', () {
     test('::B37-T5:: 常量三项 + pubspec 逐字一致，lib 下无 1.2.2 残留', () {
-      expect(kAppVersion, '1.2.3');
-      expect(kAppBuildNumber, '4');
-      expect(kAppVersionFull, '1.2.3+4');
+      expect(kAppVersion, '1.2.4');
+      expect(kAppBuildNumber, '5');
+      expect(kAppVersionFull, '1.2.4+5');
 
       final Directory root = _packageRoot();
       final String pubspec = File('${root.path}/pubspec.yaml').readAsStringSync();
       expect(
-        RegExp(r'^version:\s*1\.2\.3\+4\s*$', multiLine: true).hasMatch(pubspec),
+        RegExp(r'^version:\s*1\.2\.4\+5\s*$', multiLine: true).hasMatch(pubspec),
         isTrue,
-        reason: 'pubspec.yaml 的 version 行必须逐字是 `version: 1.2.3+4`',
+        reason: 'pubspec.yaml 的 version 行必须逐字是 `version: 1.2.4+5`',
       );
 
       final List<String> stale = <String>[];

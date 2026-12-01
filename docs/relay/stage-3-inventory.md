@@ -1,114 +1,164 @@
-# Relay Stage 3 · B32 台账与 AGENTS 补登（ledger-and-agents-writeback）
+# Relay Stage 3 · B39 出包 1.2.4（build + installer + 归档 1.2.3）
 
-- 链：`F:\soft\00selfmade\practilog\docs\relay.json`（`status=running` / `current_stage=3` / `max_stages=4` / stages 1–2 done）
-- 本环会话：`mvs_545bf303007345a3ae10f86568f8d4b9`
-- 报告：`docs/relay/b32-stage-3-report.md`
-- 写集：`AGENTS.md`（§2 R2 + §2 core 行 + §7）、`docs/b32-plan.md`（§5 等长替换）、`docs/handoff-ledger-b9-w4.md`（追加 §11.46）
+> 本文件在跑门禁**之前**先落盘，用于登记写集扩展（R1 要求「先显式追加一行并留档，不许默默改」）。
+> 跑完后本文件补齐实测数字；所有数字当场盘上回读，不从摘要抄。
 
-## 0. 背景与目标（**完整内容，不依赖外部转述**）
+| 项 | 值 |
+|---|---|
+| 环次 | stage 3 / `max_stages = 6`（`current_stage=3`） |
+| 本环会话 | `mvs_4ea6c24e1569476c936491c23e3313b4` |
+| 锁 | `docs\relay\.relay.lock` holder = 本会话（stage 3），`prev_holder = mvs_04f0d48c192e4b5d95b6001f059176bf` |
+| 目标 | 出 1.2.4 Windows 安装包；1.2.3 改名归档（R4 不删）；`release\` 顶层仅 1 个 exe |
+| 判据 | plan §5 第 3 行 + C14 + AGENTS.md R3（分发禁令）/ R4（不删） |
+| 上一链同号文件 | `docs\relay\stage-3-inventory.md`（B32 链所写，9,110 B）→ `Move-Item` 到 `docs\relay\stage-3-inventory.prev-chain-b32-20261201.md`（**未删除**，R4） |
 
-B32 = 「学习管理页」大改（W1 core_db v5 schema + W2 core_data 学习数据层 + W3 l10n 41 键 + W4 UI 组装 + B31 小修）。
+---
 
-- **stage 1**（`fix-nav-placeholder-regression`）：W4 把左导航第 06 项（学习管理，快捷键 `Ctrl+6`）的占位组件 `_LearningPlaceholder`（`ValueKey('learning-placeholder')`）换成真页面 `LearningPage`（`ValueKey('learning-page-root')`，`apps\desktop\lib\src\pages\learning_page.dart`），两处既有测试仍断言已死的 key ⇒ 修回归。
-- **stage 2**（`full-authoritative-gate`）：控制器亲跑 `reports\task51-gate.ps1 -ExpectDesktopTests 1245 -ExcludePaths preview.png`，run#1 唯一红 `OUT_OF_SET=3`（白名单**名录遗漏**），只补名录不动判据，run#2 **PASS**。
-- **stage 3（本环 = ledger-and-agents-writeback）**：把全量门禁的实测数字回写到权威文档（`AGENTS.md` §2 / §7、`docs\b32-plan.md` §5、`docs\handoff-ledger-b9-w4.md` §11.46），并把台账 `docs\relay.json` 回写两笔。
+## 0. 写集表（含**显式扩展行**，R1）
 
-**本环明确不做**：不改 `apps\**` / `packages\**`（R1）、不删文件（R4）、不碰 §2 R3 分发真源行、**零 git 写操作**（commit / push / tag / stash / checkout 全禁，属人工验收点）。
-
-## 1. 执行方式（R1 合规）
-
-- 控制器未直接编辑三个目标文件；写盘由两个**纯 ASCII + CRLF** 脚本执行：
-  - `reports\b32-stage-3\writeback-final.ps1`（AGENTS.md 部分；它同时是整链第一个写盘脚本）
-  - `reports\b32-stage-3\writeback-plan-ledger.ps1`（plan §5 + 台账 §11.46）
-- 中文文本来自 UTF-8 片段文件 `reports\b32-stage-3\fragments.md`（`===AGENTS_HEADING===` / `===AGENTS_ENTRY===` / `===LEDGER_SECTION===` 三段），脚本按标记切片拼装。
-- 每个脚本内置三道闸：**写前 sha16 基线比对**（不符即中止不写）→ **写后内容校验**（不符即回滚原始字节并中止）→ **R3 区块哈希前后比对**（不等即回滚并中止）。
-
-## 2. §2 R2 与 core 行改动（逐条）
-
-| 项 | 改前 | 改后 |
-|---|---|---|
-| 当前基线 | `当前基线 **+1236**` | `当前基线 **+1245**` |
-| 过期提示 | `以 **+1236** 为准` | `以 **+1245** 为准` |
-| 阶梯补登末步 | `… → 1225(B28 +8)）` | `… → 1225(B28 +8) → 1236(B30 +11) → 1245(B32 +9)）` |
-| core_data 行 | `**+204**（2026-11-20 实测；旧记 +175 已过期）` | `**+230**（2026-11-29 实测；旧记 +204 已过期）` |
-| core_db 行 | **（不存在）** | `**+111**（2026-11-29 实测；旧记 +98 已过期）` |
-
-**裁决 1（新增 vs 订正）**：派工写「core_db +98 → +111」，但 §2 R2 表**原本没有 core_db 行**，而 `+98` 只存在于 §2 R3 真源行（禁动）。故按**新增一行**落地，不改 R3。
-
-**裁决 2（阶梯补两段）**：`1236(B30 +11)` 这一步此前只在 R3 真源行里、R2 阶梯本身缺失，按派工要求把 `1236(B30 +11)` 与 `1245(B32 +9)` **两段一起**补齐。
-
-## 3. §7 当前状态快照
-
-- §7 标题改指 B32（保留「最新读数见本节末『批次 B32 收口』条与 §7.1」的指路结构）。
-- §7 末尾（B30 条目之后、§7.1 之前）新增 **批次 B32 收口** 条目：W4 真页面、schema v5、core_data 230、l10n 41 键、B31 小修、门禁读数、本环补登范围、以及**未打包/未装机/未肉眼验收 + B31/B32 未 commit/push** 的诚实边界。
-
-## 4. §5 复选框裁决（勾 6 留 1）
-
-勾：B31 小修 / W1 core_db / W3 l10n / W2 core_data / W4 UI / 全量门禁 PASS + 台账 AGENTS 补登。
-不勾：**B31/B32 commit+push（须用户当轮授权）**——本轮未获授权，属人工验收点，由 stage 4 请授权。
-差异登记：§5 文案写「W1 core_db **v4** 收口」，实际口径是 schema **v5**（§11.45 已裁决）；受等长替换与 §6 禁触约束**不改文案**。
-等长验证：文件字节数 **11,628 → 11,628** 不变。
-
-## 5. R3 真源行复核（硬判据，写前写后各取一次）
-
-| 检查 | 写前 | 写后 |
-|---|---|---|
-| R3 区块 sha16（`### R3` → 下一 `### `） | `0C932429AC143FEE`（行 58..168） | `0C932429AC143FEE`（行 60..170） |
-| R3 内含 `2026-11-29` 行集合 sha16 | 写前取样 | 写后取样（相等） |
-| 最新真源行 `B30-release` / `2026-11-29 15:26:01` | 命中 | 命中（内容未动） |
-| `AGENTS.md` CRLF | 0 | 0 |
-
-行号位移仅由本环插入的 2 行（§2 core_db 行、§7 条目）造成，**内容逐字节未变**。
-
-## 6. 门禁与分析复核证据
-
-- 权威门禁（stage 2 亲跑）：`reports\task51-gate\summary.txt`（`RUN_AT=2026-11-29 19:06:10` / `HEAD=3f3ae2d` / `AHEAD=0` / `STATUS_LINES=80`）：`GATE_VERDICT=PASS` / `GATE_FAILURES=0` / `DESKTOP_TESTS=1245` = `DESKTOP_EXPECTED=1245` / `CORE_DATA_TESTS=230` / `CORE_DB_TESTS=111` / `CORE_DOMAIN_TESTS=91` / 四包 analyze 逐字 / `VIOLATIONS=0` / `OUT_OF_SET=0` / `PS1_ASCII_VIOLATIONS=0`。
-- 本环复核：`reports\b32-stage-3-verify.ps1` → `ANALYZE_VERDICT=PASS count=4/4`（desktop / core_data / core_db / core_domain 均 `VERBATIM=YES`、`EXIT=0`），日志 `reports\b32-stage-3\*.analyze.txt`。
-- 口径提醒：`DESKTOP_BASELINE=596` / `DESKTOP_DELTA=649` 是脚本内建历史常量，本批真实增量 = 1236 → 1245（**+9**）。
-
-## 7. 文件指纹（写前 / 写后）
-
-| 文件 | 写前 | 写后 | 行尾 |
+| # | 路径 | 性质 | 说明 |
 |---|---|---|---|
-| `AGENTS.md` | `9FB64ECD370080BB` / 462,263 B | `A08E56E964D6B8FA` / 465,216 B | 纯 LF，0 CRLF，无 BOM |
-| `docs/b32-plan.md` | `97C92DC76B3E0498` / 11,628 B | `5F040024669643D5` / 11,628 B | 纯 LF，0 CRLF |
-| `docs/handoff-ledger-b9-w4.md` | `3A13B9AD8571E1D2` / 409,103 B | `B7D98348376A254A` / 415,985 B | 纯 CRLF（2765 → 2785），裸 LF=0 |
+| 1 | `release\actlog-Setup-1.2.4_*.exe` | 本环主产出 | 新包；`release\` 顶层最终仅此 1 个 exe |
+| 2 | `release\actlog-Setup-1.2.3_20261130-205847.exe` → `reports\_release_archive_b39\` | 改名归档 | `Move-Item`，**不删**（R4） |
+| 3 | `reports\b39-pkg-build.ps1` | 控制器装置 | 由 `reports\b38-pkg-build.ps1` 派生，只改版本 / 归档目录 / 包名过滤器 |
+| 4 | `reports\b39-pkg-*.txt`（打包日志） | 控制器证据 | 打包过程 stdout 回执 |
+| 5 | `reports\b39-fingerprint.txt` | 控制器证据 | 包指纹 + 构建树指纹 + 归档件回读 |
+| 6 | `docs\relay\stage-3-inventory.md`（本文件） | 控制器台账 | 阶段结论 |
+| 7 | `docs\relay\stage-3-patch-*.json` | 台账 CAS 补丁 | 经 `relay-ledger.ps1` 通道 |
+| 8 | `docs\relay\next-relay-prompt.txt` | 控制器 | 已改写为 stage 4 版 |
+| 9 | `docs\relay.json` | **仅经 `relay-ledger.ps1`** | 禁手改 |
+| **10（扩展行）** | **`reports\task51-gate\summary.txt` + `reports\task51-gate\*.txt`（8 个 analyze/test 日志）** | **写集扩展 · 跑前登记** | **stage 2 的名义范围**：stage 2 的门禁测的是**抬版前**的树，对 1.2.4 已过期 ⇒ 本环必须复跑全量门禁。复跑必然重写这些产物，故按 R1 显式追加本扩展行，**未放宽任何阈值/白名单**（`reports\task51-gate.ps1` 本环零改动） |
+| 11 | `apps\desktop\pubspec.yaml` / `apps\desktop\lib\src\app_version.dart` / `apps\desktop\test\task46_font_version_test.dart` | **worker 写集（R1）** | 版本抬升 `1.2.3+4 → 1.2.4+5`，由 worker 子会话 `mvs_589745a3ad6f4cc5b74fbc4c513166fa` 完成；**控制器零手写**（三路径均在门禁白名单内：`task51-gate.ps1` 第 303 / 582 / 583 行） |
+| **12（扩展行）** | **`apps\desktop\test\b37_learning_display_test.dart` / `apps\desktop\test\b38_learning_alignment_test.dart`** | **写集扩展 · worker 写集（R1）** | **worker 1 实测发现**：两文件硬编码旧版本 `1.2.3+4`（`expect(kAppVersion,'1.2.3')` / `expect(kAppBuildNumber,'4')` / `expect(kAppVersionFull,'1.2.3+4')` / 正则 `^version:\s*1\.2\.3\+4\s*$`），抬版后**各红 1 例**（实测 `+11 -1` / `+8 -1`，`Expected: '1.2.3' Actual: '1.2.4'`）⇒ 不修则全量门禁必红 2 例，且属版本口径滞后而非功能回归。故按 R1 **显式扩写集**，交 worker 2（`mvs_ff5d601a598544e0abd190d6e53e72c3`）做**纯字面量同步**（`test(`/`expect(` 计数不变、断言强度不变）。两路径均在门禁白名单内（`task51-gate.ps1` 第 572 行 `'apps/desktop/test/*learning*'`；b37 另有第 614 行 `'apps/desktop/test/b37_*'`）⇒ **门禁白名单零改动** |
 
-## 8. 三档结论
+**控制器本环在 `apps\**` / `packages\**` 的手写行数 = 0。**
 
-**已验证**
-- 四包 analyze 仍逐字（`ANALYZE_VERDICT=PASS count=4/4`）。
-- `AGENTS.md` 三处改动落盘正确；R3 区块 sha16 前后相等；真源行未动。
-- `docs/b32-plan.md` §5 = 6 勾 1 留，字节数不变。
-- `docs\handoff-ledger-b9-w4.md` §11.46 已追加、行尾仍纯 CRLF。
+---
 
-**推断**
-- B32 的界面观感符合预期（只有 widget 契约与几何断言，模型不可读图，不据此判 PASS）。
+## 1. 跑前基线（盘上回读，2026-12-01 01:29）
 
-**未验证 / 挂账**
-- B32 未打包、未装机、未肉眼验收；`release\` 唯一可分发包仍是 B30 的 `actlog-Setup-1.0.1.exe`（22,913,052 B / sha16 `F846077360581B70` / 2026-11-29 15:25:48）。
-- B31/B32 的 git commit / push 未做（人工验收点，stage 4 请授权）。
-- 本环零 git 写操作、零删除。
+| 项 | 值 | 来源 |
+|---|---|---|
+| `release\actlog-Setup-1.2.3_20261130-205847.exe` | 23,007,426 B | `Get-ChildItem release`（台账 AGENTS.md R3 记录的 B38 包） |
+| `release\` 顶层 exe 数 | 1 | 同上（出包前状态） |
+| 构建树 `data\app.so`（**抬版前、B38 遗留树**） | **9,814,920 B / sha16 `B4147B515BD33EEB`** / mtime 2026-11-30 20:58:34 | `apps\desktop\build\windows\x64\runner\Release\data\app.so` |
+| `actlog.exe` 进程数 | 1 | 出包脚本会先停实例 |
 
-## 9. 本轮工具坑（写给后续环）
+**重编判据口径（监控修正，已坐实）**：`data\app.so` 的**字节数在本项目不是鉴别信号** —— AGENTS.md:63（B38）= 9,814,920 B / sha16 `B4147B515BD33EEB`；AGENTS.md:64（B37）= 9,814,920 B / sha16 `6AF80AD047609A25`；AGENTS.md:707（B37 收口）= 9,814,920 B / `6AF80AD047609A25` ⇒ **B37→B38 版本抬升时字节数完全相同，只有 sha16 变了**。
+⇒ 本环判「确为重编」**只用 sha16**：B39 树 `data\app.so` 的 sha16 必须 ≠ `B4147B515BD33EEB`；字节数与 9,814,920 B 相等**不作否定依据**，须如实并列记录。启动器 `actlog.exe` 恒定，**不得作判据**（坑 110）。
 
-1. PowerShell 变量**大小写不敏感**：`$a` 与 `$A` 是同一个变量，预检循环会把路径变量冲掉，报错形如 `Could not find file '…\<sha16>'`。
-2. 新 `.ps1` 落盘后必须回读 **CRLF / 裸 LF / 非 ASCII** 三个计数：扫描面是 `reports\**\*.ps1` + `tools\**\*.ps1`，纯 LF 会被判红。
-3. 中文进 ASCII 脚本：UTF-8 片段文件 + `===NAME===` 标记拼装（片段放 `reports\`，整目录 gitignore，不进 `STATUS_LINES`）。
-4. 正则按真实文本写：阶梯末步是 `1225(B28 +8)`，`(B27 +5)` 与 `(B28 +8)` 之间还隔着 `→ 1225`。
-5. 等长替换用**字节数**当判据：`- [ ] ` / `- [x] ` 是 6 字符，按 5 截断会让每行少 1 字节（脚本守卫当场拦下并回滚）。
-6. 改大文件按**内容锚点**定位行；行号会漂、内容不能变，比对用区块内容哈希。
-7. 脚本写盘后必须**回读盘上产物**再断言，不采信生成装置自己的说法（本环即因此发现并修正了 core_data 行「旧记」数字）。
+---
 
-## 10. 台账写回记录（本环）
+## 2. 门禁复跑（**抬版后的树**，盘上回读 `reports\task51-gate\summary.txt`）
 
-- `docs\relay.json`：先 `append_stage id=3`（`title=ledger-and-agents-writeback`，`session_id=mvs_545bf303007345a3ae10f86568f8d4b9`），再 `stage_done=3` + `notes_append` + `ledger_docs_append` + `bump_current_stage` + `next_session_id`。
-- 每次提交前 `-DryRun`、提交后回读新 sha256。
-- patch 文件：`docs\relay\b32-stage-3-patch-append.json` / `docs\relay\b32-stage-3-patch-done.json`。
+stage 2 的门禁测的是抬版前的树，对 1.2.4 已过期 ⇒ 本环复跑全量门禁：
+`pwsh -NoProfile -ExecutionPolicy Bypass -File F:\soft\00selfmade\practilog\reports\task51-gate.ps1 -ExpectDesktopTests 1313`
 
-## 11. 下一环（stage 4 = commit-brief-and-stop）
+```
+GATE_VERDICT=PASS
+GATE_FAILURES=0
+DESKTOP_TESTS=1313
+DESKTOP_EXPECTED=1313
+CORE_DATA_TESTS=266
+CORE_DB_TESTS=144
+CORE_DOMAIN_TESTS=91
+DESKTOP_ANALYZE=VERBATIM
+CORE_DATA_ANALYZE=VERBATIM
+CORE_DB_ANALYZE=VERBATIM
+CORE_DOMAIN_ANALYZE=VERBATIM
+VIOLATIONS=0
+OUT_OF_SET=0
+PS1_ASCII_VIOLATIONS=0
+STATUS_LINES=60
+HEAD=ac2baa4
+AHEAD=4
+RUN_AT=2026-12-01 01:38:26
+```
 
-1. `git status --porcelain --untracked-files=all` 精确清单 → 切成 (a) B31+B32 产品代码/文档/报告/`AGENTS.md` 与 (b) 台账仍挂账的 relay 装置产物。
-2. commit message 草案 + push 目标；**零 git 写操作**。
-3. 台账 `set_status=blocked` + `blocked_on_append`「git commit and push require user authorization in the initiating session」。
-4. `relay-lock.ps1 -Action release` 释放链锁，停链等用户当轮授权。
+| 判据 | 期望 | 实测（盘上） | 判定 |
+|---|---|---|---|
+| `GATE_VERDICT` | `PASS` | `PASS` | ✅ |
+| `GATE_FAILURES` | `0` | `0` | ✅ |
+| `DESKTOP_TESTS` | `1313` | `1313` = `DESKTOP_EXPECTED` | ✅ |
+| `CORE_DATA_TESTS` | `266` | `266` | ✅ |
+| `CORE_DB_TESTS` | `144` | `144` | ✅ |
+| `CORE_DOMAIN_TESTS` | `91` | `91` | ✅ |
+| 四包 analyze | 逐字 `No issues found!` | `VERBATIM` ×4 | ✅ |
+| `VIOLATIONS` | `0` | `0` | ✅ |
+| `OUT_OF_SET` | `0` | `0` | ✅ |
+| `PS1_ASCII_VIOLATIONS` | `0` | `0` | ✅ |
+
+- **缓存前置**：脚本自挪 `apps\desktop\build\test_cache\build` → `build_moved_20261201-013403`（`CACHE_MOVED=` 回执，**改名不删**，R2）。
+- **门禁脚本零改动**：本环未改 `reports\task51-gate.ps1` 一行（阈值 / 白名单 / 规则全未动）⇒ §0 第 10 行只是「复跑必然重写产物」的**写集登记**，非判据放宽。
+- **`STATUS_LINES=60`（stage 2 为 45）**：增量 = 本环 3 个 worker 改动的版本文件 + 2 个学习页测试文件 + `docs\b39-plan.md` 等既有未跟踪项；**`OUT_OF_SET=0` ⇒ 无一条越界**（b37/b38 两个测试文件命中白名单第 572 行 `'apps/desktop/test/*learning*'`）。
+- **抬版未改用例数**：`DESKTOP_TESTS=1313` 与抬版前一致 ⇒ 版本字面量同步**未增删任何用例**（worker 侧 `test(`/`expect(` 计数亦逐文件守恒）。
+
+---
+
+## 3. 版本抬升（worker，R1）
+
+| worker | 会话 | 写集 | 结果 |
+|---|---|---|---|
+| worker 1 | `mvs_589745a3ad6f4cc5b74fbc4c513166fa` | `pubspec.yaml` / `app_version.dart` / `task46_font_version_test.dart` | `1.2.3+4 → 1.2.4+5`；task46 `00:07 +6: All tests passed!`；task39（pubspec↔常量一致性）`+6` 绿；analyze `No issues found! (ran in 14.3s)`；三文件字节数不变（等长替换）、LF / 无 BOM / `print(`=0 |
+| worker 2 | `mvs_ff5d601a598544e0abd190d6e53e72c3` | `b37_learning_display_test.dart` / `b38_learning_alignment_test.dart`（§0 第 12 行扩展） | 纯字面量同步 `1.2.3+4 → 1.2.4+5`；两文件 `00:22 +21: All tests passed!`（0 失败）；analyze `No issues found! (ran in 9.1s)`；`test(`/`expect(` 计数逐文件守恒（b37 1/76、b38 2/56）；b37 的 `4+4` 断言与「lib 下无 1.2.2 残留」检查**逐字未动** |
+
+**worker 1 的发现（已由 worker 2 修复）**：两个学习页测试硬编码旧版本，抬版后实测各红 1 例（`Expected: '1.2.3' Actual: '1.2.4'`）⇒ 属版本口径滞后，非功能回归。
+
+---
+
+## 4. 出包（严格两步）
+
+- 步骤 1：`flutter build windows --release`（在 `apps\desktop` 内）
+- 步骤 2：`tools\build\make_installer.ps1 -Version 1.2.4`（**显式传参**，该脚本 `:16` 默认值仍是 `1.0.0`）
+- 驱动：`reports\b39-pkg-build.ps1`（由 `reports\b38-pkg-build.ps1` 派生，**只改**版本 / 归档目录 `b38→b39` / 包名过滤器；实测 3,741 B / `NON_ASCII=0` / `BOM=False` / `CRLF=65` / 裸 LF=0）
+
+**实测回执**（`reports\b39-pkg-build.txt`）：`BUILD_EXIT=0`（65.1s）→ `APP_SO_BYTES=9814920` → `APP_SO_SHA16=C2E93BD1A4DAD046` → `INSTALLER_EXIT=0`（makensis exit 0，NSIS-3 Unicode / Solid lzma / MZ / Nullsoft 0x66A7C，7z 复核通过）→ payload 36 文件 61,097,742 B、排除 6 个 userdata 隐私件 1,643,626 B → `PACKAGE_DONE=2026-12-01 01:40:19`。
+
+---
+
+## 5. 出包实测（**盘上回读**，2026-12-01 01:42 复核）
+
+> 下列数字为**盘上独立回读**（`Get-FileHash` + `Get-Item`），不采信打包脚本自述；回读脚本输出与 `reports\b39-fingerprint.txt`（2,198 B / sha256 `6DA6C114E817E020AE94B15DD7937663D767CDC8E10371EC3903876F458489A1`）一致。
+
+| 项 | 值 |
+|---|---|
+| `data\app.so`（B39 构建树） | **9,814,920 B** / sha256 `C2E93BD1A4DAD04699CA0B3395378A40507F07964741F5D9723EB8E0ADE4498E` / sha16 `C2E93BD1A4DAD046` / mtime 2026-12-01 01:39:36 |
+| 与 B38 树 sha16 `B4147B515BD33EEB` 比对 | **≠ ⇒ 确为重编** ✅（**只用 sha16 判重编**，见 §1 口径） |
+| 新包文件名 | `release\actlog-Setup-1.2.4_20261201-013949.exe` |
+| 新包字节数 | **23,006,194 B** |
+| 新包完整 sha256 | `CE438B55F13A15753F1DA678A8BD08B5E9F00C0702408937EEDB01BCEBC6F244` |
+| 新包 sha16 | `CE438B55F13A1575`（mtime 2026-12-01 01:40:19） |
+| 归档件（1.2.3） | `reports\_release_archive_b39\actlog-Setup-1.2.3_20261130-205847.exe` = **23,007,426 B** / sha256 `E6D8C745859541EF4C8B3B282500BAD6A47B53201175A6F8CDCE2A0BA4375F18` / sha16 `E6D8C745859541EF` ⇒ 与 B38 源包**逐字节同源**，改名移动未损坏 ✅ |
+| `release\` 顶层 exe 计数 | **1**（顶层仅 `actlog-Setup-1.2.4_20261201-013949.exe`；硬判据「顶层恰好 1 个 exe」满足） |
+| 出包装置指纹 | `reports\b39-pkg-build.ps1` = 3,741 B / sha256 `CA37DCA29681A090DD4A7820FD953B2DE8B8BAC932F729E08860869E51677AD7` |
+
+**必须并列记录的事实（字节数无鉴别力）**：B39 构建树 `data\app.so` = **9,814,920 B**，与 B38 树（B38 遗留树，同为 9,814,920 B）**字节数完全相同**，但 sha16 由 `B4147B515BD33EEB` 变为 `C2E93BD1A4DAD046` ⇒ 本项目字节数跨版本恒定，**只有 sha16 具备鉴别力**；据此判「确为重编」成立。
+同理，新安装包 23,006,194 B 与 1.2.3 包 23,007,426 B 相差 1,232 B（NSIS 压缩流与内嵌文件差异），**字节数不作「是否新编」的判据**。
+
+**归档（不删，R4）**：`release\actlog-Setup-1.2.3_20261130-205847.exe` 经 `Move-Item` 改名归档到 `reports\_release_archive_b39\`（`ARCHIVE_EXE_COUNT=1`，源文件已不在 `release\` 顶层）；`release\` 下 8 个历史 `payload_*` staging 目录**保留不删**（R4，硬判据只管顶层 exe 计数）。
+
+---
+
+## 6. 诚实边界（本环不做 / 未验证）
+
+- **不装机**：装机 + 真机取证属 stage 4（`reports\b39-install\*`、`reports\b39-frames\*.png`）。
+- **不发布**：站内替换 / GitHub Release / git commit / push / tag 全属人工验收点，本环一律不做（C15）。
+- **不改台账真源行**：`AGENTS.md` R3 分发禁令行 / §7 状态快照 / R2 基线属 stage 5 写集，本环不碰。
+- **不勾 `docs\b39-plan.md` §5.1 的复选框**：该文件归 stage 5 写集（plan §5 第 5 行），避免双写者竞态（stage 2 同此口径）。
+
+---
+
+## 7. 收口交接（stage 4 已起）
+
+| 项 | 值 |
+|---|---|
+| 本环最终判定 | **PASS** —— 抬版后全量门禁 PASS + 1.2.4 包已生成并盘上回读 + 1.2.3 已改名归档 + `release\` 顶层恰好 1 个 exe |
+| 台账最终 sha256 | `7E61749190457E022BAABB2D69001CCCC4E938363BC913DD33B4732AAA12D4D7`（`docs\relay.json`：`status=running` / `current_stage=4` / `stages=3` / `sessions=3` / `notes=1` / `next_session_id=mvs_12f64afc35d441e0b7a4b36ad840ab9a`） |
+| 台账提交序列 | `append_stage(3)` → `stage_done(3)` → `next_session_id`，**三次独立 CAS commit**，每次先 `-DryRun` 再正式提交（append 与 done 不得同 patch）⇒ 全程 `reports\b39-ledger-commit.txt` 留痕 |
+| 下一环会话 | `mvs_12f64afc35d441e0b7a4b36ad840ab9a`（stage 4 = 装机 1.2.4 + 真机取证，`model=minimax/MiniMax-M3`，workspace = 本仓库） |
+| 锁 | `docs\relay\.relay.lock` holder = 上一环会话、`stage=4`、`title=relay-4-b39-install`、LIVE（ttl 1800s） |
+| 下一环读什么 | `docs\relay\next-relay-prompt.txt`（stage 4 版全文，全路径） |
+| 本环证据文件 | `reports\b39-fingerprint.txt`（2,198 B）、`reports\b39-pkg-build.txt`、`reports\b39-gate-run.txt`、`reports\b39-ledger-commit.txt`、`reports\task51-gate\summary.txt`、`reports\_release_archive_b39\actlog-Setup-1.2.3_20261130-205847.exe` |
+
+**已知瑕疵（如实登记）**：锁文件里 `prev_holder` 因二次 `adopt`（补 `-Stage 4`）指向自身，而不再是上一环会话 id —— 原因见下：首次 `adopt` 漏传 `-Stage`，锁内 `stage` 仍为 3，与新属主实际阶段不符，用第二次 `adopt -Stage 4` 修正；`adopt` 无归属前置校验（脚本 `:144` 起），两次 adopt 都会把 `prev_holder` 覆盖为当时的 holder。**完整会话链以 `docs\relay.json` 的 `sessions[]`（stage1/2/3）+ `next_session_id` 为准**，锁的 `prev_holder` 仅作便利字段。
+**另**：本环全程 **0 次 git 写操作**、**0 次对外发布**、**0 次删除文件**（1.2.3 与上一链同名台账均为 `Move-Item` 改名）。

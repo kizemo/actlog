@@ -1,0 +1,9 @@
+{
+  "append_stage": {
+    "id": 3,
+    "title": "B39 stage 3: build 1.2.4 Windows installer + archive 1.2.3 (release top-level keeps exactly 1 exe)",
+    "session_id": "mvs_4ea6c24e1569476c936491c23e3313b4",
+    "scope": "apps\\desktop\\pubspec.yaml, apps\\desktop\\lib\\src\\app_version.dart, apps\\desktop\\test\\task46_font_version_test.dart, apps\\desktop\\test\\b37_learning_display_test.dart, apps\\desktop\\test\\b38_learning_alignment_test.dart, reports\\b39-pkg-build.ps1, reports\\b39-pkg-build.txt, reports\\b39-fingerprint.txt, reports\\b39-gate-run.txt, reports\\task51-gate\\summary.txt, reports\\_release_archive_b39\\*, release\\actlog-Setup-1.2.4_20261201-013949.exe, docs\\relay\\stage-3-inventory.md, docs\\relay\\stage-3-patch-*.json, docs\\relay\\next-relay-prompt.txt",
+    "plan_doc": "docs\\b39-plan.md"
+  }
+}

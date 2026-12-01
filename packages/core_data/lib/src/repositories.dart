@@ -793,6 +793,34 @@ final class TodoRepository {
     return rows.map(_toEntity).toList(growable: false);
   }
 
+  /// 列出待办池里的**全部**待办（`status IN ('open','done')` 且未删除）。
+  ///
+  /// 与 [listOpen] 的唯一差别是把已完成的条目也带出来：列表页要给「完成」
+  /// 列画出 `✅`，就必须看得见那些已经勾掉的行，否则勾完立刻消失、
+  /// 用户无法确认自己点中的是哪一条。
+  ///
+  /// 排序与 [listOpen] 逐字相同（`created_at, id` 升序）—— 两个查询共用同一
+  /// 口径，页面换数据源不会让行序跳动。`cancelled` / `archived` 不出现：
+  /// 它们不是「待办池里的活」，勾选与否都不该渲染。
+  Future<List<Todo>> listWithDone() async {
+    final rows = await (_db.select(_db.todo)
+          ..where(
+            (t) =>
+                t.status
+                    .isIn(<String>[
+                      TodoStatus.open.code,
+                      TodoStatus.done.code,
+                    ]) &
+                t.deletedAt.isNull(),
+          )
+          ..orderBy(<OrderingTerm Function($TodoTable)>[
+            (t) => OrderingTerm(expression: t.createdAt),
+            (t) => OrderingTerm(expression: t.id),
+          ]))
+        .get();
+    return rows.map(_toEntity).toList(growable: false);
+  }
+
   /// 在待办池里新建一条待办，返回新的 `todo.id`。
   ///
   /// 字段口径照抄 `todo` 表 schema：只有 [title] 必填，其余参数留 `null`
@@ -856,6 +884,56 @@ final class TodoRepository {
     );
 
     return id;
+  }
+
+  /// 把待办 [todoId] 勾成**已完成**：`status='done'` + `completed_at=<now>`。
+  ///
+  /// 只写 `todo` 表自己的两列 —— **不碰** `plan_item`（也不碰
+  /// `plan_item.done_at`）。待办池里的勾选说的是「这件事本身做完了」，
+  /// 与某一天计划行里那条快照的完成状态是两份独立事实：把池子里的勾选
+  /// 传播到计划行，等于替用户确认了某一天的具体执行，属于越权。
+  ///
+  /// 单向：没有「取消完成」，勾错只能重建一条（本批不做回滚）。
+  ///
+  /// 幂等：已经是 `done` 的待办直接返回，**不写第二笔** —— `completed_at`
+  /// 永远保留首次勾选的时间，重复点击不会把它改晚。
+  ///
+  /// 错误约定与 [pullToPlan] 一致（`StateError`）：id 不存在、已软删、
+  /// 或被取消/归档时抛出，且**不留下任何写入**。
+  Future<void> markDone(String todoId) async {
+    final row = await _rowOf(todoId);
+    if (row == null) {
+      throw StateError('todo $todoId 不存在');
+    }
+    if (row.deletedAt != null) {
+      throw StateError('todo $todoId 已删除，不能标记完成');
+    }
+    if (row.status == TodoStatus.done.code) {
+      return;
+    }
+    if (row.status != TodoStatus.open.code) {
+      throw StateError(
+        'todo $todoId 状态是 ${row.status}，只有 open 才能标记完成',
+      );
+    }
+
+    final ts = nowMillis();
+    await _oplog.writeWithOplog<void>(
+      table: 'todo',
+      id: row.id,
+      changedFields: <String, Object?>{
+        'status': TodoStatus.done.code,
+        'completed_at': ts,
+      },
+      write: () => (_db.update(_db.todo)..where((t) => t.id.equals(row.id)))
+          .write(
+            TodoCompanion(
+              status: Value(TodoStatus.done.code),
+              completedAt: Value(ts),
+              updatedAt: Value(ts),
+            ),
+          ),
+    );
   }
 
   /// 把待办 [todoId] 捞进 [date] 当天的计划，返回**新建的 `plan_item` id**。

@@ -229,11 +229,25 @@ void main() {
       await _settle(tester);
 
       expect(find.text('待办池'), findsOneWidget);
-      for (final head in <String>['标题', '优先级', '预估', '象限', '到期', '动作']) {
+      // C9 在最左新增「完成」列（文案复用既有键 goalsColumnDone）⇒ 表头七列。
+      for (final head in <String>['完成', '标题', '优先级', '预估', '象限', '到期', '动作']) {
         expect(find.text(head), findsOneWidget, reason: '表头缺列：$head');
       }
       expect(find.text('已存在的待办'), findsOneWidget);
-      expect(find.text('＋ 新建待办'), findsOneWidget);
+      // C5：提交按钮文案换成 dialogPoolAddToToday 的 zh 字面量；旧文案撤场。
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey<String>('todo-new-submit')),
+          matching: find.text('加入主页计划'),
+        ),
+        findsOneWidget,
+        reason: 'C5：提交按钮必须带新文案',
+      );
+      expect(
+        find.text('＋ 新建待办'),
+        findsNothing,
+        reason: 'C5：旧提交按钮文案必须撤场',
+      );
 
       await _flushTimers(tester);
     });
@@ -249,13 +263,25 @@ void main() {
       await _settle(tester);
 
       expect(find.text('Todo pool'), findsOneWidget);
-      for (final head in <String>['Title', 'Priority', 'Est.', 'Quadrant', 'Due', 'Action']) {
+      for (final head in <String>['Done', 'Title', 'Priority', 'Est.', 'Quadrant', 'Due', 'Action']) {
         expect(find.text(head), findsOneWidget, reason: 'en 表头缺列：$head');
       }
-      expect(find.text('＋ New todo'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey<String>('todo-new-submit')),
+          matching: find.text('Add to today’s plan'),
+        ),
+        findsOneWidget,
+        reason: 'C5：提交按钮必须带 en 新文案',
+      );
+      expect(
+        find.text('＋ New todo'),
+        findsNothing,
+        reason: 'C5：旧 en 提交按钮文案必须撤场',
+      );
 
       // 阴性对照：表头与页标题都不许回落中文。
-      for (final zhText in <String>['待办池', '优先级', '预估', '象限', '到期', '动作']) {
+      for (final zhText in <String>['待办池', '完成', '优先级', '预估', '象限', '到期', '动作']) {
         expect(find.text(zhText), findsNothing, reason: 'en 态残留中文：$zhText');
       }
 
@@ -280,32 +306,36 @@ void main() {
       await _settle(tester);
       expect(find.text('Title is required'), findsOneWidget);
 
-      // ② 预估非法。
+      // ②③ 预估 / 起始时间控件已随 B39 C2 撤场 ⇒ 这两条行内错误失去来源，
+      // 改为断言「控件 0 个 + 错误串 0 次」；标题必填那条正向断言保持不变。
+      expect(
+        find.byKey(const ValueKey<String>('todo-new-est')),
+        findsNothing,
+        reason: '预估输入必须已撤场',
+      );
+      expect(
+        find.byKey(const ValueKey<String>('todo-new-start')),
+        findsNothing,
+        reason: '起始时间输入必须已撤场',
+      );
       await tester.enterText(
         find.byKey(const ValueKey<String>('todo-new-title')),
         '英文界面新建',
       );
-      await tester.enterText(
-        find.byKey(const ValueKey<String>('todo-new-est')),
-        'abc',
-      );
       await tester.tap(find.byKey(const ValueKey<String>('todo-new-submit')));
       await _settle(tester);
-      expect(find.text('Estimate must be a positive number, or left blank'),
-          findsOneWidget);
-
-      // ③ 起始时间格式非法。
-      await tester.enterText(
-        find.byKey(const ValueKey<String>('todo-new-est')),
-        '30',
+      // 标题补齐后提交成功 ⇒ 上一条标题错误必须消失（_submit 成功时清 _error）。
+      expect(find.text('Title is required'), findsNothing);
+      expect(
+        find.text('Estimate must be a positive number, or left blank'),
+        findsNothing,
+        reason: '预估控件已撤场 ⇒ 该错误串不许再出现',
       );
-      await tester.enterText(
-        find.byKey(const ValueKey<String>('todo-new-start')),
-        '25:99',
+      expect(
+        find.text('Start time must be HH:mm, or left blank'),
+        findsNothing,
+        reason: '起始时间控件已撤场 ⇒ 该错误串不许再出现',
       );
-      await tester.tap(find.byKey(const ValueKey<String>('todo-new-submit')));
-      await _settle(tester);
-      expect(find.text('Start time must be HH:mm, or left blank'), findsOneWidget);
 
       // 阴性对照：中文错误串一条都不许出现。
       expect(find.text('标题不能为空'), findsNothing);

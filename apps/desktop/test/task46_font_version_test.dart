@@ -8,7 +8,7 @@ import 'package:actlog/src/theme/app_fonts.dart';
 /// Task 46 · W1 判别性守卫（撤掉本轮修复即红）。
 ///
 /// 两件事：
-/// 1. **版本口径统一到 `1.2.3` + build `4`**（B38 抬版）：`app_version.dart` 的常量、
+/// 1. **版本口径统一到 `1.2.4` + build `5`**（B38 抬版）：`app_version.dart` 的常量、
 ///    `pubspec.yaml` 的 `version:`、以及安装器口径必须同源，不许一处 0.1.0。
 /// 2. **随包 CJK 衬线真的覆盖中文字符**：D-6 的根因是 `display` 栈里的
 ///    `Noto Serif SC` 没随包 ⇒ 中文标题落到系统宋体。只断言「文件存在」或
@@ -29,17 +29,17 @@ void main() {
 
       expect(
         match!.group(0)!.trim(),
-        'version: 1.2.3+4',
-        reason: 'pubspec 版本必须逐字是 `version: 1.2.3+4`（安装器 make_installer.ps1 '
+        'version: 1.2.4+5',
+        reason: 'pubspec 版本必须逐字是 `version: 1.2.4+5`（安装器 make_installer.ps1 '
             '默认 -Version 1.0.0，三者必须同口径）',
       );
-      expect(match.group(1), '1.2.3', reason: 'pubspec 的语义化版本段');
-      expect(match.group(2), '4', reason: 'pubspec 的构建号段');
-      expect(kAppVersion, '1.2.3', reason: '应用自报版本必须与 pubspec 同口径');
-      expect(kAppBuildNumber, '4', reason: '构建号');
+      expect(match.group(1), '1.2.4', reason: 'pubspec 的语义化版本段');
+      expect(match.group(2), '5', reason: 'pubspec 的构建号段');
+      expect(kAppVersion, '1.2.4', reason: '应用自报版本必须与 pubspec 同口径');
+      expect(kAppBuildNumber, '5', reason: '构建号');
       expect(
         kAppVersionFull,
-        '1.2.3+4',
+        '1.2.4+5',
         reason: '关于页 / 设置页显示的合并串',
       );
       expect(match.group(1), kAppVersion);

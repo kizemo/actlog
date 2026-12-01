@@ -1,0 +1,10 @@
+{
+  "append_stage": {
+    "id": 2,
+    "title": "B39 stage 2: full authoritative gate (task51-gate.ps1 expect core_data 266 / desktop 1313)",
+    "scope": "reports\\task51-gate.ps1 (expect core_data entry only), reports\\task51-gate\\*",
+    "plan_doc": "docs\\b39-plan.md",
+    "session_id": "mvs_04f0d48c192e4b5d95b6001f059176bf",
+    "inventory_doc": "docs\\relay\\stage-2-inventory.md"
+  }
+}

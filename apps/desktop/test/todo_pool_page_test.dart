@@ -2,13 +2,15 @@
 //
 // W3 装配的 #3 闭环：B1 验收记录第 5 节遗留「待办捞取入口缺失」。
 //
-// 钉子有三颗：
-//   1. 池子能新建（表单 → `TodoRepository.create` → 表里出现，且字段口径正确）；
-//   2. 表里能捞入选中日（`pullToPlan` → 当天 `plan_item` +1；待办**仍留在池子**，
-//      `pullToPlan` 不碰完成状态 —— 见 Task 39 指令 2a）；
-//   3. 表头严格五列 —— 修订 G 删掉了「领域」列（`todo` 表没有 `domain`）。
+// B39 之后本文件的钉子换成新表单口径（旧断言逐条登记在
+// `reports/b39-w1-report.md`，只改口径、不放宽强度）：
+//   1. 新建待办点**一次**就落库并排进计划（「加入主页计划」是唯一动作）；
+//   2. 空标题 / 非法到期日都在行内报错，且不写库；
+//   3. 表头六列 —— 最左「完成」是 B39 新增，其余五列仍是
+//      标题 / 优先级 / 预估 / 象限 / 到期；「领域」列不存在（`todo` 表没有 `domain`）。
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart';
+import 'package:core_domain/core_domain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 // `Override` 只在 misc.dart 导出（3.5.0 起 flutter_riverpod.dart 不再带它）。
@@ -23,7 +25,7 @@ import 'l10n_harness.dart';
 const String _today = '2026-11-09';
 
 const ValueKey<String> _kTitle = ValueKey<String>('todo-new-title');
-const ValueKey<String> _kEst = ValueKey<String>('todo-new-est');
+const ValueKey<String> _kDue = ValueKey<String>('todo-new-due');
 const ValueKey<String> _kSubmit = ValueKey<String>('todo-new-submit');
 const ValueKey<String> _kEmpty = ValueKey<String>('todo-pool-empty');
 const ValueKey<String> _kError = ValueKey<String>('todo-pool-error');
@@ -94,7 +96,7 @@ Future<void> _flushTimers(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('新建待办 → 出现在池子 → 捞入今日 → 当天计划 +1', (tester) async {
+  testWidgets('新建待办一次点击 ⇒ 池子出现该行 + 当天计划立刻 +1', (tester) async {
     _useTallSurface(tester);
     final harness = _Harness.create();
     await harness.mount(tester);
@@ -104,10 +106,12 @@ void main() {
     expect(find.byKey(_kEmpty), findsOneWidget);
 
     await tester.enterText(find.byKey(_kTitle), '把周报写完');
-    await tester.enterText(find.byKey(_kEst), '30');
-    await tester.tap(find.text('A'));
+    // 两条轴都点成「是」⇒ Q1（重要且紧急）。
+    await tester.tap(find.byKey(const ValueKey<String>('todo-new-urgent-urgent')));
     await tester.pump();
-    await tester.tap(find.text('Q2'));
+    await tester.tap(
+      find.byKey(const ValueKey<String>('todo-new-important-important')),
+    );
     await tester.pump();
     await tester.tap(find.byKey(_kSubmit));
     await _settle(tester);
@@ -115,42 +119,47 @@ void main() {
     // 池子出现这一行，空态消失。
     expect(find.byKey(_kEmpty), findsNothing);
     expect(find.text('把周报写完'), findsOneWidget);
-    expect(find.text('30 分钟'), findsOneWidget);
     expect(find.byKey(_kError), findsNothing);
 
-    // 字段口径：优先级 A / 象限 Q2 / 预估 30 分钟都落了库。
+    // 字段口径：象限 Q1 落了库；预估 / ABC 已不在表单里，故为 NULL。
     final open = await tester.runAsync(() => harness.repos.todo.listOpen());
     expect(open, hasLength(1));
     final todo = open!.single;
     expect(todo.title, '把周报写完');
-    expect(todo.priorityAbc?.code, 'A');
-    expect(todo.quadrant?.code, 'Q2');
-    expect(todo.estMinutes, 30);
+    expect(todo.quadrant, Quadrant.q1);
+    expect(todo.priorityAbc, isNull);
+    expect(todo.estMinutes, isNull);
 
-    // 捞入选中日（today），今日计划必须 +1。
-    await tester.tap(find.byKey(ValueKey<String>('todo-pull-${todo.id}')));
-    await _settle(tester);
-
+    // 唯一动作顺带排期：当天计划已经 +1，且快照没有预估 / ABC。
     final plans = await tester.runAsync(
       () => harness.repos.planItem.listByDate(_today),
     );
     expect(plans, hasLength(1));
     expect(plans!.single.title, '把周报写完');
-    expect(plans.single.priorityAbc, 'A');
-    expect(plans.single.estMinutes, 30);
+    expect(plans.single.sourceTodoId, todo.id);
+    expect(plans.single.priorityAbc, isNull);
+    expect(plans.single.estMinutes, isNull);
 
     // 捞入计划**不改完成状态** ⇒ 这一行仍留在池子，空态不许回来。
     expect(find.byKey(_kEmpty), findsNothing);
-    expect(find.text('把周报写完'), findsOneWidget);
     final stillOpen =
         (await tester.runAsync(() => harness.repos.todo.listOpen()))!;
     expect(stillOpen, hasLength(1));
     expect(stillOpen.single.id, todo.id);
 
+    // 同一天再点「捞入」⇒ 幂等守卫报错，计划仍只有 1 行。
+    await tester.tap(find.byKey(ValueKey<String>('todo-pull-${todo.id}')));
+    await _settle(tester);
+    expect(find.byKey(_kError), findsOneWidget);
+    expect(
+      await tester.runAsync(() => harness.repos.planItem.listByDate(_today)),
+      hasLength(1),
+    );
+
     await _flushTimers(tester);
   });
 
-  testWidgets('空标题与非法预估都在行内报错，且不写库', (tester) async {
+  testWidgets('空标题与非法到期日都在行内报错，且不写库', (tester) async {
     _useTallSurface(tester);
     final harness = _Harness.create();
     await harness.mount(tester);
@@ -162,39 +171,62 @@ void main() {
     expect(find.text('标题不能为空'), findsOneWidget);
 
     await tester.enterText(find.byKey(_kTitle), '有标题');
-    await tester.enterText(find.byKey(_kEst), 'abc');
+    await tester.enterText(find.byKey(_kDue), '2026-02-30');
     await tester.tap(find.byKey(_kSubmit));
     await _settle(tester);
-    expect(find.text('预估时间要填正数，或留空'), findsOneWidget);
+    expect(find.byKey(_kError), findsOneWidget);
+    // 逐字复用仓储层的日历日校验消息（repositories.dart:55），
+    // 证明这次报错真的来自日期而不是标题——标题空报错必须在重试时被清掉。
+    expect(find.text('必须是合法的 YYYY-MM-DD 日历日'), findsOneWidget);
+    expect(find.text('标题不能为空'), findsNothing);
 
     expect(await tester.runAsync(() => harness.repos.todo.listOpen()), isEmpty);
+    expect(
+      await tester.runAsync(() => harness.repos.planItem.listByDate(_today)),
+      isEmpty,
+    );
 
     await _flushTimers(tester);
   });
 
-  testWidgets('表头严格五列：标题 / 优先级 / 预估 / 象限 / 到期，没有「领域」列', (tester) async {
+  testWidgets('表头六列：完成 / 标题 / 优先级 / 预估 / 象限 / 到期，没有「领域」列',
+      (tester) async {
     _useTallSurface(tester);
     final harness = _Harness.create();
-    await tester.runAsync(() async {
-      await harness.repos.todo.create(
+    final String todoId = (await tester.runAsync(
+      () => harness.repos.todo.create(
         title: '已存在的待办',
         quadrant: 'Q1',
         priorityAbc: 'B',
         dueDate: '2026-11-20',
-      );
-    });
+      ),
+    ))!;
     await harness.mount(tester);
     await _settle(tester);
 
     for (final head in <String>['标题', '优先级', '预估', '象限', '到期']) {
       expect(find.text(head), findsOneWidget, reason: '表头缺列：$head');
     }
+    // 「完成」是本批新增的最左列：只断言池子页内部出现一次，
+    // 不与壳层（导航 / 其它面板）的同名文案混淆。
+    expect(
+      find.descendant(
+        of: find.byType(TodoPoolPage),
+        matching: find.text('完成'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('领域'), findsNothing, reason: '修订 G 已删除「领域」列');
 
     // 缺值一律 `—`，不编造。
     expect(find.text('已存在的待办'), findsOneWidget);
     expect(find.text('B'), findsWidgets);
     expect(find.text('2026-11-20'), findsOneWidget);
+    // 「完成」列真的装着一枚可点的勾选框。
+    expect(
+      find.byKey(ValueKey<String>('todo-done-$todoId')),
+      findsOneWidget,
+    );
 
     await _flushTimers(tester);
   });

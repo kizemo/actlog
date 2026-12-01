@@ -161,7 +161,7 @@ void main() {
     await _flushTimers(tester);
   });
 
-  testWidgets('池子页新建入口：选「小时」填 2 ⇒ 落库 120 分钟且仍 open', (
+  testWidgets('池子页新建入口：预估/单位控件已撤场 ⇒ 落库 estMinutes 为 null 且仍 open', (
     WidgetTester tester,
   ) async {
     _useTallSurface(tester);
@@ -169,22 +169,22 @@ void main() {
     await harness.mountPool(tester);
     await _settle(tester);
 
+    // B39 C2：预估输入与单位选择器整条撤场，表单只剩标题 / 到期 / 两轴。
+    expect(
+      find.byKey(const ValueKey<String>('todo-new-est')),
+      findsNothing,
+      reason: '预估输入必须已撤场',
+    );
+    expect(
+      find.byKey(const ValueKey<String>('todo-pool-est-unit-hour')),
+      findsNothing,
+      reason: '单位选择器必须已撤场',
+    );
+
     await tester.enterText(
       find.byKey(const ValueKey<String>('todo-new-title')),
       '读一章书',
     );
-    await tester.enterText(
-      find.byKey(const ValueKey<String>('todo-new-est')),
-      '2',
-    );
-    await tester.pump();
-    // 单位默认「分钟」；点「小时」后口径换成 ×60（数量 2 不再当 2 分钟落库）。
-    expect(
-      find.byKey(const ValueKey<String>('todo-pool-est-unit-hour')),
-      findsOneWidget,
-      reason: '池子页必须真的接上共享的单位选择器',
-    );
-    await tester.tap(find.byKey(const ValueKey<String>('todo-pool-est-unit-hour')));
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey<String>('todo-new-submit')));
     await _settle(tester);
@@ -196,20 +196,28 @@ void main() {
         .where((TodoData row) => row.title == '读一章书')
         .toList();
     expect(created, hasLength(1), reason: '点一次新建只写一条');
-    expect(created.single.estMinutes, 120, reason: '2 小时 = 120 分钟');
+    expect(
+      created.single.estMinutes,
+      isNull,
+      reason: '预估已撤场 ⇒ 落库必须是 null，不能凭空补数',
+    );
     expect(created.single.status, 'open', reason: '新建不排期 ⇒ 不该顺手置 done');
 
     await _flushTimers(tester);
   });
 
-  testWidgets('两个输入点各自接线：chip 前缀互不串台', (WidgetTester tester) async {
+  testWidgets('两个输入点 chip 前缀互不串台：池子页预估芯片已撤场、手写面板仍接线', (
+    WidgetTester tester,
+  ) async {
     _useTallSurface(tester);
     final _Harness harness = _Harness.create();
     await harness.mountPool(tester);
     await _settle(tester);
+    // B39 C2：池子页的预估芯片整条撤场，但「不串台」的阴性对照仍然成立。
     expect(
       find.byKey(const ValueKey<String>('todo-pool-est-unit-hour')),
-      findsOneWidget,
+      findsNothing,
+      reason: '池子页的预估芯片必须已撤场',
     );
     expect(
       find.byKey(const ValueKey<String>('quick-todo-est-unit-hour')),

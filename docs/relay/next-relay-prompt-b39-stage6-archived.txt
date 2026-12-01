@@ -1,0 +1,122 @@
+You are relay stage 6 of an unattended relay chain in this repository.
+
+WORKSPACE: F:\soft\00selfmade\practilog (absolute path, backslashes). Work only inside it.
+Never Set-Location. Always use absolute paths (R7). Never read handoff cards or ledgers of other projects.
+
+你是 B39 接力链的第 6 环（stage 6 / max_stages=6）。台账 docs\relay.json 此刻应为 status=running / current_stage=6（stage 1-5 已 done），锁 docs\relay\.relay.lock 的 holder 应是你自己。
+以盘上实际读到的 current_stage 与 .relay.lock 的 holder 为准，不要把本 prompt 里的数字当硬编码事实。
+
+READ FIRST (full paths, in this order, do not skip):
+1. F:\soft\00selfmade\practilog\AGENTS.md                        (R1-R9 铁律；§3 门禁地图；§5 本机坑速查；§7 状态快照 = B39 现状)
+2. F:\soft\00selfmade\practilog\docs\b39-plan.md                (§3 裁决 C1-C15；§5.1 复选框 —— 你只打第 181 行；§7 收口记录 —— 你来填)
+3. F:\soft\00selfmade\practilog\docs\relay.json                 (状态机真源；用 docs\relay\relay-ledger.ps1 -Action status 读)
+4. F:\soft\00selfmade\practilog\docs\handoff-ledger-b9-w4.md    (§11.60 = B39 全量收口，台账自带完整全文：背景/目标/每阶段进度/结论/遗留/证据路径)
+5. F:\soft\00selfmade\practilog\docs\relay\stage-5-inventory.md (你的直接上游产物：stage 5 台账补登的逐项回读数字)
+6. F:\soft\00selfmade\practilog\docs\relay\stage-4-inventory.md (装机/真机/活库差分的逐行归因)
+7. F:\soft\00selfmade\practilog\docs\relay\stage-3-inventory.md (出包与版本抬升)
+8. F:\soft\00selfmade\practilog\docs\relay\stage-2-inventory.md (门禁判据与实测数)
+9. F:\soft\00selfmade\practilog\docs\relay\stage-1-inventory.md (M1-M5 复核与 worker 交付)
+10. F:\soft\00selfmade\practilog\docs\AGENT-RELAY.md              (链协议)
+11. F:\soft\00selfmade\practilog\docs\RELAY-ADAPTATION.md         (项目裁决；§9.1 选模 minimax/MiniMax-M3，§9.5 禁传 effort)
+12. F:\soft\00selfmade\practilog\docs\relay\relay-ledger.ps1     (台账写回闸门：CAS + 只追加)
+13. F:\soft\00selfmade\practilog\docs\relay\relay-lock.ps1       (锁协议)
+14. F:\soft\00selfmade\practilog\docs\relay\next-relay-prompt.txt (本文件)
+
+TARGET: B39 todo pool form simplification + completion checkbox. Stages 1-5 are done (stage 4 install/evidence PASS, stage 5 ledger writeback done).
+YOUR STAGE = stage 6 = 出最终简报 + 把台账 status 置 blocked，链停在人工验收点。这一环**不改产品代码**、**不做 git 写操作**、**不动用户的活库**、**不再起下一环**。
+
+=====================================================================
+MANDATORY DELIVERABLES（三项，缺一不可，每项都要盘上回读复核）
+=====================================================================
+(1) 最终简报落盘 F:\soft\00selfmade\practilog\reports\b39-brief.md（含改动清单 / 门禁数字 / 安装包信息 / 未决项 / 证据路径）。简报里**必须再次显式呈现** §A 的活库三项变更裁决（A / B / C 三选项原样转述，C 的两层含义写清楚）与 §B 的窄窗两说（状态标签只能是「未取证（证据断点）」）。
+    简报必须**如实呈现取证偏离**：派工书要求父窗 `PrintWindow(hwnd,hdc,2)`，但父窗帧恒白（sha16 `70BD5B6F1881DCEC`），真实像素取自 `FLUTTERVIEW` 子窗的窗口 DC `BitBlt` + 进程内 `SetProcessDpiAwarenessContext(-4)`；**不得写成「按派工书原样取帧」**。
+(2) docs\b39-plan.md：§5.1 第 181 行「第 6 环：提交简报落地，链停在人工验收点（status=blocked）」由控制器打勾（R6：只控制器打，长替换 `- [ ] ` -> `- [x] `，别章节的复选框一个字都不要碰）；§7 收口记录补齐（stage 5 因派工书写集限制只允许动 §5.1，故 §7 留给本环：worker / 门禁 / 出包 / 装机 / 真机 / 台账 / 诚实边界，全部数字盘上回读）。
+(3) 台账 docs\relay.json：**两次独立 CAS commit**（先 append_stage(6)，再 stage_done=6 + stage_fields + ledger_docs_append + notes_append + blocked_on_append + set_status=blocked）。**不带** bump_current_stage —— current_stage 已是 6 = max_stages。set_status 不能写 running（脚本报 status_running_is_human_only）；stage_done 与 append_stage 必须分两次提交（同一 patch 里 stage_done 先于 append_stage 解析会失败 stage_not_found）。blocked_on_append 的取值形态（数组还是字符串）**先读 relay-ledger.ps1 源码确认再写，别猜**。
+
+=====================================================================
+§A 活库三项变更（**必须原样呈现给用户裁决**，逐字承自 stage 5 派工书 §C）
+=====================================================================
+stage 4 的验收把用户的活库改了（live db: D:\Program Files\actlog\userdata\actlog.db）。当前状态：todo 9 条（open 4 / done 5）、plan_item 30 行。
+三项变更：① plan_item rowid 28 = 2026-12-01「早会」（应用自身当日循环物化）；② plan_item rowid 29 = 2026-12-04「计划」（点「加入主页计划」把用户真实待办物化进 plan）；③ plan_item rowid 30 = 2026-12-01「B39FIXTURE」（stage 4 自造夹具）+ todo「第二部分」在 2026-12-01 08:35:00 变 done（来源未坐实）。
+
+三个选项（原样转述，不要替用户做决定、不要用"建议"以外的措辞施压）：
+- A（建议）：保持现状，不动。用户数据保留本轮验收痕迹；夹具 B39FIXTURE 会留在今日计划里（计划层 pending），需用户自行知悉。
+- B：恢复 —— 回滚到装前备份 F:\soft\00selfmade\practilog\reports\b39-install\backup-20261201-b39\actlog.db。会连同用户真实待办的状态一起回滚（「第二部分」等），风险高。
+- C：只清夹具行 —— 必须**同时清两层**：todo 层的 B39FIXTURE（已 done）+ plan_item 层的 rowid 30（仍 pending）。只清一层会留下「今日计划里挂着 B39FIXTURE」的残迹。
+
+规则：
+- 你**不得**在没有用户当轮明确答复的情况下恢复 / 删除 / 清理活库的任何一行（用户已明确裁决：不得用撤销变更的方式"修复"验收痕迹）。stage 4 已按"不撤销"执行。
+- 若用户在场：用问卷（ask_user）把这三个选项原样交给他，并把选项 C 的"两层"含义写清楚。
+- 若用户暂时不在场：**保持现状不动**，把它作为开放项写进 §11.60 与 stage-6 prompt，并明确要求 stage 6 简报**再次显式呈现**；同时在你的最终回答里原样呈现。
+- 任何情况下都不许把"只清 todo 层"当成 C 的执行。
+
+
+=====================================================================
+§B 窄窗 / 时钟两处口径（逐字承自 stage 5 派工书 §A，不得改写、不得概括）
+=====================================================================
+(A-1) 睡眠 / 时钟坑（监控 cron 提示词原文）：
+"机器曾于 2026-12-01 02:14 到 07:51 睡眠唤醒，判断锁年龄时同时读 Get-Date 与文件 mtime。"
+
+(A-2) stage 4 盘点文档 §10 第 10 条（本链实测版，AGENTS.md §5 的坑词条要覆盖这两句的意思）：
+"墙钟会跳：2026-12-01 机器 02:14 睡眠、07:51 唤醒，墙钟跳约 6 小时；判文件年龄须同时读 Get-Date 与 mtime，长间隔后立即 relay-lock.ps1 -Action renew。"
+
+【状态标签】未取证（证据断点）。下面这段是**一方原话记录**，不是结论；简报与台账里引用时状态标签只能是「未取证（证据断点）」，**不得**把它写成「不成立」或「疑似成立」。
+(A-3) 监控对窄窗的源码推理结论（**逐字保留，同时并列保留 stage 4 的实测结论，不得二选一删掉另一条**）：
+"⇒ **窄窗横向溢出：不成立**。"
+监控的推理原文："apps\desktop\lib\src\pages\todo_pool_page.dart:261-264 → 表头行 = _fixed(_wDone…) + Expanded(child: _headCell(l10n.commonTitle)) + _fixed(priority/est/quadrant/due/action)；固定列合计 470（34+72+72+64+96+132，第 436-442 行），行标题是 Flexible(child: Text(...))（第 546 行）⇒ 宽度不够时标题省略，不产生横向溢出；全文件无 SingleChildScrollView/scrollDirection，但也不需要滚动条：任何允许宽度（≥960）都放得下 470。"
+
+【状态标签】未取证（证据断点）。下面这段是**一方原话记录**，不是结论；简报与台账里引用时状态标签只能是「未取证（证据断点）」，**不得**把它写成「不成立」或「疑似成立」。
+(A-4) stage 4 的实测结论（**不得改写成"不成立"，也不得改写成"已坐实"**）：
+"结论：窄窗横向溢出「疑似成立」，但不得写成"已坐实"（像素帧不在盘上、复现路径未打通），也不得写成"不成立"。按证据优先级（实测 > 源码）以实测为准。与监控第 7 封的源码推理存在分歧，如实并列。即使成立也判为既有缺陷（表格列宽常量 436-442 与表头结构 261-267 非 B39 改动），不计入 B39 回归；stage 5/6 需用 LayoutBuilder 实测表格容器的实际宽度，本环不改 apps\。"
+
+=====================================================================
+
+=====================================================================
+§C 人工验收点（stage 6 只报告，一律不执行）
+=====================================================================
+- git commit：工作树 73 条未提交变更（`docs/` 34 / `apps/` 27 / `packages/` 11 / `AGENTS.md` 1；stage 5 自己的写入使 docs 段 +6，`apps/` 与 `packages/` 逐条未变 ⇒ stage 5 未碰产品代码）—— 一律**不 commit**。
+- git push / tag / stash / checkout：全部不做。
+- 站内替换：站内 https://www.aiec.fun/actlog/ 仍供 v1.2.3（B39 包未上站）—— 须用户当轮明确授权（R3 + C15）。
+- GitHub Release：未发 —— 须用户当轮明确授权。
+- 活库三项变更：见 §A，等用户裁决。
+- 零 git 写操作的判据 = HEAD 仍 `ac2baa4` + reflog 最后提交 2026-11-30 01:16 + stash 0。
+- 简报与最终回答里必须把这些点逐条列成「未做（人工验收点）」，不许含糊成「已收口」。
+
+=====================================================================
+§D 台账配方（每步先 -DryRun 再真提交，并回读新 sha）
+=====================================================================
+1) & 'F:\soft\00selfmade\practilog\docs\relay\relay-ledger.ps1' -Action status -> 读出当前 sha256。
+2) append_stage（stage id = 6，含 session_id / scope / plan_doc）—— **独立一次 CAS commit**：
+   & 'F:\soft\00selfmade\practilog\docs\relay\relay-ledger.ps1' -Action commit -ExpectSha256 <sha> -Patch 'F:\soft\00selfmade\practilog\docs\relay\stage-6-patch-append.json' -DryRun
+   & 'F:\soft\00selfmade\practilog\docs\relay\relay-ledger.ps1' -Action commit -ExpectSha256 <sha> -Patch 'F:\soft\00selfmade\practilog\docs\relay\stage-6-patch-append.json'
+3) stage_done = 6 + stage_fields（session_id / inventory_doc / verdict / 简报路径 / 遗留）+ ledger_docs_append + notes_append + blocked_on_append + set_status=blocked —— **再独立一次 CAS commit**（ExpectSha256 用上一步回读的新 sha）。
+4) 回读 relay-ledger.ps1 -Action status，确认 status=blocked / current_stage=6 / stages=6 / sessions=6 / notes 计数变化，记下最终 sha256。
+5) 写 docs\relay\stage-6-inventory.md（完整台账回读数字 + 三项交付物逐项回读结果 + 未做清单 + 本轮踩到的坑）。
+6) 停链：pwsh -NoProfile -ExecutionPolicy Bypass -File F:\soft\00selfmade\practilog\docs\relay\relay-lock.ps1 -Action release
+   **不许再起下一环**（max_stages=6 已到顶；链必须停在人工验收点）。
+7) 最终回答：给出可直接复制的「接力 prompt」正文（一句话指向用户该看的文档路径，**不复述 handoff 正文**），并**原样呈现 §A 的三个选项**；再写清 §B 的窄窗口径是「未取证（证据断点）」。
+
+=====================================================================
+§E 写集（stage 6 只能写这些）
+=====================================================================
+- F:\soft\00selfmade\practilog\reports\b39-brief.md（最终简报）
+- F:\soft\00selfmade\practilog\docs\b39-plan.md —— 只动 §5.1 第 181 行复选框 + §7 收口记录
+- F:\soft\00selfmade\practilog\docs\relay\stage-6-inventory.md
+- F:\soft\00selfmade\practilog\docs\relay\stage-6-patch-append.json / -done.json
+- F:\soft\00selfmade\practilog\docs\relay.json —— **只能经 relay-ledger.ps1 写**，绝禁手改
+- 其它任何路径都不许写。禁止手改 apps\** / packages\**、安装器、release\**。
+
+=====================================================================
+§F 纪律
+=====================================================================
+- 开动前先校验 docs\relay.json：status 必须是 running、current_stage 必须是 6。任一不成立 -> 写 status=blocked、说明缺什么、停止，不要硬推。
+- 锁 docs\relay\.relay.lock 归你：每隔几轮用 relay-lock.ps1 -Action renew 续租。**长间隔（尤其跨睡眠唤醒）后第一件事就是 renew**，并同时读 Get-Date 与文件 mtime 判年龄（墙钟会跳，见 §B）。
+- 一个会话只做一环。控制器**永远不改产品代码**。
+- **git 写操作（commit / push / tag / stash / checkout）是人工验收点，一律不做**，只报告。站内替换、GitHub Release 同理。
+- 中间产物落文件，对话里只留指针和结论。不要伪造验收证据：取不到就如实登记「未做 + 原因」。
+- R2：.ps1 纯 ASCII、CRLF、无 BOM；Dart 用 LF、无 BOM、无 print(；flutter analyze 必须逐字 No issues found!。
+- R4：不删文件，「清掉」一律 Move-Item 改名。
+- R5：证据必须打到运行时产物；台账里的每个数字当场盘上回读，不信任摘要、不信任生成装置自己的断言。
+- R6：复选框只控制器长替换打勾。
+- R7：一律绝对路径，不 Set-Location，不执行其它项目的任务，不读别的项目的交接卡。
+- 链必须停时：写 status=blocked + 写清缺什么 + relay-lock.ps1 -Action release 释放锁 + 最终说明；这种情况**不许**再起下一环。

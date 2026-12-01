@@ -1,15 +1,18 @@
 // apps/desktop/test/todo_pool_schedule_test.dart
 //
-// B2 §7.5：待办表单加**可选起始时间**。
+// B2 §7.5 原先钉的是「表单加可选起始时间」。B39 按 `docs/b39-plan.md`
+// 把起始时间整个撤掉（表单只留 标题 / 截止日期 / 紧急 / 重要），
+// 「排期」改为提交即入计划（C6）。本文件因此改写为新的日期落点契约，
+// 旧断言逐条登记在 `reports/b39-w1-report.md`：
 //
-// 三颗钉子：
-//   1. 填了起始时间 ⇒ 同一事务里 `todo` 行 + 当天 `plan_item` 行都落库，
-//      且计划行带 `source_type='todo'` / `source_todo_id` / `planned_start/end`；
-//   2. 起始时间 15 分钟吸附（`09:20` 落到 `09:15`）；
-//   3. 留空 ⇒ 只建待办、当天计划 0 行（不排期），也不显示徽标。
+// 钉子：
+//   1. 表单不再有起始时间控件（撤场事实，不是缺陷）；
+//   2. 到期日留空 ⇒ 计划落今天；
+//   3. 到期日填了 ⇒ 计划落那天，今天不多一行；
+//   4. 到期日非法 ⇒ 行内报错且不写库（等价于旧的「非法格式」例）。
 //
 // 「已填时间」是派生事实（§0）：徽标文案由未删除的 `plan_item` 反算，
-// 不新增任何列。
+// 不新增任何列。B39 不再写 `planned_start`，所以徽标恒不出现。
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart';
 import 'package:flutter/material.dart';
@@ -26,8 +29,7 @@ import 'l10n_harness.dart';
 const String _today = '2026-11-09';
 
 const ValueKey<String> _kTitle = ValueKey<String>('todo-new-title');
-const ValueKey<String> _kEst = ValueKey<String>('todo-new-est');
-const ValueKey<String> _kStart = ValueKey<String>('todo-new-start');
+const ValueKey<String> _kDue = ValueKey<String>('todo-new-due');
 const ValueKey<String> _kSubmit = ValueKey<String>('todo-new-submit');
 const ValueKey<String> _kError = ValueKey<String>('todo-pool-error');
 
@@ -94,102 +96,95 @@ Future<void> _flushTimers(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('填了起始时间 ⇒ 待办 + 当天计划同事务落库，并显示「已排期 09:15」',
-      (tester) async {
+  testWidgets('表单不再有起始时间控件：只有一条日期输入', (tester) async {
     _useTallSurface(tester);
     final harness = _Harness.create();
     await harness.mount(tester);
     await _settle(tester);
 
-    await tester.enterText(find.byKey(_kTitle), '排期测试');
-    await tester.enterText(find.byKey(_kEst), '30');
-    await tester.enterText(find.byKey(_kStart), '09:15');
+    expect(find.text('起始时间'), findsNothing);
+    expect(find.byKey(const ValueKey<String>('todo-new-start')), findsNothing);
+    expect(find.byKey(_kDue), findsOneWidget);
+    expect(find.byKey(_kSubmit), findsOneWidget);
+
+    await _flushTimers(tester);
+  });
+
+  testWidgets('到期日留空 ⇒ 计划落在今天', (tester) async {
+    _useTallSurface(tester);
+    final harness = _Harness.create();
+    await harness.mount(tester);
+    await _settle(tester);
+
+    await tester.enterText(find.byKey(_kTitle), '不填到期日');
     await tester.tap(find.byKey(_kSubmit));
     await _settle(tester);
 
     expect(find.byKey(_kError), findsNothing);
-
-    // 待办仍在池子里（已排期 ≠ 已完成），且预估值照旧落库。
     final open = await tester.runAsync(() => harness.repos.todo.listOpen());
     expect(open, hasLength(1));
-    final todo = open!.single;
-    expect(todo.estMinutes, 30);
 
-    // 计划行：同一天、同标题、source 指向这条待办、起止 = 09:15–09:45。
     final plans = await tester.runAsync(
       () => harness.repos.planItem.listByDate(_today),
     );
-    expect(plans, hasLength(1));
+    expect(plans, hasLength(1), reason: '没填到期日 ⇒ 进今天（C6）');
     final plan = plans!.single;
-    expect(plan.title, '排期测试');
+    expect(plan.title, '不填到期日');
     expect(plan.sourceType, 'todo');
-    expect(plan.sourceTodoId, todo.id);
-    expect(plan.plannedStart, 9 * 60 + 15);
-    expect(plan.plannedEnd, 9 * 60 + 45);
+    expect(plan.sourceTodoId, open!.single.id);
+    expect(plan.plannedStart, isNull, reason: 'B39 不再写起始时间');
+    expect(plan.plannedEnd, isNull, reason: 'B39 不再写结束时间');
     expect(plan.status, 'pending');
 
-    // 只读徽标：文案由计划行反算，不新增列。
-    expect(find.text('已排期 09:15'), findsOneWidget);
-
-    await _flushTimers(tester);
-  });
-
-  testWidgets('起始时间 15 分钟吸附：09:20 落到 09:15，时长留空默认一格',
-      (tester) async {
-    _useTallSurface(tester);
-    final harness = _Harness.create();
-    await harness.mount(tester);
-    await _settle(tester);
-
-    await tester.enterText(find.byKey(_kTitle), '吸附测试');
-    await tester.enterText(find.byKey(_kStart), '09:20');
-    await tester.tap(find.byKey(_kSubmit));
-    await _settle(tester);
-
-    final plans = await tester.runAsync(
-      () => harness.repos.planItem.listByDate(_today),
-    );
-    expect(plans, hasLength(1));
-    expect(plans!.single.plannedStart, 9 * 60 + 15);
-    expect(plans.single.plannedEnd, 9 * 60 + 30);
-
-    await _flushTimers(tester);
-  });
-
-  testWidgets('留空 ⇒ 只建待办，当天计划 0 行且不显示排期徽标', (tester) async {
-    _useTallSurface(tester);
-    final harness = _Harness.create();
-    await harness.mount(tester);
-    await _settle(tester);
-
-    await tester.enterText(find.byKey(_kTitle), '不排期');
-    await tester.tap(find.byKey(_kSubmit));
-    await _settle(tester);
-
-    expect(await tester.runAsync(() => harness.repos.todo.listOpen()),
-        hasLength(1));
-    expect(
-      await tester.runAsync(() => harness.repos.planItem.listByDate(_today)),
-      isEmpty,
-    );
+    // 没有 planned_start ⇒ 「已排期 hh:mm」徽标不该出现。
     expect(find.textContaining('已排期'), findsNothing);
 
     await _flushTimers(tester);
   });
 
-  testWidgets('起始时间格式非法 ⇒ 行内报错且不写库', (tester) async {
+  testWidgets('到期日填了 ⇒ 计划落在那天，今天 0 行', (tester) async {
     _useTallSurface(tester);
     final harness = _Harness.create();
     await harness.mount(tester);
     await _settle(tester);
 
-    await tester.enterText(find.byKey(_kTitle), '格式错');
-    await tester.enterText(find.byKey(_kStart), '25:99');
+    await tester.enterText(find.byKey(_kTitle), '有到期日');
+    await tester.enterText(find.byKey(_kDue), '2026-11-20');
+    await tester.tap(find.byKey(_kSubmit));
+    await _settle(tester);
+
+    expect(find.byKey(_kError), findsNothing);
+
+    final plans = await tester.runAsync(
+      () => harness.repos.planItem.listByDate('2026-11-20'),
+    );
+    expect(plans, hasLength(1));
+    expect(plans!.single.title, '有到期日');
+    expect(plans.single.plannedStart, isNull);
+    expect(
+      await tester.runAsync(() => harness.repos.planItem.listByDate(_today)),
+      isEmpty,
+      reason: '落点由到期日决定，不额外塞今天',
+    );
+
+    await _flushTimers(tester);
+  });
+
+  testWidgets('到期日非法 ⇒ 行内报错且不写库', (tester) async {
+    _useTallSurface(tester);
+    final harness = _Harness.create();
+    await harness.mount(tester);
+    await _settle(tester);
+
+    await tester.enterText(find.byKey(_kTitle), '日期非法');
+    await tester.enterText(find.byKey(_kDue), '2026-02-30');
     await tester.tap(find.byKey(_kSubmit));
     await _settle(tester);
 
     expect(find.byKey(_kError), findsOneWidget);
-    expect(find.text('起始时间要填 HH:mm，或留空'), findsOneWidget);
+    // 逐字复用仓储层的日历日校验消息（repositories.dart:55）：报错必须点名日期。
+    expect(find.text('必须是合法的 YYYY-MM-DD 日历日'), findsOneWidget);
+    expect(find.byKey(_kDue), findsOneWidget, reason: '报错后输入框仍在，可改写');
     expect(await tester.runAsync(() => harness.repos.todo.listOpen()), isEmpty);
     expect(
       await tester.runAsync(() => harness.repos.planItem.listByDate(_today)),

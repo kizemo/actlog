@@ -1,0 +1,21 @@
+{
+  "stage_done": 2,
+  "stage_fields": {
+    "verdict": "PASS",
+    "gate_artifact": "reports\\task51-gate\\summary.txt",
+    "gate_run_at": "2026-12-01 01:21:22",
+    "desktop_tests": "1313 = DESKTOP_EXPECTED (B39 real delta +3 over B38 baseline 1310)",
+    "package_tests": "core_data=266 core_db=144 core_domain=91 all passed",
+    "analyze": "core_data/core_db/core_domain/desktop all verbatim 'No issues found!'",
+    "violations": "VIOLATIONS=0 OUT_OF_SET=0 PS1_ASCII_VIOLATIONS=0 STATUS_PATHS=45 (same as stage 1)",
+    "gate_script_change": "expect core_data 258 -> 266 only; rules/thresholds/whitelist/comments untouched",
+    "cache_move": "apps\\desktop\\build\\test_cache\\build -> build_stale_b39_gate_20261201-0120 (rename, not delete)",
+    "writeset_check": "controller zero edits under apps\\** or packages\\**; zero git write ops",
+    "inventory_doc": "docs\\relay\\stage-2-inventory.md",
+    "open_items": "narrow-window horizontal overflow not evidenced on a real machine; plan checkbox + ledger section deferred to stage 5"
+  },
+  "ledger_docs_append": [
+    "docs\\relay\\stage-2-inventory.md"
+  ],
+  "bump_current_stage": true
+}

@@ -82,6 +82,16 @@ final todoPoolProvider = FutureProvider<List<Todo>>(
   (ref) => ref.watch(repositoriesProvider).todo.listOpen(),
 );
 
+/// 待办池页的列表数据源：`status IN ('open','done')` 且未删除。
+///
+/// 与 [todoPoolProvider] **并存**，不是替换：右栏时间轴（`todoRailPanel`）
+/// 只该看见还没做完的待办，勾完即从右栏消失是它的既有正确行为；
+/// 而池子页需要把已完成的行留在表里画出 `✅`。两个消费方口味不同，
+/// 就各用各的查询，谁也别为对方改语义。
+final todoPoolWithDoneProvider = FutureProvider<List<Todo>>(
+  (ref) => ref.watch(repositoriesProvider).todo.listWithDone(),
+);
+
 /// 待办池「捞入」的目标日期（= 当前选中日）。
 ///
 /// 单独拆一个 provider，是为了让 `todoPoolProvider` 不因切日而失效：

@@ -1,141 +1,174 @@
-# Relay Stage 2 · B32 全量权威门禁（full-authoritative-gate）
+# Relay Stage 2 · B39 门禁（full authoritative gate）
 
-- **环次**：stage 2 / `max_stages = 4`
-- **本环会话**：`mvs_d14a3762abee43abb3bee74d74d11af6`
-- **锁**：`LOCK_RENEWED holder=mvs_d14a3762abee43abb3bee74d74d11af6`（stage 1 交棒时 adopt 给本环；TTL 3600s，本环两次 renew）
-- **时间**：2026-11-29 18:31–19:06 +08:00（第 1 轮 18:31–18:47，第 2 轮 18:48–19:06）
-- **类型**：判据亲跑（控制器位）。**零 `apps\**` / `packages\**` 改动**（R1）；**零 git 写操作**；**零删除**（R4）。
-- **上一环**：`docs\relay\stage-1-inventory.md`（stage 1 = 导航占位回归修复，已 done）
+| 项 | 值 |
+|---|---|
+| 环次 | stage 2 / `max_stages = 6`（`current_stage=2`） |
+| 本环会话 | `mvs_04f0d48c192e4b5d95b6001f059176bf` |
+| 锁 | `LOCK_STATE state=LIVE holder=mvs_04f0d48c192e4b5d95b6001f059176bf stage=2`（`relay-lock.ps1 -Action adopt` 接管自 stage 1 的 `mvs_dc75ca8917804f7d8da809e924f20958`） |
+| 时间 | 2026-12-01 01:16–01:2x +08:00（门禁 `RUN_AT=2026-12-01 01:21:22`） |
+| 类型 | 门禁判据（控制器亲跑）· **零手写 `apps\**` / `packages\**`**（R1） |
+| 权威契约 | `docs\b39-plan.md` §5 第 2 行 + `AGENTS.md` R2 |
+| 判绿真值 | `reports\task51-gate\summary.txt`（`GATE_VERDICT=PASS`，逐字见 §3） |
+| 上一链同号文件 | `docs\relay\stage-2-inventory.md`（B32 链所写）→ `Move-Item` 到 `docs\relay\stage-2-inventory.prev-chain-b32-20261201.md`（**未删除**，R4） |
 
-> 裁决顺序（`docs\RELAY-ADAPTATION.md` §1）：用户当轮指令 > `AGENTS.md` 硬规则 > `docs\relay.json` 状态机 > `docs\AGENT-RELAY.md` 通用协议 > 会话口头推断。
+> 裁决顺序（`docs\RELAY-ADAPTATION.md` §1）：用户当轮指令 > `AGENTS.md` 硬规则 > `docs\relay.json` 状态机 > `docs\AGENT-RELAY.md` > `docs\b39-plan.md` > 本会话口头推断。
 
 ---
 
 ## 0. 背景与目标（**完整内容，不依赖外部转述**）
 
-**批次背景**：B32 =「学习管理页」大改（W1 core_db v5 schema + W2 core_data + W3 l10n 41 键 + W4 UI + B31 小修批次）。W4 把左导航第 06 项（学习管理，快捷键 `Ctrl+6`）的占位组件换成真页面 `LearningPage`，导致两处既有测试期望失效（全量红 2 例）。
+**批次背景**：B39 = 「待办池表单精简 + 列表完成勾选」。B38 已发布 1.2.3（`release\actlog-Setup-1.2.3_20261130-205847.exe`，23,007,426 B / sha16 `E6D8C745859541EF`）。B39 在不改 schema（`packages\core_db` / `packages\core_domain` 本批零改动）的前提下做两件事：① 待办池「新建待办」表单从 8 个输入精简到 4 个（标题 + 截止日期 + 紧急单选 + 重要单选），唯一动作按钮改为「加入主页计划」并**同时**建待办与落计划；② 列表最左侧新增「完成」列，可勾选完成，完成后行内显示 `✅` 且该待办从右栏消失。
 
-**上一环（stage 1）已完成**：修掉该回归 —— 5 处死 key 断言（`b17_nav_seven_test.dart` ×2、`nav_shortcut_test.dart` ×3）改断言真页面 `LearningPage` / key `learning-page-root`；改动由 worker 子会话执行（控制器零手写 `apps\**`）；控制器亲跑定向 `+10` 全绿、b16 `+7` 全绿、analyze 逐字 `No issues found!`，死 key 命中 = 0。证据：`reports\b32-stage-1-report.md`、`reports\b32-stage-1\{targeted,b16,analyze}.txt`。
+**上一环（stage 1）已完成**：M1–M5 五条盘上事实逐条复核通过；门禁白名单登记 4+1 行（只加行）；worker 两轮交付 `listWithDone()` / `markDone()` / 表单精简 / 「完成」列 / 8 个新 core_data 用例 / 3 个新 desktop 用例；控制器源码级复核 C2/C3/C4/C5/C6/C7/C9/C10/C11/C12 与 §4.3-A 全部达标；写集零越界（`PATHS=45 / PACKAGES_TOUCHED=0 / OUT_OF_SET=0`）。详见 `docs\relay\stage-1-inventory.md`。
 
-**本环目标**：由控制器亲跑全量权威门禁，坐实 B31+B32 合并树的四项硬基线（desktop 用例数、core_data / core_db / core_domain 数、四包 analyze 逐字、越界与写集与 ASCII 三条计数判据），为下一环的台账补登提供权威数字。
+**本环目标**（stage 2 = 门禁）：把 `reports\task51-gate.ps1` 的 `$expect` 与实测数对齐，然后**亲跑**一次全量门禁（四包 analyze + 四包全量测试 + 写集越界对拍 + `.ps1` ASCII 判据），产出 `GATE_VERDICT=PASS` 的运行时产物。
 
-**本环写集**：`reports\**`（含 `reports\task51-gate.ps1` 的白名单登记与 `reports\task51-gate\*` 产物、`reports\b32-gate-*.log`、`reports\b32-gate-report.md`）、`docs\relay\**`（链自身台账）。
+**本环写集**：
+- `reports\task51-gate.ps1`：**只改 `$expect` 的 core_data 一行**（258 → 266）。规则 / 阈值 / 白名单 / 注释一律未动。
+- `reports\task51-gate\*`：门禁运行时产物。
+- `docs\relay\stage-2-inventory.md`（本文件）、`docs\relay\stage-2-patch-*.json`、`docs\relay\next-relay-prompt.txt`（改写为 stage 3 版）、`docs\relay.json`（**仅经 `relay-ledger.ps1` CAS 通道**）。
+- **未碰** `apps\**` / `packages\**` 任何一行。
 
-**验收判据**：`reports\task51-gate\summary.txt` 显示 `GATE_VERDICT=PASS` / `GATE_FAILURES=0` / `DESKTOP_TESTS=1245` = `DESKTOP_EXPECTED=1245` / `CORE_DATA_TESTS=230` / `CORE_DB_TESTS=111` / `CORE_DOMAIN_TESTS=91` / 四包 analyze 逐字 `No issues found!` / `VIOLATIONS=0` / `OUT_OF_SET=0` / `PS1_ASCII_VIOLATIONS=0`。
-
----
-
-## 1. 执行方式
-
-- 门禁命令（两次，参数一致）：
-  `pwsh -NoProfile -ExecutionPolicy Bypass -File reports\task51-gate.ps1 -ExpectDesktopTests 1245 -ExcludePaths preview.png`
-- **R2 前置**：门禁脚本自带 `Move-Item` 缓存挪走（第 1 轮 `build_moved_20261129-183114`、第 2 轮 `build_moved_20261129-184818`，均**改名不删**）；`flutter test --concurrency 4` 由脚本第 92 行硬编码。
-- **并发前置检查**：开跑前 `tasklist` 确认无 dart / flutter 进程（上一会话遗留的 17:11 那次全量跑已自行退出）⇒ 无并发污染。
-- **`preview.png`**：工作树中为删除态，按 operator note 11 以 `-ExcludePaths preview.png` 排除；**未恢复、未删除**。
-- 镜像 `PUB_HOSTED_URL` / `FLUTTER_STORAGE_BASE_URL` 由门禁脚本进程内设置（第 28–29 行）。
+**验收判据**（plan §5 第 2 行）：`GATE_VERDICT=PASS` / `GATE_FAILURES=0` / `VIOLATIONS=0` / `OUT_OF_SET=0` / 四包 analyze 逐字 `No issues found!` / desktop = 实测数 / core_data = 258+M / core_db = 144 / core_domain = 91。判绿只认 `reports\task51-gate\summary.txt` 里的字面 `GATE_VERDICT=PASS`，**不接受退出码或控制台摘要转述**。
 
 ---
 
-## 2. 第 1 轮：唯一红灯 `OUT_OF_SET=3` —— 根因坐实
+## 1. 跑前前置：缓存改名（R2）
 
-结论字段归档于 `reports\task51-gate\summary.run1-b32-outofset3.txt`（原始 stdout `reports\b32-gate-run1-outofset3.log`）：
+| 项 | 值 |
+|---|---|
+| 旧路径 | `apps\desktop\build\test_cache\build` |
+| 新路径 | `apps\desktop\build\test_cache\build_stale_b39_gate_20261201-0120` |
+| 手法 | `Move-Item -LiteralPath ... -Destination ...`（**改名，不删**，R4） |
+| 盘上回读 | 旧路径 `Test-Path = False`；新路径 `Test-Path = True` |
 
-```
-GATE_VERDICT=FAIL   GATE_FAILURES=1   FAIL_ITEM=OUT_OF_SET=3
-DESKTOP_TESTS=1245  DESKTOP_EXPECTED=1245
-CORE_DATA_TESTS=230  CORE_DB_TESTS=111  CORE_DOMAIN_TESTS=91
-DESKTOP/CORE_DATA/CORE_DB/CORE_DOMAIN_ANALYZE 全 VERBATIM
-VIOLATIONS=0  OUT_OF_SET=3  PS1_ASCII_VIOLATIONS=0
-STATUS_LINES=78  HEAD=3f3ae2d  AHEAD=0  GATE_EXCLUDED=8  RUN_AT=2026-11-29 18:47:07
-```
-
-**八道测试 / analyze 判据全绿**（逐项 `EXIT=0`、`FAILS=0`；desktop 尾行逐字 `+1245: All tests passed!`；analyze 逐字 `No issues found! (ran in 10.3s)`；core_data `+230`、core_db `+111`、core_domain `+91` 各自 `All tests passed!`）。
-
-**根因（读盘核对）**：3 条路径在 `docs\b32-plan.md` §2 的 W1 写集 / 写集追认行里，**且已被门禁 `$pkgAllowed` 放行**（脚本第 569–571 行）⇒ `VIOLATIONS=0`；但同一脚本的路径白名单 `$patterns` 未登记 ⇒ 同一批文件在「packages 越界判据」里合法、在「路径白名单判据」里被判越界 ⇒ `OUT_OF_SET=3`。
-**性质 = 白名单名录遗漏，不是判据失败。**
+不挪则 desktop 全量测试会以 **OS Error 183** 挂死（R2 前置）。门禁脚本自带同样的挪缓存逻辑，本环已先行改名，故脚本输出 `CACHE_MOVED=NONE_ALREADY_MOVED`。
 
 ---
 
-## 3. 白名单登记（**未放宽任何判据**）
+## 2. 本环唯一的脚本改动（`$expect` 同步）
 
-在 `reports\task51-gate.ps1` 的 `$patterns` 内、B31/B32 登记块之后，补入且**仅**补入：
+| 判据 | 改前 | 改后 | 依据 |
+|---|---|---|---|
+| `$expect['core_data.test']` | `258` | **`266`** | stage 1 实测 core_data 全量 **266**（258 + 8 例 `todo_repository_test.dart`） |
+| `$expect['desktop.test']` | `$ExpectDesktopTests`（运行时传入） | **未改** | 命令行传 `1313`（stage 1 实测全量 1313） |
+| `$expect['core_db.test']` | `144` | **未改** | C13 schema FROZEN，core_db 本批零改动 |
+| `$expect['core_domain.test']` | `91` | **未改** | C13，core_domain 本批零改动 |
 
-```powershell
-  'packages/core_db/lib/core_db.dart',
-  'packages/core_db/lib/src/learning_seed.dart',
-  'packages/core_db/test/learning_v4_migration_test.dart',
-```
+**改动面自证**（盘上回读 `reports\task51-gate.ps1`）：
+- 全文 `266` 出现 **1** 次（= `$expect` 那一行）；`258` 出现 **1** 次（= B35 那条历史注释 `core_data 242 -> 258`，**按写集要求未动**）。
+- `$patterns` 末项仍是 `'reports/task51-gate.ps1'`；`$pkgAllowed` / `$excluded` / `$baseline` 均未动。
+- 编码：39,425 B / `NON_ASCII=0` / `BOM=False` / `CRLF=781` / `LF=781` / 裸 LF=0（`.ps1` 纯 ASCII + CRLF + 无 BOM，R2）。
 
-- 依据：`docs\b32-plan.md` §2（W1 写集 + 写集追认行），与 `$pkgAllowed` 既有条目逐条对齐。
-- **未动**：`$expect`（用例数等值判据）、`$baseline`、analyze 逐字判据、`VIOLATIONS` / `OUT_OF_SET` / `PS1_ASCII_VIOLATIONS` 计数判据、失败判定逻辑。
-- **同型先例**：AGENTS.md §3 记有 B18 / B19 逐字同款（首跑 `FAIL / OUT_OF_SET=1` ⇒ 登记后复跑 PASS，**未放宽任何判据**）。
-- **编码回读（盘上字节）**：登记后 `reports\task51-gate.ps1` = **689 CRLF / 0 裸 LF / 0 非 ASCII 字节 / 33,810 B**（登记前 680 / 0 / 0 / 33,192）⇒ 纯 ASCII + CRLF + 无 BOM 仍成立。
+**为什么 `$expect` 能改而其它规则不能改**：`AGENTS.md` / `RELAY-ADAPTATION.md` §4「门禁脚本的阈值与白名单属人工验收点，agent 不得自行修改」针对的是**阈值与白名单**；plan §5 第 2 行把「`$expect` 同步」明确划为本环写集，且只允许改 core_data 一行。⇒ 本环改动在授权范围内，规则 / 阈值 / 白名单 / 注释零改动。
 
 ---
 
-## 4. 第 2 轮：权威结论
-
-权威文件 `reports\task51-gate\summary.txt`（归档副本 `reports\task51-gate\summary.run2-b32-pass.txt`；原始 stdout `reports\b32-gate-full.log`，归档副本 `reports\b32-gate-run2-pass.log`）：
+## 3. 门禁结果（**盘上回读 `reports\task51-gate\summary.txt`，逐字**）
 
 ```
-GATE_VERDICT=PASS   GATE_FAILURES=0
-DESKTOP_TESTS=1245  DESKTOP_EXPECTED=1245
-CORE_DATA_TESTS=230  CORE_DB_TESTS=111  CORE_DOMAIN_TESTS=91
-四包 analyze 全 VERBATIM
-VIOLATIONS=0  OUT_OF_SET=0  PS1_ASCII_VIOLATIONS=0
-STATUS_LINES=80  HEAD=3f3ae2d  AHEAD=0  GIT_EXIT=0  PS1_SCAN_EXIT=0
-PS1_SCANNED=612  PS1_NEW_NON_ASCII=0
-RUN_AT=2026-11-29 19:06:10
+GATE_VERDICT=PASS
+GATE_FAILURES=0
+DESKTOP_TESTS=1313
+DESKTOP_BASELINE=1255
+DESKTOP_DELTA=58
+DESKTOP_EXPECTED=1313
+CORE_DATA_TESTS=266
+CORE_DB_TESTS=144
+CORE_DOMAIN_TESTS=91
+DESKTOP_ANALYZE=VERBATIM
+CORE_DATA_ANALYZE=VERBATIM
+CORE_DB_ANALYZE=VERBATIM
+CORE_DOMAIN_ANALYZE=VERBATIM
+VIOLATIONS=0
+OUT_OF_SET=0
+GATE_EXCLUDED=7
+STATUS_LINES=55
+HEAD=ac2baa4
+AHEAD=4
+GIT_EXIT=0
+PS1_SCAN_EXIT=0
+PS1_SCANNED=655
+PS1_NEW_NON_ASCII=0
+PS1_ASCII_FLIPPED=0
+PS1_MISSING_FROM_BASELINE=0
+PS1_ASCII_VIOLATIONS=0
+PS1_BASELINE_SHA16=5247D49A400CC3F9
+RUN_AT=2026-12-01 01:21:22
 ```
 
-- 首跑唯一红灯 `OUT_OF_SET=3` 已归零；其余判据两轮逐字一致。
-- 两轮受判路径集 `STATUS_PATHS`（各 40 条）完全一致；`STATUS_LINES` 78 → 80 的增量全部落在 `GATE_EXCLUDED=8` 排除域（`docs/relay/*` 等本链台账文件），不参与 `OUT_OF_SET` 判定。
-- **口径提醒**：脚本里的 `DESKTOP_BASELINE=596` / `DESKTOP_DELTA=649` 是历史常量；本批 desktop 增量口径 = 1236 → 1245（+9）。
+**逐条对照期望**：
+
+| 判据 | 期望 | 实测（盘上） | 判定 |
+|---|---|---|---|
+| `GATE_VERDICT` | `PASS` | `PASS` | ✅ |
+| `GATE_FAILURES` | `0` | `0` | ✅ |
+| `DESKTOP_TESTS` | `1313` | `1313`（`DESKTOP_EXPECTED=1313`） | ✅ |
+| `CORE_DATA_TESTS` | `266` | `266` | ✅ |
+| `CORE_DB_TESTS` | `144` | `144` | ✅ |
+| `CORE_DOMAIN_TESTS` | `91` | `91` | ✅ |
+| 四包 analyze | 逐字 `No issues found!` | `VERBATIM` ×4 | ✅ |
+| `VIOLATIONS`（越界写 packages） | `0` | `0` | ✅ |
+| `OUT_OF_SET`（越界写白名单外） | `0` | `0` | ✅ |
+| `PS1_ASCII_VIOLATIONS` | `0` | `0` | ✅ |
+
+**`DESKTOP_DELTA=58` 的口径**：脚本内建 `$baseline=1255` 是历史常量，其输出**不是本轮增量**（AGENTS.md R2 明写）。本批真实增量 = **1313 − 1310（B38 基线）= +3 例**（stage 1 新增 `b39_todo_pool_test.dart` 3 例）；core_data 真实增量 = **266 − 258 = +8 例**。
+
+**门禁日志末行（独立佐证，四个日志文件 mtime 均为本轮）**：
+
+| 产物 | mtime | 末行 |
+|---|---|---|
+| `reports\task51-gate\desktop.analyze.txt` | 2026-12-01 01:17:17 | `No issues found! (ran in 7.7s)` |
+| `reports\task51-gate\desktop.test.txt` | 2026-12-01 01:20:53 | `03:29 +1313: All tests passed!` |
+| `reports\task51-gate\core_data.analyze.txt` | 2026-12-01 01:20:55 | `No issues found!` |
+| `reports\task51-gate\core_data.test.txt` | 2026-12-01 01:20:59 | `00:02 +266: All tests passed!` |
+| `reports\task51-gate\core_db.analyze.txt` | 2026-12-01 01:21:02 | `No issues found!` |
+| `reports\task51-gate\core_db.test.txt` | 2026-12-01 01:21:16 | `00:11 +144: All tests passed!` |
+| `reports\task51-gate\core_domain.analyze.txt` | 2026-12-01 01:21:17 | `No issues found!` |
+| `reports\task51-gate\core_domain.test.txt` | 2026-12-01 01:21:19 | `00:00 +91: All tests passed!` |
+| `reports\task51-gate\ps1-ascii-check.txt` | 2026-12-01 01:21:22 | `PS1_ASCII_VIOLATIONS=0` |
+| `reports\task51-gate\summary.txt` | 2026-12-01 01:21:22 | `GATE_VERDICT=PASS` |
+
+**一次跑即绿**：期望值与实测值完全一致 ⇒ **无需第二次测量**（“计数不符才需二跑”的条款不触发）。
+
+---
+
+## 4. 写集零越界（门禁自带对拍）
+
+- `VIOLATIONS=0`（无越界写 `packages\**`）—— B39 新增的 `packages\core_data\lib\src\repositories.dart` 与 `packages\core_data\test\todo_repository_test.dart` 两处均在 `$pkgAllowed` 内（stage 1 已登记）。
+- `OUT_OF_SET=0`（无越界写白名单外路径）。
+- `STATUS_PATHS` 共 **45** 条，与 stage 1 对拍口径（`PATHS=45`）**一致** ⇒ 本环**未新增任何**改动路径；`GATE_EXCLUDED=7`（`docs\relay/*` / `docs\relay.json` / `docs\AGENT-RELAY.md` / `docs\RELAY-ADAPTATION.md` / `docs\RELAY-SOP.md` / `docs\plan-relay.md` / `docs\b15-plan.md`）。
+- `HEAD=ac2baa4 / AHEAD=4 / GIT_EXIT=0` —— 与 B38 收口时的 HEAD 一致；**本环零 git 写操作**（git commit / push / tag 属人工验收点）。
+
+**注**：`reports\` 在 `.gitignore` 第 46 行 ⇒ `reports\task51-gate.ps1` 的改动**不进入** `git status`，故不出现在 `STATUS_PATHS`（脚本 `$patterns` 末项对它已冗余但无害）。本环改动的可核对方式就是本文件 §2 的盘上回读。
 
 ---
 
 ## 5. 三档结论
 
-- **已验证**：B31+B32 合并树的全量门禁在**本轮实测**下转绿（desktop 1245 全通过、四包 analyze 逐字 `No issues found!`、core 230/111/91 全命中、`VIOLATIONS=0`、`OUT_OF_SET=0`、`PS1_ASCII_VIOLATIONS=0`）；desktop 基线 1236 → **1245（本批真实 +9）**；白名单登记只补名录不动判据，编码回读合规；两轮原始日志与结论文件均已分轮归档（不删）。
-- **推断**：本批 9 个新增 desktop 用例即 B32 学习管理页相关用例（新增文件 `b19_learning_page_test.dart` + `b19_learning_plan_dialog_test.dart` 为主，B31 侧多为既有文件改期望）。**逐条用例归属未核对**（只核对总数差 9）。
-- **未验证（诚实边界）**：
-  1. **B32 未打包、未装机、未做真机界面验收**；`release\` 顶层**仍只有 B30 的 `actlog-Setup-1.0.1.exe`**；AGENTS.md §3 的 **R3 分发真源行本环未动、仍为真源**（本环零 `AGENTS.md` 改动）。
-  2. **界面观感未由人肉眼确认**（本会话不能读图）；门禁只证明契约与回归，不证明观感。
-  3. **B31/B32 的 commit / push 未经授权**，本环零 git 写操作。
+- **已验证**：`GATE_VERDICT=PASS`（`reports\task51-gate\summary.txt`，`RUN_AT=2026-12-01 01:21:22`）；`GATE_FAILURES=0`；desktop **1313** / core_data **266** / core_db **144** / core_domain **91** 全绿（四个测试日志末行逐字 `All tests passed!`）；四包 analyze 逐字 `No issues found!`（四个 analyze 日志末行）；`VIOLATIONS=0` / `OUT_OF_SET=0` / `PS1_ASCII_VIOLATIONS=0`；缓存已改名保留（`build_stale_b39_gate_20261201-0120`）；本环唯一脚本改动 = `$expect` core_data 258 → 266（盘上回读确认，规则 / 阈值 / 白名单 / 注释零改动）；本环零手写 `apps\**` / `packages\**`、零 git 写操作。
+- **推断**：窄窗横向溢出行为 —— 新增「完成」列后固定列宽合计 470，1400/1600 宽 surface 下测试通过，**真机窄窗未取证**（stage 1 登记项，本环沿用，不重复推断）。
+- **未验证**：1.2.4 出包（stage 3）；装机 + 真机取证（stage 4）；台账 §11.60 与 `AGENTS.md` §7 / R2 基线补登（stage 5）；git commit / push / tag / 站内替换（人工验收点，stage 6）。`docs\b39-plan.md` §5.1 第 2 环的两个复选框**本环未勾** —— 该文件的复选框与 §7 收口记录归 stage 5 写集（plan §5 第 5 行），避免双写者竞态。
 
 ---
 
-## 6. 下一环（stage 3 = ledger-and-agents-writeback）
+## 6. 工具坑（写给后续环）
 
-- 写集：`AGENTS.md`（§2 R2 阶梯末步 + R2 core 基线行 + §7 当前状态快照；**R3 分发真源行禁动**）、`docs\handoff-ledger-b9-w4.md`（追加 §11.46，条目内自带完整背景/目标/进度/计划/裁决）、`docs\b32-plan.md`（§5 复选框等长替换；§6 禁触）。
-- 要写入的权威数字：desktop **1245**（阶梯末步 1236 → 1245，+9）、core_data **230**、core_db **111**、core_domain **91**、四包 analyze 逐字 `No issues found!`、三条计数判据全 0。
-- 诚实边界必须写进 §7 快照与台账条目：B32 未打包未装机未肉眼验收，当前可分发包仍是 B30 的 `actlog-Setup-1.0.1.exe`。
-- 产物：`docs\relay\b32-stage-3-report.md`；随后台账回写 + `session_create` 开 stage 4（commit-brief-and-stop）+ `relay-lock.ps1 -Action adopt`。
-
----
-
-## 7. 本轮工具坑（写给后续环）
-
-1. **门禁首跑红灯先分清「判据红」与「名录红」**：把红灯文件逐条对 `docs\b32-plan.md` §2 写集表 + 门禁 `$pkgAllowed` 交叉；两处都认 ⇒ 名录遗漏（登记即可，**不得改 `$expect` / 阈值 / 判定逻辑**）。
-2. **`reports\` 被 `.gitignore` 第 46 行整目录忽略** ⇒ 门禁输出永远不会进 `STATUS_PATHS`，更不会触发 `OUT_OF_SET`；排查时不必去猜 `reports\`。
-3. **`.ps1` 编辑后必须回读字节**（CRLF 数 / 裸 LF 数 / 非 ASCII 字节数）才算数。
-4. **本地硬安全策略**：`cd` 之后接写/删目标会被拦 ⇒ bash 层用绝对路径、不 `cd`。
-5. **本机 shell 是 PowerShell**（`ls` = `Get-ChildList`… 实为 `Get-ChildItem`，`2>/dev/null` 被当重定向），Git 自带 `head` / `grep` 可用。
-6. **`Tee-Object` 可同时拿屏幕输出与盘上 raw log**，但同路径再跑会覆盖 ⇒ 每轮开工前先把上一轮产物复制成带轮次的归档名（R4：不删）。
-7. **PowerShell 函数不要 `return $code` 同时 `Write-Output` 报告行**（stage 1 踩过）：报告行进返回值 ⇒ 调用方拿数组与 `0` 比较必不等 ⇒ 绿色跑打印假 FAIL。
+1. **本机 shell 是 PowerShell** —— `if [ -d ... ]`、`2>/dev/null`、`&&` 链会直接报错（`Out-File: Could not find a part of the path 'F:\dev\null'` / `if 语句中的 if 后缺少 ( )`）。用 PowerShell 语法。
+2. **`cd` 会被本地硬安全策略拦** —— `bash: Local hard safety policy blocked bash: write/delete targets cannot be verified safely after a command working directory change`；改用 `git -C <绝对路径>` + 绝对路径参数。
+3. **目录 `Move-Item` 带变量会被拦** —— 报 `recursive write/delete target cannot be verified inside the workspace`；改成两条**字面路径**、`-LiteralPath`、单条命令即可通过。
+4. **别整目录列举 `apps\desktop\build`** —— 有几百个历史 `build_*` 残留，一次 `Get-ChildItem` 就能把上下文打爆；只看具体文件名 + `-Tail`。
+5. **`reports\` 被 `.gitignore` 第 46 行忽略** ⇒ `reports\` 下的改动**永远不进** `git status` / `OUT_OF_SET`；要证明改了，只能盘上回读文件内容 + 编码自证。
+6. **`relay-ledger.ps1` 的 `stage_done` 查找发生在 `append_stage` 之前** —— 同一个 patch 里不能既 `append_stage` 又 `stage_done`（会 `stage_not_found`），必须拆成两次 commit（先 append，后 done）。
+7. **上一链可能已占用 `docs\relay\stage-N-inventory.md`** —— 写前先 `Test-Path`；命中则 `Move-Item` 改名归档（`.prev-chain-<批次>-<日期>`），**不删**（R4），再写本环文件。
+8. **判绿只认产物文件** —— 控制台 `GATE_VERDICT=PASS` 与退出码 0 都不算证据，必须 `Get-Content reports\task51-gate\summary.txt` 回读到字面行。
 
 ---
 
-## 8. 台账写回记录（本环）
+## 7. 下一环（stage 3 = 出包 1.2.4）
 
-| 项 | 值 |
-|---|---|
-| 提交前 sha256 | `5D8FB4349D663F5447930D2234B80C3AC2478FBCEDFAFB2A657F7C998A943FCB` |
-| patch A（`append_stage` id=2） | `docs\relay\b32-stage-2-patch-append.json` → `LEDGER_DRYRUN verified=true` → `LEDGER_COMMITED stages=1->2` |
-| 提交后 sha256 | `C15DC29D4A2E16C19B32F48C3F8A3813AA6BE5D6E91668B0508FF0307CEAC375` |
-| patch B（`stage_done=2` + `stage_fields.acceptance` + notes + ledger_docs + `current_stage` 2→3） | `docs\relay\b32-stage-2-patch-done.json` → `LEDGER_DRYRUN verified=true` → `LEDGER_COMMITED stages=2->2 sessions=1->2 notes=3->4 current_stage=2->3` |
-| patch B 后 sha256 | `5C35DD00E65B993A41C4A22839EEEC31BCF7A14D4C0A3E6CF2308E251EF7875F` |
-| patch C（`next_session_id` + 交棒说明） | `docs\relay\b32-stage-2-patch-handoff.json` → `LEDGER_DRYRUN verified=true` → `LEDGER_COMMITED notes=4->5 current_stage=3->3` |
-| 交棒后 sha256 | `C70E8CF24EB78ABCE777166803E105059E1A1EA17D08BDCCCF55C4B34C4E275D` |
-| 链锁过户 | `LOCK_ADOPTED holder=mvs_545bf303007345a3ae10f86568f8d4b9 prev_holder=mvs_d14a3762abee43abb3bee74d74d11af6` |
-| 台账末态 | `status=running current_stage=3 max_stages=4 stages=1:done,2:done sessions=2 notes=5` |
+- **写集**（plan §5 第 3 行）：`release\*`、`reports\b39-*`。
+- **验收**：① `release\actlog-Setup-1.2.4_*.exe` 存在；② 字节数 + sha256 / sha16 **当场盘上回读**；③ 1.2.3 改名归档到 `reports\_release_archive_b39\`（R4 不删）。
+- **可复用装置（不要重造，plan §2.4）**：`reports\b38-pkg-build.ps1`（改版本号即用）、`tools\build\make_installer.ps1 -Version '1.2.4'`。
+- **铁律**：`flutter build windows --release` 与打包是**严格两步**；`make_installer.ps1` **从不编译**，只打包现有构建树 ⇒ 必须先 build 再 installer，否则会打出旧树（坑 110：启动器 `actlog.exe` 恒定，**不得作判据**，判据取 `data\app.so` 字节数 + sha16）。
+- **人工验收点**：`release\` 下的包**不自动分发**、不做站内替换、不做 git commit / push / tag（stage 6 停在人工验收点）。

@@ -1,0 +1,16 @@
+{
+  "stage_done": 1,
+  "stage_fields": {
+    "session_id": "mvs_dc75ca8917804f7d8da809e924f20958",
+    "inventory_doc": "docs\\relay\\stage-1-inventory.md",
+    "worker_report": "reports\\b39-w1-report.md",
+    "verdict": "PASS",
+    "desktop_tests": "1313 all passed, 0 failures (two full runs, logs b39_full2.log / b39_full3.log)",
+    "package_tests": "core_data=266 core_db=144 core_domain=91 all passed",
+    "analyze": "core_data/core_db/core_domain/desktop all verbatim 'No issues found!'",
+    "writeset_check": "PACKAGES_TOUCHED=0 OUT_OF_SET=0 (PATHS=45, replicated gate algorithm)",
+    "contract_review": "controller source-level review of C2/C3/C4/C5/C6/C7/C9/C10/C11/C12 and plan 4.3-A all PASS",
+    "open_items": "axis chip keys sit on a KeyedSubtree shell; narrow-window overflow not evidenced on a real machine"
+  },
+  "bump_current_stage": true
+}

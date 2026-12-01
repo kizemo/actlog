@@ -1,0 +1,26 @@
+{
+  "stage_done": 3,
+  "stage_fields": {
+    "session_id": "mvs_4ea6c24e1569476c936491c23e3313b4",
+    "inventory_doc": "docs\\relay\\stage-3-inventory.md",
+    "verdict": "PASS",
+    "version_bump": "1.2.3+4 -> 1.2.4+5 done by worker mvs_589745a3ad6f4cc5b74fbc4c513166fa (pubspec.yaml / app_version.dart / task46_font_version_test.dart); the two learning-page test files were synced literal-only by worker mvs_ff5d601a598544e0abd190d6e53e72c3 (test(/expect( counts unchanged); controller hand-edits under apps\\** = 0",
+    "gate_artifact": "reports\\task51-gate\\summary.txt",
+    "gate_run_at": "2026-12-01 01:38:26",
+    "desktop_tests": "1313 = DESKTOP_EXPECTED (same count as the pre-bump tree: the literal sync added/removed no case)",
+    "package_tests": "core_data=266 core_db=144 core_domain=91 all passed",
+    "analyze": "core_data/core_db/core_domain/desktop all verbatim 'No issues found!'",
+    "violations": "VIOLATIONS=0 OUT_OF_SET=0 PS1_ASCII_VIOLATIONS=0 STATUS_LINES=60 (up from 45; every added path is inside the gate whitelist)",
+    "gate_script_change": "none - reports\\task51-gate.ps1 untouched this stage (no threshold or whitelist relaxation); the re-run was registered as write-set row 10 only",
+    "package": "release\\actlog-Setup-1.2.4_20261201-013949.exe = 23,006,194 B / sha256 CE438B55F13A15753F1DA678A8BD08B5E9F00C0702408937EEDB01BCEBC6F244 / sha16 CE438B55F13A1575 (mtime 2026-12-01 01:40:19); built by flutter build windows --release then tools\\build\\make_installer.ps1 -Version 1.2.4",
+    "rebuild_criterion": "data\\app.so sha16 C2E93BD1A4DAD046 != B38 tree B4147B515BD33EEB => confirmed rebuild; the byte size 9,814,920 B is identical across B37/B38/B39 and therefore carries NO discriminating power",
+    "archive": "actlog-Setup-1.2.3_20261130-205847.exe Move-Item (renamed, not deleted) to reports\\_release_archive_b39\\ = 23,007,426 B / sha16 E6D8C745859541EF, byte-identical to the B38 source package",
+    "release_layout": "release\\ top level holds exactly 1 exe (the 1.2.4 package); the 8 legacy payload_* staging dirs are kept per R4",
+    "writeset_check": "controller hand-edits under apps\\** and packages\\** = 0; zero git write ops; no site/GitHub release",
+    "open_items": "install + real-machine UI evidence deferred to stage 4; git commit/push/tag and site/GitHub Release are human acceptance points (not done); plan checkbox and AGENTS.md ledger rows deferred to stage 5"
+  },
+  "ledger_docs_append": [
+    "docs\\relay\\stage-3-inventory.md"
+  ],
+  "bump_current_stage": true
+}

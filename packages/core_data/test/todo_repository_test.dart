@@ -451,4 +451,190 @@ void main() {
       expect(await scalar('SELECT COUNT(*) FROM oplog'), 0);
     });
   });
+
+  // ===========================================================================
+  // listWithDone（B39）
+  // ===========================================================================
+  // 列表页要给「完成」列画 ✅，就必须看得见已完成的行；但它不是垃圾桶：
+  // cancelled / archived / 已删除都不该出现在池子里。
+  group('TodoRepository.listWithDone', () {
+    test('带上已完成的、排除 cancelled / archived / 已删除', () async {
+      await seedTodo(id: 't-open', title: '还没做', createdAt: 100);
+      await seedTodo(
+        id: 't-done',
+        title: '做完了',
+        status: TodoStatus.done.code,
+        createdAt: 200,
+      );
+      await seedTodo(
+        id: 't-cancelled',
+        title: '取消了',
+        status: TodoStatus.cancelled.code,
+        createdAt: 300,
+      );
+      await seedTodo(
+        id: 't-archived',
+        title: '归档了',
+        status: TodoStatus.archived.code,
+        createdAt: 400,
+      );
+      await seedTodo(
+        id: 't-deleted',
+        title: '删了',
+        createdAt: 500,
+        deletedAt: 900,
+      );
+
+      final todos = await repos.todo.listWithDone();
+
+      expect(todos.map((t) => t.id), <String>['t-open', 't-done']);
+      expect(todos.last.status, TodoStatus.done);
+    });
+
+    test('与 listOpen 同序：created_at 升序、id 破平局', () async {
+      // 故意乱序插入，且两条 created_at 相同。
+      await seedTodo(id: 'b', title: '同刻二', createdAt: 1000);
+      await seedTodo(id: 'c', title: '第三', createdAt: 2000);
+      await seedTodo(
+        id: 'a',
+        title: '同刻一',
+        status: TodoStatus.done.code,
+        createdAt: 1000,
+      );
+
+      expect(
+        (await repos.todo.listWithDone()).map((t) => t.id),
+        <String>['a', 'b', 'c'],
+      );
+      expect(
+        (await repos.todo.listOpen()).map((t) => t.id),
+        <String>['b', 'c'],
+        reason: '同一套排序口径：摘掉 done 之后顺序不变',
+      );
+    });
+
+    test('空池返回空列表', () async {
+      expect(await repos.todo.listWithDone(), isEmpty);
+    });
+  });
+
+  // ===========================================================================
+  // markDone（B39）
+  // ===========================================================================
+  group('TodoRepository.markDone', () {
+    test('open → done：写 status / completed_at，从 listOpen 退出', () async {
+      final todoId = await seedTodo(id: 't-done-me', title: '勾掉我', rev: 7);
+
+      await repos.todo.markDone(todoId);
+
+      final row = await todoRow(todoId);
+      expect(row.status, TodoStatus.done.code);
+      expect(row.completedAt, isNotNull);
+      expect(row.updatedAt, row.completedAt, reason: '一次写入只留一个时间戳');
+      expect(row.deletedAt, isNull, reason: '完成 ≠ 删除，不写墓碑');
+      expect(await repos.todo.listOpen(), isEmpty);
+      expect((await repos.todo.listWithDone()).single.id, todoId);
+    });
+
+    test('恰好留一条 todo upsert 的 oplog，payload 带 completed_at', () async {
+      final todoId = await seedTodo(id: 't-done-oplog', title: '留痕');
+
+      await repos.todo.markDone(todoId);
+
+      expect(
+        await scalar(
+          "SELECT COUNT(*) FROM oplog WHERE entity_table = 'todo' "
+          "AND entity_id = '$todoId' AND op = 'upsert'",
+        ),
+        1,
+      );
+      final payload = await scalar(
+        "SELECT payload FROM oplog WHERE entity_table = 'todo' "
+        "AND entity_id = '$todoId'",
+      );
+      expect(payload, contains('completed_at'));
+      expect(payload, contains('done'));
+    });
+
+    test('二次 markDone 幂等：completed_at 不变、不写第二笔', () async {
+      final todoId = await seedTodo(id: 't-twice-done', title: '勾两次');
+      await repos.todo.markDone(todoId);
+      final first = await todoRow(todoId);
+
+      await repos.todo.markDone(todoId);
+
+      final after = await todoRow(todoId);
+      expect(after.completedAt, first.completedAt,
+          reason: 'completed_at 保留首次勾选的时间');
+      expect(after.updatedAt, first.updatedAt);
+      expect(
+        await scalar(
+          "SELECT COUNT(*) FROM oplog WHERE entity_table = 'todo' "
+          "AND entity_id = '$todoId'",
+        ),
+        1,
+        reason: '幂等路径直接返回，不再落 oplog',
+      );
+    });
+
+    test('不碰 plan_item：已有计划行的完成状态与 done_at 都不变', () async {
+      final todoId = await seedTodo(id: 't-done-plan', title: '有计划行');
+      final planItemId = await repos.todo.pullToPlan(todoId, _today);
+
+      await repos.todo.markDone(todoId);
+
+      final plan = (await repos.planItem.listByDate(_today)).single;
+      expect(plan.id, planItemId);
+      expect(plan.status, PlanStatus.pending.code);
+      expect(
+        await scalar('SELECT COUNT(*) FROM plan_item WHERE done_at IS NOT NULL'),
+        0,
+        reason: '池子里的勾选不替用户确认某一天的执行（C7）',
+      );
+    });
+
+    test('不存在 / 已删除 / cancelled / archived 一律 StateError 且不写任何行',
+        () async {
+      await expectLater(
+        () => repos.todo.markDone('t-missing'),
+        throwsA(isA<StateError>()),
+      );
+
+      for (final status in <TodoStatus>[
+        TodoStatus.cancelled,
+        TodoStatus.archived,
+      ]) {
+        final id = await seedTodo(
+          id: 't-${status.code}-done',
+          title: '状态 ${status.code}',
+          status: status.code,
+          createdAt: 100,
+        );
+        await expectLater(
+          () => repos.todo.markDone(id),
+          throwsA(isA<StateError>()),
+          reason: 'status=${status.code} 不该被标记完成',
+        );
+        expect((await todoRow(id)).status, status.code);
+      }
+
+      final gone = await seedTodo(
+        id: 't-gone-done',
+        title: '已删除',
+        deletedAt: 4242,
+        createdAt: 10,
+      );
+      await expectLater(
+        () => repos.todo.markDone(gone),
+        throwsA(isA<StateError>()),
+      );
+      expect((await todoRow(gone)).deletedAt, 4242);
+
+      expect(await scalar('SELECT COUNT(*) FROM oplog'), 0);
+      expect(
+        await scalar("SELECT COUNT(*) FROM todo WHERE status = 'done'"),
+        0,
+      );
+    });
+  });
 }

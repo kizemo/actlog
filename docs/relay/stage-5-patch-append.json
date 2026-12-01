@@ -1,0 +1,9 @@
+{
+  "append_stage": {
+    "id": 5,
+    "title": "B39 stage 5: write the B39 closeout back into the ledger - AGENTS.md pit 146 (sleep / clock jump) + section 7 snapshot + R2 baseline lines + R3 source line, the plan 5.1 checkboxes, handoff-ledger section 11.60, and the stage-6 brief",
+    "session_id": "mvs_bf27d08bee224c1ca022d57aa9c4dc02",
+    "scope": "AGENTS.md (section 5 pit 146, section 7 snapshot, R2 baseline lines, R3 source line), docs\\handoff-ledger-b9-w4.md (append section 11.60 only), docs\\b39-plan.md (section 5.1 checkboxes only), docs\\relay\\stage-5-inventory.md, docs\\relay\\stage-5-patch-append.json, docs\\relay\\stage-5-patch-done.json, docs\\relay\\stage-5-patch-next.json, docs\\relay\\next-relay-prompt.txt",
+    "plan_doc": "docs\\b39-plan.md"
+  }
+}

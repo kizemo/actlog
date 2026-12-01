@@ -1,0 +1,128 @@
+{
+  "goal": "B32 learning management page closeout: fix nav regression, full gate, ledger writeback, commit brief",
+  "plan_doc": "docs\\b32-plan.md",
+  "workspace_dir": "F:\\soft\\00selfmade\\practilog",
+  "auto_relay": true,
+  "max_stages": 4,
+  "started_at": "2026-11-29T17:36:30.9838488+08:00",
+  "started_by": "start-relay.ps1",
+  "protocol": "docs\\AGENT-RELAY.md",
+  "adaptation_note": "docs\\RELAY-ADAPTATION.md",
+  "concurrency": "relay-lock.ps1 (atomic CreateNew) + one in_progress stage at a time",
+  "next_stage_target": "B32 learning management page closeout: fix nav regression, full gate, ledger writeback, commit brief",
+  "model_policy": {
+    "preferred": "minimax/MiniMax-M3",
+    "fallback_day": "custom_provider:provider-aa5659/auto",
+    "fallback_night": "custom_provider:provider-aa5659/deepseek-v4.1-flash-1017",
+    "fallback_day_window": "08:00-19:00 Asia/Shanghai",
+    "fallback_night_window": "19:01-08:00 Asia/Shanghai",
+    "effort_note": "session_create has no effort field; never pass it."
+  },
+  "human_checkpoints": [
+    "git commit / push / tag",
+    "release or distribution of artifacts",
+    "deletion or overwrite of user data",
+    "changes to user level hooks or provider config",
+    "paid, quota, account or permission decisions",
+    "ambiguous or contradictory acceptance criteria",
+    "write set conflict with a concurrent session"
+  ],
+  "stop_conditions": [
+    "all acceptance criteria closed and gate green",
+    "human checkpoint hit -> status=blocked",
+    "current_stage >= max_stages -> status=blocked",
+    "same acceptance failed twice -> status=blocked",
+    "two consecutive stages over the tool call budget -> status=blocked"
+  ],
+  "next_session_id": "mvs_65d4969420af4008815a780e46132b3b",
+  "stages": [
+    {
+      "id": 1,
+      "title": "fix-nav-placeholder-regression",
+      "session_id": "mvs_fd5e90216a54464fb142d6d6c05bd5",
+      "deliverable": "reports/b32-stage-1-report.md",
+      "acceptance": "PASS - controller-side rerun: targeted +10 all green, b16 +7 all green, analyze No issues found!",
+      "status": "done",
+      "finished_at": "2026-11-29T18:14:56.6315525+08:00"
+    },
+    {
+      "id": 2,
+      "title": "full-authoritative-gate",
+      "session_id": "mvs_d14a3762abee43abb3bee74d74d11af6",
+      "deliverable": "reports/b32-gate-report.md",
+      "acceptance": "PASS - controller ran reports/task51-gate.ps1 twice with -ExpectDesktopTests 1245 -ExcludePaths preview.png: run1 = FAIL with exactly one red light FAIL_ITEM=OUT_OF_SET=3 (whitelist registry omission, proved on disk), then exactly 3 paths were registered in $patterns with no criterion relaxed, run2 = GATE_VERDICT=PASS / GATE_FAILURES=0 / DESKTOP_TESTS=1245 = DESKTOP_EXPECTED=1245 / CORE_DATA_TESTS=230 / CORE_DB_TESTS=111 / CORE_DOMAIN_TESTS=91 / four analyze verdicts VERBATIM 'No issues found!' / VIOLATIONS=0 / OUT_OF_SET=0 / PS1_ASCII_VIOLATIONS=0 (RUN_AT=2026-11-29 19:06:10)",
+      "status": "done",
+      "finished_at": "2026-11-29T19:09:22.8778929+08:00"
+    },
+    {
+      "id": 3,
+      "title": "ledger-and-agents-writeback",
+      "session_id": "mvs_545bf303007345a3ae10f86568f8d4b9",
+      "deliverable": "docs/relay/b32-stage-3-report.md",
+      "acceptance": "PASS - controller wrote exactly the three declared targets and nothing else, zero product-code changes. (a) AGENTS.md: section 2 R2 desktop current baseline +1236 -> +1245, stale marker -> +1245, ladder tail appended '1236(B30 +11) -> 1245(B32 +9)', core_data row corrected +204 -> +230, a NEW core_db row +111 added, section 7 current-state snapshot extended with the B32 closeout entry; the R3 distribution truth block stayed byte-identical (sha16 0C932429AC143FEE before == after, only line-number displacement 58..168 -> 60..170); AGENTS.md re-read from disk = 465216 bytes, 736 lines, pure LF, 0 CRLF, no BOM. (b) docs/b32-plan.md: section 5 checkboxes ticked by equal-length replacement only, file length unchanged at 11628 bytes, 6 ticked and 1 left unticked (the B31/B32 commit+push line needs the user's same-turn authorization), section 6 untouched. (c) docs/handoff-ledger-b9-w4.md: section 11.46 appended with full background, goal, progress, plan and verdict inside the entry, CRLF endings, 0 bare LF, 415985 bytes. analyze re-verified in this stage for all four packages: 4/4 verbatim 'No issues found!', exit 0.",
+      "status": "done",
+      "finished_at": "2026-11-29T19:38:18.0065181+08:00"
+    },
+    {
+      "id": 4,
+      "title": "commit-brief-and-stop",
+      "session_id": "mvs_65d4969420af4008815a780e46132b3b",
+      "deliverable": "docs/relay/b32-stage-4-commit-brief.md",
+      "acceptance": "PASS - stage 4 produced the human-facing commit brief and stopped the chain at the git checkpoint. Written by the stage-4 session mvs_65d4969420af4008815a780e46132b3b, zero product-code changes and zero git write operations (commit, push, tag, stash and checkout are human checkpoints and were all left undone). (a) docs/relay/b32-stage-4-commit-brief.md: the exact git commands (git add with the 39 batch paths, git commit -F reports/b32-stage-4/commit-message-A.txt, git push origin main), the commit message text, the three-way file split (A = B31+B32 batch payload 39 paths; B = relay-kit artifacts 45 paths that must not be swept in; C = unrelated pre-existing working-tree state 2 paths, the preview.png deletion and docs/incident-20261125-phantom-rollback.md), and a how-to-verify section carrying the measured counts desktop 1245 / core_data 230 / core_db 111 / core_domain 91 plus the gate re-run command. (b) docs/relay/b32-stage-4-inventory.md: the full process ledger, evidence paths, file fingerprints and the 86-line porcelain appendix. (c) Verification: ledger validation passed (status=running, current_stage=4, max_stages=4, stages 1-3 done, relay lock holder = this session); the stage 3 deliverables were re-read from disk with matching sha16 (AGENTS.md A08E56E964D6B8FA / 465216 bytes, docs/b32-plan.md 5F040024669643D5 / 11628 bytes, docs/handoff-ledger-b9-w4.md B7D98348376A254A / 415985 bytes); the authoritative gate was read back from reports/task51-gate/summary.txt (GATE_VERDICT=PASS, GATE_FAILURES=0, DESKTOP_TESTS=1245 = DESKTOP_EXPECTED=1245, CORE_DATA_TESTS=230, CORE_DB_TESTS=111, CORE_DOMAIN_TESTS=91, four analyze verdicts VERBATIM, VIOLATIONS=0, OUT_OF_SET=0, PS1_ASCII_VIOLATIONS=0, RUN_AT=2026-11-29 19:06:10, HEAD=3f3ae2d); git facts were read with read-only commands only (origin = https://github.com/kizemo/actlog.git, branch = main, HEAD = 3f3ae2d, porcelain lines 86 = 39 + 45 + 2). Honest boundary that survives into the brief: B32 is NOT packaged, NOT installed and NOT visually accepted by a human; release/ still holds only the B30 actlog-Setup-1.0.1.exe.",
+      "status": "done",
+      "finished_at": "2026-11-29T19:42:53.3786542+08:00"
+    }
+  ],
+  "ledger_docs": [
+    "docs\\relay\\stage-1-inventory.md",
+    "reports/b32-stage-1-report.md",
+    "reports/b32-stage-1-verify.ps1",
+    "reports/b32-gate-report.md",
+    "reports/b32-gate-full.log",
+    "reports/task51-gate/summary.txt",
+    "reports/task51-gate/summary.run2-b32-pass.txt",
+    "reports/task51-gate/summary.run1-b32-outofset3.txt",
+    "reports/b32-gate-run1-outofset3.log",
+    "reports/b32-gate-run2-pass.log",
+    "docs/relay/stage-2-inventory.md",
+    "docs/relay/b32-stage-3-report.md",
+    "docs/relay/stage-3-inventory.md",
+    "docs/relay/next-relay-prompt.txt",
+    "reports/b32-stage-3/writeback-final.ps1",
+    "reports/b32-stage-3/writeback-plan-ledger.ps1",
+    "reports/b32-stage-3-verify.ps1",
+    "docs/relay/b32-stage-4-commit-brief.md",
+    "docs/relay/b32-stage-4-inventory.md",
+    "reports/b32-stage-4/commit-message-A.txt",
+    "reports/b32-stage-4/commit-message-B.txt"
+  ],
+  "blocked_on": [
+    null,
+    "git commit and push require user authorization in the initiating session"
+  ],
+  "current_stage": 5,
+  "sessions": [
+    "mvs_fd5e90216a54464fb142d6d6c05bd5",
+    "mvs_d14a3762abee43abb3bee74d74d11af6",
+    "mvs_545bf303007345a3ae10f86568f8d4b9",
+    "mvs_65d4969420af4008815a780e46132b3b",
+    "mvs_ed9d78390b20444c8ef52f76c37d677d"
+  ],
+  "status": "done",
+  "notes": [
+    null,
+    "B32 stage 1 (2026-11-29): fix nav placeholder regression. Root cause: B32 W4 replaced _LearningPlaceholder (key learning-placeholder) with the real LearningPage (key learning-page-root); two existing test files still asserted the dead key (5 assertion sites: b17_nav_seven_test.dart x2, nav_shortcut_test.dart x3). Pre-fix evidence reports/b32-desktop-test.log lines 24-26 and 54-56 (Found 0 widgets with key learning-placeholder). Fix applied by a worker sub-session (R1: controller never edits apps/**); write set = apps/desktop/test/b17_nav_seven_test.dart + apps/desktop/test/nav_shortcut_test.dart only. Controller-side re-verified with reports/b32-stage-1-verify.ps1 (pure ASCII, CRLF). 4 stray worker logs under apps/desktop moved (not deleted) to reports/b32-stage-1/. No git write operation performed.",
+    "B32 stage 1 handoff (2026-11-29 18:1x): stage 1 done, stage 2 session created as mvs_d14a3762abee43abb3bee74d74d11af6 (workspace_dir F:\\soft\\00selfmade\\practilog, model minimax/MiniMax-M3, turn.mode=activated). Lock adopted to that session id. Stage 2 scope = full-authoritative-gate: run reports/task51-gate.ps1 with -ExpectDesktopTests 1245 -ExcludePaths preview.png, expect GATE_VERDICT=PASS / DESKTOP_TESTS=1245 / CORE_DATA=230 / CORE_DB=111 / CORE_DOMAIN=91 / four analyze verbatim / VIOLATIONS=0 / OUT_OF_SET=0 / PS1_ASCII_VIOLATIONS=0. Stage 1 evidence: reports/b32-stage-1-report.md, reports/b32-stage-1/{targeted,b16,analyze}.txt, STAGE1_VERDICT=PASS, placeholder matches 0.",
+    "B32 stage 2 (2026-11-29): full authoritative gate, run by the controller. Command: pwsh -NoProfile -ExecutionPolicy Bypass -File reports/task51-gate.ps1 -ExpectDesktopTests 1245 -ExcludePaths preview.png (flutter test --concurrency 4 is hardcoded at script line 92; the test cache is renamed by Move-Item at lines 18-26, never deleted; mirrors PUB_HOSTED_URL / FLUTTER_STORAGE_BASE_URL are set in-process at lines 28-29; no dart/flutter process was alive before the run, so there was no concurrent contamination). RUN 1 (18:31-18:47) verdict FAIL with exactly one red light: GATE_VERDICT=FAIL / GATE_FAILURES=1 / FAIL_ITEM=OUT_OF_SET=3, while every other criterion was already green (DESKTOP_TESTS=1245 = DESKTOP_EXPECTED=1245, CORE_DATA=230, CORE_DB=111, CORE_DOMAIN=91, four analyze verdicts verbatim 'No issues found!', VIOLATIONS=0, PS1_ASCII_VIOLATIONS=0). Root cause proved by reading disk, not by inference: the 3 files (packages/core_db/lib/core_db.dart, packages/core_db/lib/src/learning_seed.dart, packages/core_db/test/learning_v4_migration_test.dart) are declared in-set by docs/b32-plan.md section 2 (W1 write set plus the controller write-set endorsement line) and are already admitted by the gate's $pkgAllowed (script lines 569-571, hence VIOLATIONS=0), but the path whitelist $patterns never registered them -> whitelist registry omission, not a criterion failure. The controller then registered exactly those 3 paths in $patterns right after the B31/B32 block; $expect, $baseline, every threshold, the analyze verbatim rule, the three counter criteria and the failure verdict logic stayed byte-untouched; encoding was re-read from disk after the edit: 689 CRLF / 0 bare LF / 0 non-ASCII bytes / 33810 bytes (before: 680 / 0 / 0 / 33192), so pure ASCII + CRLF + no BOM still holds. RUN 2 (18:48-19:06) verdict PASS: GATE_VERDICT=PASS, GATE_FAILURES=0, OUT_OF_SET=0, DESKTOP_TESTS=1245 = DESKTOP_EXPECTED=1245, CORE_DATA_TESTS=230, CORE_DB_TESTS=111, CORE_DOMAIN_TESTS=91, DESKTOP/CORE_DATA/CORE_DB/CORE_DOMAIN_ANALYZE all VERBATIM, VIOLATIONS=0, PS1_ASCII_VIOLATIONS=0, PS1_SCANNED=612, PS1_NEW_NON_ASCII=0, STATUS_LINES=80, HEAD=3f3ae2d, AHEAD=0, GIT_EXIT=0, PS1_SCAN_EXIT=0, RUN_AT=2026-11-29 19:06:10. The 2-line STATUS_LINES delta (78 -> 80) sits entirely inside the gate's GATE_EXCLUDED=8 domain (the docs/relay/* chain ledger files of this chain) and the in-scope STATUS_PATHS set (40 entries) is identical across both runs, so no product path changed. This is the same mechanism and the same disposition as the B18/B19 batches recorded in AGENTS.md section 3: register the missing name, never relax the criterion. Deliverable: reports/b32-gate-report.md; full narrative inventory: docs/relay/stage-2-inventory.md. Both runs' outputs are archived side by side (R4, nothing deleted): reports/task51-gate/summary.run1-b32-outofset3.txt, reports/b32-gate-run1-outofset3.log, reports/task51-gate/summary.run2-b32-pass.txt, reports/b32-gate-run2-pass.log, authoritative reports/task51-gate/summary.txt plus reports/b32-gate-full.log. The controller wrote no apps/** or packages/** file (R1), performed no git write operation at all (commit / push / tag / stash / checkout stay human checkpoints) and deleted nothing. Honest boundary carried into the ledger: B32 is NOT packaged, NOT installed and NOT visually accepted by a human; release/ still holds only the B30 actlog-Setup-1.0.1.exe; the R3 distribution truth line in AGENTS.md was NOT touched by this stage. Numbering caveat for the next link: the gate's DESKTOP_BASELINE=596 / DESKTOP_DELTA=649 are historical script constants, not this batch; the batch delta is the B30 baseline 1236 -> 1245 (+9). Next stage 3 = ledger-and-agents-writeback: AGENTS.md section 2 R2 ladder last step 1236 -> 1245 (+9), the stale core rows core_data 204 -> 230 and core_db 98 -> 111 (the gate $expect already carries 230/111), and the section 7 current-state snapshot; the R3 distribution truth line is forbidden to touch.",
+    "B32 stage 2 handoff (2026-11-29 19:1x): stage 2 is done and the authoritative gate is green - GATE_VERDICT=PASS, GATE_FAILURES=0, OUT_OF_SET=0, DESKTOP_TESTS=1245 = DESKTOP_EXPECTED=1245, CORE_DATA_TESTS=230, CORE_DB_TESTS=111, CORE_DOMAIN_TESTS=91, four analyze verdicts VERBATIM 'No issues found!', VIOLATIONS=0, PS1_ASCII_VIOLATIONS=0, RUN_AT=2026-11-29 19:06:10 (authoritative file reports/task51-gate/summary.txt, report reports/b32-gate-report.md, inventory docs/relay/stage-2-inventory.md). Stage 3 session created as mvs_545bf303007345a3ae10f86568f8d4b9 (workspace_dir F:\\soft\\00selfmade\\practilog, model minimax/MiniMax-M3, turn.mode=activated) and the relay lock was adopted to that session id. Stage 3 scope = ledger-and-agents-writeback: AGENTS.md section 2 R2 ladder last step 1236 -> 1245 (+9), the stale core rows core_data 204 -> 230 and core_db 98 -> 111, and the section 7 current-state snapshot (the R3 distribution truth line is FORBIDDEN to touch), plus docs/handoff-ledger-b9-w4.md section 11.46 and the docs/b32-plan.md section 5 checkboxes (section 6 must not be touched). Honest boundary that must survive into the snapshot and into the ledger entry: B32 is NOT packaged, NOT installed and NOT visually accepted by a human; release/ still holds only the B30 actlog-Setup-1.0.1.exe. Ledger state after stage 2: status=running, current_stage=3, stages 1 and 2 done, sessions=2, notes=4, sha256=5C35DD00E65B993A41C4A22839EEEC31BCF7A14D4C0A3E6CF2308E251EF7875F.",
+    "B32 stage 3 (2026-11-29): ledger-and-agents-writeback, run by the controller. Write set was exactly three files, no product code touched. (a) AGENTS.md - section 2 R2 desktop current baseline +1236 -> +1245, stale marker +1236 -> +1245, ladder tail appended '1236(B30 +11) -> 1245(B32 +9)', core_data row corrected to +230 (2026-11-29 measured, old +204 marked stale), a NEW core_db row **+111** added because section 2 had no core_db row while the R3 truth rows are forbidden to touch, and the section 7 current-state snapshot extended with the B32 closeout entry (B32 closed, gate green with these numbers, the distributable package is still the B30 actlog-Setup-1.0.1.exe, B32 NOT packaged / NOT installed / NOT visually accepted by a human). The section 2 R3 distribution truth rows were NOT touched: R3 block sha16 was 0C932429AC143FEE before the write and 0C932429AC143FEE after (line numbers shifted 58..168 -> 60..170, pure displacement). AGENTS.md re-read from disk after the write: 465216 bytes, 736 lines, pure LF, 0 CRLF, no BOM, sha16 A08E56E964D6B8FA. (b) docs/b32-plan.md - section 5 checkboxes ticked by equal-length replacement only ('- [ ] ' -> '- [x] ', 6 characters), file length unchanged at 11628 bytes, 6 ticked and 1 left unticked (the B31/B32 commit+push line stays unticked because commit and push need the user's same-turn authorization), section 6 untouched, sha16 5F040024669643D5. (c) docs/handoff-ledger-b9-w4.md - section 11.46 appended with the full background, goal, progress, plan and verdict inside the entry, CRLF endings preserved (0 bare LF), 415985 bytes, sha16 B7D98348376A254A. analyze was re-verified in this stage for all four packages: ANALYZE_VERDICT=PASS, 4/4 packages with the verbatim verdict 'No issues found!' and exit 0, logs in reports/b32-stage-3/*.analyze.txt. Zero git write operations were performed: commit, push, tag, stash and checkout are human checkpoints.",
+    "Stage 3 handoff: the chain moved to stage 4 (commit-brief-and-stop) in session mvs_65d4969420af4008815a780e46132b3b, the dispatch brief was rewritten for it at docs/relay/next-relay-prompt.txt (9693 bytes), and the relay lock was adopted by that session id. Stage 4 must commit append_stage id=4 BEFORE stage_done=4, must perform NO git write operation, and must end with set_status=blocked plus blocked_on_append 'git commit and push require user authorization in the initiating session', then release the relay lock and stop. Recorded known mismatch (left untouched on purpose): docs/b32-plan.md section 5 still reads 'W1 core_db v4' while the shipped work is v5, because section 5 edits are equal-length-only and section 6 is forbidden.",
+    "B32 stage 4 (2026-11-29): commit-brief-and-stop, run by the stage-4 session mvs_65d4969420af4008815a780e46132b3b. Step 1 validation passed on disk: status=running, current_stage=4, max_stages=4, stages 1-3 all done, relay lock already adopted to this session id (prev_holder mvs_545bf303007345a3ae10f86568f8d4b9). Step 2 used read-only git commands only: git status --porcelain --untracked-files=all returned 86 lines, git log --oneline -5 gave HEAD 3f3ae2d (chore(release): v1.0.1), git remote -v gave origin https://github.com/kizemo/actlog.git, git branch --show-current gave main, git diff --stat gave 25 tracked files with +10722 / -6368. The 86 lines were split into three groups: A = the B31+B32 batch payload (39 paths: 20 under apps/, 12 under packages/, 7 docs incl. AGENTS.md, docs/b32-plan.md, docs/schema_v5.sql, docs/handoff-ledger-b9-w4.md and the three b8x dispatch contracts), B = relay-kit artifacts (45 paths: docs/relay.json, docs/RELAY-ADAPTATION.md, docs/RELAY-SOP.md, docs/plan-relay.md, the two modified legacy docs/relay files and 39 untracked files under docs/relay/ including relay-ledger.ps1, relay-lock.ps1, relay-spawn.ps1, start-relay.ps1 and .relay.lock), C = unrelated pre-existing working-tree state (2 paths: the deleted preview.png, which the gate also lists in GATE_EXCLUDED and which must not be restored, and the untracked docs/incident-20261125-phantom-rollback.md from 2026-11-25). Group A matches the gate STATUS_PATHS list of 40 one by one, the only difference being the C-group incident document. Step 3 wrote docs/relay/b32-stage-4-commit-brief.md (12238 bytes) and docs/relay/b32-stage-4-inventory.md (15344 bytes) plus two commit-message templates under reports/b32-stage-4/ (gitignored, so they never appear in the batch list). The brief hands the user the exact commands: git add of the 39 A-group paths, git commit -F reports/b32-stage-4/commit-message-A.txt, git push origin main, then a how-to-verify section with the measured counts desktop 1245 / core_data 230 / core_db 111 / core_domain 91 and the gate re-run command reports/task51-gate.ps1 -ExpectDesktopTests 1245 -ExcludePaths preview.png. Step 4 wrote the ledger twice through relay-ledger.ps1 (dry run first, then the real commit, sha256 re-read after each): first append_stage id=4 with session_id mvs_65d4969420af4008815a780e46132b3b, then stage_done=4 with stage_fields acceptance, notes_append, ledger_docs_append, bump_current_stage, set_status=blocked and blocked_on_append git commit and push require user authorization in the initiating session. Step 5 released the relay lock and confirmed LOCK_FREE, and no next session was created. Zero git write operations were performed in this stage: commit, push, tag, stash and checkout are human checkpoints. Honest boundary: B32 is NOT packaged, NOT installed and NOT visually accepted by a human, and release/ still holds only the B30 actlog-Setup-1.0.1.exe.",
+    "2026-11-29 20:15 user authorized \"commit A group and push origin main\" in the initiating session; the controller (mvs_ed9d78390b20444c8ef52f76c37d677d) then performed the git writes: commit feefe6a3e978fa8e41b21eca5d6544ee7095c845 (A group 39 paths, 15772 insertions / 5637 deletions), push origin main OK, ls-remote read-back equals local HEAD. Relay chain itself made zero git writes.",
+    "Scope actually committed: A group only. B group relay-kit artifacts (45 paths) and C group (docs/incident-20261125-phantom-rollback.md, preview.png deletion) were deliberately left uncommitted. B32 is still NOT packaged, NOT installed and NOT visually accepted: release\\ still holds only the B30 actlog-Setup-1.0.1.exe.",
+    "Follow-up docs commit after feefe6a: docs/b32-plan.md section 5 last checkbox ticked (equal-length replacement) and docs/handoff-ledger-b9-w4.md section 11.47 appended. Ledger status closed from blocked to done after the human checkpoint was cleared.",
+    "2026-11-29 20:35 push completed: commit 21c85e9 (b32-plan.md section 5 checkbox tick + handoff-ledger-b9-w4.md section 11.47) pushed to origin/main via the local proxy SOCKS5 route socks5h://127.0.0.1:7897 -> \"feefe6a..21c85e9 main -> main\" exit 0; ls-remote read-back equals local HEAD 21c85e9b73e81a237f41d7c5487775343e579d97; ahead/behind 0/0. Root cause of the earlier failures: the same proxy port had a dead HTTP CONNECT path (schannel handshake failed / openssl unexpected eof) while SOCKS5 still worked; direct 443 was reset; ~/.ssh has no key so SSH was unavailable. Pitfall 131 was added to AGENTS.md section 5, and the section 7 snapshot gained the B32 commit+push bullet; R3 truth rows byte-identical.",
+    "2026-11-29 21:0x ACCIDENT AND FIX: the already-pushed commit ee690ed truncated AGENTS.md from 736 lines down to 2 lines. Root cause: the List[string].AddRange() call threw a MethodException that the script did not catch, so only the two separately appended lines survived the write and the section 2 R3 truth rows were dropped with it. The pre-write in-memory self-check still reported an equal R3 hash; only the post-write read-back exposed R3_HASH_AFTER=NO_R3 / LINES_AFTER=2 / HAS_H6_H7_H8=False, and the broken file was still committed and pushed, so that process gap is recorded here too. AGENTS.md has been restored byte-for-byte from the pre-write copy reports/agents-pre-commit-push-20261129.md, and the three intended additions were rebuilt line by line with ArrayList.Add(): pitfall 131 about the proxy channels, the new pitfall 132 about List[string].AddRange truncating a whole file, and the section 7 B32 commit/push snapshot bullet. Read-back from disk: 738 lines, 469463 bytes, CR=0, no BOM, R3 block sha256 0C932429AC143FEE7B49D570B56E1A6FF88B99846D91550A43726C5637387F5E identical to the truth baseline, and git diff 21c85e9 -- AGENTS.md shows 3 insertions and 0 deletions. The ledger docs/handoff-ledger-b9-w4.md section 11.48 claimed that the R3 truth rows were byte-identical, which is false for ee690ed; that claim is now annotated in place, and section 11.49 records the accident, the root cause, the restore, the rebuild, the evidence and the honest boundary. Fix commit f6679122d81c969d26d4204cea81f1c399b4b4b0 was pushed through the local proxy SOCKS5 route socks5h://127.0.0.1:7897 (the pitfall 131 route): ee690ed..f667912 main -> main, exit 0, ls-remote read-back equals local HEAD, ahead/behind 0/0. Honest boundary unchanged: B32 is NOT packaged, NOT installed and NOT visually accepted by a human; release/ still holds only the B30 actlog-Setup-1.0.1.exe."
+  ],
+  "updated_at": "2026-11-29T20:42:29.5053875+08:00"
+}
