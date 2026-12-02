@@ -45,6 +45,10 @@ class _QuickTodoDialogState extends ConsumerState<QuickTodoDialog> {
   final TextEditingController _title = TextEditingController();
   final TextEditingController _est = TextEditingController();
 
+  /// 到期日期（`YYYY-MM-DD`，留空 ⇒ 落库 NULL）。待办池页的新建表单同样有这一格，
+  /// 日志页入口不得比它少（C2）。
+  final TextEditingController _due = TextEditingController();
+
   /// 待办的四维度优先级；null = 不分级（落库 `quadrant = null`）。
   Quadrant? _quadrant;
 
@@ -67,7 +71,27 @@ class _QuickTodoDialogState extends ConsumerState<QuickTodoDialog> {
   void dispose() {
     _title.dispose();
     _est.dispose();
+    _due.dispose();
     super.dispose();
+  }
+
+  /// 选到期日期：点输入框弹系统日历盘，手输仍然可用（与待办池页同一策略）。
+  Future<void> _pickDue() async {
+    final DateTime? initial = DateTime.tryParse(_due.text.trim());
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: initial ?? DateTime.now(),
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+    if (picked == null || !mounted) {
+      return;
+    }
+    final String month = picked.month.toString().padLeft(2, '0');
+    final String day = picked.day.toString().padLeft(2, '0');
+    setState(() {
+      _due.text = '${picked.year.toString().padLeft(4, '0')}-$month-$day';
+    });
   }
 
   Future<void> _submit() async {
@@ -93,6 +117,10 @@ class _QuickTodoDialogState extends ConsumerState<QuickTodoDialog> {
       estMinutes = estMinutesOf(amount, _unit);
     }
 
+    // 到期日期原样透传：格式由 `TodoRepository.create` 的 `_requireCalendarDate`
+    // 校验（与待办池页共用同一条校验），非法值会原样抛回面板内显示。
+    final String dueText = _due.text.trim();
+
     setState(() {
       _submitting = true;
       _error = null;
@@ -104,14 +132,15 @@ class _QuickTodoDialogState extends ConsumerState<QuickTodoDialog> {
       final todoId = await repos.todo.create(
         title: title,
         estMinutes: estMinutes,
-        dueDate: null,
+        dueDate: dueText.isEmpty ? null : dueText,
         quadrant: _quadrant?.code,
         priorityAbc: null,
       );
       if (_pullIntoToday) {
         await repos.todo.pullToPlan(
           todoId,
-          ref.read(todoPullTargetDateProvider),
+          // 填了到期日就把它当作计划落点（与待办池页一致）；否则沿用当前选中日。
+          dueText.isEmpty ? ref.read(todoPullTargetDateProvider) : dueText,
         );
       }
       // 池子是 `FutureProvider` ⇒ 必须显式失效；计划是 Stream ⇒ 自动 +1。
@@ -158,6 +187,21 @@ class _QuickTodoDialogState extends ConsumerState<QuickTodoDialog> {
           ),
           const SizedBox(height: 10),
           Text(
+            l10n.dialogPoolDueHint,
+            style: _bodyStyle(size: 11.5, color: t.faint),
+          ),
+          const SizedBox(height: 4),
+          TextField(
+            key: const ValueKey<String>('quick-todo-due'),
+            controller: _due,
+            enabled: !_submitting && !_saved,
+            style: _bodyStyle(size: 13, color: t.ink),
+            // 点一下弹系统日历盘；手输同样可用（与待办池页同一策略）。
+            onTap: _pickDue,
+            decoration: _fieldDecoration(l10n.dialogPoolDueHint, t),
+          ),
+          const SizedBox(height: 10),
+          Text(
             l10n.dialogTodoEstLabel,
             style: _bodyStyle(size: 11.5, color: t.faint),
           ),
@@ -168,6 +212,7 @@ class _QuickTodoDialogState extends ConsumerState<QuickTodoDialog> {
               SizedBox(
                 width: 104,
                 child: TextField(
+                  key: const ValueKey<String>('quick-todo-est'),
                   controller: _est,
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,

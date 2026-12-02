@@ -18,6 +18,7 @@ import 'dart:io';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/learning_store.dart';
@@ -96,8 +97,27 @@ typedef LearningSectionBodyLoader =
       void Function(LearningStudyBodyPhase phase)? onPhase,
     });
 
+/// 取文里表示「打进安装包的资源」的路径前缀。
+///
+/// 形如 `asset:assets/learning/actlog_guide.md`（值是 pubspec `assets:` 里登记的
+/// 相对路径）。B43 把它加成**最高优先级**一级：随包分发的正文不依赖用户磁盘上
+/// 有没有那份文件，也不依赖网络。
+const String learningAssetScheme = 'asset:';
+
 /// 默认的「读本机文件」实现。
+///
+/// 带 [learningAssetScheme] 前缀的走 Flutter 资源（[rootBundle]），其余按本机
+/// 绝对路径读；读不到 / 出错一律返回 `null`，不抛。
 Future<String?> readLearningBodyFile(String path) async {
+  if (path.startsWith(learningAssetScheme)) {
+    try {
+      return await rootBundle.loadString(
+        path.substring(learningAssetScheme.length),
+      );
+    } on Object {
+      return null;
+    }
+  }
   try {
     final File file = File(path);
     if (!await file.exists()) {
@@ -326,11 +346,16 @@ String stripLearningSectionSliceSuffix(String title) {
 
 List<String> _localCandidates(LearningMaterialData material) {
   final List<String> paths = <String>[];
+  final String? source = _nonEmpty(material.source);
+  // B43：`asset:` 资源排第一 —— 随包分发的正文是权威版本，磁盘副本与下载产物
+  // 都只是它缺席时的兜底。
+  if (source != null && source.startsWith(learningAssetScheme)) {
+    paths.add(source);
+  }
   final String? downloaded = _nonEmpty(material.downloadedPath);
   if (downloaded != null) {
     paths.add(downloaded);
   }
-  final String? source = _nonEmpty(material.source);
   if (source != null && _looksLikeLocalPath(source) && !paths.contains(source)) {
     paths.add(source);
   }

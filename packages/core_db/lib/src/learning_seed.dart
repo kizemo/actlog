@@ -161,6 +161,84 @@ const List<({int day, String title})> learningSeedSections =
 const int learningSeedMaterialTotalMinutes =
     learningSeedSectionCount * learningSeedSectionMinutes;
 
+// -----------------------------------------------------------------------------
+// B43：第二份学习资料「用日志帮助精进 —— actlog必读」
+// -----------------------------------------------------------------------------
+// 与第一份资源的差别（`docs/b43-plan.md` §2 C6）：
+//   * 正文**随包分发**：`source` 是 `asset:` 前缀的资源路径，桌面端取文链把它
+//     排在第一优先级（`learning_study_body.dart` 的 `learningAssetScheme`）；
+//   * 不再按 15 分钟切片：源文章本来就只有 5 个 `## ` 小节，一节就是一节；
+//   * 自带一条学习计划（周一 / 周三 / 周五，每天 12 分钟，合计 60 分钟）。
+//
+// 源文件（仓库内，`apps/desktop/assets/learning/actlog_guide.md` 是它的逐字节副本）：
+//   origin  = docs/learning/actlog_guide.md
+//   sha256  = 030D1D49F2FD02B1E67E526AA0C34EB0C74145B81FE588B5B3BC6B68F83986D8
+//   bytes   = 9047
+//   小节标题 = 下面 `learningSeedActlogGuideSections` 的 5 条（逐字，含 ASCII 直引号）
+
+/// 「行动日志」分类的固定 id（B43 新增；`sort_order` 排在既有三类之后）。
+const String learningSeedCategoryActlogId = 'lcat-seed-actlog';
+
+/// 「行动日志」分类名。
+const String learningSeedCategoryActlogName = '行动日志';
+
+/// 「行动日志」分类的 `sort_order`。
+const int learningSeedCategoryActlogSortOrder = 3;
+
+/// 第二份学习资源（actlog 必读）的固定 id。
+const String learningSeedMaterialActlogGuideId = 'lmat-seed-actlog-guide';
+
+/// 第二份学习资源的标题（与正文 H1 逐字一致）。
+const String learningSeedMaterialActlogGuideTitle = '用日志帮助精进 —— actlog必读';
+
+/// 第二份学习资源的 `source`：随包资源路径（`asset:` 前缀 + pubspec 登记的相对路径）。
+const String learningSeedMaterialActlogGuideSource =
+    'asset:assets/learning/actlog_guide.md';
+
+/// 源文章的 sha256（与 `docs/learning/actlog_guide.md` 逐字节一致时成立）。
+const String learningSeedActlogGuideSha256 =
+    '030D1D49F2FD02B1E67E526AA0C34EB0C74145B81FE588B5B3BC6B68F83986D8';
+
+/// 源文章的字节数（与 sha256 同期核对）。
+const int learningSeedActlogGuideBytes = 9047;
+
+/// 第二份学习资源的分节标题（源文章 5 个 `## ` 行，逐字）。
+///
+/// 注意第三、四条里的引号是 **ASCII 直引号** `U+0022`，不是中文引号 ——
+/// 逐字匹配靠它，改一个字符正文就取不到。
+const List<String> learningSeedActlogGuideSections = <String>[
+  '一、多数人的日志，败在第三天',
+  '二、日志页：把今天摊开来看',
+  '三、习惯与待办：让"做了"留下证据',
+  '四、目标与时间：把"想做"拆到今天',
+  '五、心态与学习：两条容易被跳过的线',
+];
+
+/// 第二份学习资源每节的预计时长（分钟）。
+const int learningSeedActlogGuideSectionMinutes = 12;
+
+/// 第二份学习资源的分节 id 前缀（`lsec-seed-actlog-1` … `-5`，1 基）。
+const String learningSeedActlogSectionIdPrefix = 'lsec-seed-actlog-';
+
+/// 第二份学习资源的时长聚合缓存（5 节 × 12 分钟 = 60）。
+const int learningSeedActlogGuideTotalMinutes =
+    learningSeedActlogGuideSectionMinutes * 5;
+
+/// 第二份学习资源的 `sort_order`（排在第一份资源之后）。
+const int learningSeedMaterialActlogGuideSortOrder = 1;
+
+/// 随包分发资料的学习计划固定 id。
+const String learningSeedActlogPlanId = 'lplan-seed-actlog';
+
+/// 计划的工作日掩码：bit0=周一、bit2=周三、bit4=周五 ⇒ 1 + 4 + 16 = 21。
+const int learningSeedActlogPlanWeekdayMask = 21;
+
+/// 计划的每天投入分钟数（正好一节）。
+const int learningSeedActlogPlanDailyMinutes = 12;
+
+/// 计划的起始日：2026-01-05（**周一**，固定值 ⇒ 种子可复现）。
+const String learningSeedActlogPlanStartDay = '2026-01-05';
+
 /// 分节 id：第 [day] 天。
 String learningSeedSectionId(int day) =>
     '$learningSeedSectionIdPrefix${day.toString().padLeft(2, '0')}';
@@ -242,5 +320,71 @@ Future<void> seedLearningModule(ActLogDatabase db) async {
         );
       }
     }
+
+    // ---- B43：「行动日志」栏目 + actlog 必读资料 + 5 分节 + 学习计划 ----------
+    // 全部固定 seed id + `INSERT OR IGNORE` ⇒ 重复调用不产生第二份，也不覆盖
+    // 用户改过的任何字段（标题 / 时长 / 计划状态都只在新库首次写入时生效）。
+    await db.customStatement(
+      'INSERT OR IGNORE INTO learning_category '
+      '(id, name, sort_order, archived, created_at, updated_at) '
+      'VALUES (?, ?, ?, 0, ?, ?)',
+      <Object?>[
+        learningSeedCategoryActlogId,
+        learningSeedCategoryActlogName,
+        learningSeedCategoryActlogSortOrder,
+        learningSeedTimestamp,
+        learningSeedTimestamp,
+      ],
+    );
+
+    await db.customStatement(
+      'INSERT OR IGNORE INTO learning_material '
+      '(id, category_id, title, source, summary, total_minutes, archived, '
+      'sort_order, created_at, updated_at, source_url) '
+      'VALUES (?, ?, ?, ?, NULL, ?, 0, ?, ?, ?, NULL)',
+      <Object?>[
+        learningSeedMaterialActlogGuideId,
+        learningSeedCategoryActlogId,
+        learningSeedMaterialActlogGuideTitle,
+        learningSeedMaterialActlogGuideSource,
+        learningSeedActlogGuideTotalMinutes,
+        learningSeedMaterialActlogGuideSortOrder,
+        learningSeedTimestamp,
+        learningSeedTimestamp,
+      ],
+    );
+
+    for (var i = 0; i < learningSeedActlogGuideSections.length; i++) {
+      await db.customStatement(
+        'INSERT OR IGNORE INTO learning_section '
+        '(id, material_id, title, minutes, sort_order, created_at, updated_at) '
+        'VALUES (?, ?, ?, ?, ?, ?, ?)',
+        <Object?>[
+          '$learningSeedActlogSectionIdPrefix${i + 1}',
+          learningSeedMaterialActlogGuideId,
+          learningSeedActlogGuideSections[i],
+          learningSeedActlogGuideSectionMinutes,
+          i + 1,
+          learningSeedTimestamp,
+          learningSeedTimestamp,
+        ],
+      );
+    }
+
+    await db.customStatement(
+      'INSERT OR IGNORE INTO learning_plan '
+      '(id, material_id, weekday_mask, daily_minutes, start_day, status, '
+      'created_at, updated_at) '
+      "VALUES (?, ?, ?, ?, ?, 'active', ?, ?)",
+      <Object?>[
+        learningSeedActlogPlanId,
+        learningSeedMaterialActlogGuideId,
+        learningSeedActlogPlanWeekdayMask,
+        learningSeedActlogPlanDailyMinutes,
+        learningSeedActlogPlanStartDay,
+        learningSeedTimestamp,
+        learningSeedTimestamp,
+      ],
+    );
   });
 }

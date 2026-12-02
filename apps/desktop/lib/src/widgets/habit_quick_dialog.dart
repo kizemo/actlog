@@ -1,4 +1,5 @@
 import 'package:core_data/core_data.dart';
+import 'package:core_domain/core_domain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -67,6 +68,13 @@ class _HabitQuickDialogState extends ConsumerState<HabitQuickDialog> {
 
   /// 每日至少几次：1..20，写入时转成 `target_count`。
   int _targetCount = 3;
+
+  /// 频次单位（`frequency_unit`）：null = 不设频次，落库 NULL。
+  /// 专页 `_HabitEditorDialog` 有这一组字段，日志页入口不得比它少（C2）。
+  HabitFrequencyUnit? _freqUnit;
+
+  /// 频次次数（`frequency_times`），取值 1..`unit.maxTimes`；单位为 null 时一并写 NULL。
+  int _freqTimes = 3;
 
   /// 起始日期（`YYYY-MM-DD`），默认今天。
   late String _startDate;
@@ -202,6 +210,10 @@ class _HabitQuickDialogState extends ConsumerState<HabitQuickDialog> {
         weeklyN: schedule.weeklyN,
         weekdays: schedule.weekdays,
         startDate: startDate,
+        // C2：专页 `_HabitEditorDialog` 能填的「频次单位 / 频次次数」，
+        // 日志页入口同样要能填；单位为空时两项一起写 NULL。
+        frequencyUnit: _freqUnit,
+        frequencyTimes: _freqUnit == null ? null : _freqTimes,
       );
       // 习惯速览（`FutureProvider`）、勾选状态（`StreamProvider`）与月历
       // （`FutureProvider.family`）都不会被这次写入触发，必须显式失效；
@@ -209,6 +221,9 @@ class _HabitQuickDialogState extends ConsumerState<HabitQuickDialog> {
       ref.invalidate(habitsForTodayProvider);
       ref.invalidate(habitCheckinsProvider);
       ref.invalidate(calendarMonthProvider);
+      // C1：右栏习惯清单现在订阅 activeHabitsProvider，新建的习惯
+      // 必须立刻出现在那里 —— 少这一行，新习惯要等重启才可见。
+      ref.invalidate(activeHabitsProvider);
 
       String? warning;
       try {
@@ -282,6 +297,8 @@ class _HabitQuickDialogState extends ConsumerState<HabitQuickDialog> {
             const SizedBox(height: 8),
             _weekdayRow(),
           ],
+          const SizedBox(height: 10),
+          _frequencyRow(),
           const SizedBox(height: 10),
           _startDateRow(),
           const SizedBox(height: 6),
@@ -451,6 +468,93 @@ class _HabitQuickDialogState extends ConsumerState<HabitQuickDialog> {
         ),
       ],
     );
+  }
+
+  /// 频次（`frequency_unit` / `frequency_times`）：「日 / 周 / 月 N 次」。
+  ///
+  /// 专页 `_HabitEditorDialog` 有这两项，日志页入口必须同样能填 ——
+  /// 这是 C2「日志页字段不得比专页少」的硬判据。默认「不设」，落库 NULL。
+  Widget _frequencyRow() {
+    final t = context.tokens;
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final HabitFrequencyUnit? unit = _freqUnit;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        _SectionLabel(l10n.habitManagerFrequencyLabel),
+        const SizedBox(height: 4),
+        Wrap(
+          spacing: 6,
+          runSpacing: 4,
+          children: <Widget>[
+            for (final HabitFrequencyUnit? option in <HabitFrequencyUnit?>[
+              null,
+              HabitFrequencyUnit.day,
+              HabitFrequencyUnit.week,
+              HabitFrequencyUnit.month,
+            ])
+              ChoiceChip(
+                key: ValueKey<String>(
+                  'habit-dialog-frequency-${option?.code ?? 'none'}',
+                ),
+                label: Text(_frequencyUnitLabel(l10n, option)),
+                selected: _freqUnit == option,
+                onSelected: _submitting
+                    ? null
+                    : (bool _) => setState(() {
+                          _freqUnit = option;
+                          if (option != null && _freqTimes > option.maxTimes) {
+                            _freqTimes = option.maxTimes;
+                          }
+                        }),
+              ),
+          ],
+        ),
+        if (unit != null) ...<Widget>[
+          const SizedBox(height: 4),
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 6,
+            runSpacing: 4,
+            children: <Widget>[
+              _StepButton(
+                key: const ValueKey<String>('habit-dialog-frequency-times-minus'),
+                label: '−',
+                onPressed: _submitting || _freqTimes <= 1
+                    ? null
+                    : () => setState(() => _freqTimes--),
+              ),
+              Text(
+                '$_freqTimes',
+                key: const ValueKey<String>('habit-dialog-frequency-times'),
+                style: _bodyStyle(size: 12.5, color: t.ink),
+              ),
+              _StepButton(
+                key: const ValueKey<String>('habit-dialog-frequency-times-plus'),
+                label: '＋',
+                onPressed: _submitting || _freqTimes >= unit.maxTimes
+                    ? null
+                    : () => setState(() => _freqTimes++),
+              ),
+              Text(
+                _frequencyUnitLabel(l10n, unit),
+                style: _bodyStyle(size: 11.5, color: t.faint),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// 频次单位标签：复用专页既有 getter，不新增 l10n 键。
+  String _frequencyUnitLabel(AppLocalizations l10n, HabitFrequencyUnit? unit) {
+    return switch (unit) {
+      null => l10n.habitManagerFrequencyNone,
+      HabitFrequencyUnit.day => l10n.habitManagerFrequencyDay,
+      HabitFrequencyUnit.week => l10n.habitManagerFrequencyWeek,
+      HabitFrequencyUnit.month => l10n.habitManagerFrequencyMonth,
+    };
   }
 
   /// 「每日至少完成 N 次」：勾上即写 `type='count'` + `target_count` + 单位「次」。

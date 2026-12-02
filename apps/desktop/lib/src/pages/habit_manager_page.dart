@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
 import '../providers.dart';
+import '../providers_p1.dart';
 import '../theme/app_fonts.dart';
 import '../theme/app_tokens.dart';
 import '../widgets/habits/habit_completion_chart.dart';
@@ -27,8 +28,11 @@ import '../widgets/habits/habit_completion_chart.dart';
 // 本页**不碰** `packages\**`，也不自己拼 SQL。
 
 /// 在册习惯（含归档过滤，由 `listActive` 保证）。
+/// 与 `providers_p1.dart` 的 [activeHabitsProvider] **同源**（B43 / C1）：
+/// 右栏习惯清单与本页必须看见同一份「在册习惯」，所以这里只做转发，
+/// 不另起一次 `listActive()` 查询 —— 两处各自查询迟早会不同步。
 final habitManagerListProvider = FutureProvider<List<HabitData>>(
-  (ref) => ref.watch(repositoriesProvider).habit.listActive(),
+  (ref) => ref.watch(activeHabitsProvider.future),
 );
 
 /// 今天的打卡行。B42 之后打卡列改用 [habitProgressProvider] 的计数，
@@ -162,6 +166,12 @@ class HabitManagerPage extends ConsumerStatefulWidget {
 class _HabitManagerPageState extends ConsumerState<HabitManagerPage> {
   /// 折线图时间范围（档位：7 / 30 / 90）。
   int _rangeDays = 30;
+
+  /// 图谱当前选中的习惯 id（B43 / C4：按习惯分开看）。
+  ///
+  /// `null` = 还没点过切换按钮，落到当前列表的第一条；被选中的习惯一旦
+  /// 被删除（不在 `rows` 里），[build] 会自动回落到第一条，不留悬空 id。
+  String? _chartHabitId;
 
   /// 页内错误（删除失败等）。不弹 SnackBar：本页是壳内容体，不保证有 Scaffold。
   String? _error;
@@ -304,34 +314,65 @@ class _HabitManagerPageState extends ConsumerState<HabitManagerPage> {
     final AsyncValue<List<HabitCheckinData>> checkins = ref.watch(
       habitManagerRangeCheckinsProvider(_rangeDays),
     );
-    return checkins.when(
-      loading: () => const LinearProgressIndicator(),
-      error: (Object error, StackTrace stack) => Text(
-        l10n.habitLoadFailed('$error'),
-        style: TextStyle(color: Theme.of(context).colorScheme.error),
-      ),
-      data: (List<HabitCheckinData> rows2) {
-        final List<HabitChartSeries> series = buildHabitChartSeries(
-          habits: rows,
-          checkins: rows2,
-          rangeDays: _rangeDays,
-          endDate: today,
-          palette: <Color>[
-            t.slotHabit,
-            t.slotPlan,
-            t.slotDone,
-            t.slotBackfill,
-            t.accent,
-            t.ink2,
+    // C4：图谱按习惯分开 —— 当前选中的习惯。`_chartHabitId` 悬空（习惯被删）时
+    // 回落到第一条，保证任何时候都有一条被选中。
+    final String selectedId =
+        _chartHabitId != null &&
+                rows.any((HabitData habit) => habit.id == _chartHabitId)
+            ? _chartHabitId!
+            : rows.first.id;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        // 切换按钮：**只显示习惯名**。单位标注不在这里，
+        // 仍留在图内的 `habit-chart-legend-unit-<habitId>`。
+        Wrap(
+          key: const ValueKey<String>('habit-chart-habit-switch'),
+          spacing: 8,
+          runSpacing: 6,
+          children: <Widget>[
+            for (final HabitData habit in rows)
+              ChoiceChip(
+                key: ValueKey<String>('habit-chart-habit-${habit.id}'),
+                label: Text(habit.name),
+                selected: habit.id == selectedId,
+                onSelected: (_) => setState(() => _chartHabitId = habit.id),
+              ),
           ],
-        );
-        return HabitCompletionChart(
-          series: series,
-          startDate: _shiftIsoDate(today, -(_rangeDays - 1)),
-          endDate: today,
-          l10n: l10n,
-        );
-      },
+        ),
+        const SizedBox(height: 10),
+        checkins.when(
+          loading: () => const LinearProgressIndicator(),
+          error: (Object error, StackTrace stack) => Text(
+            l10n.habitLoadFailed('$error'),
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+          data: (List<HabitCheckinData> rows2) {
+            final List<HabitChartSeries> series = buildHabitChartSeries(
+              habits: rows,
+              checkins: rows2,
+              rangeDays: _rangeDays,
+              endDate: today,
+              habitId: selectedId,
+              palette: <Color>[
+                t.slotHabit,
+                t.slotPlan,
+                t.slotDone,
+                t.slotBackfill,
+                t.accent,
+                t.ink2,
+              ],
+            );
+            return HabitCompletionChart(
+              series: series,
+              startDate: _shiftIsoDate(today, -(_rangeDays - 1)),
+              endDate: today,
+              l10n: l10n,
+            );
+          },
+        ),
+      ],
     );
   }
 
@@ -461,9 +502,9 @@ class _HabitManagerPageState extends ConsumerState<HabitManagerPage> {
     final repo = ref.read(repositoriesProvider).habit;
     try {
       if (done) {
-        await repo.decrementCheckin(habitId: habit.id, date: today);
+        await repo.decrementCheckinAndBackfill(habitId: habit.id, date: today);
       } else {
-        await repo.incrementCheckin(habitId: habit.id, date: today);
+        await repo.incrementCheckinAndBackfill(habitId: habit.id, date: today);
       }
       _refresh();
     } on Object catch (error) {
@@ -478,10 +519,12 @@ class _HabitManagerPageState extends ConsumerState<HabitManagerPage> {
     if (!mounted) {
       return;
     }
-    ref.invalidate(habitManagerListProvider);
-    ref.invalidate(habitManagerTodayCheckinsProvider);
-    ref.invalidate(habitManagerRangeCheckinsProvider);
-    ref.invalidate(habitProgressProvider);
+    // 计划 §2 C1 的**统一失效清单**：三处打卡入口写库后失效同一组 provider，
+    // 三处显示的分子分母才必然一致。清单位于
+    // `providers_p1.dart` 的 [invalidateHabitCheckinProviders]，本页不再自己
+    // 抄一份 —— 漏掉任一项（尤其列表源转发的 [activeHabitsProvider] 与回填行
+    // 依赖的 [planItemsProvider]）就会读到另一侧未失效的旧缓存。
+    invalidateHabitCheckinProviders(ref);
   }
 }
 

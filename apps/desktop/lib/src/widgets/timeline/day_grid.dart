@@ -22,6 +22,7 @@ import '../../providers.dart';
 import '../../providers_p1.dart';
 import '../../theme/app_fonts.dart';
 import '../../theme/app_tokens.dart';
+import '../confirm_dialog.dart';
 import '../day_timeline.dart';
 import '../focus_ring.dart';
 import '../ledger_checkbox.dart';
@@ -704,6 +705,19 @@ class _DayGridState extends ConsumerState<DayGrid> {
                   Positioned.fill(
                     child: Draggable<String>(
                       data: 'plan:${entry.id}',
+                      // B43 · C5 方式二：拖出图表区边界松手 ⇒ 即时软删。
+                      // `wasAccepted == true` 说明落点被格子区的 `DragTarget`
+                      // 接走（= 改时刻，`_onDrop` 已处理），这里必须让位，
+                      // 否则一次拖动会既排期又删除。
+                      onDragEnd: (DraggableDetails details) {
+                        if (details.wasAccepted) {
+                          return;
+                        }
+                        if (!_isOutsideGrid(details.offset)) {
+                          return;
+                        }
+                        _deleteByDragOut(entry);
+                      },
                       feedback: Material(
                         color: Colors.transparent,
                         // 高度必须自带：反馈块挂在 Overlay 的 `Positioned` 上，
@@ -959,6 +973,11 @@ class _DayGridState extends ConsumerState<DayGrid> {
   }) {
     final PlanItemData? row = _rowOf(entry.id);
     final bool done = row?.status == PlanStatus.done.code;
+    // B43 · C3：来源为待办的计划行，勾选框管的是「这件事本身做完了没有」
+    // （`todo` 表，经 `TodoRepository.markDone/markUndone`），**不是**这一行的
+    // `plan_item.status` —— 两份独立事实，互相不代签（仓储注释已钉）。
+    final ({String id, bool done})? sourceTodo = _sourceTodoOf(row);
+    final bool checked = sourceTodo?.done ?? done;
     // 行里存的是码值字符串，渲染层自己解析；无法识别（未来 schema）就当作
     // 未分级 —— 不画标记，也不抛异常。
     final Quadrant? quadrant = Quadrant.fromCode(row?.quadrant);
@@ -1024,9 +1043,19 @@ class _DayGridState extends ConsumerState<DayGrid> {
         // 让开那 12px，避免标题压到箭头上。
         if (seg?.continuesAbove ?? false) const SizedBox(width: 12),
         LedgerCheckbox(
-          value: done,
+          value: checked,
           semanticLabel: entry.title,
-          onChanged: _future ? null : (_) => _toggleStatus(entry),
+          // B43 · 修正：待办来源行**同样**受「未来日不可勾选」约束。
+          // 交互裁定 §H-1「未来日只可预排」不区分来源 —— 勾掉待办写的是
+          // `todo.status = done`，那同样是「已完成」这一事实，放到未来日就等于
+          // 给还没发生的事提前盖章。来源不同只决定**写哪张表**，不决定
+          // 「未来日能不能写」。（首版在这里给待办来源行无条件挂回调，门禁
+          // `task46_future_edit_guard_test` / `timeline_plan_detail_test` 判 FAIL。）
+          onChanged: _future
+              ? null
+              : (sourceTodo != null
+                  ? (_) => _toggleSourceTodo(sourceTodo.id, sourceTodo.done)
+                  : (_) => _toggleStatus(entry)),
         ),
         const SizedBox(width: 5),
         if (quadrant != null) ...<Widget>[
@@ -1171,6 +1200,51 @@ class _DayGridState extends ConsumerState<DayGrid> {
     );
   }
 
+  /// 计划条目对应的「来源待办」：`null` = 不是待办来源（或池子里已找不到）。
+  ///
+  /// 只认 `source_type == todo` **且** `source_todo_id` 非空 —— 两者缺一都不能
+  /// 把勾选写回待办池（`PlanItemData` 的同名校验也是这条口径）。
+  ///
+  /// 为什么用 record 而不是直接返回实体：本文件同时导入 `core_db` 与
+  /// `core_domain`，勾选只需要「id + 完成位」两样，不引入类型名最省事。
+  ({String id, bool done})? _sourceTodoOf(PlanItemData? row) {
+    if (row == null || row.sourceType != PlanSourceType.todo.code) {
+      return null;
+    }
+    final String? todoId = row.sourceTodoId;
+    if (todoId == null || todoId.isEmpty) {
+      return null;
+    }
+    final pool = ref.watch(todoPoolWithDoneProvider).value;
+    if (pool == null) {
+      return null;
+    }
+    for (final todo in pool) {
+      if (todo.id == todoId) {
+        return (id: todo.id, done: todo.status == TodoStatus.done);
+      }
+    }
+    return null;
+  }
+
+  /// 勾选 / 取消勾选「来源待办」（B43 · C3）。
+  ///
+  /// 走 `TodoRepository.markDone` / `markUndone`：**只写 `todo` 表**，不碰
+  /// `plan_item` —— 这是既有语义（见仓储注释），本波次不改。
+  /// 写完后统一失效三个 provider，右栏「已完成」分组与待办池页随之同步。
+  Future<void> _toggleSourceTodo(String todoId, bool done) async {
+    final todoRepo = ref.read(repositoriesProvider).todo;
+    await _write(
+      () => done ? todoRepo.markUndone(todoId) : todoRepo.markDone(todoId),
+    );
+    if (!mounted) {
+      return;
+    }
+    ref.invalidate(todoPoolProvider);
+    ref.invalidate(todoPoolWithDoneProvider);
+    ref.invalidate(slottedTodosProvider);
+  }
+
   /// 改条目的四象限（`null` = 取消分级）。
   ///
   /// 与 [_toggleStatus] 的差别：**不拦未来日**（[_openDetail] 起同样不拦）。
@@ -1265,6 +1339,84 @@ class _DayGridState extends ConsumerState<DayGrid> {
       return;
     }
     setState(() => _selectedPlanItemId = null);
+  }
+
+  /// B43 · C5 方式一：键盘删除的二次确认，确认后软删（不物理删 · R4）。
+  ///
+  /// 复用 `confirm_dialog.dart` 的 `showConfirmDialog`（按钮 key
+  /// `confirm-dialog-confirm` / `confirm-dialog-cancel`）；标题与正文复用**既有**
+  /// getter，不新造同义文案。
+  ///
+  /// 取消按钮取 `common.cancel`：派工书写的是 `commonCancel`，但本仓库真实
+  /// getter 是 `cancel`（`l10n/parts/common.dart:12`），按源码事实取用。
+  Future<void> _confirmDelete(GridEntry entry) async {
+    if (_busy || !mounted) {
+      return;
+    }
+    final PlanItemData? row = _rowOf(entry.id);
+    if (row == null) {
+      return;
+    }
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final bool ok = await showConfirmDialog(
+      context,
+      title: l10n.timelineDeletePlanItemTitle,
+      message: l10n.timelineDeletePlanItemMessage(row.title),
+      confirmLabel: l10n.commonDelete,
+      cancelLabel: l10n.cancel,
+    );
+    if (!mounted || !ok) {
+      return;
+    }
+    await _write(
+      () => ref.read(repositoriesProvider).planItem.softDelete(row.id),
+    );
+    if (!mounted) {
+      return;
+    }
+    if (_selectedPlanItemId == row.id) {
+      setState(() => _selectedPlanItemId = null);
+    }
+  }
+
+  /// B43 · C5 方式二：拖出图表区边界 ⇒ 即时软删 + 右下角 notice。
+  ///
+  /// 不弹确认：拖出去本身已经是一次有意的、可撤销的动作（软删可恢复）。
+  Future<void> _deleteByDragOut(GridEntry entry) async {
+    if (_busy || !mounted) {
+      return;
+    }
+    await _write(
+      () => ref.read(repositoriesProvider).planItem.softDelete(entry.id),
+    );
+    if (!mounted) {
+      return;
+    }
+    if (_selectedPlanItemId == entry.id) {
+      setState(() => _selectedPlanItemId = null);
+    }
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      SnackBar(
+        key: const ValueKey<String>('day-grid-deleted-notice'),
+        content: Text(l10n.planItemDeletedNotice),
+        duration: const Duration(seconds: 3),
+      ),
+    );
+  }
+
+  /// 全局坐标是否落在图表区**外**（B43 · C5 的边界判据）。
+  ///
+  /// 边界取 `_gridKey` 那个 `Stack` 的实际渲染矩形：它与 `_onDrop` 反算落点
+  /// 用的是同一个 `RenderBox`，所以「落点判在里面、删除判在外面」这种自相矛盾
+  /// 的判定不会发生。拿不到 RenderBox 时一律**不删** —— 宁可漏删，不可误删。
+  bool _isOutsideGrid(Offset globalOffset) {
+    final RenderBox? box =
+        _gridKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.attached) {
+      return false;
+    }
+    return !(box.localToGlobal(Offset.zero) & box.size).contains(globalOffset);
   }
 
   /// 悬停进出：以条目 id 为键，同一条任务的全部段一起变色（B23 · D6-1）。
@@ -1908,6 +2060,15 @@ class _DayGridState extends ConsumerState<DayGrid> {
     if (FocusManager.instance.primaryFocus != node) {
       return KeyEventResult.ignored;
     }
+    // B43 · C5 方式一：`Delete` / `Backspace` 删掉选中条目 —— 先二次确认，
+    // 确认后才软删。不挂进 `Actions`：它是「一次写库 + 一个弹窗」，不是可复用
+    // 的 intent；既有 `Space` / `Enter` 两条分支保持逐字不变。
+    final LogicalKeyboardKey key = event.logicalKey;
+    if (key == LogicalKeyboardKey.delete ||
+        key == LogicalKeyboardKey.backspace) {
+      _confirmDelete(entry);
+      return KeyEventResult.handled;
+    }
     final Intent intent;
     switch (event.logicalKey) {
       case LogicalKeyboardKey.space:
@@ -2018,13 +2179,33 @@ class _DayGridState extends ConsumerState<DayGrid> {
     return null;
   }
 
+  /// 习惯入格 / 右键菜单解析目标习惯的**唯一**来源：在册习惯全集。
+  ///
+  /// B43 / E2：不能读 [habitsForTodayProvider] —— 那是「当日排程内」的子集，
+  /// 把非每日习惯（`weekdays` 周几制 / 隔天制）拖进方格时按 id 查不到，两处
+  /// 调用都只剩一个 `return`，用户看到的是「拖了/点了没反应」。入格本身不依赖
+  /// 排程：`TimelineStore.createFromHabit` 只按 hit id 建条目并写当天打卡。
+  Future<List<HabitData>> _activeHabits() async {
+    try {
+      return await ref.read(activeHabitsProvider.future);
+    } on Object catch (error) {
+      // 降级与旧行为一致：读不到就当没有可投放的习惯（调用方走「找不到目标」
+      // 分支），不在拖放路径上抛未捕获异常。
+      debugPrint('day_grid: 习惯清单读取失败 $error');
+      return const <HabitData>[];
+    }
+  }
+
   Future<void> _onContextMenu(int startMinute) async {
     if (_busy || !mounted) {
       return;
     }
     final todos = ref.read(todoPoolProvider).asData?.value ?? const <Never>[];
-    final habits =
-        ref.read(habitsForTodayProvider).asData?.value ?? const <Never>[];
+    // 右键菜单与拖放共用同一份清单，避免「拖得进但菜单里没有」这种分叉。
+    final habits = await _activeHabits();
+    if (!mounted) {
+      return;
+    }
     final Map<String, SlottedTodo> slotted = await _storeOf.slottedTodosOf(
       widget.date,
     );
@@ -2157,8 +2338,7 @@ class _DayGridState extends ConsumerState<DayGrid> {
           return;
         }
       case 'habit':
-        final habits =
-            ref.read(habitsForTodayProvider).asData?.value ?? const <Never>[];
+        final habits = await _activeHabits();
         for (final habit in habits) {
           if (habit.id != id) {
             continue;

@@ -220,7 +220,7 @@ void main() {
     await _flushTimers(tester);
   });
 
-  testWidgets('B42 · B1：Ctrl+9 切心态占位页，不抛异常', (tester) async {
+  testWidgets('B42 · B1：Ctrl+9 切心态页（B43 起为正式页），不抛异常', (tester) async {
     _useTallSurface(tester);
     final harness = _Harness.create();
     await harness.mountHost(tester);
@@ -231,9 +231,35 @@ void main() {
 
     expect(find.byType(MoodPage), findsNothing);
     await _sendCtrl(tester, LogicalKeyboardKey.digit9);
+    // 心态页正文来自 drift 流：导航后要等它落一帧 data，否则仍停在 loading，
+    // 空态 key 还没挂出来（本文件 `_settle` 已是等流的标准口径）。
+    await _settle(tester);
     expect(find.byType(MoodPage), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('mood-page')), findsOneWidget);
-    expect(find.text('心态页面将在下一轮完成设计。'), findsOneWidget);
+    // B43 · C7：占位页已被正式心态页替换 —— 占位 key 不许再出现，
+    // 空数据（本 harness 没有当天日志）下渲染的是正式页的空态。
+    expect(
+      find.byKey(const ValueKey<String>('mood-page-placeholder')),
+      findsNothing,
+      reason: 'B43 起心态页是正式页，占位 key 必须消失',
+    );
+    // 正式页内容 key 至少命中一个：空态（当日无日志）或维度卡片/均分/备注。
+    // 占位页一个都不会有 ⇒ 判据对「退回占位页」仍然有鉴别力。
+    expect(
+      find.byWidgetPredicate((Widget widget) {
+        final Key? key = widget.key;
+        if (key is! ValueKey<String>) {
+          return false;
+        }
+        final String value = key.value;
+        return value == 'mood-page-empty' ||
+            value == 'mood-page-average' ||
+            value == 'mood-page-note' ||
+            value.startsWith('mood-page-dim-');
+      }),
+      findsWidgets,
+      reason: '正式心态页必须挂出至少一个内容 key（空态或维度卡片）',
+    );
     expect(tester.takeException(), isNull, reason: 'Ctrl+9 不许抛异常');
 
     await _flushTimers(tester);

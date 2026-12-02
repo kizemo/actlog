@@ -192,8 +192,17 @@ Finder _inQuickDialog(Finder matching) {
   );
 }
 
-/// 面板里第 [index] 个输入框（0 = 标题，1 = 预估分钟）。
+/// 面板里第 [index] 个输入框（0 = 标题，1 = 到期日，2 = 预估数量）。
+///
+/// B43 在标题与预估之间插了「到期日」一格（C2：日志页入口不得比待办池页少），
+/// 索引因此整体后移一位；预估数量另有稳定 key（`quick-todo-est`），
+/// 凡是要填预估的地方都走 [_quickEst] 而不是数数。
 Finder _quickField(int index) => _inQuickDialog(find.byType(TextField)).at(index);
+
+/// 预估数量输入框（按稳定 key 取，不受字段增删影响）。
+Finder _quickEst() => _inQuickDialog(
+      find.byKey(const ValueKey<String>('quick-todo-est')),
+    );
 
 void main() {
   testWidgets('Ctrl+N 打开手写面板，保存后待办与今日计划同时落地', (WidgetTester tester) async {
@@ -206,7 +215,7 @@ void main() {
     expect(find.byType(QuickTodoDialog), findsOneWidget, reason: 'Ctrl+N 必须打开手写面板');
 
     await tester.enterText(_quickField(0), '把周报写完');
-    await tester.enterText(_quickField(1), '25');
+    await tester.enterText(_quickEst(), '25');
     await tester.pump();
 
     await tester.tap(_inQuickDialog(find.text('保存')));

@@ -1853,6 +1853,148 @@ final class HabitRepository {
     return clamped;
   }
 
+  /// 今日该习惯已生成的计划条目 id（无 ⇒ `null`）。
+  ///
+  /// 口径与 [_hasHabitPlanItem] 一致：`source_type = 'habit'` + `source_id` +
+  /// 同日 + `deleted_at IS NULL`。回填行复用它判「该更新还是该新建」。
+  Future<String?> _habitPlanItemIdToday(String habitId, String date) async {
+    final rows = await (_db.select(_db.planItem)
+          ..where(
+            (t) =>
+                t.date.equals(date) &
+                t.sourceType.equals('habit') &
+                t.sourceId.equals(habitId) &
+                t.deletedAt.isNull(),
+          )
+          ..orderBy(<OrderingTerm Function($PlanItemTable)>[
+            (t) => OrderingTerm(expression: t.createdAt),
+          ])
+          ..limit(1))
+        .get();
+    return rows.isEmpty ? null : rows.first.id;
+  }
+
+  /// 把某天的打卡回填成一条 `plan_item`（`source_type = 'habit'`）。
+  ///
+  /// - 今日已有该习惯的条目 ⇒ **更新**它（置 `done` + 写 `result_note` 与
+  ///   `done_at`），**不新建**，也**不动它原有的计划时段**（时段是用户排的）；
+  /// - 没有 ⇒ 新建一条回填行（`is_habit_ref = 1`），时段回落
+  ///   [autoPlanStartMinute] .. [autoPlanEndMinute]（09:00–09:30）。
+  ///
+  /// 幂等：同一天重复打卡只刷新同一行，不会长出第二行。
+  Future<void> _backfillHabitPlanItem({
+    required String habitId,
+    required String date,
+    required String title,
+  }) async {
+    final String note = '习惯打卡：$title';
+    final int ts = nowMillis();
+    final String? existingId = await _habitPlanItemIdToday(habitId, date);
+    if (existingId != null) {
+      await _oplog.writeWithOplog<void>(
+        table: 'plan_item',
+        id: existingId,
+        changedFields: <String, Object?>{
+          'status': PlanStatus.done.code,
+          'result_note': note,
+          'done_at': ts,
+        },
+        write: () =>
+            (_db.update(_db.planItem)..where((t) => t.id.equals(existingId)))
+                .write(
+                  PlanItemCompanion(
+                    status: Value<String>(PlanStatus.done.code),
+                    resultNote: Value<String>(note),
+                    doneAt: Value<int>(ts),
+                    updatedAt: Value<int>(ts),
+                  ),
+                ),
+      );
+      return;
+    }
+    final String planItemId = uuidV7();
+    final String deviceId = await _oplog.resolveDeviceId();
+    await _oplog.writeWithOplog<void>(
+      table: 'plan_item',
+      id: planItemId,
+      changedFields: <String, Object?>{
+        'date': date,
+        'title': title,
+        'source_type': 'habit',
+        'source_id': habitId,
+        'status': PlanStatus.done.code,
+        'result_note': note,
+        'is_habit_ref': 1,
+        'planned_start': autoPlanStartMinute,
+        'planned_end': autoPlanEndMinute,
+      },
+      write: () => _db.into(_db.planItem).insert(
+        PlanItemCompanion.insert(
+          id: planItemId,
+          date: date,
+          title: title,
+          detail: const Value<String>(''),
+          sourceType: const Value<String>('habit'),
+          sourceId: Value<String>(habitId),
+          isHabitRef: const Value<int>(1),
+          status: Value<String>(PlanStatus.done.code),
+          doneAt: Value<int>(ts),
+          resultNote: Value<String>(note),
+          plannedStart: const Value<int>(autoPlanStartMinute),
+          plannedEnd: const Value<int>(autoPlanEndMinute),
+          domain: const Value<String>(''),
+          createdAt: ts,
+          updatedAt: ts,
+          originDeviceId: deviceId,
+        ),
+      ),
+    );
+  }
+
+  /// 打卡一次并**在同事务内**回填当日计划条目；返回累加后的计数。
+  ///
+  /// 两步（`habit_checkin` 计数 + `plan_item` 回填）包在一个
+  /// `_db.transaction` 里：任一步失败则计数也不生效，不会出现「打了卡但没有
+  /// 证据」的半截状态。回填口径见 [_backfillHabitPlanItem]。
+  ///
+  /// 习惯不存在时抛 [StateError]，且**不写库**（计数与回填一起回滚）。
+  Future<double> incrementCheckinAndBackfill({
+    required String habitId,
+    required String date,
+  }) async {
+    _requireCalendarDate(date);
+    late double next;
+    await _db.transaction(() async {
+      final habit = await (_db.select(
+        _db.habit,
+      )..where((t) => t.id.equals(habitId))).getSingleOrNull();
+      if (habit == null) {
+        throw StateError('habit $habitId 不存在');
+      }
+      next = await incrementCheckin(habitId: habitId, date: date);
+      await _backfillHabitPlanItem(
+        habitId: habitId,
+        date: date,
+        title: habit.name,
+      );
+    });
+    return next;
+  }
+
+  /// 给打卡减一次，返回减后的值（下限 0）。
+  ///
+  /// **只减计数，不回退回填行**：已回填的 `plan_item` 是既成事实（用户当天的
+  /// 计划里确实完成了这件事），撤销一次计数不撤销那条记录；要撤该条目请走
+  /// [PlanItemRepository.softDelete]。没有活行时与 [decrementCheckin] 一样
+  /// 直接返回 0 且不写库。
+  Future<double> decrementCheckinAndBackfill({
+    required String habitId,
+    required String date,
+  }) async {
+    _requireCalendarDate(date);
+    return decrementCheckin(habitId: habitId, date: date);
+  }
+
   /// 闭区间 `[from]..[to]` 内某习惯打卡次数之和（**周口径**：`from` = 周一、
   /// `to` = 周日，见 [mondayOf]）。
   ///

@@ -217,6 +217,44 @@ abstract class TodayL10n {
 
   /// 段标题 + 条目数：`<标签>（N）`。
   String todayStandupSectionCount(String label, int count);
+
+  // ---------------------------------------------------------------------------
+  // 日志主页面：新增习惯 / 新增待办入口（B43 C2）
+  // ---------------------------------------------------------------------------
+
+  /// 今日页入口按钮：添加习惯。
+  String get todayAddHabit;
+
+  /// 今日页入口按钮：添加待办。
+  String get todayAddTodo;
+
+  // ---------------------------------------------------------------------------
+  // 心态页（B43 C7）
+  // ---------------------------------------------------------------------------
+
+  /// 心态页标题。
+  String get moodPageTitle;
+
+  /// 心态页分组标题：每日。
+  String get moodPageDailyGroup;
+
+  /// 心态页分组标题：每周。
+  String get moodPageWeeklyGroup;
+
+  /// 心态页汇总标签：已评数。
+  String get moodPageRatedCount;
+
+  /// 心态页汇总标签：均分。
+  String get moodPageAverage;
+
+  /// 心态页备注标签。
+  String get moodPageNote;
+
+  /// 心态页近 30 天曲线标题。
+  String get moodPageRecent30;
+
+  /// 心态页近 30 天曲线空态。
+  String get moodPageCurveEmpty;
 }
 
 /// 今日面板文案：简体中文（逐字对齐旧字面量）。
@@ -448,6 +486,36 @@ mixin TodayZhL10n implements TodayL10n {
   /// 旧代码：`widgets\standup_section.dart:94` —— `'$label（${entries.length}）'`。
   @override
   String todayStandupSectionCount(String label, int count) => '$label（$count）';
+
+  @override
+  String get todayAddHabit => '添加习惯';
+
+  @override
+  String get todayAddTodo => '添加待办';
+
+  @override
+  String get moodPageTitle => '心态';
+
+  @override
+  String get moodPageDailyGroup => '每日';
+
+  @override
+  String get moodPageWeeklyGroup => '每周';
+
+  @override
+  String get moodPageRatedCount => '已评数';
+
+  @override
+  String get moodPageAverage => '均分';
+
+  @override
+  String get moodPageNote => '备注';
+
+  @override
+  String get moodPageRecent30 => '近 30 天';
+
+  @override
+  String get moodPageCurveEmpty => '近 30 天还没有心态记录';
 }
 
 /// 今日面板文案：English。
@@ -627,4 +695,34 @@ mixin TodayEnL10n implements TodayL10n {
 
   @override
   String todayStandupSectionCount(String label, int count) => '$label ($count)';
+
+  @override
+  String get todayAddHabit => 'Add habit';
+
+  @override
+  String get todayAddTodo => 'Add to-do';
+
+  @override
+  String get moodPageTitle => 'Mood';
+
+  @override
+  String get moodPageDailyGroup => 'Daily';
+
+  @override
+  String get moodPageWeeklyGroup => 'Weekly';
+
+  @override
+  String get moodPageRatedCount => 'Rated';
+
+  @override
+  String get moodPageAverage => 'Average';
+
+  @override
+  String get moodPageNote => 'Note';
+
+  @override
+  String get moodPageRecent30 => 'Last 30 days';
+
+  @override
+  String get moodPageCurveEmpty => 'No mood entries in the last 30 days';
 }

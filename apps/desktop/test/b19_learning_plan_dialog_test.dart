@@ -176,6 +176,14 @@ void main() {
       _useTallSurface(tester);
       final _Harness harness = _Harness.create();
       await tester.runAsync(() => seedLearningModule(harness.db));
+      // B43 起种子自带一条生效计划（`learningSeedActlogPlanId`）⇒ 先收尾，
+      // 本用例的「新建 1 条计划」才对应库里的唯一一条（不删数据）。
+      await tester.runAsync(
+        () => harness.repos.learning.setPlanStatus(
+          learningSeedActlogPlanId,
+          LearningPlanStatus.done,
+        ),
+      );
       await _pumpPage(tester, harness);
       await _openDialog(tester);
 
@@ -248,6 +256,13 @@ void main() {
       _useTallSurface(tester);
       final _Harness harness = _Harness.create();
       await tester.runAsync(() => seedLearningModule(harness.db));
+      // 同上：种子计划先收尾，否则「取消」后 `learning-plan-empty` 被它占掉。
+      await tester.runAsync(
+        () => harness.repos.learning.setPlanStatus(
+          learningSeedActlogPlanId,
+          LearningPlanStatus.done,
+        ),
+      );
       await _pumpPage(tester, harness);
       await _openDialog(tester);
 

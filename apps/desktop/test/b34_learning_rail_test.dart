@@ -332,9 +332,26 @@ void main() {
       expect(_key('learning-material-favorite-$_materialId'), findsOneWidget);
 
       // 图标按钮没有文字标签 ⇒ tooltip 是唯一语义来源。
-      expect(find.byTooltip('加入学习计划'), findsOneWidget);
-      expect(find.byTooltip('下载到本地'), findsOneWidget);
-      expect(find.byTooltip('收藏'), findsOneWidget);
+      // B43 起种子含两份资料（第二份随包、无 HTTP 下载源）⇒ 全局 `byTooltip`
+      // 会命中多个，改为按本资料自己的按钮 key 读 tooltip，逐份断言。
+      expect(
+        tester
+            .widget<IconButton>(_key('learning-material-add-$_materialId'))
+            .tooltip,
+        '加入学习计划',
+      );
+      expect(
+        tester
+            .widget<IconButton>(_key('learning-material-download-$_materialId'))
+            .tooltip,
+        '下载到本地',
+      );
+      expect(
+        tester
+            .widget<IconButton>(_key('learning-material-favorite-$_materialId'))
+            .tooltip,
+        '收藏',
+      );
 
       expect(_iconOf(tester, 'learning-material-add-$_materialId'), Icons.add);
       expect(
@@ -381,7 +398,9 @@ void main() {
         _key('learning-material-download-$noSourceId'),
       );
       expect(button.onPressed, isNull);
-      expect(find.byTooltip('该资料没有下载源'), findsOneWidget);
+      // B43 种子里的随包资料（`asset:`）同样没有 HTTP 下载源 ⇒ 全局 `byTooltip`
+      // 会命中两条，故直接读本资料按钮的 tooltip。
+      expect(button.tooltip, '该资料没有下载源');
       // 有源的那条仍然可点（对照组）。
       expect(
         tester

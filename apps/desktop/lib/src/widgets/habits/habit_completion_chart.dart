@@ -117,14 +117,23 @@ int habitChartBucketDays(int rangeDays, {bool monthlyOnly = false}) {
 ///
 /// 桶宽逐习惯决定：周频 ⇒ 7 天（周一起点），其余 ⇒ 1 天。跨桶宽的序列用
 /// [HabitChartSeries.positions] 落到同一条归一化时间轴上，画笔不需要知道桶宽。
+///
+/// [habitId] 非空时**只画这一条**（B43 / C4：图谱按习惯分开，切到哪个只看哪个）；
+/// 传 `null` 与既有调用完全一致（全部习惯叠加）。
 List<HabitChartSeries> buildHabitChartSeries({
   required List<HabitData> habits,
   required List<HabitCheckinData> checkins,
   required int rangeDays,
   required String endDate,
   required List<Color> palette,
+  String? habitId,
 }) {
-  if (habits.isEmpty || palette.isEmpty || rangeDays <= 0) {
+  final List<HabitData> selected = habitId == null
+      ? habits
+      : habits
+            .where((HabitData habit) => habit.id == habitId)
+            .toList(growable: false);
+  if (selected.isEmpty || palette.isEmpty || rangeDays <= 0) {
     return const <HabitChartSeries>[];
   }
 
@@ -136,7 +145,7 @@ List<HabitChartSeries> buildHabitChartSeries({
 
   // 每习惯每天完成的次数（只算 done；`value` 缺省 1）。
   final Map<String, Map<String, double>> doneByHabit = <String, Map<String, double>>{
-    for (final HabitData habit in habits) habit.id: <String, double>{},
+    for (final HabitData habit in selected) habit.id: <String, double>{},
   };
   for (final HabitCheckinData checkin in checkins) {
     if (checkin.status != CheckinStatus.done.code) {
@@ -152,8 +161,8 @@ List<HabitChartSeries> buildHabitChartSeries({
   }
 
   final List<HabitChartSeries> series = <HabitChartSeries>[];
-  for (var index = 0; index < habits.length; index++) {
-    final HabitData habit = habits[index];
+  for (var index = 0; index < selected.length; index++) {
+    final HabitData habit = selected[index];
     final HabitFrequencyUnit? unit = HabitFrequencyUnit.fromCode(
       habit.frequencyUnit,
     );

@@ -140,6 +140,14 @@ void main() {
       _useTallSurface(tester);
       final _Harness harness = _Harness.create();
       await tester.runAsync(() => seedLearningModule(harness.db));
+      // B43 起种子自带一条生效计划（`learningSeedActlogPlanId`，随包资料）⇒
+      // 先把它收尾，本用例断言的是「还没有计划」时上部给的弱化空态（不删数据）。
+      await tester.runAsync(
+        () => harness.repos.learning.setPlanStatus(
+          learningSeedActlogPlanId,
+          LearningPlanStatus.done,
+        ),
+      );
       await _pumpPage(tester, harness);
 
       expect(

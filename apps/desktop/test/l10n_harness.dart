@@ -1130,6 +1130,21 @@ l10nAccessors = <String, String Function(AppLocalizations)>{
       t.learningStudyBodyNoMatch,
   L10nKeys.learningStudyBodyEmptySection: (AppLocalizations t) =>
       t.learningStudyBodyEmptySection,
+
+  // B43：日志主页面入口 / 心态页 / 右栏已完成 / 拖出删除
+  L10nKeys.todayAddHabit: (AppLocalizations t) => t.todayAddHabit,
+  L10nKeys.todayAddTodo: (AppLocalizations t) => t.todayAddTodo,
+  L10nKeys.moodPageTitle: (AppLocalizations t) => t.moodPageTitle,
+  L10nKeys.moodPageDailyGroup: (AppLocalizations t) => t.moodPageDailyGroup,
+  L10nKeys.moodPageWeeklyGroup: (AppLocalizations t) => t.moodPageWeeklyGroup,
+  L10nKeys.moodPageRatedCount: (AppLocalizations t) => t.moodPageRatedCount,
+  L10nKeys.moodPageAverage: (AppLocalizations t) => t.moodPageAverage,
+  L10nKeys.moodPageNote: (AppLocalizations t) => t.moodPageNote,
+  L10nKeys.moodPageRecent30: (AppLocalizations t) => t.moodPageRecent30,
+  L10nKeys.moodPageCurveEmpty: (AppLocalizations t) => t.moodPageCurveEmpty,
+  L10nKeys.todoRailGroupDone: (AppLocalizations t) => t.todoRailGroupDone,
+  L10nKeys.planItemDeletedNotice: (AppLocalizations t) =>
+      t.planItemDeletedNotice,
 };
 
 /// 列表型 getter（`List<String>`）的访问器表（4 条）。

@@ -2690,6 +2690,61 @@ abstract final class L10nKeys {
   static const String learningSectionIndex = 'learning-section-index';
 
   // ---------------------------------------------------------------------------
+  // B43：日志主页面入口（C2）
+  // ---------------------------------------------------------------------------
+
+  /// 今日页入口按钮：添加习惯。
+  static const String todayAddHabit = 'today-add-habit';
+
+  /// 今日页入口按钮：添加待办。
+  static const String todayAddTodo = 'today-add-todo';
+
+  // ---------------------------------------------------------------------------
+  // B43：心态页（C7）
+  // ---------------------------------------------------------------------------
+
+  /// 心态页标题。
+  static const String moodPageTitle = 'mood-page-title';
+
+  /// 心态页分组标题：每日。
+  static const String moodPageDailyGroup = 'mood-page-daily-group';
+
+  /// 心态页分组标题：每周。
+  static const String moodPageWeeklyGroup = 'mood-page-weekly-group';
+
+  /// 心态页汇总标签：已评数。
+  static const String moodPageRatedCount = 'mood-page-rated-count';
+
+  /// 心态页汇总标签：均分。
+  static const String moodPageAverage = 'mood-page-average';
+
+  /// 心态页备注标签。
+  static const String moodPageNote = 'mood-page-note';
+
+  /// 心态页近 30 天曲线标题。
+  static const String moodPageRecent30 = 'mood-page-recent-30';
+
+  /// 心态页近 30 天曲线空态。
+  static const String moodPageCurveEmpty = 'mood-page-curve-empty';
+
+  // ---------------------------------------------------------------------------
+  // B43：右栏已完成分组 + 拖出删除（C3 / C5，Worker C 引用）
+  // ---------------------------------------------------------------------------
+
+  /// 右栏待办面板「已完成」分组标题。
+  ///
+  /// 键值前缀必须是 `timeline-`：键归属 `parts\timeline.dart`，而
+  /// `l10n_base_test` 的「键带模块前缀，前缀与 part 归属一致」把 part 前缀
+  /// 钉成白名单（`timeline-` 在列）。B43 首版误用 `todo-` 前缀，门禁判 FAIL。
+  static const String todoRailGroupDone = 'timeline-rail-todo-group-done';
+
+  /// 计划 / 回填条目删除后的 notice 文案。
+  ///
+  /// 同属 `parts\timeline.dart`，前缀同样是 `timeline-`（首版误用 `plan-`，
+  /// 与上一条同一根因，被前一条失败遮住）。
+  static const String planItemDeletedNotice = 'timeline-plan-item-deleted-notice';
+
+  // ---------------------------------------------------------------------------
   // 对照表
   // ---------------------------------------------------------------------------
 
@@ -3477,6 +3532,24 @@ abstract final class L10nKeys {
     'learningStudyBodyDownloadFailed': learningStudyBodyDownloadFailed,
     'learningStudyBodyNoMatch': learningStudyBodyNoMatch,
     'learningStudyBodyEmptySection': learningStudyBodyEmptySection,
+
+    // B43：日志主页面入口（C2）
+    'todayAddHabit': todayAddHabit,
+    'todayAddTodo': todayAddTodo,
+
+    // B43：心态页（C7）
+    'moodPageTitle': moodPageTitle,
+    'moodPageDailyGroup': moodPageDailyGroup,
+    'moodPageWeeklyGroup': moodPageWeeklyGroup,
+    'moodPageRatedCount': moodPageRatedCount,
+    'moodPageAverage': moodPageAverage,
+    'moodPageNote': moodPageNote,
+    'moodPageRecent30': moodPageRecent30,
+    'moodPageCurveEmpty': moodPageCurveEmpty,
+
+    // B43：右栏已完成分组 + 拖出删除（C3 / C5）
+    'todoRailGroupDone': todoRailGroupDone,
+    'planItemDeletedNotice': planItemDeletedNotice,
   };
 
   /// 列表型 getter 名 → 键（6 条；`byGetter` 只收 String getter）。

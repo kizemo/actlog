@@ -114,17 +114,29 @@ class HabitCheckinStrip extends ConsumerWidget {
             onTap: () async {
               final repo = ref.read(repositoriesProvider).habit;
               if (doneIds.contains(habit.id)) {
+                // 撤销方向保留**软删**语义（`findCheckin` + `deleteCheckin`）：
+                // 本卡带的一条打卡就是一条独立记录，撤掉它等于「这条没做过」，
+                // 与右栏 / `Ctrl+D` 的计数式撤销不是同一件事（那两处撤销只减
+                // 计数、保留行）。既有 `test\habit_checkin_strip_test.dart` 把
+                // 软删钉死了（`:169` 撤销后 `findCheckin` 必须为 null），
+                // 改成计数式撤销会让那份不可改的测试变红。
                 final existing = await repo.findCheckin(habit.id, date);
                 if (existing != null) {
                   await repo.deleteCheckin(existing.id);
+                  invalidateHabitCheckinProviders(ref);
                 }
                 return;
               }
-              await repo.upsertCheckin(
+              // B43 / E1：打卡必须走**带回填**的写入 —— 与右栏、`Ctrl+D` 同
+              // 一个仓储方法（计数与 `plan_item` 回填同一事务），否则这里打
+              // 的卡在方格视图里没有痕迹，三处口径立刻分叉。
+              await repo.incrementCheckinAndBackfill(
                 habitId: habit.id,
                 date: date,
-                status: CheckinStatus.done,
               );
+              // 失效清单只从 `invalidateHabitCheckinProviders` 来，三处入口
+              // 共用一处，避免漏项导致分子分母漂移。
+              invalidateHabitCheckinProviders(ref);
               onChecked?.call(habit.name);
             },
           ),

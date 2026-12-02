@@ -118,7 +118,7 @@ void main() {
       expect(currentSchemaVersion, 8);
     });
 
-    test('空库开三次：100 片、全部 15 分钟、总 1500、user_version = 8', () async {
+    test('空库开三次：100 小词 100 片 / 必读 5 片、全表 105、user_version = 8', () async {
       final dir = Directory.systemTemp.createTempSync('actlog_b35_v7_fresh');
       addTearDown(() => _deleteTempDir(dir));
       final file = File('${dir.path}${Platform.pathSeparator}actlog.db');
@@ -127,22 +127,52 @@ void main() {
         final db = openActLogDatabase(file);
         await db.customSelect('SELECT 1').get();
 
+        final total = await db
+            .customSelect('SELECT COUNT(*) AS c FROM learning_section')
+            .getSingle();
+        expect(total.data['c'], 105, reason: '第 ${i + 1} 次打开后分节总行数漂移');
+
         final sections = await db
             .customSelect(
               'SELECT id, title, minutes, sort_order FROM learning_section '
-              'ORDER BY sort_order, id',
+              'WHERE material_id = ? ORDER BY sort_order, id',
+              variables: <Variable<Object>>[
+                const Variable<String>(seedMaterialId),
+              ],
             )
             .get();
-        expect(sections, hasLength(100), reason: '第 ${i + 1} 次打开后分节行数漂移');
+        expect(sections, hasLength(100), reason: '第 ${i + 1} 次打开后 100 小词分片数漂移');
         expect(
           sections.map((r) => r.data['minutes']).toSet(),
           <Object?>{15},
-          reason: '第 ${i + 1} 次打开后出现非 15 分钟的分节',
+          reason: '第 ${i + 1} 次打开后 100 小词出现非 15 分钟的分节',
         );
         expect(
           sections.fold<int>(0, (sum, r) => sum + (r.data['minutes']! as int)),
           1500,
-          reason: '第 ${i + 1} 次打开后总分钟漂移',
+          reason: '第 ${i + 1} 次打开后 100 小词总分钟漂移',
+        );
+
+        // B43 必读资料：5 片、每片 12 分钟、合计 60。
+        final guide = await db
+            .customSelect(
+              'SELECT id, minutes FROM learning_section '
+              'WHERE material_id = ? ORDER BY sort_order, id',
+              variables: <Variable<Object>>[
+                const Variable<String>(learningSeedMaterialActlogGuideId),
+              ],
+            )
+            .get();
+        expect(guide, hasLength(5), reason: '第 ${i + 1} 次打开后必读分片数漂移');
+        expect(
+          guide.map((r) => r.data['minutes']).toSet(),
+          <Object?>{learningSeedActlogGuideSectionMinutes},
+          reason: '第 ${i + 1} 次打开后必读分节不是 12 分钟',
+        );
+        expect(
+          guide.fold<int>(0, (sum, r) => sum + (r.data['minutes']! as int)),
+          learningSeedActlogGuideTotalMinutes,
+          reason: '第 ${i + 1} 次打开后必读总分钟漂移',
         );
 
         final userVersion = await db
@@ -163,7 +193,10 @@ void main() {
       final rows = await db
           .customSelect(
             'SELECT id, title, minutes, sort_order FROM learning_section '
-            'ORDER BY sort_order, id',
+            'WHERE material_id = ? ORDER BY sort_order, id',
+            variables: <Variable<Object>>[
+              const Variable<String>(seedMaterialId),
+            ],
           )
           .get();
       expect(rows, hasLength(100));
@@ -189,7 +222,12 @@ void main() {
 
       // 资料总时长不变。
       final material = await db
-          .customSelect('SELECT total_minutes FROM learning_material')
+          .customSelect(
+            'SELECT total_minutes FROM learning_material WHERE id = ?',
+            variables: <Variable<Object>>[
+              const Variable<String>(seedMaterialId),
+            ],
+          )
           .getSingle();
       expect(material.data['total_minutes'], 1500);
     });
@@ -438,7 +476,11 @@ void main() {
       final freshRows = await freshDb
           .customSelect(
             'SELECT id, material_id, title, minutes, sort_order, created_at, '
-            'updated_at FROM learning_section ORDER BY sort_order, id',
+            'updated_at FROM learning_section WHERE material_id = ? '
+            'ORDER BY sort_order, id',
+            variables: <Variable<Object>>[
+              const Variable<String>(seedMaterialId),
+            ],
           )
           .get();
       await freshDb.close();
@@ -474,7 +516,7 @@ void main() {
       final second = await _openAndCount(file);
       final third = await _openAndCount(file);
 
-      expect(first.sections, 105, reason: '种子 100 片 + 自建资料 5 片');
+      expect(first.sections, 110, reason: '种子 100 片 + 必读 5 片 + 自建资料 5 片');
       expect(second.sections, first.sections);
       expect(third.sections, first.sections);
       expect(second.sessions, first.sessions);

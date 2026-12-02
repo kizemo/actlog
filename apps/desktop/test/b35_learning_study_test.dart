@@ -151,6 +151,13 @@ Future<void> _pumpApp(WidgetTester tester, _Harness harness) async {
 /// 种子分类 / 资料 + 四节分节 + 一条工作计划；[doneCount] 指定前 N 节已学。
 Future<String> _seedPlan(_Harness harness, {int doneCount = 0}) async {
   await seedLearningModule(harness.db);
+  // B43 起种子自带一条生效计划（`learningSeedActlogPlanId`，随包资料 5 节），
+  // 会抢在 `learning_study_view.dart:193` 的 `plans.first` 前面 ⇒ 夹具先把它
+  // 置为 done，保证断言对象就是 `_materialId` 这条计划（不删任何数据）。
+  await harness.repos.learning.setPlanStatus(
+    learningSeedActlogPlanId,
+    LearningPlanStatus.done,
+  );
   await harness.repos.learning.replaceSections(_materialId, _drafts);
   final String planId = await harness.repos.learning.createPlan(
     materialId: _materialId,
@@ -508,6 +515,11 @@ void main() {
       await tester.runAsync(() async {
         // 有资料 + 有分节，但**没有**计划：进度条应照出，且全部未学。
         await seedLearningModule(harness.db);
+        // 「无生效中计划」的前提：B43 种子自带一条 ⇒ 先收尾（不删）。
+        await harness.repos.learning.setPlanStatus(
+          learningSeedActlogPlanId,
+          LearningPlanStatus.done,
+        );
         await harness.repos.learning.replaceSections(_materialId, _drafts);
       });
       await _pumpApp(tester, harness);
@@ -558,6 +570,12 @@ void main() {
       await tester.runAsync(() async {
         // 种子的资料自带 W1 的 100 个 15 分钟分片 ⇒ 另建一条**没有分节**的资料。
         await seedLearningModule(harness.db);
+        // 同理：种子计划先收尾，否则 `plans.first` 是随包资料（有 5 节），
+        // 看到的就不是本用例新建的「无分节」计划。
+        await harness.repos.learning.setPlanStatus(
+          learningSeedActlogPlanId,
+          LearningPlanStatus.done,
+        );
         final LearningMaterialData seeded =
             (await harness.repos.learning.findMaterial(_materialId)) ??
             (throw StateError('种子资料缺失'));

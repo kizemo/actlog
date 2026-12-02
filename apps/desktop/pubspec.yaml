@@ -8,7 +8,7 @@
 name: actlog
 description: "知行日志 ActLog：面向高绩效人士的每日知行闭环桌面应用。"
 publish_to: 'none'
-version: 1.2.7+8
+version: 1.2.8+9
 
 environment:
   sdk: ^3.13.0
@@ -52,6 +52,9 @@ flutter:
     - assets/brand_mark_dark.png  # 顶栏品牌标记 · 暗色主题白字标（tools/icons/make_aag_icon.py 生成，与上一行同几何，仅 RGB 换白）
     # 字体许可证（OFL 要求重分发时随包附带）。
     - assets/fonts/licenses/
+    # 学习资料讲义（B43）：源文件 docs/learning/actlog_guide.md 的**逐字节副本**，
+    # 资料行用 `source = asset:assets/learning/actlog_guide.md` 指它。
+    - assets/learning/
   fonts:
     - family: Inter
       fonts:

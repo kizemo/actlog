@@ -266,7 +266,7 @@ void main() {
             'SELECT id, title, source_url FROM learning_material ORDER BY id',
           )
           .get();
-      expect(rows, hasLength(2), reason: '种子不该新增资料行（夹具里已有种子行）');
+      expect(rows, hasLength(3), reason: '夹具种子 + 夹具自建 + B43 必读，共 3 行，不许再多');
 
       final seed = rows.firstWhere((r) => r.data['id'] == seedMaterialId);
       expect(
@@ -288,7 +288,7 @@ void main() {
       );
     });
 
-    test('种子行升级后仍只有一行、既有列不变（补 source_url 不许改别的）', () async {
+    test('种子行升级后仍只有一行（多出的只有 B43 必读行）、既有列不变', () async {
       final file = await _buildV5Fixture();
       final before = _rawSnapshot(file);
 
@@ -297,7 +297,7 @@ void main() {
       await db.customSelect('SELECT 1').get();
 
       final after = _rawSnapshot(file);
-      expect(after.rows, hasLength(2), reason: '重复种入不该多出行');
+      expect(after.rows, hasLength(3), reason: '重复种入不该多出行（2 行夹具 + 1 行必读）');
       final seedRow = after.rows.firstWhere((r) => r['id'] == seedMaterialId);
       final original = before.rows.firstWhere((r) => r['id'] == seedMaterialId);
       expect(seedRow['title'], original['title']);
@@ -319,7 +319,7 @@ void main() {
       expect(first.signatures.length, 14);
       expect(second.signatures, first.signatures, reason: '第二次打开不许改结构');
       expect(second.userVersion, 8);
-      expect(second.rows, hasLength(2), reason: '第二次打开不许丢行/加行');
+      expect(second.rows, hasLength(3), reason: '第二次打开不许丢行/加行');
       expect(
         second.rows.map((r) => r['source_url']).toList(),
         first.rows.map((r) => r['source_url']).toList(),
@@ -327,7 +327,7 @@ void main() {
       );
     });
 
-    test('空库开三次：列数恒 14，资料恒 1 行', () async {
+    test('空库开三次：列数恒 14，资料恒 2 行', () async {
       final dir = Directory.systemTemp.createTempSync('actlog_b34_v6_fresh');
       addTearDown(() => _deleteTempDir(dir));
       final file = File('${dir.path}${Platform.pathSeparator}actlog.db');
@@ -340,7 +340,7 @@ void main() {
         final materials = await db
             .customSelect('SELECT COUNT(*) AS c FROM learning_material')
             .getSingle();
-        expect(materials.data['c'], 1, reason: '第 ${i + 1} 次打开后资料行数漂移');
+        expect(materials.data['c'], 2, reason: '第 ${i + 1} 次打开后资料行数漂移');
         await db.close();
       }
     });

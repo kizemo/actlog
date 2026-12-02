@@ -107,8 +107,13 @@ Future<void> _flushTimers(WidgetTester tester) async {
   await tester.pump();
 }
 
-/// 面板里只有「标题」和「预估数量」两个输入框，索引 1 就是预估数量。
-Finder _estField() => find.byType(TextField).at(1);
+/// 预估数量输入框：按稳定 key 取。
+///
+/// B43 在标题与预估之间插了「到期日」一格（C2），旧的「索引 1 就是预估数量」
+/// 已不成立（索引 1 现在是到期日，填数字会被当非法日期拒掉）。
+/// 这里改用 `quick-todo-est` 这个 key，字段增删不再影响定位。
+Finder _estField() =>
+    find.byKey(const ValueKey<String>('quick-todo-est'));
 
 Future<List<TodoData>> _todos(WidgetTester tester, ActLogDatabase db) async {
   final List<TodoData>? rows = await tester.runAsync(

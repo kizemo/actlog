@@ -7,7 +7,8 @@
 //      预估、起始时间、ABC、象限四类控件整体退场；
 //   2. 两轴都不点 ⇒ 不紧急 / 不重要 ⇒ 象限 Q4，写库不留 NULL（C3）；
 //   3. 点一次 = 建待办 + **立刻**加入主页计划；落点 = `due_date`，没填就是今天（C6）；
-//   4. 勾「完成」⇒ 行内变 ✅、该行「加入计划」动作消失、这条从右栏消失（C10 / C11）。
+//   4. 勾「完成」⇒ 行内变 ✅、该行「加入计划」动作消失，这条**挪进右栏「已完成」
+//      分组**（C10 / C11；B43 需求 ④ 把「从右栏消失」改成「进已完成分组」）。
 //
 // B40 同步（`docs/b40-plan.md` C3 / C11 / C14，规格变更非弱化）：表单动作改
 //  「确认」+「取消」，「捞入」退场改「删除」，列表列改「重要性 / 紧急性」。
@@ -90,7 +91,7 @@ final class _Harness {
     );
   }
 
-  /// 池子页 + 生产右轨并排挂：验证「完成后从右栏消失」时用的是真右轨，
+  /// 池子页 + 生产右轨并排挂：验证「完成后挪进右栏『已完成』分组」时用的是真右轨，
   /// 不是测试里另拼一份清单。
   Future<void> mountWithRail(WidgetTester tester) {
     return tester.pumpWidget(
@@ -254,7 +255,7 @@ void main() {
     await _flushTimers(tester);
   });
 
-  testWidgets('勾选完成 ⇒ 行内 ✅、动作消失、该条从右栏消失', (tester) async {
+  testWidgets('勾选完成 ⇒ 行内 ✅、动作消失、该条挪进右栏「已完成」分组', (tester) async {
     _useTallSurface(tester);
     final harness = _Harness.create();
     final String todoId = (await tester.runAsync(
@@ -286,8 +287,23 @@ void main() {
     // 已完成行不再给「加入计划」；删除仍在（B40 C10 / C14）。
     expect(find.byKey(ValueKey<String>('todo-plan-$todoId')), findsNothing);
     expect(find.byKey(ValueKey<String>('todo-delete-$todoId')), findsOneWidget);
-    // 右栏只查 open ⇒ 已完成自然消失，右栏本身零改动（C11）。
-    expect(railText, findsNothing);
+    // B43 需求 ④：已完成的待办**不再从右栏消失**，而是挪进「已完成」分组
+    // （分组标题 `rail-todo-group-done` + 只读行 `rail-todo-done-<id>`）。
+    // 未完成列表里的那一行（`rail-todo-<id>`）必须消失。
+    expect(
+      find.byKey(ValueKey<String>('rail-todo-$todoId')),
+      findsNothing,
+      reason: '未完成列表里不该再有它',
+    );
+    expect(
+      find.byKey(const ValueKey<String>('rail-todo-group-done')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(ValueKey<String>('rail-todo-done-$todoId')),
+      findsOneWidget,
+    );
+    expect(railText, findsOneWidget, reason: '已完成行仍在右栏，只是换了分组');
 
     final row = (await tester.runAsync(
       () => harness.repos.todo.listWithDone(),

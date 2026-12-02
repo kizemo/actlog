@@ -186,6 +186,16 @@ abstract class TimelineL10n {
 
   /// 时间轴把手：拖动下边界调整结束时间。
   String get timelineSlotResizeEndHint;
+
+  // ---------------------------------------------------------------------------
+  // B43：右栏已完成分组 + 拖出删除 notice
+  // ---------------------------------------------------------------------------
+
+  /// 右栏待办面板「已完成」分组标题（B43 C3，Worker C 引用）。
+  String get todoRailGroupDone;
+
+  /// 计划 / 回填条目删除后的 notice 文案（B43 C5，Worker C 引用）。
+  String get planItemDeletedNotice;
 }
 
 /// 方格时间轴文案：简体中文。
@@ -377,6 +387,12 @@ mixin TimelineZhL10n implements TimelineL10n {
 
   @override
   String get timelineSlotResizeEndHint => '拖动下边界调整结束时间';
+
+  @override
+  String get todoRailGroupDone => '已完成';
+
+  @override
+  String get planItemDeletedNotice => '已删除';
 }
 
 /// 方格时间轴文案：English。
@@ -523,4 +539,10 @@ mixin TimelineEnL10n implements TimelineL10n {
   @override
   String get timelineSlotResizeEndHint =>
       'Drag the bottom edge to change the end time';
+
+  @override
+  String get todoRailGroupDone => 'Done';
+
+  @override
+  String get planItemDeletedNotice => 'Deleted';
 }

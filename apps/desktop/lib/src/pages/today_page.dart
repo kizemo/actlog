@@ -14,6 +14,7 @@ import '../providers_p1.dart';
 import '../theme/app_fonts.dart';
 import '../theme/app_tokens.dart';
 import '../widgets/date_picker_sheet.dart';
+import '../widgets/habit_quick_dialog.dart';
 import '../widgets/timeline/day_grid.dart';
 import '../widgets/timeline/slot_state.dart';
 import '../widgets/timeline/timeline_store.dart';
@@ -157,6 +158,28 @@ class _TodayBody extends ConsumerWidget {
         const _HandwrittenDivider(),
         const SizedBox(height: 12),
         _AddPlanItemBar(date: date),
+        // C2：今日页直接给出「添加习惯 / 添加待办」两个入口。
+        // 两者都**复用专页同一份弹窗**（`showHabitQuickDialog` /
+        // `showQuickTodoDialog`），字段集与写库路径与专页逐字段一致 ——
+        // 不另造第二套表单，否则两边迟早各写一份、字段漂移。
+        const SizedBox(height: 10),
+        Row(
+          children: <Widget>[
+            _GhostAction(
+              key: const ValueKey<String>('today-add-habit'),
+              label: l10n.todayAddHabit,
+              dense: true,
+              onPressed: () => showHabitQuickDialog(context),
+            ),
+            const SizedBox(width: 8),
+            _GhostAction(
+              key: const ValueKey<String>('today-add-todo'),
+              label: l10n.todayAddTodo,
+              dense: true,
+              onPressed: () => showQuickTodoDialog(context),
+            ),
+          ],
+        ),
         if (future) ...<Widget>[
           const SizedBox(height: AppTokens.gapCard),
           _FuturePlanHint(l10n: l10n),
@@ -797,23 +820,26 @@ class _ErrorPane extends StatelessWidget {
   }
 }
 
-/// 右轨「习惯速览」：所选日的排程习惯与勾选状态。
+/// 右轨「习惯速览」：**全部活跃习惯**与所选日的勾选状态（B43 / C1）。
 ///
-/// 数据与 [HabitCheckinStrip] 同源（`habitsForTodayProvider` +
-/// `habitCheckinsProvider`），**勾选动作只有卡带一处**：这里仍是只读总览，
-/// 避免同一状态出现两个写入点。
+/// 列表源是 [activeHabitsProvider]（`habit.listActive()`），与习惯管理页共用
+/// 同一份 provider —— 新建的习惯立刻出现在这里，不再受「所选日有没有排程」
+/// 限制（旧实现读 `habitsForTodayProvider`，新习惯当天不排程就看不见）。
+/// 勾选记录仍读 [habitCheckinsProvider]（跟随所选日），**写入只有打卡按钮
+/// 一处**，不造第二条写入路径。
 ///
-/// 但每行都包了一层 `Draggable<String>`：右轨合并面板拆掉后，这里是习惯
-/// 拖进方格时间轴的**唯一**来源（也仅此一处）。payload 逐字 `habit:<habit.id>`，
-/// 且数据源与 `day_grid.dart` 的 `case 'habit'` 读的是同一个
-/// `habitsForTodayProvider` —— 两边 id 必然对得上。
+/// 每行仍包一层 `Draggable<String>`：右轨合并面板拆掉后，这里是习惯拖进方格
+/// 时间轴的**唯一**来源（也仅此一处）。payload 逐字 `habit:<habit.id>`。
+/// 已知限制：`day_grid.dart` 的 `case 'habit'` 仍用 `habitsForTodayProvider`
+/// 反查被拖的习惯，而该文件不在本批写集内 ⇒ 未排程到所选日的活跃习惯虽然
+/// 列在这里，拖进方格不会落格（静默无效，不改既有文件）。
 class HabitOverviewPanel extends ConsumerWidget {
   /// 创建习惯速览面板。
   const HabitOverviewPanel({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final habitsAsync = ref.watch(habitsForTodayProvider);
+    final habitsAsync = ref.watch(activeHabitsProvider);
     final checkinsAsync = ref.watch(habitCheckinsProvider);
     final t = context.tokens;
     final l10n = ref.watch(appLocalizationsProvider);
@@ -834,8 +860,8 @@ class HabitOverviewPanel extends ConsumerWidget {
       for (final checkin in checkinsAsync.value!)
         if (checkin.status == CheckinStatus.done.code) checkin.habitId,
     };
-    // 打卡落在**所选日**：与 `habitsForTodayProvider` / `habitCheckinsProvider`
-    // 同口径，切换日期后按钮写的也是那一天。未来日按 spec §H-1 只可预排。
+    // 打卡落在**所选日**：与 `habitCheckinsProvider` 同口径，切换日期后按钮写
+    // 的也是那一天。未来日按 spec §H-1 只可预排。
     final String date = ref.watch(selectedDateProvider);
     final bool future = date.compareTo(ref.watch(todayProvider)) > 0;
 
@@ -980,15 +1006,25 @@ class _RailHabitCheckin extends ConsumerWidget {
   }) async {
     final repository = ref.read(repositoriesProvider).habit;
     try {
+      // B43 / C1：三处打卡入口走**同一个**仓储方法（打卡计数与日志回填同一
+      // 事务）。撤销只减计数、**不**回退回填行（`decrement` 的既有口径）。
       if (undo) {
-        await repository.decrementCheckin(habitId: habit.id, date: date);
+        await repository.decrementCheckinAndBackfill(
+          habitId: habit.id,
+          date: date,
+        );
       } else {
-        await repository.incrementCheckin(habitId: habit.id, date: date);
+        await repository.incrementCheckinAndBackfill(
+          habitId: habit.id,
+          date: date,
+        );
       }
       // 计数在 `habit_checkin.value` 上，流不会因为同值更新而必然重推
       // （减到 0 还保留行）⇒ 进度 provider 必须显式失效。
-      ref.invalidate(habitProgressProvider);
-      ref.invalidate(habitCheckinsProvider);
+      // 计划 §2 C1 的**统一失效清单**：三处打卡入口写库后失效同一组
+      // provider，三处显示的分子分母才必然一致（回填行也在其中）。清单只
+      // 存在于 [invalidateHabitCheckinProviders]，此处不再内联。
+      invalidateHabitCheckinProviders(ref);
     } catch (error) {
       ref.read(_todayNoticeProvider.notifier).state = l10n.todayCheckinFailed(
         '$error',
@@ -1008,8 +1044,10 @@ class _TodayHabitMarks extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final ThemeTokens t = context.tokens;
     final AppLocalizations l10n = ref.watch(appLocalizationsProvider);
+    // B43 / C1：与右栏同源（活跃习惯）—— 右栏给未排程习惯打卡后，主列也要
+    // 立刻出现该标记，否则「无论在哪个位置打卡都联动」断在这里。
     final List<HabitData> habits =
-        ref.watch(habitsForTodayProvider).asData?.value ?? const <HabitData>[];
+        ref.watch(activeHabitsProvider).asData?.value ?? const <HabitData>[];
     final List<HabitCheckinData> checkins =
         ref.watch(habitCheckinsProvider).asData?.value ??
             const <HabitCheckinData>[];
@@ -1447,10 +1485,15 @@ Future<void> _checkInFirstHabit(WidgetRef ref, AppLocalizations l10n) async {
   // B2（2026-11-12）：今日页与壳层都不再常驻 watch 这两个 provider（习惯区与
   // 打卡条已摘除），所以这里必须**等**数据回来，而不是同步读一次快照就判
   // 「没准备好」—— 否则冷启动后第一次 `Ctrl+D` 必然落进岔路，键条就是假提示。
+  //
+  // B43 / E3：目标选择用 [activeHabitsProvider]（在册习惯全集），**不是**
+  // [habitsForTodayProvider]（当日排程内）。`Ctrl+D` 是「随便找一件还没打的
+  // 事打卡」，若只认当日排程，非每日习惯（周几制）在未排程的日子按下去就只剩
+  // 「今天没有待打卡的习惯」这条假失败 —— 而右栏本来就把这些习惯列出来供打卡。
   final List<HabitData> habits;
   final List<HabitCheckinData> checkins;
   try {
-    habits = await ref.read(habitsForTodayProvider.future);
+    habits = await ref.read(activeHabitsProvider.future);
     checkins = await ref.read(habitCheckinsProvider.future);
   } catch (error) {
     ref.read(_todayNoticeProvider.notifier).state = l10n.todayHabitLoadError(
@@ -1475,12 +1518,13 @@ Future<void> _checkInFirstHabit(WidgetRef ref, AppLocalizations l10n) async {
   }
   try {
     // `upsertCheckin` 是**覆盖**语义：老实现每按一次 `Ctrl+D` 都把当天计数
-    // 重置成 1。改走 C1 的增量 API，重复按就是 +1（右栏与习惯页同口径）。
+    // 重置成 1。改走 C1 的增量 API（计数 + 回填同一事务），重复按就是 +1，
+    // 且方格视图里能看到回填出来的计划条目（右栏 / 卡带同口径）。
     await ref
         .read(repositoriesProvider)
         .habit
-        .incrementCheckin(habitId: target.id, date: date);
-    ref.invalidate(habitProgressProvider);
+        .incrementCheckinAndBackfill(habitId: target.id, date: date);
+    invalidateHabitCheckinProviders(ref);
     ref.read(_todayNoticeProvider.notifier).state = l10n.todayCheckedIn(
       target.name,
     );

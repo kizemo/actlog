@@ -386,7 +386,11 @@ void main() {
       final second = await openAndSeed();
       final third = await openAndSeed();
 
-      expect(first, (23, 3, 1, 100), reason: '首次打开：23 表 + 3 分类 + 1 资料 + 100 分片');
+      expect(
+        first,
+        (23, 4, 2, 105),
+        reason: '首次打开：23 表 + 4 分类 + 2 资料（100小词 + actlog必读）+ 105 分片',
+      );
       expect(second, first, reason: '第二次打开不应该任何东西翻倍');
       expect(third, first, reason: '第三次打开同理（幂等）');
     });
@@ -404,7 +408,7 @@ void main() {
       await db.close();
     });
 
-    test('分类 3 条，首项字面就是「语言」', () async {
+    test('分类 4 条，首项字面就是「语言」', () async {
       final rows = await db
           .customSelect(
             'SELECT name, sort_order FROM learning_category ORDER BY sort_order, name',
@@ -414,6 +418,7 @@ void main() {
         '语言',
         '诗词文学',
         '管理营销',
+        '行动日志',
       ]);
       expect(rows.first.data['name'], '语言');
     });
@@ -421,7 +426,11 @@ void main() {
     test('第一资源：标题 / 源路径 / 归属「语言」/ 总时长 = 1500（切片后不变）', () async {
       final material = await db
           .customSelect(
-            'SELECT title, source, category_id, total_minutes FROM learning_material',
+            'SELECT title, source, category_id, total_minutes FROM learning_material '
+            'WHERE id = ?',
+            variables: <Variable<Object>>[
+              const Variable<String>(learningSeedMaterial100WordsId),
+            ],
           )
           .getSingle();
       expect(material.data['title'], '100小词走天下');
@@ -434,7 +443,10 @@ void main() {
       final rows = await db
           .customSelect(
             'SELECT title, minutes, sort_order FROM learning_section '
-            'ORDER BY sort_order',
+            'WHERE material_id = ? ORDER BY sort_order',
+            variables: <Variable<Object>>[
+              const Variable<String>(learningSeedMaterial100WordsId),
+            ],
           )
           .get();
       expect(rows, hasLength(100));
@@ -464,12 +476,53 @@ void main() {
 
     test('种子 id 固定且与标题一一对应（换机器也一致）', () async {
       final rows = await db
-          .customSelect('SELECT id FROM learning_section ORDER BY sort_order')
+          .customSelect(
+            'SELECT id FROM learning_section WHERE material_id = ? '
+            'ORDER BY sort_order, id',
+            variables: <Variable<Object>>[
+              const Variable<String>(learningSeedMaterial100WordsId),
+            ],
+          )
           .get();
       expect(rows.first.data['id'], 'lsec-seed-01#1');
       expect(rows[58].data['id'], 'lsec-seed-30#1');
       expect(rows.last.data['id'], 'lsec-seed-50#2');
       expect(rows.map((r) => r.data['id']).toSet(), hasLength(100));
+
+      // B43：必读资料独立成 5 片，id / 顺序 / 时长逐项固定。
+      // 注意这 5 片的 sort_order 也是 1..5，与 100 小词的前 5 片同值，
+      // 所以只能按 material_id 过滤后再断言（全局 ORDER BY sort_order
+      // 会把两组交错插在一起）。
+      final actlog = await db
+          .customSelect(
+            'SELECT id, minutes, sort_order FROM learning_section '
+            'WHERE material_id = ? ORDER BY sort_order, id',
+            variables: <Variable<Object>>[
+              const Variable<String>(learningSeedMaterialActlogGuideId),
+            ],
+          )
+          .get();
+      expect(actlog, hasLength(5), reason: 'B43 必读资料必须恰好切成 5 片');
+      expect(
+        actlog.map((r) => r.data['id']).toList(),
+        <String>[
+          for (var i = 1; i <= 5; i++) '$learningSeedActlogSectionIdPrefix$i',
+        ],
+        reason: '必读分片 id 必须是 lsec-seed-actlog-1..5',
+      );
+      for (var i = 0; i < actlog.length; i++) {
+        expect(actlog[i].data['sort_order'], i + 1, reason: '必读第 ${i + 1} 片 sort_order');
+        expect(
+          actlog[i].data['minutes'],
+          learningSeedActlogGuideSectionMinutes,
+          reason: '必读第 ${i + 1} 片必须 12 分钟',
+        );
+      }
+      expect(
+        actlog.fold<int>(0, (sum, r) => sum + (r.data['minutes']! as int)),
+        learningSeedActlogGuideTotalMinutes,
+        reason: '必读 5 片合计必须 60 分钟',
+      );
     });
   });
 
@@ -482,16 +535,16 @@ void main() {
   // 依次覆盖「新建空库」「已是 v5 但没有种子的旧库」「v4 升级上来」。
   // 未接线时三者的行数都是 0 ⇒ 必红。
   group('开库路径自动种入学习种子', () {
-    test('新建空库：打开即 3 分类 / 1 资料 / 100 分片，其它表一行未写', () async {
+    test('新建空库：打开即 4 分类 / 2 资料 / 105 分片，其它表一行未写', () async {
       final dir = Directory.systemTemp.createTempSync('actlog_seed_fresh');
       addTearDown(() => dir.deleteSync(recursive: true));
       final file = File('${dir.path}${Platform.pathSeparator}actlog.db');
 
       final counts = await _openPathLearningCounts(file);
-      expect(counts['learning_category'], 3, reason: '首次打开就该有 3 个分类');
-      expect(counts['learning_material'], 1, reason: '首次打开就该有 1 份资料');
-      expect(counts['learning_section'], 100, reason: '首次打开就该有 100 个分片');
-      expect(counts['learning_plan'], 0, reason: '种子不含学习计划');
+      expect(counts['learning_category'], 4, reason: '首次打开就该有 4 个分类');
+      expect(counts['learning_material'], 2, reason: '首次打开就该有 2 份资料');
+      expect(counts['learning_section'], 105, reason: '首次打开就该有 105 个分片');
+      expect(counts['learning_plan'], 1, reason: '种子含 B43 的「21 天行动日志」计划');
       expect(counts['learning_session'], 0, reason: '种子不含学习会话');
 
       final db = openActLogDatabase(file);
@@ -501,7 +554,11 @@ void main() {
       // 内容判据：标题 / 归属「语言」/ 100 × 15 = 1500 分钟。
       final material = await db
           .customSelect(
-            'SELECT title, category_id, total_minutes FROM learning_material',
+            'SELECT title, category_id, total_minutes FROM learning_material '
+            'WHERE id = ?',
+            variables: <Variable<Object>>[
+              const Variable<String>(learningSeedMaterial100WordsId),
+            ],
           )
           .getSingle();
       expect(material.data['title'], '100小词走天下');
@@ -509,7 +566,12 @@ void main() {
       expect(material.data['total_minutes'], 1500);
 
       final sections = await db
-          .customSelect('SELECT minutes, sort_order FROM learning_section')
+          .customSelect(
+            'SELECT minutes, sort_order FROM learning_section WHERE material_id = ?',
+            variables: <Variable<Object>>[
+              const Variable<String>(learningSeedMaterial100WordsId),
+            ],
+          )
           .get();
       expect(sections, hasLength(100));
       expect(
@@ -573,16 +635,23 @@ void main() {
 
       // 再打开一次：这次必须补种。
       final counts = await _openPathLearningCounts(file);
-      expect(counts['learning_category'], 3);
-      expect(counts['learning_material'], 1);
-      expect(counts['learning_section'], 100);
+      expect(counts['learning_category'], 4);
+      expect(counts['learning_material'], 2);
+      expect(counts['learning_section'], 105);
 
       final db = openActLogDatabase(file);
       addTearDown(db.close);
       final todos = await db.select(db.todo).get();
       expect(todos, hasLength(1), reason: '补种不该动既有待办');
       expect(todos.single.title, 'v5 老待办');
-      expect((await db.select(db.learningMaterial).get()).single.title, '100小词走天下');
+      expect((await db.select(db.learningMaterial).get()), hasLength(2),
+          reason: '补种后恰好 2 份资料（100小词 + actlog必读）');
+      expect(
+        (await db.select(db.learningMaterial).get())
+            .singleWhere((m) => m.id == learningSeedMaterial100WordsId)
+            .title,
+        '100小词走天下',
+      );
     });
 
     test('v4 升级到 v5：升级那次打开就完成种入，旧表行与内容原样', () async {
@@ -597,9 +666,9 @@ void main() {
       // 第一次查询触发 onUpgrade(from < 5) + beforeOpen。
       await db.customSelect('SELECT 1').get();
 
-      expect(await db.customSelect('SELECT COUNT(*) AS c FROM learning_category').getSingle().then((r) => r.data['c']), 3);
-      expect(await db.customSelect('SELECT COUNT(*) AS c FROM learning_material').getSingle().then((r) => r.data['c']), 1);
-      expect(await db.customSelect('SELECT COUNT(*) AS c FROM learning_section').getSingle().then((r) => r.data['c']), 100);
+      expect(await db.customSelect('SELECT COUNT(*) AS c FROM learning_category').getSingle().then((r) => r.data['c']), 4);
+      expect(await db.customSelect('SELECT COUNT(*) AS c FROM learning_material').getSingle().then((r) => r.data['c']), 2);
+      expect(await db.customSelect('SELECT COUNT(*) AS c FROM learning_section').getSingle().then((r) => r.data['c']), 105);
 
       final todos = await db.select(db.todo).get();
       expect(todos.map((r) => r.title), <String>['v4 待办']);
