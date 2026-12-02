@@ -572,18 +572,18 @@ void main() {
     });
   });
 
-  group('B38 W1 T6 · 版本抬到 1.2.4+5', () {
+  group('B38 W1 T6 · 版本抬到 1.2.5+6', () {
     test('::B38-T6:: 常量三项 + pubspec version 行逐字一致', () {
-      expect(kAppVersion, '1.2.4');
-      expect(kAppBuildNumber, '5');
-      expect(kAppVersionFull, '1.2.4+5');
+      expect(kAppVersion, '1.2.5');
+      expect(kAppBuildNumber, '6');
+      expect(kAppVersionFull, '1.2.5+6');
 
       final Directory root = _packageRoot();
       final String pubspec = File('${root.path}/pubspec.yaml').readAsStringSync();
       expect(
-        RegExp(r'^version:\s*1\.2\.4\+5\s*$', multiLine: true).hasMatch(pubspec),
+        RegExp(r'^version:\s*1\.2\.5\+6\s*$', multiLine: true).hasMatch(pubspec),
         isTrue,
-        reason: 'pubspec.yaml 的 version 行必须逐字是 `version: 1.2.4+5`',
+        reason: 'pubspec.yaml 的 version 行必须逐字是 `version: 1.2.5+6`',
       );
     });
   });

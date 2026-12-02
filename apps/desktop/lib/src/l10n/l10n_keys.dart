@@ -1588,6 +1588,12 @@ abstract final class L10nKeys {
   /// 表头：象限列。
   static const String dialogPoolColQuadrant = 'dialog-pool-col-quadrant';
 
+  /// 表头：重要性列（B40 起取代「象限」列；值由 `todo.quadrant` 推导）。
+  static const String dialogPoolColImportant = 'dialog-pool-col-important';
+
+  /// 表头：紧急性列（B40 起取代「象限」列；值由 `todo.quadrant` 推导）。
+  static const String dialogPoolColUrgent = 'dialog-pool-col-urgent';
+
   /// 表头：到期日列。
   static const String dialogPoolColDue = 'dialog-pool-col-due';
 
@@ -3257,6 +3263,8 @@ abstract final class L10nKeys {
     'dialogPoolColPriority': dialogPoolColPriority,
     'dialogPoolColEst': dialogPoolColEst,
     'dialogPoolColQuadrant': dialogPoolColQuadrant,
+    'dialogPoolColImportant': dialogPoolColImportant,
+    'dialogPoolColUrgent': dialogPoolColUrgent,
     'dialogPoolColDue': dialogPoolColDue,
     'dialogPoolColAction': dialogPoolColAction,
     'dialogPoolStartInvalid': dialogPoolStartInvalid,

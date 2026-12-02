@@ -7,7 +7,11 @@
 //      预估、起始时间、ABC、象限四类控件整体退场；
 //   2. 两轴都不点 ⇒ 不紧急 / 不重要 ⇒ 象限 Q4，写库不留 NULL（C3）；
 //   3. 点一次 = 建待办 + **立刻**加入主页计划；落点 = `due_date`，没填就是今天（C6）；
-//   4. 勾「完成」⇒ 行内变 ✅、该行两个动作消失、这条从右栏消失（C10 / C11）。
+//   4. 勾「完成」⇒ 行内变 ✅、该行「加入计划」动作消失、这条从右栏消失（C10 / C11）。
+//
+// B40 同步（`docs/b40-plan.md` C3 / C11 / C14，规格变更非弱化）：表单动作改
+//  「确认」+「取消」，「捞入」退场改「删除」，列表列改「重要性 / 紧急性」。
+//  第 4 条的「两个动作消失」随之改为「只剩删除」，断言在下方按新口径重写。
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart';
 import 'package:core_domain/core_domain.dart';
@@ -163,8 +167,9 @@ void main() {
     for (final gone in <String>['A', 'B', 'C', 'Q1', 'Q2', 'Q3', 'Q4']) {
       expect(find.text(gone), findsNothing, reason: '旧控件残留：$gone');
     }
-    // 池子空 ⇒ 页面上只有表单那一枚「加入主页计划」。
-    expect(find.text('加入主页计划'), findsOneWidget);
+    // 池子空 ⇒ 表单只剩「确认」+「取消」两枚动作（B40 C3 / C4）。
+    expect(find.text('确认'), findsOneWidget);
+    expect(find.text('取消'), findsOneWidget);
 
     await tester.enterText(find.byKey(_kTitle), '只填标题');
     await tester.tap(find.byKey(_kSubmit));
@@ -278,9 +283,9 @@ void main() {
       findsOneWidget,
     );
     expect(find.byKey(ValueKey<String>('todo-done-$todoId')), findsNothing);
-    // 已完成行不给动作（C10）。
-    expect(find.byKey(ValueKey<String>('todo-pull-$todoId')), findsNothing);
+    // 已完成行不再给「加入计划」；删除仍在（B40 C10 / C14）。
     expect(find.byKey(ValueKey<String>('todo-plan-$todoId')), findsNothing);
+    expect(find.byKey(ValueKey<String>('todo-delete-$todoId')), findsOneWidget);
     // 右栏只查 open ⇒ 已完成自然消失，右栏本身零改动（C11）。
     expect(railText, findsNothing);
 

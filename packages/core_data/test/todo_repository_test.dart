@@ -637,4 +637,178 @@ void main() {
       );
     });
   });
+
+  // ===========================================================================
+  // markUndone（B40 C13：勾错了能点回去）
+  // ===========================================================================
+  group('TodoRepository.markUndone', () {
+    test('done → open：清 status / completed_at，回到 listOpen', () async {
+      final todoId = await seedTodo(id: 't-undo-me', title: '勾错了', rev: 3);
+      await repos.todo.markDone(todoId);
+      expect(await repos.todo.listOpen(), isEmpty);
+
+      await repos.todo.markUndone(todoId);
+
+      final row = await todoRow(todoId);
+      expect(row.status, TodoStatus.open.code);
+      expect(row.completedAt, isNull, reason: '取消完成要把 completed_at 清回 NULL');
+      expect(row.deletedAt, isNull, reason: '取消完成 ≠ 删除');
+      expect(row.rev, 3, reason: '状态回滚不算删除，rev 不动');
+      expect((await repos.todo.listOpen()).single.id, todoId);
+      expect((await repos.todo.listWithDone()).single.id, todoId);
+    });
+
+    test('恰好补一条 todo upsert 的 oplog，payload 带 open 与 completed_at',
+        () async {
+      final todoId = await seedTodo(id: 't-undo-oplog', title: '留痕');
+      await repos.todo.markDone(todoId);
+
+      await repos.todo.markUndone(todoId);
+
+      expect(
+        await scalar(
+          "SELECT COUNT(*) FROM oplog WHERE entity_table = 'todo' "
+          "AND entity_id = '$todoId' AND op = 'upsert'",
+        ),
+        2,
+        reason: 'markDone 一笔 + markUndone 一笔，各留一条痕迹',
+      );
+      final payload = await scalar(
+        "SELECT payload FROM oplog WHERE entity_table = 'todo' "
+        "AND entity_id = '$todoId' ORDER BY created_at DESC, id DESC LIMIT 1",
+      );
+      expect(payload, contains('completed_at'));
+      expect(payload, contains('open'));
+    });
+
+    test('本来就是 open ⇒ 幂等返回，不写第二笔', () async {
+      final todoId = await seedTodo(id: 't-undo-open', title: '还没做完');
+      final before = await todoRow(todoId);
+
+      await repos.todo.markUndone(todoId);
+
+      final after = await todoRow(todoId);
+      expect(after.status, TodoStatus.open.code);
+      expect(after.updatedAt, before.updatedAt);
+      expect(await scalar('SELECT COUNT(*) FROM oplog'), 0);
+    });
+
+    test('不存在 / 已删除 / cancelled / archived 一律 StateError 且不写任何行',
+        () async {
+      await expectLater(
+        () => repos.todo.markUndone('t-missing'),
+        throwsA(isA<StateError>()),
+      );
+
+      for (final status in <TodoStatus>[
+        TodoStatus.cancelled,
+        TodoStatus.archived,
+      ]) {
+        final id = await seedTodo(
+          id: 't-${status.code}-undo',
+          title: '状态 ${status.code}',
+          status: status.code,
+          createdAt: 100,
+        );
+        await expectLater(
+          () => repos.todo.markUndone(id),
+          throwsA(isA<StateError>()),
+          reason: 'status=${status.code} 不该被取消完成',
+        );
+        expect((await todoRow(id)).status, status.code);
+      }
+
+      final gone = await seedTodo(
+        id: 't-gone-undo',
+        title: '已删除',
+        status: TodoStatus.done.code,
+        deletedAt: 4242,
+        createdAt: 10,
+      );
+      await expectLater(
+        () => repos.todo.markUndone(gone),
+        throwsA(isA<StateError>()),
+      );
+      expect((await todoRow(gone)).deletedAt, 4242);
+
+      expect(await scalar('SELECT COUNT(*) FROM oplog'), 0);
+    });
+  });
+
+  // ===========================================================================
+  // softDelete（B40 C12：删除只写墓碑，绝不物理删）
+  // ===========================================================================
+  group('TodoRepository.softDelete', () {
+    test('写墓碑 + op=delete + rev+1，行本体仍留在库里', () async {
+      final todoId = await seedTodo(id: 't-del', title: '删掉我', rev: 7);
+
+      await repos.todo.softDelete(todoId);
+
+      final row = await todoRow(todoId);
+      expect(row.deletedAt, isNotNull);
+      expect(row.updatedAt, row.deletedAt, reason: '一次写入只留一个时间戳');
+      expect(row.rev, 8, reason: '删除也是一次写入，rev 必须 +1');
+      expect(
+        await scalar("SELECT COUNT(*) FROM todo WHERE id = '$todoId'"),
+        1,
+        reason: '软删不物理删行',
+      );
+      expect(
+        await scalar(
+          "SELECT COUNT(*) FROM oplog WHERE entity_table = 'todo' "
+          "AND entity_id = '$todoId' AND op = 'delete'",
+        ),
+        1,
+      );
+    });
+
+    test('软删后从 listOpen / listWithDone 双双退出', () async {
+      final todoId = await seedTodo(id: 't-del-list', title: '列表里消失');
+
+      await repos.todo.softDelete(todoId);
+
+      expect(await repos.todo.listOpen(), isEmpty);
+      expect(await repos.todo.listWithDone(), isEmpty);
+    });
+
+    test('不存在 / 已软删一律 StateError，且不写第二笔、不动 rev', () async {
+      await expectLater(
+        () => repos.todo.softDelete('t-missing'),
+        throwsA(isA<StateError>()),
+      );
+
+      final gone = await seedTodo(
+        id: 't-del-twice',
+        title: '删两次',
+        deletedAt: 4242,
+        createdAt: 10,
+        rev: 5,
+      );
+      await expectLater(
+        () => repos.todo.softDelete(gone),
+        throwsA(isA<StateError>()),
+      );
+      final row = await todoRow(gone);
+      expect(row.deletedAt, 4242, reason: '墓碑时间戳保持首次删除的值');
+      expect(row.rev, 5);
+      expect(await scalar('SELECT COUNT(*) FROM oplog'), 0);
+    });
+
+    test('不级联 plan_item：已排进计划的行原样保留（C12）', () async {
+      final todoId = await seedTodo(id: 't-del-plan', title: '删了但计划还在');
+      final planItemId = await repos.todo.pullToPlan(todoId, _today);
+
+      await repos.todo.softDelete(todoId);
+
+      final plan = (await repos.planItem.listByDate(_today)).single;
+      expect(plan.id, planItemId);
+      expect(plan.sourceTodoId, todoId, reason: '计划行仍指向那条已删待办');
+      expect(plan.status, PlanStatus.pending.code);
+      expect(
+        await scalar("SELECT COUNT(*) FROM plan_item WHERE deleted_at IS NOT NULL"),
+        0,
+        reason: '删除待办不连带抹掉某一天的安排',
+      );
+    });
+  });
 }

@@ -187,11 +187,15 @@ void main() {
       // zh 必须逐字等于迁移前的字面量（全角 ＋、全角括号、句末句号）。
       expect(zh.dialogPoolTitle, '待办池');
       expect(zh.dialogPoolNew, '＋ 新建待办');
-      expect(zh.dialogPoolTitleHint, '待办标题（必填）');
+      // B40 C2：标题提示改「内容」口径（键不变，只改取值）。
+      expect(zh.dialogPoolTitleHint, '待办内容（必填）');
       expect(zh.dialogPoolStartHint, '起始 09:15');
       expect(zh.dialogPoolDueHint, '到期 yyyy-MM-dd');
       expect(zh.dialogPoolColPriority, '优先级');
       expect(zh.dialogPoolColEst, '预估');
+      // B40 C9：列表新增「重要性 / 紧急性」两列（旧三列保留键，页面不再用）。
+      expect(zh.dialogPoolColImportant, '重要性');
+      expect(zh.dialogPoolColUrgent, '紧急性');
       expect(zh.dialogPoolColQuadrant, '象限');
       expect(zh.dialogPoolColDue, '到期');
       expect(zh.dialogPoolColAction, '动作');
@@ -201,7 +205,7 @@ void main() {
 
       expect(en.dialogPoolTitle, 'Todo pool');
       expect(en.dialogPoolNew, '＋ New todo');
-      expect(en.dialogPoolTitleHint, 'Todo title (required)');
+      expect(en.dialogPoolTitleHint, 'Todo content (required)');
       expect(en.dialogPoolStartInvalid, 'Start time must be HH:mm, or left blank');
 
       // 插值：同一条键，两种语言的语序 / 连接词不同。
@@ -229,19 +233,28 @@ void main() {
       await _settle(tester);
 
       expect(find.text('待办池'), findsOneWidget);
-      // C9 在最左新增「完成」列（文案复用既有键 goalsColumnDone）⇒ 表头七列。
-      for (final head in <String>['完成', '标题', '优先级', '预估', '象限', '到期', '动作']) {
+      // C9 在最左新增「完成」列（文案复用既有键 goalsColumnDone）⇒ 表头六列；
+      // B40 C9 把「优先级 / 预估 / 象限」三列换成「重要性 / 紧急性」两列。
+      for (final head in <String>['完成', '标题', '重要性', '紧急性', '到期', '动作']) {
         expect(find.text(head), findsOneWidget, reason: '表头缺列：$head');
       }
       expect(find.text('已存在的待办'), findsOneWidget);
-      // C5：提交按钮文案换成 dialogPoolAddToToday 的 zh 字面量；旧文案撤场。
+      // B40 C3：提交按钮文案改「确认」（timelineConfirmAction）；旧文案撤场。
       expect(
         find.descendant(
           of: find.byKey(const ValueKey<String>('todo-new-submit')),
-          matching: find.text('加入主页计划'),
+          matching: find.text('确认'),
         ),
         findsOneWidget,
-        reason: 'C5：提交按钮必须带新文案',
+        reason: 'B40 C3：提交按钮必须带「确认」',
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey<String>('todo-new-cancel')),
+          matching: find.text('取消'),
+        ),
+        findsOneWidget,
+        reason: 'B40 C4：取消按钮必须带「取消」',
       );
       expect(
         find.text('＋ 新建待办'),
@@ -263,16 +276,24 @@ void main() {
       await _settle(tester);
 
       expect(find.text('Todo pool'), findsOneWidget);
-      for (final head in <String>['Done', 'Title', 'Priority', 'Est.', 'Quadrant', 'Due', 'Action']) {
+      for (final head in <String>['Done', 'Title', 'Importance', 'Urgency', 'Due', 'Action']) {
         expect(find.text(head), findsOneWidget, reason: 'en 表头缺列：$head');
       }
       expect(
         find.descendant(
           of: find.byKey(const ValueKey<String>('todo-new-submit')),
-          matching: find.text('Add to today’s plan'),
+          matching: find.text('Confirm'),
         ),
         findsOneWidget,
-        reason: 'C5：提交按钮必须带 en 新文案',
+        reason: 'B40 C3：提交按钮 en 文案必须是 Confirm',
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey<String>('todo-new-cancel')),
+          matching: find.text('Cancel'),
+        ),
+        findsOneWidget,
+        reason: 'B40 C4：取消按钮 en 文案必须是 Cancel',
       );
       expect(
         find.text('＋ New todo'),
@@ -281,7 +302,7 @@ void main() {
       );
 
       // 阴性对照：表头与页标题都不许回落中文。
-      for (final zhText in <String>['待办池', '完成', '优先级', '预估', '象限', '到期', '动作']) {
+      for (final zhText in <String>['待办池', '完成', '重要性', '紧急性', '到期', '动作']) {
         expect(find.text(zhText), findsNothing, reason: 'en 态残留中文：$zhText');
       }
 

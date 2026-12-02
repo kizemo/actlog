@@ -382,6 +382,12 @@ abstract class DialogL10n {
   /// 表头：象限列。
   String get dialogPoolColQuadrant;
 
+  /// 表头：重要性列。
+  String get dialogPoolColImportant;
+
+  /// 表头：紧急性列。
+  String get dialogPoolColUrgent;
+
   /// 表头：到期日列。
   String get dialogPoolColDue;
 
@@ -804,9 +810,10 @@ mixin DialogZhL10n implements DialogL10n {
   @override
   String get dialogPoolTitle => '待办池';
 
-  /// 旧代码：`pages\todo_pool_page.dart:143` —— `'待办标题（必填）'`。
+  /// 旧代码：`pages\todo_pool_page.dart:143` —— B40 起说的是「内容」而不是
+  /// 「标题」：这个框真正收的是这件事本身，不再是只剩一个标题的精简版。
   @override
-  String get dialogPoolTitleHint => '待办标题（必填）';
+  String get dialogPoolTitleHint => '待办内容（必填）';
 
   /// 旧代码：`pages\todo_pool_page.dart:185` —— `'起始 09:15'`。
   @override
@@ -831,6 +838,13 @@ mixin DialogZhL10n implements DialogL10n {
   /// 旧代码：`pages\todo_pool_page.dart:253` —— `'象限'`。
   @override
   String get dialogPoolColQuadrant => '象限';
+
+  /// 旧代码：`pages\todo_pool_page.dart:253` —— 象限列在 B40 拆成两列显示。
+  @override
+  String get dialogPoolColImportant => '重要性';
+
+  @override
+  String get dialogPoolColUrgent => '紧急性';
 
   /// 旧代码：`pages\todo_pool_page.dart:254` —— `'到期'`。
   @override
@@ -1162,7 +1176,7 @@ mixin DialogEnL10n implements DialogL10n {
   String get dialogPoolTitle => 'Todo pool';
 
   @override
-  String get dialogPoolTitleHint => 'Todo title (required)';
+  String get dialogPoolTitleHint => 'Todo content (required)';
 
   @override
   String get dialogPoolStartHint => 'Start 09:15';
@@ -1181,6 +1195,12 @@ mixin DialogEnL10n implements DialogL10n {
 
   @override
   String get dialogPoolColQuadrant => 'Quadrant';
+
+  @override
+  String get dialogPoolColImportant => 'Importance';
+
+  @override
+  String get dialogPoolColUrgent => 'Urgency';
 
   @override
   String get dialogPoolColDue => 'Due';

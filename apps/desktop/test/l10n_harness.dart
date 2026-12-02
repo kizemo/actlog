@@ -947,6 +947,9 @@ l10nAccessors = <String, String Function(AppLocalizations)>{
   L10nKeys.dialogPoolColEst: (AppLocalizations t) => t.dialogPoolColEst,
   L10nKeys.dialogPoolColQuadrant: (AppLocalizations t) =>
       t.dialogPoolColQuadrant,
+  L10nKeys.dialogPoolColImportant: (AppLocalizations t) =>
+      t.dialogPoolColImportant,
+  L10nKeys.dialogPoolColUrgent: (AppLocalizations t) => t.dialogPoolColUrgent,
   L10nKeys.dialogPoolColDue: (AppLocalizations t) => t.dialogPoolColDue,
   L10nKeys.dialogPoolColAction: (AppLocalizations t) => t.dialogPoolColAction,
   L10nKeys.dialogPoolStartInvalid: (AppLocalizations t) =>

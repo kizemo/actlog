@@ -893,7 +893,7 @@ final class TodoRepository {
   /// 与某一天计划行里那条快照的完成状态是两份独立事实：把池子里的勾选
   /// 传播到计划行，等于替用户确认了某一天的具体执行，属于越权。
   ///
-  /// 单向：没有「取消完成」，勾错只能重建一条（本批不做回滚）。
+  /// 反向操作是 [markUndone]（B40 诉求 2）：勾错了点 ✅ 撤回，不必重建一条。
   ///
   /// 幂等：已经是 `done` 的待办直接返回，**不写第二笔** —— `completed_at`
   /// 永远保留首次勾选的时间，重复点击不会把它改晚。
@@ -931,6 +931,94 @@ final class TodoRepository {
               status: Value(TodoStatus.done.code),
               completedAt: Value(ts),
               updatedAt: Value(ts),
+            ),
+          ),
+    );
+  }
+
+  /// 把待办 [todoId] **取消完成**：`status='open'` + `completed_at=NULL`。
+  ///
+  /// [markDone] 的反操作（B40 诉求 2）：勾错了点 ✅ 撤回，不必重建一条，
+  /// `created_at` / `quadrant` / 已排期的计划行全部原地保留。
+  ///
+  /// 与 [markDone] 对称：只写 `todo` 表自己的两列 —— **不碰** `plan_item`。
+  /// 取消完成说的是「这件事又回到待办池」，不是「某一天的计划行没做过」。
+  ///
+  /// 幂等：已经是 `open` 的待办直接返回，**不写第二笔** —— 连点 ✅ 不会
+  /// 产生多余的 oplog 条目。
+  ///
+  /// 错误约定与 [markDone] 一致（`StateError`）：id 不存在、已软删、
+  /// 或状态既不是 done 也不是 open（被取消/归档）时抛出，且**不留下任何写入**。
+  Future<void> markUndone(String todoId) async {
+    final row = await _rowOf(todoId);
+    if (row == null) {
+      throw StateError('todo $todoId 不存在');
+    }
+    if (row.deletedAt != null) {
+      throw StateError('todo $todoId 已删除，不能取消完成');
+    }
+    if (row.status == TodoStatus.open.code) {
+      return;
+    }
+    if (row.status != TodoStatus.done.code) {
+      throw StateError(
+        'todo $todoId 状态是 ${row.status}，只有 done 才能取消完成',
+      );
+    }
+
+    final ts = nowMillis();
+    await _oplog.writeWithOplog<void>(
+      table: 'todo',
+      id: row.id,
+      changedFields: <String, Object?>{
+        'status': TodoStatus.open.code,
+        'completed_at': null,
+      },
+      write: () => (_db.update(_db.todo)..where((t) => t.id.equals(row.id)))
+          .write(
+            TodoCompanion(
+              status: Value(TodoStatus.open.code),
+              completedAt: const Value<int?>(null),
+              updatedAt: Value(ts),
+            ),
+          ),
+    );
+  }
+
+  /// 软删除待办 [todoId]：写 `deleted_at` 墓碑，**绝不物理删除**。
+  ///
+  /// 三件事一起做（照 `PlanItemRepository.softDelete` 的先例）：`deleted_at`
+  /// 墓碑、`rev + 1`、oplog 记一笔 `op=delete`。行本体留在库里，同步侧才
+  /// 能把「删除」这个事实带到其它设备；物理删会让对端永远看不到这次删除。
+  ///
+  /// **不级联** `plan_item`：已经捞进计划的那些行是另一份独立快照，
+  /// 删待办不该连带抹掉用户在某个具体日子里的安排（B40 C12）。
+  ///
+  /// 错误约定与 [markDone] 一致（`StateError`）：id 不存在或已经软删时抛出，
+  /// 且**不留下任何写入**（不落第二笔删除 oplog，也不动 `rev`）。
+  Future<void> softDelete(String todoId) async {
+    final row = await _rowOf(todoId);
+    if (row == null) {
+      throw StateError('todo $todoId 不存在');
+    }
+    if (row.deletedAt != null) {
+      throw StateError('todo $todoId 已删除');
+    }
+
+    final deviceId = await _oplog.resolveDeviceId();
+    final ts = nowMillis();
+    await _oplog.writeWithOplog<void>(
+      table: 'todo',
+      id: row.id,
+      isDelete: true,
+      deletedAt: ts,
+      write: () => (_db.update(_db.todo)..where((t) => t.id.equals(row.id)))
+          .write(
+            TodoCompanion(
+              deletedAt: Value(ts),
+              updatedAt: Value(ts),
+              originDeviceId: Value(deviceId),
+              rev: Value(row.rev + 1),
             ),
           ),
     );

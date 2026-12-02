@@ -7,7 +7,7 @@
 //   1. 新建待办点**一次**就落库并排进计划（「加入主页计划」是唯一动作）；
 //   2. 空标题 / 非法到期日都在行内报错，且不写库；
 //   3. 表头六列 —— 最左「完成」是 B39 新增，其余五列仍是
-//      标题 / 优先级 / 预估 / 象限 / 到期；「领域」列不存在（`todo` 表没有 `domain`）。
+//      标题 / 重要性 / 紧急性 / 到期；「领域」列不存在（`todo` 表没有 `domain`）。
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart';
 import 'package:core_domain/core_domain.dart';
@@ -140,15 +140,16 @@ void main() {
     expect(plans.single.priorityAbc, isNull);
     expect(plans.single.estMinutes, isNull);
 
-    // 捞入计划**不改完成状态** ⇒ 这一行仍留在池子，空态不许回来。
+    // 加入计划**不改完成状态** ⇒ 这一行仍留在池子，空态不许回来。
     expect(find.byKey(_kEmpty), findsNothing);
     final stillOpen =
         (await tester.runAsync(() => harness.repos.todo.listOpen()))!;
     expect(stillOpen, hasLength(1));
     expect(stillOpen.single.id, todo.id);
 
-    // 同一天再点「捞入」⇒ 幂等守卫报错，计划仍只有 1 行。
-    await tester.tap(find.byKey(ValueKey<String>('todo-pull-${todo.id}')));
+    // 同一天再点「加入主页计划」⇒ 幂等守卫报错，计划仍只有 1 行。
+    // B40 C11：「捞入」退场后，这条守卫改由行内「加入主页计划」验证。
+    await tester.tap(find.byKey(ValueKey<String>('todo-plan-${todo.id}')));
     await _settle(tester);
     expect(find.byKey(_kError), findsOneWidget);
     expect(
@@ -189,7 +190,7 @@ void main() {
     await _flushTimers(tester);
   });
 
-  testWidgets('表头六列：完成 / 标题 / 优先级 / 预估 / 象限 / 到期，没有「领域」列',
+  testWidgets('表头六列：完成 / 标题 / 重要性 / 紧急性 / 到期 / 动作，没有「领域」列',
       (tester) async {
     _useTallSurface(tester);
     final harness = _Harness.create();
@@ -204,7 +205,8 @@ void main() {
     await harness.mount(tester);
     await _settle(tester);
 
-    for (final head in <String>['标题', '优先级', '预估', '象限', '到期']) {
+    // B40 C9：列换成 完成 / 标题 / 重要性 / 紧急性 / 到期 / 动作。
+    for (final head in <String>['标题', '重要性', '紧急性', '到期']) {
       expect(find.text(head), findsOneWidget, reason: '表头缺列：$head');
     }
     // 「完成」是本批新增的最左列：只断言池子页内部出现一次，
@@ -220,7 +222,9 @@ void main() {
 
     // 缺值一律 `—`，不编造。
     expect(find.text('已存在的待办'), findsOneWidget);
-    expect(find.text('B'), findsWidgets);
+    // B40 C10：重要性 / 紧急性由 quadrant='Q1' 推导，两格都是肯定态。
+    expect(find.text('重要'), findsWidgets);
+    expect(find.text('紧急'), findsWidgets);
     expect(find.text('2026-11-20'), findsOneWidget);
     // 「完成」列真的装着一枚可点的勾选框。
     expect(
