@@ -212,6 +212,102 @@ abstract class HabitL10n {
     bool urgent,
     bool important,
   );
+
+  // ---------------------------------------------------------------------------
+  // 习惯管理页（B41 / B2）
+  // ---------------------------------------------------------------------------
+
+  /// 页标题：`习惯管理`。
+  String get habitManagerTitle;
+
+  /// 按钮：新增习惯。
+  String get habitManagerAdd;
+
+  /// 编辑器标题（编辑态）：`编辑习惯`。
+  String get habitManagerEditTitle;
+
+  /// 空态：还没有习惯。
+  String get habitManagerEmpty;
+
+  /// 按钮：取消。
+  String get habitManagerCancel;
+
+  /// 输入框标签：习惯名。
+  String get habitManagerNameLabel;
+
+  /// 错误：习惯名为空。
+  String get habitManagerNameRequired;
+
+  /// 输入框标签：备注。
+  String get habitManagerDescriptionLabel;
+
+  /// 分组标签：频率。
+  String get habitManagerFrequencyLabel;
+
+  /// 频率：不限。
+  String get habitManagerFrequencyNone;
+
+  /// 频率：每天。
+  String get habitManagerFrequencyDay;
+
+  /// 频率：每周。
+  String get habitManagerFrequencyWeek;
+
+  /// 频率：每月。
+  String get habitManagerFrequencyMonth;
+
+  /// 行内打卡按钮的无障碍文案。
+  String get habitManagerCheckinToday;
+
+  /// 折线图标题：`完成记录`。
+  String get habitManagerChartTitle;
+
+  /// 折线图空态：这段时间还没有打卡记录。
+  String get habitManagerChartEmpty;
+
+  /// 删除确认：`删除「<name>」？历史打卡会保留。`。
+  String habitManagerDeleteConfirm(String name);
+
+  /// 删除失败：`删除失败：<error>`。
+  String habitManagerDeleteFailed(String error);
+
+  /// 次数越界：`次数需在 1–<max> 之间`。
+  String habitManagerTimesInvalid(int max);
+
+  /// 折线图时间范围标签：`<days> 天`。
+  String habitManagerRangeDays(int days);
+
+  /// 次数输入框标签：`次数（1–<max>）`。
+  String habitManagerTimesLabel(int max);
+
+  // --- B42 / B2（习惯 UI 第 1–3 组）新增 6 条 getter + 3 条插值方法 ---
+
+  /// 「打卡」按钮文案。
+  String get habitManagerCheckin;
+
+  /// 打过卡之后的「撤销」按钮文案。
+  String get habitManagerCheckinUndo;
+
+  /// 图例：该习惯按「日」分桶。
+  String get habitManagerChartUnitDay;
+
+  /// 图例：该习惯按「周」分桶。
+  String get habitManagerChartUnitWeek;
+
+  /// 图例：达标标记。
+  String get habitManagerChartMet;
+
+  /// 图例：未达标标记。
+  String get habitManagerChartUnmet;
+
+  /// 日口径进度文案：`2/3 日`。
+  String habitManagerProgressDay(int done, int total);
+
+  /// 周口径进度文案：`2/3 周`。
+  String habitManagerProgressWeek(int done, int total);
+
+  /// 频率显示：`3次 每周`。
+  String habitManagerFrequencyDisplay(int times, String unit);
 }
 
 /// 文案：简体中文（逐字对齐旧常量）。
@@ -434,6 +530,98 @@ mixin HabitZhL10n implements HabitL10n {
     bool important,
   ) =>
       '$quadrantLabel，紧急：${urgent ? '是' : '否'}，重要：${important ? '是' : '否'}';
+
+  // 习惯管理页 21 条（B41 / B2）
+  @override
+  String get habitManagerTitle => '习惯管理';
+
+  @override
+  String get habitManagerAdd => '新增习惯';
+
+  @override
+  String get habitManagerEditTitle => '编辑习惯';
+
+  @override
+  String get habitManagerEmpty => '还没有习惯，先新增一个。';
+
+  @override
+  String get habitManagerCancel => '取消';
+
+  @override
+  String get habitManagerNameLabel => '习惯名';
+
+  @override
+  String get habitManagerNameRequired => '习惯名不能为空';
+
+  @override
+  String get habitManagerDescriptionLabel => '备注';
+
+  @override
+  String get habitManagerFrequencyLabel => '频率';
+
+  @override
+  String get habitManagerFrequencyNone => '不限';
+
+  @override
+  String get habitManagerFrequencyDay => '每天';
+
+  @override
+  String get habitManagerFrequencyWeek => '每周';
+
+  @override
+  String get habitManagerFrequencyMonth => '每月';
+
+  @override
+  String get habitManagerCheckinToday => '今日打卡';
+
+  @override
+  String get habitManagerChartTitle => '习惯记录';
+
+  @override
+  String get habitManagerChartEmpty => '这段时间还没有打卡记录。';
+
+  @override
+  String habitManagerDeleteConfirm(String name) => '删除「$name」？历史打卡会保留。';
+
+  @override
+  String habitManagerDeleteFailed(String error) => '删除失败：$error';
+
+  @override
+  String habitManagerTimesInvalid(int max) => '次数需在 1–$max 之间';
+
+  @override
+  String habitManagerRangeDays(int days) => '$days 天';
+
+  @override
+  String habitManagerTimesLabel(int max) => '次数（1–$max）';
+
+  @override
+  String get habitManagerCheckin => '打卡';
+
+  @override
+  String get habitManagerCheckinUndo => '撤销';
+
+  @override
+  String get habitManagerChartUnitDay => '按日';
+
+  @override
+  String get habitManagerChartUnitWeek => '按周';
+
+  @override
+  String get habitManagerChartMet => '达标';
+
+  @override
+  String get habitManagerChartUnmet => '未达标';
+
+  @override
+  String habitManagerProgressDay(int done, int total) => '$done/$total 日';
+
+  @override
+  String habitManagerProgressWeek(int done, int total) => '$done/$total 周';
+
+  @override
+  String habitManagerFrequencyDisplay(int times, String unit) =>
+      '$times次 $unit';
 }
 
 /// 文案：English。
@@ -612,4 +800,98 @@ mixin HabitEnL10n implements HabitL10n {
   ) =>
       '$quadrantLabel, urgent: ${urgent ? 'yes' : 'no'}, '
       'important: ${important ? 'yes' : 'no'}';
+
+  // Habit manager page: 21 strings (B41 / B2)
+  @override
+  String get habitManagerTitle => 'Habit manager';
+
+  @override
+  String get habitManagerAdd => 'New habit';
+
+  @override
+  String get habitManagerEditTitle => 'Edit habit';
+
+  @override
+  String get habitManagerEmpty => 'No habits yet — create one first.';
+
+  @override
+  String get habitManagerCancel => 'Cancel';
+
+  @override
+  String get habitManagerNameLabel => 'Habit name';
+
+  @override
+  String get habitManagerNameRequired => 'Habit name cannot be empty';
+
+  @override
+  String get habitManagerDescriptionLabel => 'Note';
+
+  @override
+  String get habitManagerFrequencyLabel => 'Frequency';
+
+  @override
+  String get habitManagerFrequencyNone => 'None';
+
+  @override
+  String get habitManagerFrequencyDay => 'Per day';
+
+  @override
+  String get habitManagerFrequencyWeek => 'Per week';
+
+  @override
+  String get habitManagerFrequencyMonth => 'Per month';
+
+  @override
+  String get habitManagerCheckinToday => 'Check in today';
+
+  @override
+  String get habitManagerChartTitle => 'Completion history';
+
+  @override
+  String get habitManagerChartEmpty => 'No check-ins in this range yet.';
+
+  @override
+  String habitManagerDeleteConfirm(String name) =>
+      'Delete "$name"? Past check-ins are kept.';
+
+  @override
+  String habitManagerDeleteFailed(String error) => 'Delete failed: $error';
+
+  @override
+  String habitManagerTimesInvalid(int max) =>
+      'Times must be between 1 and $max';
+
+  @override
+  String habitManagerRangeDays(int days) => 'Last $days days';
+
+  @override
+  String habitManagerTimesLabel(int max) => 'Times (1–$max)';
+
+  @override
+  String get habitManagerCheckin => 'Check in';
+
+  @override
+  String get habitManagerCheckinUndo => 'Undo';
+
+  @override
+  String get habitManagerChartUnitDay => 'daily';
+
+  @override
+  String get habitManagerChartUnitWeek => 'weekly';
+
+  @override
+  String get habitManagerChartMet => 'reached';
+
+  @override
+  String get habitManagerChartUnmet => 'not reached';
+
+  @override
+  String habitManagerProgressDay(int done, int total) => '$done/$total d';
+
+  @override
+  String habitManagerProgressWeek(int done, int total) => '$done/$total w';
+
+  @override
+  String habitManagerFrequencyDisplay(int times, String unit) =>
+      '$times× $unit';
 }

@@ -124,6 +124,17 @@ Finder _inPlanBlock(String text) => find.descendant(
   matching: find.text(text),
 );
 
+/// 已排期条目那一份（只取方格网格里的）。
+///
+/// B42 之后 `TodayPage` 右栏的 `HabitOverviewPanel` 也会渲染习惯名，
+/// 与方格里的习惯回填行同名 ⇒ 「计划行」断言不能再放到整个 `TodayPage`
+/// 上找，否则同一习惯名会命中两个（格子里一个、右栏一个）。
+/// 收窄到 `day-grid` 后语义不变：检验点仍是「方格里有 / 没有这一行」。
+Finder _inDayGrid(String text) => find.descendant(
+  of: find.byKey(const ValueKey<String>('day-grid')),
+  matching: find.text(text),
+);
+
 void main() {
   testWidgets('P1-3 底部输入框新增的条目落到当天，并立刻出现在列表里', (tester) async {
     final harness = _Harness.create();
@@ -253,7 +264,7 @@ void main() {
     await _boot(tester, harness);
 
     // 回填行出现在今日计划里，且带「习惯回填」来源标记。
-    expect(_inPlanBlock('晨跑'), findsOneWidget);
+    expect(_inDayGrid('晨跑'), findsOneWidget);
     expect(_inPlanBlock('习惯回填'), findsOneWidget);
 
     // Task 45 · W2：行尾「删除」已移进任务详情窗（行尾只剩勾选 / 标记 / 标题 /
@@ -268,9 +279,9 @@ void main() {
     );
 
     // B23 · D6-2 / 契约 §9.3：同一条目连击两下 —— 先选中，再开详情。
-    await tester.tap(_inPlanBlock('晨跑'));
+    await tester.tap(_inDayGrid('晨跑'));
     await _settle(tester);
-    await tester.tap(_inPlanBlock('晨跑'));
+    await tester.tap(_inDayGrid('晨跑'));
     await _settle(tester);
     expect(
       find.byKey(const ValueKey<String>('plan-detail-title')),
@@ -282,7 +293,7 @@ void main() {
     // 需求 9：删除走二次确认 —— 弹窗期间数据一行都不许动。
     expect(find.text('删除计划项'), findsOneWidget, reason: '必须先弹确认框');
     expect(
-      _inPlanBlock('晨跑'),
+      _inDayGrid('晨跑'),
       findsOneWidget,
       reason: '只弹确认框、还没点确认时，回填行必须还在',
     );
@@ -298,7 +309,7 @@ void main() {
     await _settle(tester);
 
     // 回填行没了。
-    expect(_inPlanBlock('晨跑'), findsNothing);
+    expect(_inDayGrid('晨跑'), findsNothing);
     expect(
       await harness.repos.planItem.listByDate(_date),
       isEmpty,

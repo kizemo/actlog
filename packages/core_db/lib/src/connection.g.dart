@@ -4945,6 +4945,28 @@ class $HabitTable extends Habit with TableInfo<$HabitTable, HabitData> {
     requiredDuringInsert: false,
     defaultValue: const Constant(1),
   );
+  static const VerificationMeta _frequencyUnitMeta = const VerificationMeta(
+    'frequencyUnit',
+  );
+  @override
+  late final GeneratedColumn<String> frequencyUnit = GeneratedColumn<String>(
+    'frequency_unit',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _frequencyTimesMeta = const VerificationMeta(
+    'frequencyTimes',
+  );
+  @override
+  late final GeneratedColumn<int> frequencyTimes = GeneratedColumn<int>(
+    'frequency_times',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -4966,6 +4988,8 @@ class $HabitTable extends Habit with TableInfo<$HabitTable, HabitData> {
     deletedAt,
     originDeviceId,
     rev,
+    frequencyUnit,
+    frequencyTimes,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -5120,6 +5144,24 @@ class $HabitTable extends Habit with TableInfo<$HabitTable, HabitData> {
         rev.isAcceptableOrUnknown(data['rev']!, _revMeta),
       );
     }
+    if (data.containsKey('frequency_unit')) {
+      context.handle(
+        _frequencyUnitMeta,
+        frequencyUnit.isAcceptableOrUnknown(
+          data['frequency_unit']!,
+          _frequencyUnitMeta,
+        ),
+      );
+    }
+    if (data.containsKey('frequency_times')) {
+      context.handle(
+        _frequencyTimesMeta,
+        frequencyTimes.isAcceptableOrUnknown(
+          data['frequency_times']!,
+          _frequencyTimesMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -5205,6 +5247,14 @@ class $HabitTable extends Habit with TableInfo<$HabitTable, HabitData> {
         DriftSqlType.int,
         data['${effectivePrefix}rev'],
       )!,
+      frequencyUnit: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}frequency_unit'],
+      ),
+      frequencyTimes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}frequency_times'],
+      ),
     );
   }
 
@@ -5271,6 +5321,14 @@ class HabitData extends DataClass implements Insertable<HabitData> {
 
   /// 本地修订号。
   final int rev;
+
+  /// 频率单位：'day' / 'week' / 'month'；null = 未启用频率。
+  ///
+  /// 追加在 [rev] 之后 —— ADD COLUMN 只能追加，保证新建库与升级库列序一致。
+  final String? frequencyUnit;
+
+  /// 频率次数，与 [frequencyUnit] 配对；null = 未启用频率。
+  final int? frequencyTimes;
   const HabitData({
     required this.id,
     required this.name,
@@ -5291,6 +5349,8 @@ class HabitData extends DataClass implements Insertable<HabitData> {
     this.deletedAt,
     required this.originDeviceId,
     required this.rev,
+    this.frequencyUnit,
+    this.frequencyTimes,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -5322,6 +5382,12 @@ class HabitData extends DataClass implements Insertable<HabitData> {
     }
     map['origin_device_id'] = Variable<String>(originDeviceId);
     map['rev'] = Variable<int>(rev);
+    if (!nullToAbsent || frequencyUnit != null) {
+      map['frequency_unit'] = Variable<String>(frequencyUnit);
+    }
+    if (!nullToAbsent || frequencyTimes != null) {
+      map['frequency_times'] = Variable<int>(frequencyTimes);
+    }
     return map;
   }
 
@@ -5354,6 +5420,12 @@ class HabitData extends DataClass implements Insertable<HabitData> {
           : Value(deletedAt),
       originDeviceId: Value(originDeviceId),
       rev: Value(rev),
+      frequencyUnit: frequencyUnit == null && nullToAbsent
+          ? const Value.absent()
+          : Value(frequencyUnit),
+      frequencyTimes: frequencyTimes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(frequencyTimes),
     );
   }
 
@@ -5382,6 +5454,8 @@ class HabitData extends DataClass implements Insertable<HabitData> {
       deletedAt: serializer.fromJson<int?>(json['deletedAt']),
       originDeviceId: serializer.fromJson<String>(json['originDeviceId']),
       rev: serializer.fromJson<int>(json['rev']),
+      frequencyUnit: serializer.fromJson<String?>(json['frequencyUnit']),
+      frequencyTimes: serializer.fromJson<int?>(json['frequencyTimes']),
     );
   }
   @override
@@ -5407,6 +5481,8 @@ class HabitData extends DataClass implements Insertable<HabitData> {
       'deletedAt': serializer.toJson<int?>(deletedAt),
       'originDeviceId': serializer.toJson<String>(originDeviceId),
       'rev': serializer.toJson<int>(rev),
+      'frequencyUnit': serializer.toJson<String?>(frequencyUnit),
+      'frequencyTimes': serializer.toJson<int?>(frequencyTimes),
     };
   }
 
@@ -5430,6 +5506,8 @@ class HabitData extends DataClass implements Insertable<HabitData> {
     Value<int?> deletedAt = const Value.absent(),
     String? originDeviceId,
     int? rev,
+    Value<String?> frequencyUnit = const Value.absent(),
+    Value<int?> frequencyTimes = const Value.absent(),
   }) => HabitData(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -5450,6 +5528,12 @@ class HabitData extends DataClass implements Insertable<HabitData> {
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
     originDeviceId: originDeviceId ?? this.originDeviceId,
     rev: rev ?? this.rev,
+    frequencyUnit: frequencyUnit.present
+        ? frequencyUnit.value
+        : this.frequencyUnit,
+    frequencyTimes: frequencyTimes.present
+        ? frequencyTimes.value
+        : this.frequencyTimes,
   );
   HabitData copyWithCompanion(HabitCompanion data) {
     return HabitData(
@@ -5486,6 +5570,12 @@ class HabitData extends DataClass implements Insertable<HabitData> {
           ? data.originDeviceId.value
           : this.originDeviceId,
       rev: data.rev.present ? data.rev.value : this.rev,
+      frequencyUnit: data.frequencyUnit.present
+          ? data.frequencyUnit.value
+          : this.frequencyUnit,
+      frequencyTimes: data.frequencyTimes.present
+          ? data.frequencyTimes.value
+          : this.frequencyTimes,
     );
   }
 
@@ -5510,13 +5600,15 @@ class HabitData extends DataClass implements Insertable<HabitData> {
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
           ..write('originDeviceId: $originDeviceId, ')
-          ..write('rev: $rev')
+          ..write('rev: $rev, ')
+          ..write('frequencyUnit: $frequencyUnit, ')
+          ..write('frequencyTimes: $frequencyTimes')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     name,
     description,
@@ -5536,7 +5628,9 @@ class HabitData extends DataClass implements Insertable<HabitData> {
     deletedAt,
     originDeviceId,
     rev,
-  );
+    frequencyUnit,
+    frequencyTimes,
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -5559,7 +5653,9 @@ class HabitData extends DataClass implements Insertable<HabitData> {
           other.updatedAt == this.updatedAt &&
           other.deletedAt == this.deletedAt &&
           other.originDeviceId == this.originDeviceId &&
-          other.rev == this.rev);
+          other.rev == this.rev &&
+          other.frequencyUnit == this.frequencyUnit &&
+          other.frequencyTimes == this.frequencyTimes);
 }
 
 class HabitCompanion extends UpdateCompanion<HabitData> {
@@ -5582,6 +5678,8 @@ class HabitCompanion extends UpdateCompanion<HabitData> {
   final Value<int?> deletedAt;
   final Value<String> originDeviceId;
   final Value<int> rev;
+  final Value<String?> frequencyUnit;
+  final Value<int?> frequencyTimes;
   final Value<int> rowid;
   const HabitCompanion({
     this.id = const Value.absent(),
@@ -5603,6 +5701,8 @@ class HabitCompanion extends UpdateCompanion<HabitData> {
     this.deletedAt = const Value.absent(),
     this.originDeviceId = const Value.absent(),
     this.rev = const Value.absent(),
+    this.frequencyUnit = const Value.absent(),
+    this.frequencyTimes = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   HabitCompanion.insert({
@@ -5625,6 +5725,8 @@ class HabitCompanion extends UpdateCompanion<HabitData> {
     this.deletedAt = const Value.absent(),
     required String originDeviceId,
     this.rev = const Value.absent(),
+    this.frequencyUnit = const Value.absent(),
+    this.frequencyTimes = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
@@ -5652,6 +5754,8 @@ class HabitCompanion extends UpdateCompanion<HabitData> {
     Expression<int>? deletedAt,
     Expression<String>? originDeviceId,
     Expression<int>? rev,
+    Expression<String>? frequencyUnit,
+    Expression<int>? frequencyTimes,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -5674,6 +5778,8 @@ class HabitCompanion extends UpdateCompanion<HabitData> {
       if (deletedAt != null) 'deleted_at': deletedAt,
       if (originDeviceId != null) 'origin_device_id': originDeviceId,
       if (rev != null) 'rev': rev,
+      if (frequencyUnit != null) 'frequency_unit': frequencyUnit,
+      if (frequencyTimes != null) 'frequency_times': frequencyTimes,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -5698,6 +5804,8 @@ class HabitCompanion extends UpdateCompanion<HabitData> {
     Value<int?>? deletedAt,
     Value<String>? originDeviceId,
     Value<int>? rev,
+    Value<String?>? frequencyUnit,
+    Value<int?>? frequencyTimes,
     Value<int>? rowid,
   }) {
     return HabitCompanion(
@@ -5720,6 +5828,8 @@ class HabitCompanion extends UpdateCompanion<HabitData> {
       deletedAt: deletedAt ?? this.deletedAt,
       originDeviceId: originDeviceId ?? this.originDeviceId,
       rev: rev ?? this.rev,
+      frequencyUnit: frequencyUnit ?? this.frequencyUnit,
+      frequencyTimes: frequencyTimes ?? this.frequencyTimes,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -5784,6 +5894,12 @@ class HabitCompanion extends UpdateCompanion<HabitData> {
     if (rev.present) {
       map['rev'] = Variable<int>(rev.value);
     }
+    if (frequencyUnit.present) {
+      map['frequency_unit'] = Variable<String>(frequencyUnit.value);
+    }
+    if (frequencyTimes.present) {
+      map['frequency_times'] = Variable<int>(frequencyTimes.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -5812,6 +5928,8 @@ class HabitCompanion extends UpdateCompanion<HabitData> {
           ..write('deletedAt: $deletedAt, ')
           ..write('originDeviceId: $originDeviceId, ')
           ..write('rev: $rev, ')
+          ..write('frequencyUnit: $frequencyUnit, ')
+          ..write('frequencyTimes: $frequencyTimes, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -20611,6 +20729,8 @@ typedef $$HabitTableCreateCompanionBuilder = HabitCompanion Function({
   Value<int?> deletedAt,
   required String originDeviceId,
   Value<int> rev,
+  Value<String?> frequencyUnit,
+  Value<int?> frequencyTimes,
   Value<int> rowid,
 });
 typedef $$HabitTableUpdateCompanionBuilder = HabitCompanion Function({
@@ -20633,6 +20753,8 @@ typedef $$HabitTableUpdateCompanionBuilder = HabitCompanion Function({
   Value<int?> deletedAt,
   Value<String> originDeviceId,
   Value<int> rev,
+  Value<String?> frequencyUnit,
+  Value<int?> frequencyTimes,
   Value<int> rowid,
 });
 
@@ -20778,6 +20900,16 @@ class $$HabitTableFilterComposer
 
   ColumnFilters<int> get rev => $composableBuilder(
     column: $table.rev,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get frequencyUnit => $composableBuilder(
+    column: $table.frequencyUnit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get frequencyTimes => $composableBuilder(
+    column: $table.frequencyTimes,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -20935,6 +21067,16 @@ class $$HabitTableOrderingComposer
     column: $table.rev,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get frequencyUnit => $composableBuilder(
+    column: $table.frequencyUnit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get frequencyTimes => $composableBuilder(
+    column: $table.frequencyTimes,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$HabitTableAnnotationComposer
@@ -21016,6 +21158,16 @@ class $$HabitTableAnnotationComposer
 
   GeneratedColumn<int> get rev =>
       $composableBuilder(column: $table.rev, builder: (column) => column);
+
+  GeneratedColumn<String> get frequencyUnit => $composableBuilder(
+    column: $table.frequencyUnit,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get frequencyTimes => $composableBuilder(
+    column: $table.frequencyTimes,
+    builder: (column) => column,
+  );
 
   Expression<T> habitCheckinRefs<T extends Object>(
     Expression<T> Function($$HabitCheckinTableAnnotationComposer a) f,
@@ -21115,6 +21267,8 @@ class $$HabitTableTableManager
                 Value<int?> deletedAt = const Value.absent(),
                 Value<String> originDeviceId = const Value.absent(),
                 Value<int> rev = const Value.absent(),
+                Value<String?> frequencyUnit = const Value.absent(),
+                Value<int?> frequencyTimes = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => HabitCompanion(
                 id: id,
@@ -21136,6 +21290,8 @@ class $$HabitTableTableManager
                 deletedAt: deletedAt,
                 originDeviceId: originDeviceId,
                 rev: rev,
+                frequencyUnit: frequencyUnit,
+                frequencyTimes: frequencyTimes,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -21159,6 +21315,8 @@ class $$HabitTableTableManager
                 Value<int?> deletedAt = const Value.absent(),
                 required String originDeviceId,
                 Value<int> rev = const Value.absent(),
+                Value<String?> frequencyUnit = const Value.absent(),
+                Value<int?> frequencyTimes = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => HabitCompanion.insert(
                 id: id,
@@ -21180,6 +21338,8 @@ class $$HabitTableTableManager
                 deletedAt: deletedAt,
                 originDeviceId: originDeviceId,
                 rev: rev,
+                frequencyUnit: frequencyUnit,
+                frequencyTimes: frequencyTimes,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

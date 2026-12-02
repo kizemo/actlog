@@ -17,8 +17,8 @@ import 'support/schema_source.dart';
 
 void main() {
   group('迁移框架', () {
-    test('schema 版本常量 = 7', () {
-      expect(currentSchemaVersion, 7);
+    test('schema 版本常量 = 8', () {
+      expect(currentSchemaVersion, 8);
     });
 
     test('空库建完后 user_version = currentSchemaVersion 且完整性检查通过', () async {

@@ -52,7 +52,7 @@ void main() {
       'Space',
       'Enter',
       'Esc',
-      'Ctrl+1…7',
+      'Ctrl+1…9',
       'Ctrl+3',
       'Ctrl+4',
       'Ctrl+5',
@@ -75,12 +75,12 @@ void main() {
       expect(find.text(label), findsOneWidget, reason: '缺少说明 $label');
     }
 
-    // 顺序：第一条是 Ctrl+N，倒数第四条是区间 `Ctrl+1…7`，最后一条是 `Ctrl+5`
-    // （B17 起导航回到 7 项 ⇒ `Ctrl+3` 蓝图 / `Ctrl+4` 目标 / `Ctrl+5` 项目）。
+    // 顺序：第一条是 Ctrl+N，倒数第四条是区间 `Ctrl+1…8`，最后一条是 `Ctrl+5`
+    // （B41 导航 8 项；`Ctrl+3` 蓝图 / `Ctrl+4` 目标 / `Ctrl+5` 项目保持原绑定）。
     final List<KeyCap> caps = tester.widgetList<KeyCap>(find.byType(KeyCap)).toList();
     expect(caps.length, 10);
     expect(caps.first.label, 'Ctrl+N');
-    expect(caps[6].label, 'Ctrl+1…7');
+    expect(caps[6].label, 'Ctrl+1…9');
     expect(caps[7].label, 'Ctrl+3');
     expect(caps[8].label, 'Ctrl+4');
     expect(caps.last.label, 'Ctrl+5');
@@ -89,11 +89,11 @@ void main() {
     expect(find.text('Space'), findsOneWidget);
     expect(find.text('Enter'), findsOneWidget);
     expect(find.text('排入 / 移出今日'), findsNothing);
-    // A11：只宣称到 `Ctrl+1…7` + `Ctrl+3` + `Ctrl+4` + `Ctrl+5` —— 每一项都有
-    // 真实落点；键条渲染出 `Ctrl+1…8` / `Ctrl+1…6` 仍是假提示（那是「切页」的老写法）。
-    expect(find.text('Ctrl+1…8'), findsNothing);
+    // A11：只宣称到 `Ctrl+1…8` + `Ctrl+3` + `Ctrl+4` + `Ctrl+5` —— 每一项都有
+    // 真实落点；`Ctrl+1…7` 会漏掉「习惯」、`Ctrl+1…6` 会漏掉「日历」，都是假提示。
+    expect(find.text('Ctrl+1…7'), findsNothing);
     expect(find.text('Ctrl+1…6'), findsNothing);
-    expect(find.text('Ctrl+1…7'), findsOneWidget);
+    expect(find.text('Ctrl+1…9'), findsOneWidget);
     expect(find.text('Ctrl+1…3'), findsNothing);
     expect(find.text('Ctrl+1…4'), findsNothing);
     expect(find.text('Ctrl+3'), findsOneWidget);

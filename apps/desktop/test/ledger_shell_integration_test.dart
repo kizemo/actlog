@@ -108,7 +108,7 @@ void main() {
     expect(find.byType(TodayPage), findsOneWidget);
     expect(find.byType(LedgerShell), findsOneWidget);
 
-    await tester.tap(find.text('待办池'));
+    await tester.tap(find.text('待办'));
     await _settle(tester);
     expect(find.byType(TodoPoolPage), findsOneWidget);
     expect(find.byType(TodayPage), findsNothing);

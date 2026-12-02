@@ -29,6 +29,7 @@ import 'package:actlog/src/l10n/app_localizations.dart';
 import 'package:actlog/src/pages/calendar_page.dart';
 import 'package:actlog/src/pages/goals_blueprint_page.dart';
 import 'package:actlog/src/pages/goals_page.dart';
+import 'package:actlog/src/pages/habit_manager_page.dart';
 import 'package:actlog/src/pages/habits_page.dart';
 import 'package:actlog/src/pages/learning_page.dart';
 import 'package:actlog/src/pages/projects_page.dart';
@@ -45,24 +46,29 @@ import 'l10n_harness.dart';
 
 const String _today = '2026-11-09';
 
-/// B17 的七项：id 与中文标签，逐字序（**顺序即编号**）。
+/// B41 的八项：id 与中文标签，逐字序（顺序 = 导航序位；Ctrl 数字位另见 key_bar 口径，
+/// 「习惯管理」的快捷键是新增的 `Ctrl+8`，`Ctrl+1…7` 保持既有绑定）。
 const List<String> _ids = <String>[
   'today',
   'inbox',
+  'habit_manager',
   'blueprint',
   'goals',
   'projects',
   'learning',
   'calendar',
+  'mood',
 ];
 const List<String> _zhLabels = <String>[
   '日志',
-  '待办池',
+  '待办',
+  '习惯',
   '蓝图',
   '目标',
   '项目',
-  '学习管理',
+  '学习',
   '日历',
+  '心态',
 ];
 
 /// 内存真库 + 真仓储 + 固定今天（与 `nav_shortcut_test.dart` 同一形状）。
@@ -182,9 +188,9 @@ Future<void> _pumpRail(
 }
 
 void main() {
-  group('B17 导航收紧到 7 项', () {
-    test('常量七项逐字序，且没有 habits 这一项', () {
-      expect(kShellNavItems.length, 7, reason: 'B17 起导航是 7 项（B16 的 8 项已收回）');
+  group('B42 导航扩展到 9 项', () {
+    test('常量九项逐字序，「习惯」的 id 是 habit_manager 而不是旧的 habits', () {
+      expect(kShellNavItems.length, 9, reason: 'B42 起导航是 9 项（新增「心态」）');
       expect(
         kShellNavItems.map((ShellNavItem i) => i.id).toList(growable: false),
         _ids,
@@ -196,86 +202,97 @@ void main() {
       expect(
         kShellNavItems.map((ShellNavItem i) => i.id),
         isNot(contains('habits')),
-        reason: '「习惯」退出导航清单（页面与 `habits` 映射仍保留）',
+        reason: '旧 `habits` 映射与 `HabitsPage` 仍保留，但不占导航编号',
       );
-      // 序号是 index 自动生成的，7 项就必须正好吃到 01–07。
-      expect(kShellNavItems.last.label, '日历');
+      expect(kShellNavItems[2].id, 'habit_manager');
+      expect(kShellNavItems[7].label, '日历');
+      expect(kShellNavItems.last.id, 'mood');
+      expect(kShellNavItems.last.label, '心态');
       expect(kShellNavItems.first.label, '日志');
     });
 
     test('运行期清单 zh/en 同 id 同序；学习管理中文/英文都不是旧值', () {
       final List<ShellNavItem> zh = shellNavItemsFor(AppLocalizations.zh);
-      expect(zh.length, 7);
+      expect(zh.length, 9);
       expect(zh.map((ShellNavItem i) => i.id).toList(growable: false), _ids);
       expect(
         zh.map((ShellNavItem i) => i.label).toList(growable: false),
         _zhLabels,
         reason: 'zh 态必须与常量逐字一致（常量是中文快照）',
       );
-      expect(zh[5].id, 'learning');
-      expect(zh[5].label, '学习管理');
+      expect(zh[6].id, 'learning');
+      expect(zh[6].label, '学习');
 
       final List<ShellNavItem> en = shellNavItemsFor(AppLocalizations.en);
-      expect(en.length, 7);
+      expect(en.length, 9);
       expect(
         en.map((ShellNavItem i) => i.id).toList(growable: false),
         _ids,
         reason: '语言不影响 id 与顺序',
       );
-      expect(en[5].id, 'learning');
-      expect(en[5].label, 'Learning');
-      expect(en[5].label, isNot('学习'));
-      expect(en[5].label, isNot(zh[5].label));
-      expect(en[6].label, AppLocalizations.en.shellNavCalendar);
-      // 「习惯」不在任何一门语言的清单里。
+      expect(en[6].id, 'learning');
+      expect(en[6].label, 'Learning');
+      expect(en[8].id, 'mood');
+      expect(en[8].label, 'Mood');
+      expect(en[6].label, isNot(zh[6].label));
+      expect(en[7].label, AppLocalizations.en.shellNavCalendar);
+      // 旧 id 不在任何一门语言的清单里。
       expect(
         <ShellNavItem>[...zh, ...en].map((ShellNavItem i) => i.id),
         isNot(contains('habits')),
       );
     });
 
-    testWidgets('竖排渲染 01–07：无 03 习惯、无 08，学习管理在 06', (
+    testWidgets('竖排渲染 9 项：习惯在第 3 位、学习在第 7 位，无 01–09 序号', (
       WidgetTester tester,
     ) async {
       await _pumpRail(tester);
 
-      for (var i = 1; i <= 7; i++) {
+      // B41 / B1：导航行不再渲染 mono 序号。
+      for (var i = 1; i <= 9; i++) {
         final String index = i.toString().padLeft(2, '0');
-        expect(find.text(index), findsOneWidget, reason: '缺少序号 $index');
+        expect(find.text(index), findsNothing, reason: '不应出现序号 $index');
       }
       for (final String label in _zhLabels) {
         expect(find.text(label), findsOneWidget, reason: '缺少导航项「$label」');
       }
-      // 旧口径的两个痕迹必须消失：03 的习惯、第 8 项。
-      expect(find.text('习惯'), findsNothing, reason: '「习惯」已退出导航清单');
-      expect(find.text('学习'), findsNothing, reason: '「学习」已改称「学习管理」');
-      expect(find.text('08'), findsNothing);
+      // 旧口径的痕迹必须消失。
+      expect(find.text('学习管理'), findsNothing, reason: '左导航不再叫「学习管理」');
 
-      final double y05 = tester.getCenter(find.text('05')).dy;
-      final double y06 = tester.getCenter(find.text('06')).dy;
-      final double y07 = tester.getCenter(find.text('07')).dy;
-      expect(y05, lessThan(y06), reason: '06「学习管理」必须排在 05「项目」之后');
-      expect(y06, lessThan(y07), reason: '06「学习管理」必须排在 07「日历」之前');
+      final double yInbox = tester.getCenter(find.text('待办')).dy;
+      final double yHabits = tester.getCenter(find.text('习惯')).dy;
+      final double yBlueprint = tester.getCenter(find.text('蓝图')).dy;
+      expect(yInbox, lessThan(yHabits), reason: '「习惯」必须排在「待办」之后');
+      expect(yHabits, lessThan(yBlueprint), reason: '「习惯」必须排在「蓝图」之前');
+
+      final double yProjects = tester.getCenter(find.text('项目')).dy;
+      final double yLearning = tester.getCenter(find.text('学习')).dy;
+      final double yCalendar = tester.getCenter(find.text('日历')).dy;
+      expect(yProjects, lessThan(yLearning), reason: '「学习」必须排在「项目」之后');
+      expect(yLearning, lessThan(yCalendar), reason: '「学习」必须排在「日历」之前');
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('英文态竖排 7 项且第 06 项是 Learning', (
+    testWidgets('英文态竖排 9 项且第 3 项是 Habits', (
       WidgetTester tester,
     ) async {
       await _pumpRail(tester, language: AppLanguage.en);
 
       expect(find.text('Learning'), findsOneWidget);
+      expect(find.text('Mood'), findsOneWidget);
+      expect(find.text('Habits'), findsOneWidget);
       expect(find.text('学习管理'), findsNothing);
       expect(find.text('习惯'), findsNothing);
-      expect(find.text('06'), findsOneWidget);
+      // B41 / B1：英文态同样不渲染序号。
+      expect(find.text('03'), findsNothing);
       expect(find.text('08'), findsNothing);
     });
 
-    test('键条 10 条仍成立，但切页区间收成 Ctrl+1…7', () {
+    test('键条 10 条仍成立，切页区间是 Ctrl+1…9', () {
       expect(kShellKeyHints.length, 10, reason: '条数不变，只改键帽与落点');
-      expect(kShellKeyHints[6].keys, <String>['Ctrl+1…7']);
+      expect(kShellKeyHints[6].keys, <String>['Ctrl+1…9']);
       expect(kShellKeyHints[6].label, '切页');
-      // 三条单条提示跟着 B17 序位前移一位。
+      // B41：Ctrl+1…7 的既有绑定不变 ⇒ 三条单条提示仍是 Ctrl+3 / 4 / 5。
       expect(kShellKeyHints[7].keys, <String>['Ctrl+3']);
       expect(kShellKeyHints[7].label, '切到蓝图');
       expect(kShellKeyHints[8].keys, <String>['Ctrl+4']);
@@ -283,13 +300,13 @@ void main() {
       expect(kShellKeyHints[9].keys, <String>['Ctrl+5']);
       expect(kShellKeyHints[9].label, '切到项目');
 
-      // 旧值不许以任何形式残留。
+      // 旧的 7 项区间不许残留。
       final List<String> keys = kShellKeyHints
           .expand((ShellKeyHint h) => h.keys)
           .toList(growable: false);
-      expect(keys, isNot(contains('Ctrl+1…8')));
-      expect(keys, isNot(contains('Ctrl+6')), reason: '单条提示不再宣称 Ctrl+6');
-      expect(keys, isNot(contains('Ctrl+7')), reason: '单条提示不再宣称 Ctrl+7');
+      expect(keys, contains('Ctrl+1…9'));
+      expect(keys, isNot(contains('Ctrl+1…7')), reason: '旧的 7 项区间必须消失');
+      expect(keys, isNot(contains('Ctrl+8')), reason: '单条提示不宣称 Ctrl+8');
 
       // 运行期英文态同形：只换文案，不换键帽。
       final List<ShellKeyHint> en = shellKeyHintsFor(AppLocalizations.en);
@@ -304,7 +321,7 @@ void main() {
   });
 
   group('B17 快捷键逐位重排', () {
-    testWidgets('Ctrl+3…7 逐位落到 蓝图 / 目标 / 项目 / 学习管理 / 日历', (
+    testWidgets('Ctrl+3…7 逐位不变；新增 Ctrl+8 落到习惯管理', (
       WidgetTester tester,
     ) async {
       _useTallSurface(tester);
@@ -316,10 +333,15 @@ void main() {
       _shellFocusNode(tester).requestFocus();
       await tester.pump();
 
-      // 03 = 蓝图（B16 的 Ctrl+3 是「习惯」）。
+      // 03 = 蓝图（B41 恢复「习惯」为导航第 3 项，但 Ctrl 数字位不变）。
       await _sendCtrl(tester, LogicalKeyboardKey.digit3);
       expect(find.byType(GoalsBlueprintPage), findsOneWidget);
-      expect(find.byType(HabitsPage), findsNothing, reason: 'Ctrl+3 不再切到习惯页');
+      expect(find.byType(HabitsPage), findsNothing, reason: 'Ctrl+3 不切到旧习惯页');
+      expect(
+        find.byType(HabitManagerPage),
+        findsNothing,
+        reason: 'Ctrl+3 仍是蓝图；习惯管理的快捷键是 Ctrl+8',
+      );
       expect(find.byType(TodayPage), findsNothing);
 
       // 04 = 目标。
@@ -349,12 +371,17 @@ void main() {
       expect(find.byType(CalendarPage), findsOneWidget);
       expect(find.byType(LearningPage), findsNothing);
       expect(find.byType(HabitsPage), findsNothing);
+
+      // 08 = 习惯管理（B41 新增绑定）。
+      await _sendCtrl(tester, LogicalKeyboardKey.digit8);
+      expect(find.byType(HabitManagerPage), findsOneWidget);
+      expect(find.byType(CalendarPage), findsNothing);
       expect(tester.takeException(), isNull);
 
       await _flushTimers(tester);
     });
 
-    testWidgets('Ctrl+1 / Ctrl+2 不变；Ctrl+8 没有绑定，停在原页且不抛异常', (
+    testWidgets('Ctrl+1 / Ctrl+2 不变；Ctrl+8 落到习惯管理且不抛异常', (
       WidgetTester tester,
     ) async {
       _useTallSurface(tester);
@@ -373,14 +400,19 @@ void main() {
       expect(find.byType(TodayPage), findsOneWidget);
       expect(find.byType(TodoPoolPage), findsNothing);
 
-      // 先离开今日页，避免「本来就在今日页」掩盖 Ctrl+8 的无效性。
+      // 先离开今日页，避免「本来就在今日页」掩盖落点。
       await _sendCtrl(tester, LogicalKeyboardKey.digit7);
       expect(find.byType(CalendarPage), findsOneWidget);
 
-      // B17 起只有 digit1..7：digit8 无绑定 ⇒ 页面不动、不报错、也不落到日历以外。
+      // B41 起 digit8 有绑定 ⇒ 落到习惯管理页。
       await _sendCtrl(tester, LogicalKeyboardKey.digit8);
-      expect(find.byType(CalendarPage), findsOneWidget, reason: 'Ctrl+8 不应再切页');
-      expect(find.byType(HabitsPage), findsNothing);
+      expect(
+        find.byType(HabitManagerPage),
+        findsOneWidget,
+        reason: 'Ctrl+8 应切到习惯管理页',
+      );
+      expect(find.byType(CalendarPage), findsNothing);
+      expect(find.byType(HabitsPage), findsNothing, reason: '不许落到旧的 habits 页');
       expect(tester.takeException(), isNull, reason: 'Ctrl+8 不许抛异常');
 
       await _flushTimers(tester);

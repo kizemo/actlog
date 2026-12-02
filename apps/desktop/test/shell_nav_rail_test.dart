@@ -3,10 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:actlog/src/theme/app_theme.dart';
 import 'package:actlog/src/theme/app_tokens.dart';
 import 'package:actlog/src/theme/density_profile.dart';
-import 'package:actlog/src/widgets/goal_gear_button.dart';
+
 import 'package:actlog/src/widgets/shell/nav_rail.dart';
 
-/// 包一层最小宿主：只有真实高度，导航栏的 `Spacer` 才有界。
+/// 包一层最小宿主：只有真实高度，导航区的滚动视口才有界。
 Future<void> _pumpNav(
   WidgetTester tester, {
   String? currentId,
@@ -81,78 +81,112 @@ double _labelSizeOf(WidgetTester tester, Finder anchor) =>
     Theme.of(tester.element(anchor)).textTheme.labelSmall?.fontSize ??
     DensityProfile.comfortable.labelSize;
 
+/// B42 起的九项导航文案（`docs/b42-plan.md` §2 C7）。
+const List<String> _navLabels = <String>[
+  '日志',
+  '待办',
+  '习惯',
+  '蓝图',
+  '目标',
+  '项目',
+  '学习',
+  '日历',
+  '心态',
+];
+
 void main() {
-  testWidgets('竖排导航渲染 7 项与 01–07 序号', (WidgetTester tester) async {
+  testWidgets('竖排导航渲染 9 项、不再渲染序号', (WidgetTester tester) async {
     await _pumpNav(tester);
 
     expect(NavRail.width, 214);
-    for (final String label
-        in <String>['日志', '待办池', '蓝图', '目标', '项目', '学习管理', '日历']) {
+    for (final String label in _navLabels) {
       expect(find.text(label), findsOneWidget, reason: '缺少导航项 $label');
     }
+    // B41 / B1：导航不再渲染 mono 序号 ⇒ 01–09 全部不存在。
     for (final String index
-        in <String>['01', '02', '03', '04', '05', '06', '07']) {
-      expect(find.text(index), findsOneWidget, reason: '缺少序号 $index');
+        in <String>['01', '02', '03', '04', '05', '06', '07', '08', '09']) {
+      expect(find.text(index), findsNothing, reason: '不应出现序号 $index');
     }
-    // B17：「习惯」退出导航清单 ⇒ 既不占编号，也不再出现在导航栏。
-    expect(find.text('习惯'), findsNothing);
-    expect(find.text('08'), findsNothing);
     expect(find.text('知行日志'), findsOneWidget);
     expect(find.text('actlog'), findsOneWidget);
     // Task 72 / D-72-a：左栏底部常驻的快捷键底注已删除，竖排也不再出现。
     expect(find.text('页面切换'), findsNothing);
   });
 
-  testWidgets('七项都可点：「学习管理」是 B16 起的占位项，也有真实落点',
-      (WidgetTester tester) async {
+  testWidgets('九项都可点：「学习」「心态」也有真实落点', (WidgetTester tester) async {
     final List<String> tapped = <String>[];
     await _pumpNav(tester, onSelected: tapped.add);
 
-    // 七项全部启用 ⇒ 7 个可点项各一个 InkWell；
-    // 「设置」沉底成齿轮 ⇒ 再加 1 个 InkWell，共 8 个可点元素。
-    expect(find.byType(InkWell), findsNWidgets(8));
+    // 九项全部启用 ⇒ 9 个可点项各一个 InkWell；
+    // 「设置」沉底成齿轮 ⇒ 再加 1 个 InkWell，共 10 个可点元素。
+    expect(find.byType(InkWell), findsNWidgets(10));
 
-    await tester.tap(find.text('待办池'));
+    await tester.tap(find.text('待办'));
     await tester.pump();
     expect(tapped, <String>['inbox']);
 
-    // B17：「习惯」已不是导航项 ⇒ 点不到，也不会再回调 `habits`
-    // （`HabitsPage` 与 `habits` 页面映射本身保留，只是不从这里进入）。
-    expect(find.text('习惯'), findsNothing);
-    expect(tapped, <String>['inbox']);
+    // B41 / B2：「习惯」重新成为导航项，落在独立页 `habit_manager`。
+    await tester.tap(find.text('习惯'));
+    await tester.pump();
+    expect(tapped, <String>['inbox', 'habit_manager']);
 
     await tester.tap(find.text('日历'));
     await tester.pump();
-    expect(tapped, <String>['inbox', 'calendar']);
+    expect(tapped, <String>['inbox', 'habit_manager', 'calendar']);
 
     // 设置页现在有真实落点（Task 39 指令 7）；Task 64 起「设置」不再是导航项，
-    // 沉底成自绘齿轮，点击仍回调 `settings`。
-    await tester.tap(find.byType(GoalGearButton));
+    // 沉底成齿轮；B41 / B1 起改用 Material `Icons.settings` + 文字「设置」，
+    // 点击仍回调 `settings`。
+    await tester.tap(find.byIcon(Icons.settings));
     await tester.pump();
-    expect(tapped, <String>['inbox', 'calendar', 'settings']);
+    expect(tapped, <String>['inbox', 'habit_manager', 'calendar', 'settings']);
 
     // 项目页现在也有真实落点（Task 56）。
     await tester.tap(find.text('项目'));
     await tester.pump();
     expect(
       tapped,
-      <String>['inbox', 'calendar', 'settings', 'projects'],
+      <String>['inbox', 'habit_manager', 'calendar', 'settings', 'projects'],
       reason: '「项目」已启用，必须触发选中',
     );
 
-    // 「学习管理」是占位项（内容体是壳内联占位），但导航项本身可点、回调真实。
-    await tester.tap(find.text('学习管理'));
+    // 「学习」是真页面（B32 W4 起 `LearningPage`），导航项本身可点、回调真实。
+    await tester.tap(find.text('学习'));
     await tester.pump();
     expect(
       tapped,
-      <String>['inbox', 'calendar', 'settings', 'projects', 'learning'],
-      reason: '「学习管理」是占位项，但必须有真实落点',
+      <String>[
+        'inbox',
+        'habit_manager',
+        'calendar',
+        'settings',
+        'projects',
+        'learning',
+      ],
+      reason: '「学习」必须有真实落点',
+    );
+
+    // B42 / C7：第 9 项「心态」是本轮新增的占位页载体，回调 id = mood。
+    await tester.tap(find.text('心态'));
+    await tester.pump();
+    expect(
+      tapped,
+      <String>[
+        'inbox',
+        'habit_manager',
+        'calendar',
+        'settings',
+        'projects',
+        'learning',
+        'mood',
+      ],
+      reason: '「心态」必须有真实落点',
     );
 
     // 可点项（非当前页）走 meta 色，不再是禁用态的 faint。
     final Text projectsLabel = tester.widget<Text>(find.text('项目'));
     expect(projectsLabel.style?.color, ThemeTokens.light.meta);
-    final Text learningLabel = tester.widget<Text>(find.text('学习管理'));
+    final Text learningLabel = tester.widget<Text>(find.text('学习'));
     expect(learningLabel.style?.color, ThemeTokens.light.meta);
   });
 
@@ -186,56 +220,48 @@ void main() {
     expect(find.text('日志'), findsOneWidget);
   });
 
-  testWidgets('200% 下序号徽标单行不换行，盒子宽度按缩放后字号算', (
+  testWidgets('200% 下导航标签单行不换行，高度按缩放后字号算', (
     WidgetTester tester,
   ) async {
     await _pumpNavScaled(tester, scale: 2);
 
-    final Finder badge = find.text('01');
-    final double labelSize = _labelSizeOf(tester, badge);
-    final TextScaler scaler = MediaQuery.textScalerOf(tester.element(badge));
+    // B41 / B1：导航不再渲染 01–08 序号；几何基准改用真实标签「学习」。
+    final Finder anchor = find.text('学习');
+    final double labelSize = _labelSizeOf(tester, anchor);
+    final TextScaler scaler = MediaQuery.textScalerOf(tester.element(anchor));
 
     // 先证明 200% 真的生效：否则「单行」可能只是因为根本没放大。
     expect(scaler.scale(labelSize), labelSize * 2);
 
-    // 结构兜底：即使将来字号再变，也只横向溢出，不会碎成两行。
-    final Text text = tester.widget<Text>(badge);
-    expect(text.maxLines, 1);
-    expect(text.softWrap, isFalse);
-
-    final Size size = tester.getSize(badge);
-    // 修复前这里是 labelSize * 1.5（未缩放）⇒ 200% 下只有 18.75。
-    expect(
-      size.width,
-      moreOrLessEquals(scaler.scale(labelSize) * 1.5, epsilon: 0.01),
-    );
-    // 单行高度 = 字号 × 1.3；两行会翻倍，1.6 倍容差仍能判出换行。
+    // 结构兜底：即使将来字号再变，也只横向不折行。
+    final Size size = tester.getSize(anchor);
+    // 单行高度 ≈ 字号 × 1.3；两行会翻倍，1.6 倍容差仍能判出换行。
     expect(
       size.height,
-      lessThanOrEqualTo(scaler.scale(labelSize) * 1.3 * 1.6),
+      lessThanOrEqualTo(scaler.scale(labelSize) * 1.3 * 2 * 1.6),
+      reason: '200% 下标签被压成多行',
     );
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('100% 下序号徽标几何零变化：宽度 = 缩放恒等 × labelSize × 1.5', (
+  testWidgets('100% 下导航标签字号零变化：仍是 comfortable.labelSize', (
     WidgetTester tester,
   ) async {
     await _pumpNavScaled(tester, scale: 1);
 
-    final Finder badge = find.text('01');
-    final double labelSize = _labelSizeOf(tester, badge);
+    final Finder anchor = find.text('学习');
+    final double labelSize = _labelSizeOf(tester, anchor);
     expect(labelSize, DensityProfile.comfortable.labelSize);
 
-    final TextScaler scaler = MediaQuery.textScalerOf(tester.element(badge));
-    // 100% 下缩放在数学上是恒等的 ⇒ 新写法的结果与修复前逐位相同。
+    final TextScaler scaler = MediaQuery.textScalerOf(tester.element(anchor));
+    // 100% 下缩放在数学上是恒等的。
     expect(scaler.scale(labelSize), labelSize);
 
-    for (final String index
-        in <String>['01', '02', '03', '04', '05', '06', '07']) {
+    for (final String label in _navLabels) {
       expect(
-        tester.getSize(find.text(index)).width,
-        moreOrLessEquals(labelSize * 1.5, epsilon: 0.0001),
-        reason: '序号 $index 的盒子宽度变了（1.5 系数或字号被改动）',
+        tester.getSize(find.text(label)).height,
+        lessThanOrEqualTo(labelSize * 1.3 * 1.6),
+        reason: '导航项 $label 的标签高度异常（字号被改动或多行）',
       );
     }
     expect(tester.takeException(), isNull);

@@ -11,8 +11,10 @@ import 'pages/about_page.dart';
 import 'pages/calendar_page.dart';
 import 'pages/goals_blueprint_page.dart';
 import 'pages/goals_page.dart';
+import 'pages/habit_manager_page.dart';
 import 'pages/habits_page.dart';
 import 'pages/learning_page.dart';
+import 'pages/mood_page.dart';
 import 'pages/projects_page.dart';
 import 'pages/settings_page.dart';
 import 'pages/today_page.dart';
@@ -243,6 +245,8 @@ class _ShellHostState extends State<ShellHost> {
     return Shortcuts(
       // 键条「切页」的真身：与导航序位逐位绑定，只认有落点的导航项。
       // B17：7 项 ⇒ digit1..7；「习惯」不再占编号（页面本身仍保留）。
+      // B42 / C7：导航 9 项 ⇒ 前言位映射一字不动，新项「心态」= `Ctrl+9`
+      // （显示序 ≠ 快捷键序的既有约定）。
       shortcuts: const <ShortcutActivator, Intent>{
         SingleActivator(LogicalKeyboardKey.digit1, control: true): _NavIntent(
           ShellHost.kTodayNavId,
@@ -264,6 +268,12 @@ class _ShellHostState extends State<ShellHost> {
         ),
         SingleActivator(LogicalKeyboardKey.digit7, control: true): _NavIntent(
           'calendar',
+        ),
+        SingleActivator(LogicalKeyboardKey.digit8, control: true): _NavIntent(
+          'habit_manager',
+        ),
+        SingleActivator(LogicalKeyboardKey.digit9, control: true): _NavIntent(
+          'mood',
         ),
       },
       child: Actions(
@@ -307,7 +317,7 @@ class _ShellHostState extends State<ShellHost> {
     );
   }
 
-  /// 切页（`Ctrl+1…7`）。
+  /// 切页（`Ctrl+1…9`）。
   ///
   /// 已经在目标页 ⇒ **无动作**（不报错、不回跳第一页）。
   void _go(String id) {
@@ -361,6 +371,7 @@ class _ShellHostState extends State<ShellHost> {
       // B17：「习惯」退出导航清单，页面本身**保留**（旧 id 切过来仍能渲染，
       // 只是不再占编号、也不再吃 `Ctrl+N`）。
       'habits' => const HabitsPage(),
+      'habit_manager' => const HabitManagerPage(),
       // 日历页在壳内没有可 pop 的宿主栈，点格子后靠回调回今日。
       'calendar' => CalendarPage(
         onDayPicked: () => setState(() => _nav = ShellHost.kTodayNavId),
@@ -374,6 +385,8 @@ class _ShellHostState extends State<ShellHost> {
       ),
       // B32 W4：学习管理换成真页面（上部学习计划 + 下部学习资源）。
       'learning' => const LearningPage(),
+      // B42 / C7：「心态」是占位页（本轮只落地页面壳，设计下一轮做）。
+      'mood' => const MoodPage(),
       _ => const TodayPage(),
     };
   }
@@ -387,16 +400,17 @@ class _ShellHostState extends State<ShellHost> {
   }
 }
 
-/// 「切页」意图（`Ctrl+1…7`，与导航序位逐位绑定）。
+/// 「切页」意图（`Ctrl+1…9`，与导航序位逐位绑定）。
 ///
-/// 只认有落点的导航项：今日 / 待办池 / 蓝图 / 目标 / 项目 / 学习管理 / 日历。
+/// 只认有落点的导航项：今日 / 待办 / 蓝图 / 目标 / 项目 / 学习 / 日历 / 习惯 /
+/// 心态（B42 / C7：新增第 9 项「心态」绑定 `Ctrl+9`，原有 digit1…8 不动）。
 /// 设置页虽有落点，但它沉底成齿轮、不占编号 ⇒ 键条与快捷键不承诺它；
 /// 「习惯」页（B17 起退出导航清单）同样不吃 `Ctrl+N`。
 class _NavIntent extends Intent {
   const _NavIntent(this.navId);
 
   /// 目标导航项 id（`today` / `inbox` / `blueprint` / `goals` /
-  /// `projects` / `learning` / `calendar`）。
+  /// `projects` / `learning` / `calendar` / `habit_manager` / `mood`）。
   final String navId;
 }
 

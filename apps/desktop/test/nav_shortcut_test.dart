@@ -1,10 +1,11 @@
 // apps/desktop/test/nav_shortcut_test.dart
 //
 // Task 20（裁定 K7 / K8）+ B2（2026-11-12 T10）+ Task 56 守切页快捷键：
-//  - B17 起 `Ctrl` 序号与左导航序位 **1:1 绑定**（导航回到 7 项）：
-//    `Ctrl+1` 日志 / `Ctrl+2` 待办池 / `Ctrl+3` 蓝图 / `Ctrl+4` 目标 /
-//    `Ctrl+5` 项目 / `Ctrl+6` 学习管理页（`LearningPage`）/ `Ctrl+7` 日历；
-//    `Ctrl+8` 无绑定（按下不切页、不抛异常）；
+//  - `Ctrl+1…7` 自 B17 起的绑定不变（B42 导航已 9 项，序号与 Ctrl 数字不再 1:1）：
+//    `Ctrl+1` 日志 / `Ctrl+2` 待办 / `Ctrl+3` 蓝图 / `Ctrl+4` 目标 /
+//    `Ctrl+5` 项目 / `Ctrl+6` 学习页（`LearningPage`）/ `Ctrl+7` 日历；
+//    B41 新增 `Ctrl+8` ⇒ 习惯管理页（`HabitManagerPage`）；
+//    B42 新增 `Ctrl+9` ⇒ 心态占位页（`MoodPage`）；
 //  - `Ctrl+1` / `Ctrl+2` 的语义自 Task 20 起从未变过（A10 仍依赖 `Ctrl+1` 回今日）；
 //  - 在待办池页按 `Ctrl+1` 回到今日页（A10）。
 import 'package:core_data/core_data.dart';
@@ -19,8 +20,10 @@ import 'package:actlog/src/app.dart';
 import 'package:actlog/src/pages/calendar_page.dart';
 import 'package:actlog/src/pages/goals_blueprint_page.dart';
 import 'package:actlog/src/pages/goals_page.dart';
+import 'package:actlog/src/pages/habit_manager_page.dart';
 import 'package:actlog/src/pages/habits_page.dart';
 import 'package:actlog/src/pages/learning_page.dart';
+import 'package:actlog/src/pages/mood_page.dart';
 import 'package:actlog/src/pages/projects_page.dart';
 import 'package:actlog/src/pages/today_page.dart';
 import 'package:actlog/src/pages/todo_pool_page.dart';
@@ -155,7 +158,7 @@ void main() {
     await _flushTimers(tester);
   });
 
-  testWidgets('A9：Ctrl+5 切项目页；Ctrl+6 切学习管理页；Ctrl+7 切日历；Ctrl+8 无绑定', (
+  testWidgets('A9：Ctrl+5 切项目页；Ctrl+6 切学习管理页；Ctrl+7 切日历；Ctrl+8 切习惯管理页', (
     tester,
   ) async {
     _useTallSurface(tester);
@@ -202,16 +205,36 @@ void main() {
     expect(find.byType(GoalsBlueprintPage), findsNothing);
     expect(tester.takeException(), isNull, reason: 'Ctrl+7 不许抛异常');
 
-    // B17：`Ctrl+8` 没有绑定 ⇒ 停在日历页、不抛异常。
+    // B41：`Ctrl+8` 新增绑定 ⇒ 落到习惯管理页，不抛异常。
     await _sendCtrl(tester, LogicalKeyboardKey.digit8);
-    expect(find.byType(CalendarPage), findsOneWidget);
+    expect(find.byType(HabitManagerPage), findsOneWidget);
+    expect(find.byType(CalendarPage), findsNothing);
     expect(find.byType(TodayPage), findsNothing);
     expect(find.byType(LearningPage), findsNothing);
     expect(
       tester.takeException(),
       isNull,
-      reason: 'Ctrl+8 无绑定：不许切页、不许抛异常',
+      reason: 'Ctrl+8 只许切到习惯管理页、不许抛异常',
     );
+
+    await _flushTimers(tester);
+  });
+
+  testWidgets('B42 · B1：Ctrl+9 切心态占位页，不抛异常', (tester) async {
+    _useTallSurface(tester);
+    final harness = _Harness.create();
+    await harness.mountHost(tester);
+    await _settle(tester);
+
+    _shellFocusNode(tester).requestFocus();
+    await tester.pump();
+
+    expect(find.byType(MoodPage), findsNothing);
+    await _sendCtrl(tester, LogicalKeyboardKey.digit9);
+    expect(find.byType(MoodPage), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('mood-page')), findsOneWidget);
+    expect(find.text('心态页面将在下一轮完成设计。'), findsOneWidget);
+    expect(tester.takeException(), isNull, reason: 'Ctrl+9 不许抛异常');
 
     await _flushTimers(tester);
   });

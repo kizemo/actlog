@@ -24,9 +24,9 @@ import 'l10n_harness.dart';
 
 void main() {
   group('键表结构', () {
-    test('715 条 getter 全部登记在对照表里', () {
-      expect(L10nKeys.byGetter.length, 715);
-      expect(l10nAccessors.length, 715);
+    test('739 条 getter 全部登记在对照表里', () {
+      expect(L10nKeys.byGetter.length, 739);
+      expect(l10nAccessors.length, 739);
       // `byGetter` 是「getter 名 → 键」，访问器表是「键 → 取值」，所以这里比
       // 的是 `byGetter` 的**值**集合（都是 kebab 键）。
       expect(l10nAccessors.keys.toSet(), L10nKeys.byGetter.values.toSet());
@@ -41,8 +41,8 @@ void main() {
       );
     });
 
-    test('59 条插值方法登记在方法表里', () {
-      expect(L10nKeys.byMethod.length, 59);
+    test('67 条插值方法登记在方法表里', () {
+      expect(L10nKeys.byMethod.length, 67);
       expect(L10nKeys.byMethod.keys.toSet(), <String>{
         // 既有 6 条（domain 4 + calendar 2）
         'hoursCount',
@@ -110,16 +110,26 @@ void main() {
         'learningMaterialProgress',
         // learning 1 条（B35 W3）
         'learningSectionIndex',
+        // 习惯管理页 5 条（B41 / B2）
+        'habitManagerDeleteConfirm',
+        'habitManagerDeleteFailed',
+        'habitManagerTimesInvalid',
+        'habitManagerRangeDays',
+        'habitManagerTimesLabel',
+        // habit 进度/频次 3 条（B42 B2）
+        'habitManagerProgressDay',
+        'habitManagerProgressWeek',
+        'habitManagerFrequencyDisplay',
       });
     });
 
-    test('全部键值不重复（715 + 6 + 59 = 780）', () {
+    test('全部键值不重复（739 + 6 + 67 = 812）', () {
       final Set<String> all = <String>{
         ...L10nKeys.byGetter.values,
         ...L10nKeys.byListGetter.values,
         ...L10nKeys.byMethod.values,
       };
-      expect(all.length, 780);
+      expect(all.length, 812);
     });
 
     test('键一律 kebab-case（小写字母数字，单横线分隔）', () {

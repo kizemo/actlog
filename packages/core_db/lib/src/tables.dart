@@ -494,6 +494,14 @@ class Habit extends Table {
   /// 本地修订号。
   IntColumn get rev => integer().withDefault(const Constant(1))();
 
+  /// 频率单位：'day' / 'week' / 'month'；null = 未启用频率。
+  ///
+  /// 追加在 [rev] 之后 —— ADD COLUMN 只能追加，保证新建库与升级库列序一致。
+  TextColumn get frequencyUnit => text().nullable()();
+
+  /// 频率次数，与 [frequencyUnit] 配对；null = 未启用频率。
+  IntColumn get frequencyTimes => integer().nullable()();
+
   /// 具名约束（与 schema_v1.sql 一致）。
   @override
   List<String> get customConstraints => const [

@@ -25,6 +25,7 @@ import '../widgets/quick_todo_dialog.dart';
 import '../widgets/quote_banner.dart';
 import '../widgets/review_section.dart';
 import '../widgets/section_card.dart';
+import 'habit_manager_page.dart';
 
 /// 今日页：一天工作的唯一入口（B 版「墨径 · 账页流」）。
 ///
@@ -144,6 +145,7 @@ class _TodayBody extends ConsumerWidget {
         // 32px 的空带，读起来像「这里本来就缺一块」。
         const SizedBox(height: AppTokens.gapCard),
         DayGrid(date: date, minimal: minimal),
+        const _TodayHabitMarks(),
         const SizedBox(height: AppTokens.gapCard),
         const UnscheduledStrip(),
         // 未排期带与「手写一条」是两个语义区：上面是「库里已有、但没排时刻」
@@ -194,6 +196,7 @@ class _TodayBody extends ConsumerWidget {
 /// `ink2` 字；hover 只把底换 `sunken`、字提亮到 `ink`，不位移不加阴影。
 class _GhostAction extends StatefulWidget {
   const _GhostAction({
+    super.key,
     required this.label,
     this.onPressed,
     this.dense = false,
@@ -827,59 +830,240 @@ class HabitOverviewPanel extends ConsumerWidget {
       return _RailNote(text: l10n.todayHabitEmpty);
     }
 
-    final doneIds = <String>{
+    final Set<String> doneIds = <String>{
       for (final checkin in checkinsAsync.value!)
         if (checkin.status == CheckinStatus.done.code) checkin.habitId,
     };
+    // 打卡落在**所选日**：与 `habitsForTodayProvider` / `habitCheckinsProvider`
+    // 同口径，切换日期后按钮写的也是那一天。未来日按 spec §H-1 只可预排。
+    final String date = ref.watch(selectedDateProvider);
+    final bool future = date.compareTo(ref.watch(todayProvider)) > 0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         for (final habit in habits)
-          Draggable<String>(
-            key: ValueKey<String>('overview-habit-${habit.id}'),
-            data: 'habit:${habit.id}',
-            dragAnchorStrategy: pointerDragAnchorStrategy,
-            feedback: _HabitDragChip(label: habit.name),
-            child: MouseRegion(
-              cursor: SystemMouseCursors.grab,
-              child: Material(
-                color: Colors.transparent,
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: Row(
-                    children: <Widget>[
-                      Text(
-                        doneIds.contains(habit.id) ? '✓' : '○',
-                        style: _monoStyle(
-                          size: 12,
-                          color: doneIds.contains(habit.id)
-                              ? t.ink
-                              : t.faint,
-                          tokens: t,
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            // 打卡按钮**不进** `Draggable`：`timeline_day_grid_test` 用
+            // `getCenter(overview-habit-<id>)` 当拖拽起点，按钮若在 Draggable
+            // 内部会把中心点吃掉，习惯就拖不方格了。
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: Draggable<String>(
+                    key: ValueKey<String>('overview-habit-${habit.id}'),
+                    data: 'habit:${habit.id}',
+                    dragAnchorStrategy: pointerDragAnchorStrategy,
+                    feedback: _HabitDragChip(label: habit.name),
+                    child: MouseRegion(
+                      cursor: SystemMouseCursors.grab,
+                      child: Material(
+                        color: Colors.transparent,
+                        child: Row(
+                          children: <Widget>[
+                            Text(
+                              doneIds.contains(habit.id) ? '✓' : '○',
+                              style: _monoStyle(
+                                size: 12,
+                                color: doneIds.contains(habit.id)
+                                    ? t.ink
+                                    : t.faint,
+                                tokens: t,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                habit.name,
+                                style: _bodyStyle(
+                                  size: 12.5,
+                                  color: doneIds.contains(habit.id)
+                                      ? t.ink
+                                      : t.meta,
+                                  tokens: t,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          habit.name,
-                          style: _bodyStyle(
-                            size: 12.5,
-                            color: doneIds.contains(habit.id)
-                                ? t.ink
-                                : t.meta,
-                            tokens: t,
-                          ),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
+                const SizedBox(width: 8),
+                _RailHabitCheckin(
+                  habit: habit,
+                  date: date,
+                  enabled: !future,
+                ),
+              ],
             ),
           ),
       ],
+    );
+  }
+}
+
+/// 右栏单行打卡：进度文案 + 打卡 / 撤销按钮。
+///
+/// 与习惯管理页**同一份** [habitProgressProvider]、同一条
+/// [habitProgressLabel] 格式化，口径不会漂。这里只写库 + 失效计数，
+/// 主区标记是 `habitCheckinsProvider` 的回显 —— 不引入第二条写入路径。
+class _RailHabitCheckin extends ConsumerWidget {
+  const _RailHabitCheckin({
+    required this.habit,
+    required this.date,
+    required this.enabled,
+  });
+
+  final HabitData habit;
+  final String date;
+
+  /// 未来日置 false（按钮变灰不可点，不静默吞点击）。
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ThemeTokens t = context.tokens;
+    final AppLocalizations l10n = ref.watch(appLocalizationsProvider);
+    final AsyncValue<HabitProgress> progress = ref.watch(
+      habitProgressProvider(
+        HabitProgressQuery(
+          habitId: habit.id,
+          date: date,
+          unitCode: habit.frequencyUnit,
+          times: habit.frequencyTimes,
+        ),
+      ),
+    );
+    final HabitProgress? data = progress.asData?.value;
+    final bool done = (data?.done ?? 0) > 0;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Text(
+          data == null ? '' : habitProgressLabel(l10n, data),
+          key: ValueKey<String>('today-habit-progress-${habit.id}'),
+          style: _monoStyle(
+            size: 11,
+            color: done ? t.accent : t.meta,
+            tokens: t,
+          ),
+        ),
+        const SizedBox(width: 4),
+        _GhostAction(
+          key: ValueKey<String>('today-habit-checkin-${habit.id}'),
+          label: l10n.habitManagerCheckin,
+          dense: true,
+          onPressed: enabled ? () => _apply(ref, l10n, undo: false) : null,
+        ),
+        if (done) ...<Widget>[
+          const SizedBox(width: 4),
+          _GhostAction(
+            key: ValueKey<String>('today-habit-checkin-undo-${habit.id}'),
+            label: l10n.habitManagerCheckinUndo,
+            dense: true,
+            onPressed: enabled ? () => _apply(ref, l10n, undo: true) : null,
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// 「打卡」+1 / 「撤销」-1，都走 C1 的增量 API（不是覆盖式 upsert）。
+  Future<void> _apply(
+    WidgetRef ref,
+    AppLocalizations l10n, {
+    required bool undo,
+  }) async {
+    final repository = ref.read(repositoriesProvider).habit;
+    try {
+      if (undo) {
+        await repository.decrementCheckin(habitId: habit.id, date: date);
+      } else {
+        await repository.incrementCheckin(habitId: habit.id, date: date);
+      }
+      // 计数在 `habit_checkin.value` 上，流不会因为同值更新而必然重推
+      // （减到 0 还保留行）⇒ 进度 provider 必须显式失效。
+      ref.invalidate(habitProgressProvider);
+      ref.invalidate(habitCheckinsProvider);
+    } catch (error) {
+      ref.read(_todayNoticeProvider.notifier).state = l10n.todayCheckinFailed(
+        '$error',
+      );
+    }
+  }
+}
+
+/// 主区「今日打卡」回写标记：右栏打卡后，主列立刻能看到今天已打卡的习惯。
+///
+/// 只**读** `habitCheckinsProvider`（与右栏、`Ctrl+D` 同源）⇒ 主列不是第二个
+/// 写入点。没有已打卡习惯时输出零高度，既有版式与几何断言不受影响。
+class _TodayHabitMarks extends ConsumerWidget {
+  const _TodayHabitMarks();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ThemeTokens t = context.tokens;
+    final AppLocalizations l10n = ref.watch(appLocalizationsProvider);
+    final List<HabitData> habits =
+        ref.watch(habitsForTodayProvider).asData?.value ?? const <HabitData>[];
+    final List<HabitCheckinData> checkins =
+        ref.watch(habitCheckinsProvider).asData?.value ??
+            const <HabitCheckinData>[];
+    if (habits.isEmpty || checkins.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final Set<String> doneIds = <String>{
+      for (final checkin in checkins)
+        if (checkin.status == CheckinStatus.done.code) checkin.habitId,
+    };
+    final List<HabitData> done = <HabitData>[
+      for (final habit in habits)
+        if (doneIds.contains(habit.id)) habit,
+    ];
+    if (done.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: AppTokens.gapCard),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(
+            l10n.habitManagerCheckinToday,
+            style: _monoStyle(size: 11, color: t.faint, tokens: t),
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            key: const ValueKey<String>('today-habit-marks'),
+            spacing: 6,
+            runSpacing: 6,
+            children: <Widget>[
+              for (final habit in done)
+                Container(
+                  key: ValueKey<String>('today-habit-mark-${habit.id}'),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: t.sunken,
+                    borderRadius: BorderRadius.circular(AppTokens.radius),
+                    border: Border.all(color: t.hair),
+                  ),
+                  child: Text(
+                    habit.name,
+                    style: _bodyStyle(size: 12, color: t.ink, tokens: t),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1290,10 +1474,13 @@ Future<void> _checkInFirstHabit(WidgetRef ref, AppLocalizations l10n) async {
     return;
   }
   try {
+    // `upsertCheckin` 是**覆盖**语义：老实现每按一次 `Ctrl+D` 都把当天计数
+    // 重置成 1。改走 C1 的增量 API，重复按就是 +1（右栏与习惯页同口径）。
     await ref
         .read(repositoriesProvider)
         .habit
-        .upsertCheckin(habitId: target.id, date: date);
+        .incrementCheckin(habitId: target.id, date: date);
+    ref.invalidate(habitProgressProvider);
     ref.read(_todayNoticeProvider.notifier).state = l10n.todayCheckedIn(
       target.name,
     );

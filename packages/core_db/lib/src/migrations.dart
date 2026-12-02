@@ -46,8 +46,10 @@ export 'learning_split.dart';
 ///             downloaded_path / downloaded_at），纯加列，**不加表**。
 /// schema v7 = v6 + **分节按 15 分钟切成片**（只改行内容：**不加表、不加列**，
 ///             schema 实体集合与 v6 逐字相同；表数仍是 23）。
+/// schema v8 = v7 + `habit` 的 2 列（frequency_unit / frequency_times，可空，
+///             纯加列，**不加表、不改既有约束**）。
 /// 改动结构 = 版本号 +1 + 迁移分支，不允许原地改既有表的定义。
-const int currentSchemaVersion = 7;
+const int currentSchemaVersion = 8;
 
 /// v2 新增的 schema 实体（两张表 + 各自的索引）。
 ///
@@ -124,6 +126,16 @@ const Set<String> schemaV6ColumnNames = <String>{
   'source_url',
   'downloaded_path',
   'downloaded_at',
+};
+
+/// v8 新增的**列名**（`habit` 的 2 列）。
+///
+/// 与 v6 同款：v8 **不新增任何 schema 实体**（表 / 索引都不加），
+/// 实体集合与 v7 逐字相同。这里登记「v8 要给 `habit` 加哪几列」，
+/// 迁移分支按名挑列，避免把「加列」误做成「重建表」。
+const Set<String> schemaV8ColumnNames = <String>{
+  'frequency_unit',
+  'frequency_times',
 };
 
 /// 权威 DDL 文件路径（仓库相对路径）。
@@ -204,6 +216,11 @@ MigrationStrategy buildMigrationStrategy({
         await _splitLearningSections(m);
         upgraded = true;
       }
+      if (from < 8 && to >= 8) {
+        // 纯加列：给 `habit` 补 2 列（ALTER TABLE ADD COLUMN）。
+        await _addHabitFrequencyColumns(m);
+        upgraded = true;
+      }
       if (!upgraded) {
         throw StateError('未实现的迁移路径：v$from → v$to');
       }
@@ -255,6 +272,28 @@ Future<void> _addLearningMaterialMetaColumns(Migrator m) async {
   final existing = await _existingColumnNames(m, 'learning_material');
   for (final column in table.$columns) {
     if (!schemaV6ColumnNames.contains(column.$name)) {
+      continue;
+    }
+    if (existing.contains(column.$name)) {
+      continue;
+    }
+    await m.addColumn(table, column);
+  }
+}
+
+/// v8 增量：给 `habit` 加 2 列（纯 `ALTER TABLE ... ADD COLUMN`）。
+///
+/// 纪律：
+///   · **不重建表** —— 与 v4 / v6 同款，只走 `Migrator.addColumn`。
+///   · **不加约束、不改既有列** —— 两个新列都可空，既有行的新列为 NULL。
+///   · **幂等** —— 已存在的列跳过，于是「列加了但 `user_version` 还没落 8」的库
+///     再开一次不会炸在 "duplicate column name"。
+///   · **只追加** —— ADD COLUMN 落在表尾，与新建库的物理列序一致。
+Future<void> _addHabitFrequencyColumns(Migrator m) async {
+  final table = _schemaTable(m, 'habit');
+  final existing = await _existingColumnNames(m, 'habit');
+  for (final column in table.$columns) {
+    if (!schemaV8ColumnNames.contains(column.$name)) {
       continue;
     }
     if (existing.contains(column.$name)) {

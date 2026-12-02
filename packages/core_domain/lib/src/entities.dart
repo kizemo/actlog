@@ -587,6 +587,8 @@ final class Habit extends SyncEntity {
     this.scheduleType = HabitScheduleType.daily,
     this.weeklyN,
     this.weekdays = '',
+    this.frequencyUnit,
+    this.frequencyTimes,
     this.checklistJson = '[]',
     this.domain = '',
     this.archived = false,
@@ -621,6 +623,12 @@ final class Habit extends SyncEntity {
 
   /// 指定星期 '1,3,5'（1=周一）。
   final String weekdays;
+
+  /// 频率单位（每日/每周/每月几次）；null 表示未启用频率约束。
+  final HabitFrequencyUnit? frequencyUnit;
+
+  /// 频率次数，与 [frequencyUnit] 配对；unit 为 null 时必须为 null。
+  final int? frequencyTimes;
 
   /// 清单式子项 JSON 数组字符串。
   final String checklistJson;
@@ -659,7 +667,9 @@ final class Habit extends SyncEntity {
   ///  2. type='count' 必须有 targetCount 且 > 0；
   ///  3. scheduleType='weekly_n' 必须有 weeklyN ∈ 1..7；
   ///  4. scheduleType='weekdays' 必须有合法 weekdays；
-  ///  5. pausedUntil 必须是合法日历日。
+  ///  5. pausedUntil 必须是合法日历日；
+  ///  6. frequencyUnit 与 frequencyTimes 必须成对出现，
+  ///     且 frequencyTimes ∈ 1..24(day) / 1..7(week) / 1..31(month)。
   Habit validated() {
     Validate.nonEmpty(name, 'name');
     Validate.calendarDate(startDate, 'startDate');
@@ -681,6 +691,14 @@ final class Habit extends SyncEntity {
     if (pausedUntil != null) {
       Validate.calendarDate(pausedUntil!, 'pausedUntil');
     }
+    final unit = frequencyUnit;
+    if (unit == null) {
+      if (frequencyTimes != null) {
+        throw DomainValidationException('frequencyUnit 为空时 frequencyTimes 必须为 null');
+      }
+    } else {
+      Validate.range(frequencyTimes, 1, unit.maxTimes, 'frequencyTimes');
+    }
     return this;
   }
 
@@ -695,6 +713,8 @@ final class Habit extends SyncEntity {
     HabitScheduleType? scheduleType,
     int? weeklyN,
     String? weekdays,
+    HabitFrequencyUnit? frequencyUnit,
+    int? frequencyTimes,
     String? checklistJson,
     String? domain,
     String? startDate,
@@ -716,6 +736,8 @@ final class Habit extends SyncEntity {
       scheduleType: scheduleType ?? this.scheduleType,
       weeklyN: weeklyN ?? this.weeklyN,
       weekdays: weekdays ?? this.weekdays,
+      frequencyUnit: frequencyUnit ?? this.frequencyUnit,
+      frequencyTimes: frequencyTimes ?? this.frequencyTimes,
       checklistJson: checklistJson ?? this.checklistJson,
       domain: domain ?? this.domain,
       startDate: startDate ?? this.startDate,

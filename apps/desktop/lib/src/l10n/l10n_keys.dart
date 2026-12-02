@@ -288,6 +288,12 @@ abstract final class L10nKeys {
   /// 左导航：学习（B16：第 7 个导航项，占位）。
   static const String shellNavLearning = 'shell-nav-learning';
 
+  /// 左导航：心态（B42 / C7：第 9 个导航项，本轮只做占位页）。
+  static const String shellNavMood = 'shell-nav-mood';
+
+  /// 心态占位页的正文说明（B42 / C7：页面设计下一轮做）。
+  static const String moodPlaceholder = 'mood-placeholder';
+
   /// 左导航：蓝图（快捷键说明口径）。
   static const String shellNavBlueprintDesc = 'shell-nav-blueprint-desc';
 
@@ -1297,6 +1303,103 @@ abstract final class L10nKeys {
 
   /// 打卡记录加载失败：`打卡记录加载失败：<error>`。
   static const String habitCheckinLoadFailed = 'habit-checkin-load-failed';
+
+  /// 习惯管理页标题：`习惯管理`。
+  static const String habitManagerTitle = 'habit-manager-title';
+
+  /// 习惯管理页「新增习惯」按钮。
+  static const String habitManagerAdd = 'habit-manager-add';
+
+  /// 习惯编辑器标题（编辑态）：`编辑习惯`。
+  static const String habitManagerEditTitle = 'habit-manager-edit-title';
+
+  /// 习惯管理页空态：`还没有习惯，先新增一个。`。
+  static const String habitManagerEmpty = 'habit-manager-empty';
+
+  /// 习惯编辑器 / 删除确认的「取消」。
+  static const String habitManagerCancel = 'habit-manager-cancel';
+
+  /// 习惯编辑器：习惯名标签。
+  static const String habitManagerNameLabel = 'habit-manager-name-label';
+
+  /// 习惯编辑器：习惯名为空时的错误。
+  static const String habitManagerNameRequired = 'habit-manager-name-required';
+
+  /// 习惯编辑器：备注标签。
+  static const String habitManagerDescriptionLabel =
+      'habit-manager-description-label';
+
+  /// 习惯编辑器：频率标签。
+  static const String habitManagerFrequencyLabel =
+      'habit-manager-frequency-label';
+
+  /// 频率：不限。
+  static const String habitManagerFrequencyNone = 'habit-manager-frequency-none';
+
+  /// 频率：每天。
+  static const String habitManagerFrequencyDay = 'habit-manager-frequency-day';
+
+  /// 频率：每周。
+  static const String habitManagerFrequencyWeek = 'habit-manager-frequency-week';
+
+  /// 频率：每月。
+  static const String habitManagerFrequencyMonth =
+      'habit-manager-frequency-month';
+
+  /// 行内打卡按钮的无障碍文案：`今日打卡`。
+  static const String habitManagerCheckinToday = 'habit-manager-checkin-today';
+
+  /// 折线图标题：`完成记录`。
+  static const String habitManagerChartTitle = 'habit-manager-chart-title';
+
+  /// 折线图空态：`这段时间还没有打卡记录。`。
+  static const String habitManagerChartEmpty = 'habit-manager-chart-empty';
+
+  /// 删除确认：`删除「<name>」？历史打卡会保留。`。
+  static const String habitManagerDeleteConfirm = 'habit-manager-delete-confirm';
+
+  /// 删除失败：`删除失败：<error>`。
+  static const String habitManagerDeleteFailed = 'habit-manager-delete-failed';
+
+  /// 次数越界：`次数需在 1–<max> 之间`。
+  static const String habitManagerTimesInvalid = 'habit-manager-times-invalid';
+
+  /// 折线图时间范围：`<days> 天`。
+  static const String habitManagerRangeDays = 'habit-manager-range-days';
+
+  /// 次数输入框标签：`次数（1–<max>）`。
+  static const String habitManagerTimesLabel = 'habit-manager-times-label';
+
+  // B42 / B2：习惯打卡与图表图例 6 条 getter
+  /// 「打卡」按钮。
+  static const String habitManagerCheckin = 'habit-manager-checkin';
+
+  /// 「撤销」按钮。
+  static const String habitManagerCheckinUndo = 'habit-manager-checkin-undo';
+
+  /// 图例：按日分桶。
+  static const String habitManagerChartUnitDay = 'habit-manager-chart-unit-day';
+
+  /// 图例：按周分桶。
+  static const String habitManagerChartUnitWeek =
+      'habit-manager-chart-unit-week';
+
+  /// 图例：达标。
+  static const String habitManagerChartMet = 'habit-manager-chart-met';
+
+  /// 图例：未达标。
+  static const String habitManagerChartUnmet = 'habit-manager-chart-unmet';
+
+  // B42 / B2：进度与频率文案 3 条插值方法
+  /// 日口径进度：`2/3 日`。
+  static const String habitManagerProgressDay = 'habit-manager-progress-day';
+
+  /// 周口径进度：`2/3 周`。
+  static const String habitManagerProgressWeek = 'habit-manager-progress-week';
+
+  /// 频率显示：`3次 每周`。
+  static const String habitManagerFrequencyDisplay =
+      'habit-manager-frequency-display';
 
   /// 象限气泡无障碍摘要：`<象限>，紧急：是，重要：否`。
   static const String priorityBubbleA11y = 'priority-bubble-a11y';
@@ -2906,12 +3009,39 @@ abstract final class L10nKeys {
     'shellNavToday': shellNavToday,
     'shellNavInbox': shellNavInbox,
     'shellNavHabits': shellNavHabits,
+    // 习惯管理页 16 条（B41 / B2）
+    'habitManagerTitle': habitManagerTitle,
+    'habitManagerAdd': habitManagerAdd,
+    'habitManagerEditTitle': habitManagerEditTitle,
+    'habitManagerEmpty': habitManagerEmpty,
+    'habitManagerCancel': habitManagerCancel,
+    'habitManagerNameLabel': habitManagerNameLabel,
+    'habitManagerNameRequired': habitManagerNameRequired,
+    'habitManagerDescriptionLabel': habitManagerDescriptionLabel,
+    'habitManagerFrequencyLabel': habitManagerFrequencyLabel,
+    'habitManagerFrequencyNone': habitManagerFrequencyNone,
+    'habitManagerFrequencyDay': habitManagerFrequencyDay,
+    'habitManagerFrequencyWeek': habitManagerFrequencyWeek,
+    'habitManagerFrequencyMonth': habitManagerFrequencyMonth,
+    'habitManagerCheckinToday': habitManagerCheckinToday,
+    'habitManagerChartTitle': habitManagerChartTitle,
+    'habitManagerChartEmpty': habitManagerChartEmpty,
+    // B42 / B2：习惯打卡与图表图例 6 条
+    'habitManagerCheckin': habitManagerCheckin,
+    'habitManagerCheckinUndo': habitManagerCheckinUndo,
+    'habitManagerChartUnitDay': habitManagerChartUnitDay,
+    'habitManagerChartUnitWeek': habitManagerChartUnitWeek,
+    'habitManagerChartMet': habitManagerChartMet,
+    'habitManagerChartUnmet': habitManagerChartUnmet,
     'shellNavProjects': shellNavProjects,
     'shellNavCalendar': shellNavCalendar,
     'shellNavSettings': shellNavSettings,
     'shellNavGoals': shellNavGoals,
     'shellNavBlueprint': shellNavBlueprint,
     'shellNavLearning': shellNavLearning,
+    // 心态导航项与占位页正文（B42 / B1）
+    'shellNavMood': shellNavMood,
+    'moodPlaceholder': moodPlaceholder,
     'shellNavBlueprintDesc': shellNavBlueprintDesc,
     'shellShortcutsTitle': shellShortcutsTitle,
     'shellPageSwitch': shellPageSwitch,
@@ -3404,6 +3534,16 @@ abstract final class L10nKeys {
     'habitTarget': habitTarget,
     'habitLoadFailed': habitLoadFailed,
     'habitCheckinLoadFailed': habitCheckinLoadFailed,
+    // 习惯管理页 5 条（B41 / B2）
+    'habitManagerDeleteConfirm': habitManagerDeleteConfirm,
+    'habitManagerDeleteFailed': habitManagerDeleteFailed,
+    'habitManagerTimesInvalid': habitManagerTimesInvalid,
+    'habitManagerRangeDays': habitManagerRangeDays,
+    'habitManagerTimesLabel': habitManagerTimesLabel,
+    // B42 / B2：进度与频率文案 3 条插值方法
+    'habitManagerProgressDay': habitManagerProgressDay,
+    'habitManagerProgressWeek': habitManagerProgressWeek,
+    'habitManagerFrequencyDisplay': habitManagerFrequencyDisplay,
     'priorityBubbleA11y': priorityBubbleA11y,
     // dialog 15 条（Task 63 轮二）
     'dialogHabitSavedWarn': dialogHabitSavedWarn,

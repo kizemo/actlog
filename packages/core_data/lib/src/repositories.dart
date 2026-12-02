@@ -1440,6 +1440,8 @@ final class HabitRepository {
     String scheduleType = 'daily',
     int? weeklyN,
     String weekdays = '',
+    HabitFrequencyUnit? frequencyUnit,
+    int? frequencyTimes,
     String domain = '',
     String? startDate,
     String? id,
@@ -1447,6 +1449,7 @@ final class HabitRepository {
     if (name.trim().isEmpty) {
       throw ArgumentError.value(name, 'name', '习惯名不能为空');
     }
+    _requireFrequency(frequencyUnit, frequencyTimes);
     final start = startDate ?? today();
     _requireCalendarDate(start, 'startDate');
     final habitId = id ?? uuidV7();
@@ -1455,7 +1458,12 @@ final class HabitRepository {
     await _oplog.writeWithOplog<void>(
       table: 'habit',
       id: habitId,
-      changedFields: <String, Object?>{'name': name.trim(), 'start_date': start},
+      changedFields: <String, Object?>{
+        'name': name.trim(),
+        'start_date': start,
+        if (frequencyUnit != null) 'frequency_unit': frequencyUnit.code,
+        if (frequencyUnit != null) 'frequency_times': frequencyTimes,
+      },
       write: () => _db.into(_db.habit).insert(
         HabitCompanion.insert(
           id: habitId,
@@ -1467,6 +1475,8 @@ final class HabitRepository {
           scheduleType: Value(scheduleType),
           weeklyN: Value(weeklyN),
           weekdays: Value(weekdays),
+          frequencyUnit: Value<String?>(frequencyUnit?.code),
+          frequencyTimes: Value<int?>(frequencyTimes),
           domain: Value(domain),
           startDate: start,
           createdAt: ts,
@@ -1476,6 +1486,43 @@ final class HabitRepository {
       ),
     );
     return habitId;
+  }
+
+  /// 新建习惯（[create] 的具名别名）。
+  ///
+  /// 计划文档（`docs\b41-plan.md` §2.3）写的是 `createHabit(...)`，而历史 API
+  /// 叫 [create]：两个名字都保留，既有的 `selftest` / 页面不必改，新页面按计划
+  /// 写 `createHabit` 也能直接编译。语义完全等同 [create]。
+  Future<String> createHabit({
+    required String name,
+    String description = '',
+    String type = 'normal',
+    double? targetCount,
+    String targetUnit = '',
+    String scheduleType = 'daily',
+    int? weeklyN,
+    String weekdays = '',
+    HabitFrequencyUnit? frequencyUnit,
+    int? frequencyTimes,
+    String domain = '',
+    String? startDate,
+    String? id,
+  }) {
+    return create(
+      name: name,
+      description: description,
+      type: type,
+      targetCount: targetCount,
+      targetUnit: targetUnit,
+      scheduleType: scheduleType,
+      weeklyN: weeklyN,
+      weekdays: weekdays,
+      frequencyUnit: frequencyUnit,
+      frequencyTimes: frequencyTimes,
+      domain: domain,
+      startDate: startDate,
+      id: id,
+    );
   }
 
   /// 归档（不删除历史打卡）。
@@ -1490,6 +1537,146 @@ final class HabitRepository {
         rev: Value(rev),
       ),
     );
+  }
+
+  /// 编辑习惯（只改传入的字段），走与 [archive] 同一条账本路径。
+  ///
+  /// - 传 `null` = **不改**该字段；`name` / `description` 传空串是合法的
+  ///   （`name` 传空白串会被拒，与 [create] 一致）；
+  /// - 频率是成对字段：给 `frequencyUnit` 就必须同时给 `frequencyTimes`，
+  ///   上限按单位区分（天 24 / 周 7 / 月 31，见 `HabitFrequencyUnit.maxTimes`）；
+  /// - 想**清空**频率时 `null` 表达不了「不改 = 不改」，所以用显式开关
+  ///   [clearFrequency]（为 true 时不得再传频率值）；
+  /// - `rev` 递增、`updatedAt` 刷新、本次 diff 落 oplog，与其它写方法一致。
+  Future<void> updateHabit({
+    required String id,
+    String? name,
+    String? description,
+    HabitFrequencyUnit? frequencyUnit,
+    int? frequencyTimes,
+    bool clearFrequency = false,
+  }) async {
+    if (name != null && name.trim().isEmpty) {
+      throw ArgumentError.value(name, 'name', '习惯名不能为空');
+    }
+    if (clearFrequency && (frequencyUnit != null || frequencyTimes != null)) {
+      throw ArgumentError(
+        'clearFrequency 为 true 时不能再传 frequencyUnit / frequencyTimes',
+      );
+    }
+    final bool hasFrequency = frequencyUnit != null || frequencyTimes != null;
+    String? unitCode;
+    int? timesValue;
+    if (hasFrequency) {
+      _requireFrequency(frequencyUnit, frequencyTimes);
+      unitCode = frequencyUnit!.code;
+      timesValue = frequencyTimes;
+    }
+
+    final Map<String, Object?> changedFields = <String, Object?>{};
+    if (name != null) {
+      changedFields['name'] = name.trim();
+    }
+    if (description != null) {
+      changedFields['description'] = description;
+    }
+    if (clearFrequency) {
+      changedFields['frequency_unit'] = null;
+      changedFields['frequency_times'] = null;
+    } else if (hasFrequency) {
+      changedFields['frequency_unit'] = unitCode;
+      changedFields['frequency_times'] = timesValue;
+    }
+    if (changedFields.isEmpty) {
+      // 没有任何字段要改时不空转：不写 oplog、不动 rev。
+      return;
+    }
+
+    await _patchHabit(
+      id,
+      changedFields: changedFields,
+      build: (deviceId, ts, rev) => HabitCompanion(
+        name: name == null ? const Value<String>.absent() : Value(name.trim()),
+        description: description == null
+            ? const Value<String>.absent()
+            : Value(description),
+        frequencyUnit: clearFrequency
+            ? const Value<String?>(null)
+            : hasFrequency
+                ? Value<String?>(unitCode)
+                : const Value<String?>.absent(),
+        frequencyTimes: clearFrequency
+            ? const Value<int?>(null)
+            : hasFrequency
+                ? Value<int?>(timesValue)
+                : const Value<int?>.absent(),
+        updatedAt: Value(ts),
+        originDeviceId: Value(deviceId),
+        rev: Value(rev),
+      ),
+    );
+  }
+
+  /// 软删习惯：写 `deleted_at` 墓碑，**不物理删除、不动历史打卡**。
+  ///
+  /// 删除后该习惯从 [listActive] / [listScheduledFor] 消失，但行仍在库中
+  /// （R4：不删数据），据此可以恢复；历史 `habit_checkin` 行一律不碰。
+  ///
+  /// 错误约定与 `TodoRepository.softDelete` 一致（`StateError`）：id 不存在或
+  /// 已经软删时抛出，且**不留下任何写入**（不落第二笔删除 oplog，也不动 `rev`）。
+  Future<void> softDeleteHabit(String id) async {
+    final row = await (_db.select(_db.habit)..where((t) => t.id.equals(id)))
+        .getSingleOrNull();
+    if (row == null) {
+      throw StateError('habit $id 不存在');
+    }
+    if (row.deletedAt != null) {
+      throw StateError('habit $id 已删除');
+    }
+    final ts = nowMillis();
+    final deviceId = await _oplog.resolveDeviceId();
+    await _oplog.writeWithOplog<void>(
+      table: 'habit',
+      id: id,
+      isDelete: true,
+      deletedAt: ts,
+      write: () => (_db.update(_db.habit)..where((t) => t.id.equals(id))).write(
+        HabitCompanion(
+          deletedAt: Value(ts),
+          updatedAt: Value(ts),
+          originDeviceId: Value(deviceId),
+          rev: Value(row.rev + 1),
+        ),
+      ),
+    );
+  }
+
+  /// 频率成对校验（与 `Habit.validated()` 同口径，提前在写入前拦下）。
+  static void _requireFrequency(HabitFrequencyUnit? unit, int? times) {
+    if (unit == null) {
+      if (times != null) {
+        throw ArgumentError.value(
+          times,
+          'frequencyTimes',
+          'frequencyUnit 为空时 frequencyTimes 必须为 null',
+        );
+      }
+      return;
+    }
+    if (times == null) {
+      throw ArgumentError.value(
+        unit,
+        'frequencyUnit',
+        '给出 frequencyUnit 时必须同时给出 frequencyTimes',
+      );
+    }
+    if (times < 1 || times > unit.maxTimes) {
+      throw ArgumentError.value(
+        times,
+        'frequencyTimes',
+        '超出 ${unit.code} 的上限 ${unit.maxTimes}',
+      );
+    }
   }
 
   /// 记录一次打卡（同一习惯同一天只有一行，重复调用即更新）。
@@ -1594,6 +1781,105 @@ final class HabitRepository {
         );
       },
     );
+  }
+
+  /// 读取某习惯某天已打卡的**次数**（`habit_checkin.value`），没有活行时为 0。
+  ///
+  /// 只看活行（`deleted_at IS NULL`）：墓碑意味着撤销过，计数应当归零 —— 与
+  /// [findCheckin] 同口径。`value` 是 REAL 列，返回值也按 `double` 给出
+  /// （计数由 [incrementCheckin] / [decrementCheckin] 逐次 ±1，实际是整数）。
+  Future<double> checkinCount({
+    required String habitId,
+    required String date,
+  }) async {
+    _requireCalendarDate(date);
+    final HabitCheckinData? row = await findCheckin(habitId, date);
+    return row?.value ?? 0;
+  }
+
+  /// 给某习惯某天**加一次**打卡，返回累加后的新值。
+  ///
+  /// - 没有行（或只有墓碑）⇒ 新建 / 复活该行，`value = 1`；
+  /// - 有活行 ⇒ `value + 1`，并**保留**原有的 `status` / `note`，不把用户写过的
+  ///   备注抹掉；
+  /// - 一律走 [upsertCheckin]，不另写裸 SQL —— 墓碑复活（`habit_checkin_pair_unique`
+  ///   不带部分索引，墓碑仍占槽位）与 oplog 落账都在那里，绕过它必撞唯一约束。
+  Future<double> incrementCheckin({
+    required String habitId,
+    required String date,
+  }) async {
+    _requireCalendarDate(date);
+    final HabitCheckinData? existing = await findCheckin(habitId, date);
+    final double next = (existing?.value ?? 0) + 1;
+    await upsertCheckin(
+      habitId: habitId,
+      date: date,
+      value: next,
+      status: existing == null
+          ? CheckinStatus.done
+          : CheckinStatus.fromCode(existing.status) ?? CheckinStatus.done,
+      note: existing?.note ?? '',
+    );
+    return next;
+  }
+
+  /// 给某习惯某天**减一次**打卡，返回减后的值（**下限 0**）。
+  ///
+  /// 没有活行时直接返回 0 且**不写库**：不凭空造行、也不复活墓碑。
+  /// 减到 0 时保留该行（`value = 0`，状态与备注不变），不软删 —— 计数归零不等于
+  /// 撤销打卡，删行会连带丢掉其它来源的计数与备注。
+  Future<double> decrementCheckin({
+    required String habitId,
+    required String date,
+  }) async {
+    _requireCalendarDate(date);
+    final HabitCheckinData? existing = await findCheckin(habitId, date);
+    if (existing == null) {
+      return 0;
+    }
+    final double next = existing.value - 1;
+    final double clamped = next < 0 ? 0 : next;
+    if (clamped == existing.value) {
+      // 已经在下限（0），不再空转写库 / 落账。
+      return clamped;
+    }
+    await upsertCheckin(
+      habitId: habitId,
+      date: date,
+      value: clamped,
+      status: CheckinStatus.fromCode(existing.status) ?? CheckinStatus.done,
+      note: existing.note,
+    );
+    return clamped;
+  }
+
+  /// 闭区间 `[from]..[to]` 内某习惯打卡次数之和（**周口径**：`from` = 周一、
+  /// `to` = 周日，见 [mondayOf]）。
+  ///
+  /// 只统计活行，墓碑不计；`from` 晚于 `to` 时返回 0。
+  Future<double> checkinCountInRange({
+    required String habitId,
+    required String from,
+    required String to,
+  }) async {
+    _requireCalendarDate(from, 'from');
+    _requireCalendarDate(to, 'to');
+    if (from.compareTo(to) > 0) {
+      return 0;
+    }
+    final rows = await (_db.select(_db.habitCheckin)
+          ..where(
+            (t) =>
+                t.habitId.equals(habitId) &
+                t.date.isBetweenValues(from, to) &
+                t.deletedAt.isNull(),
+          ))
+        .get();
+    var total = 0.0;
+    for (final row in rows) {
+      total += row.value;
+    }
+    return total;
   }
 
   Future<void> _patchHabit(

@@ -23,7 +23,7 @@ abstract class ShellL10n {
   /// 左导航：日志。
   String get shellNavToday;
 
-  /// 左导航：待办池。
+  /// 左导航：待办（B42 / C7 起由「待办池」改名，Key 名不动）。
   String get shellNavInbox;
 
   /// 左导航：习惯。
@@ -51,7 +51,17 @@ abstract class ShellL10n {
   /// 左导航：学习。
   ///
   /// B16：新增占位项，排在「项目」之后、「日历」之前（序位 07）。
+  /// B42 / C7：显示文案由「学习管理」改名为「学习」（Key 名不动）。
   String get shellNavLearning;
+
+  /// 左导航：心态。
+  ///
+  /// B42 / C7：新增第 9 项，排在「日历」之后、底部「设置」行之前；
+  /// 本轮只落地占位页（`pages\mood_page.dart`），页面设计下一轮做。
+  String get shellNavMood;
+
+  /// 心态占位页的正文说明（一句，占位用）。
+  String get moodPlaceholder;
 
   /// 左导航：蓝图（快捷键说明口径，`Ctrl+7`）。
   String get shellNavBlueprintDesc;
@@ -126,7 +136,7 @@ mixin ShellZhL10n implements ShellL10n {
   String get shellNavToday => '日志';
 
   @override
-  String get shellNavInbox => '待办池';
+  String get shellNavInbox => '待办';
 
   @override
   String get shellNavHabits => '习惯';
@@ -147,7 +157,13 @@ mixin ShellZhL10n implements ShellL10n {
   String get shellNavBlueprint => '蓝图';
 
   @override
-  String get shellNavLearning => '学习管理';
+  String get shellNavLearning => '学习';
+
+  @override
+  String get shellNavMood => '心态';
+
+  @override
+  String get moodPlaceholder => '心态页面将在下一轮完成设计。';
 
   @override
   String get shellNavBlueprintDesc => '切到蓝图';
@@ -216,7 +232,7 @@ mixin ShellEnL10n implements ShellL10n {
   String get shellNavToday => 'Journal';
 
   @override
-  String get shellNavInbox => 'To-do Pool';
+  String get shellNavInbox => 'To-do';
 
   @override
   String get shellNavHabits => 'Habits';
@@ -238,6 +254,12 @@ mixin ShellEnL10n implements ShellL10n {
 
   @override
   String get shellNavLearning => 'Learning';
+
+  @override
+  String get shellNavMood => 'Mood';
+
+  @override
+  String get moodPlaceholder => 'The mood page design is coming next round.';
 
   @override
   String get shellNavBlueprintDesc => 'Go to blueprint';

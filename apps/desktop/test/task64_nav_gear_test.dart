@@ -13,7 +13,7 @@
 import 'package:actlog/src/l10n/app_localizations.dart';
 import 'package:actlog/src/theme/app_theme.dart';
 import 'package:actlog/src/theme/density_profile.dart';
-import 'package:actlog/src/widgets/goal_gear_button.dart';
+
 import 'package:actlog/src/widgets/shell/key_bar.dart';
 import 'package:actlog/src/widgets/shell/nav_rail.dart';
 import 'package:flutter/material.dart';
@@ -57,40 +57,44 @@ Future<void> _pumpNav(
 }
 
 void main() {
-  testWidgets('左栏 7 项：序号 06「学习管理」、序号 07「日历」，「设置」不再是导航项',
+  testWidgets('左栏 9 项：07「学习」、08「日历」、09「心态」，「设置」不再是导航项',
       (WidgetTester tester) async {
     await _pumpNav(tester);
 
-    expect(kShellNavItems.length, 7, reason: '左栏总项数 7（B17 移除「习惯」）');
-    expect(kShellNavItems.last.id, 'calendar');
+    expect(kShellNavItems.length, 9, reason: '左栏总项数 9（B42 新增「心态」，id 为 mood）');
+    expect(kShellNavItems[7].id, 'calendar');
+    expect(kShellNavItems.last.id, 'mood');
     // 常量清单是「中文快照」，必须与 l10n 的中文取值逐字一致。
-    expect(kShellNavItems.last.label, AppLocalizations.zh.shellNavCalendar);
+    expect(kShellNavItems[7].label, AppLocalizations.zh.shellNavCalendar);
 
     final AppLocalizations zh = AppLocalizations.zh;
     final List<ShellNavItem> items = shellNavItemsFor(zh);
-    expect(items.length, 7);
-    expect(items.last.id, 'calendar');
-    expect(items.last.label, zh.shellNavCalendar);
-    // B17：序位 06 是「学习管理」，整序与常量清单一致。
-    expect(items[5].id, 'learning');
-    expect(items[5].label, zh.shellNavLearning);
+    expect(items.length, 9);
+    expect(items[7].id, 'calendar');
+    expect(items[7].label, zh.shellNavCalendar);
+    // B41：序位 07 是「学习管理」，整序与常量清单一致。
+    expect(items[6].id, 'learning');
+    expect(items[6].label, zh.shellNavLearning);
     expect(
       items.map((ShellNavItem item) => item.id).toList(growable: false),
       <String>[
         'today',
         'inbox',
+        'habit_manager',
         'blueprint',
         'goals',
         'projects',
         'learning',
         'calendar',
+        'mood',
       ],
-      reason: 'B17 序位：01 日志 / 02 待办 / 03 蓝图 / 04 目标 / 05 项目 / 06 学习管理 / 07 日历',
+      reason: 'B42 序位：01 日志 / 02 待办 / 03 习惯 / 04 蓝图 / 05 目标 / 06 项目 / 07 学习 / 08 日历 / 09 心态',
     );
 
-    // 界面上有「目标」这一行，没有「设置」这一行（设置沉底成齿轮了）。
+    // 界面上有「目标」这一行；「设置」不在导航清单里，而是沉底那行（B41 起
+    // 齿轮行带「设置」文字，所以文字本身能找到 1 个）。
     expect(find.text(zh.shellNavGoals), findsOneWidget);
-    expect(find.text(zh.shellNavSettings), findsNothing);
+    expect(find.text(zh.shellNavSettings), findsOneWidget);
   });
 
   testWidgets('英文态：导航项是 Goals，「设置」中文串不出现',
@@ -103,36 +107,33 @@ void main() {
     expect(find.text(AppLocalizations.zh.shellNavSettings), findsNothing);
   });
 
-  testWidgets('「设置」沉底成自绘齿轮：tooltip 是设置文案，点击回调 settings',
+  testWidgets('「设置」沉底成 Material 齿轮：tooltip 是设置文案，点击回调 settings',
       (WidgetTester tester) async {
     final List<String> tapped = <String>[];
     await _pumpNav(tester, onSelected: tapped.add);
 
-    // 齿轮是自绘的（零 Material 图标）：靠类型找，不靠图标。
-    expect(find.byType(GoalGearButton), findsOneWidget);
+    // B41 起齿轮是 Material 图标（`Icons.settings`），按图标找，不按自绘类型找。
+    final Finder gear = find.byIcon(Icons.settings);
+    expect(gear, findsOneWidget);
     expect(find.byTooltip(AppLocalizations.zh.shellNavSettings), findsOneWidget);
 
-    await tester.tap(find.byType(GoalGearButton));
+    await tester.tap(gear);
     await tester.pump();
     expect(tapped, <String>['settings']);
 
-    // 命中区 ≥ 24×24（图标 16px + 命中盒 28px）。
-    expect(
-      tester.getSize(find.byType(GoalGearButton)).width,
-      greaterThanOrEqualTo(24),
-    );
-    expect(
-      tester.getSize(find.byType(GoalGearButton)).height,
-      greaterThanOrEqualTo(24),
-    );
+    // 命中区 ≥ 24 高（图标 18 + 上下各 7 内边距）；图标本身有可见尺寸。
+    final Finder gearHit = find.ancestor(of: gear, matching: find.byType(InkWell));
+    expect(gearHit, findsOneWidget);
+    expect(tester.getSize(gearHit).height, greaterThanOrEqualTo(24));
+    expect(tester.getSize(gear).width, greaterThanOrEqualTo(16));
   });
 
-  testWidgets('左栏可点元素 = 7 个导航项 + 1 枚齿轮',
+  testWidgets('左栏可点元素 = 9 个导航项 + 1 枚齿轮',
       (WidgetTester tester) async {
     await _pumpNav(tester);
 
-    // 导航项 7 个 InkWell + 齿轮 1 个 InkWell。
-    expect(find.byType(InkWell), findsNWidgets(8));
+    // 导航项 9 个 InkWell + 齿轮 1 个 InkWell。
+    expect(find.byType(InkWell), findsNWidgets(10));
   });
 
   testWidgets('横排模式：齿轮挂在行末（导航项右侧），点击同样回调 settings',
@@ -140,15 +141,16 @@ void main() {
     final List<String> tapped = <String>[];
     await _pumpNav(tester, onSelected: tapped.add, horizontal: true);
 
-    expect(find.byType(GoalGearButton), findsOneWidget);
-    final double gearRight = tester.getTopRight(find.byType(GoalGearButton)).dx;
+    final Finder gear = find.byIcon(Icons.settings);
+    expect(gear, findsOneWidget);
+    final double gearRight = tester.getTopRight(gear).dx;
     final double lastItemRight = tester.getTopRight(
       find.text(AppLocalizations.zh.shellNavCalendar),
     ).dx;
     expect(gearRight, greaterThan(lastItemRight));
 
     // 横排形态也必须能进 `/settings`（竖排形态的同款断言见上一条用例）。
-    await tester.tap(find.byType(GoalGearButton));
+    await tester.tap(gear);
     await tester.pump();
     expect(tapped, <String>['settings']);
   });
@@ -157,7 +159,7 @@ void main() {
       (WidgetTester tester) async {
     await _pumpNav(tester, language: AppLanguage.en);
 
-    expect(find.byType(GoalGearButton), findsOneWidget);
+    expect(find.byIcon(Icons.settings), findsOneWidget);
     expect(
       find.byTooltip(AppLocalizations.en.shellNavSettings),
       findsOneWidget,

@@ -59,6 +59,22 @@ void main() {
       ]);
     });
 
+    test('HabitFrequencyUnit 取值', () {
+      expect(HabitFrequencyUnit.values.map((u) => u.code).toList(), [
+        'day',
+        'week',
+        'month',
+      ]);
+      expect(HabitFrequencyUnit.values.map((u) => u.maxTimes).toList(), [
+        24,
+        7,
+        31,
+      ]);
+      expect(HabitFrequencyUnit.fromCode('week'), HabitFrequencyUnit.week);
+      expect(HabitFrequencyUnit.fromCode('nope'), isNull);
+      expect(HabitFrequencyUnit.fromCode(null), isNull);
+    });
+
     test('CheckinStatus 取值', () {
       expect(CheckinStatus.values.map((s) => s.code).toList(), [
         'done',
@@ -314,6 +330,8 @@ void main() {
       double? targetCount,
       int? weeklyN,
       String weekdays = '',
+      HabitFrequencyUnit? frequencyUnit,
+      int? frequencyTimes,
     }) {
       return Habit(
         id: 'h-1',
@@ -327,6 +345,8 @@ void main() {
         targetCount: targetCount,
         weeklyN: weeklyN,
         weekdays: weekdays,
+        frequencyUnit: frequencyUnit,
+        frequencyTimes: frequencyTimes,
       );
     }
 
@@ -371,6 +391,47 @@ void main() {
       expect(Habit.parseWeekdays('1,3,5'), {1, 3, 5});
       expect(Habit.parseWeekdays('1,x,9'), {1});
       expect(Habit.parseWeekdays(''), isEmpty);
+    });
+
+    test('频率单位与次数必须成对', () {
+      expect(
+        () => build(frequencyTimes: 3).validated(),
+        throwsA(isA<DomainValidationException>()),
+      );
+      expect(
+        () => build(frequencyUnit: HabitFrequencyUnit.day).validated(),
+        throwsA(isA<DomainValidationException>()),
+      );
+      expect(
+        () =>
+            build(frequencyUnit: HabitFrequencyUnit.day, frequencyTimes: 3)
+                .validated(),
+        returnsNormally,
+      );
+      expect(() => build().validated(), returnsNormally);
+    });
+
+    test('频率次数上限按单位区分', () {
+      for (final unit in HabitFrequencyUnit.values) {
+        expect(
+          () =>
+              build(frequencyUnit: unit, frequencyTimes: unit.maxTimes + 1)
+                  .validated(),
+          throwsA(isA<DomainValidationException>()),
+          reason: '${unit.code} 上限 ${unit.maxTimes}',
+        );
+        expect(
+          () =>
+              build(frequencyUnit: unit, frequencyTimes: unit.maxTimes)
+                  .validated(),
+          returnsNormally,
+        );
+      }
+      expect(
+        () => build(frequencyUnit: HabitFrequencyUnit.day, frequencyTimes: 0)
+            .validated(),
+        throwsA(isA<DomainValidationException>()),
+      );
     });
   });
 

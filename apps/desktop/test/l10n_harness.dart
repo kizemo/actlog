@@ -423,6 +423,45 @@ l10nAccessors = <String, String Function(AppLocalizations)>{
   L10nKeys.shellNavToday: (AppLocalizations t) => t.shellNavToday,
   L10nKeys.shellNavInbox: (AppLocalizations t) => t.shellNavInbox,
   L10nKeys.shellNavHabits: (AppLocalizations t) => t.shellNavHabits,
+  // 习惯管理页 16 条（B41 / B2）
+  L10nKeys.habitManagerTitle: (AppLocalizations t) => t.habitManagerTitle,
+  L10nKeys.habitManagerAdd: (AppLocalizations t) => t.habitManagerAdd,
+  L10nKeys.habitManagerEditTitle: (AppLocalizations t) => t.habitManagerEditTitle,
+  L10nKeys.habitManagerEmpty: (AppLocalizations t) => t.habitManagerEmpty,
+  L10nKeys.habitManagerCancel: (AppLocalizations t) => t.habitManagerCancel,
+  L10nKeys.habitManagerNameLabel: (AppLocalizations t) => t.habitManagerNameLabel,
+  L10nKeys.habitManagerNameRequired: (AppLocalizations t) =>
+      t.habitManagerNameRequired,
+  L10nKeys.habitManagerDescriptionLabel: (AppLocalizations t) =>
+      t.habitManagerDescriptionLabel,
+  L10nKeys.habitManagerFrequencyLabel: (AppLocalizations t) =>
+      t.habitManagerFrequencyLabel,
+  L10nKeys.habitManagerFrequencyNone: (AppLocalizations t) =>
+      t.habitManagerFrequencyNone,
+  L10nKeys.habitManagerFrequencyDay: (AppLocalizations t) =>
+      t.habitManagerFrequencyDay,
+  L10nKeys.habitManagerFrequencyWeek: (AppLocalizations t) =>
+      t.habitManagerFrequencyWeek,
+  L10nKeys.habitManagerFrequencyMonth: (AppLocalizations t) =>
+      t.habitManagerFrequencyMonth,
+  L10nKeys.habitManagerCheckinToday: (AppLocalizations t) =>
+      t.habitManagerCheckinToday,
+  L10nKeys.habitManagerChartTitle: (AppLocalizations t) =>
+      t.habitManagerChartTitle,
+  L10nKeys.habitManagerChartEmpty: (AppLocalizations t) =>
+      t.habitManagerChartEmpty,
+  // B42 / B2：习惯打卡与图表图例 6 条 getter
+  L10nKeys.habitManagerCheckin: (AppLocalizations t) => t.habitManagerCheckin,
+  L10nKeys.habitManagerCheckinUndo: (AppLocalizations t) =>
+      t.habitManagerCheckinUndo,
+  L10nKeys.habitManagerChartUnitDay: (AppLocalizations t) =>
+      t.habitManagerChartUnitDay,
+  L10nKeys.habitManagerChartUnitWeek: (AppLocalizations t) =>
+      t.habitManagerChartUnitWeek,
+  L10nKeys.habitManagerChartMet: (AppLocalizations t) =>
+      t.habitManagerChartMet,
+  L10nKeys.habitManagerChartUnmet: (AppLocalizations t) =>
+      t.habitManagerChartUnmet,
   L10nKeys.shellNavProjects: (AppLocalizations t) => t.shellNavProjects,
   L10nKeys.shellNavCalendar: (AppLocalizations t) => t.shellNavCalendar,
   L10nKeys.shellNavSettings: (AppLocalizations t) => t.shellNavSettings,
@@ -430,6 +469,9 @@ l10nAccessors = <String, String Function(AppLocalizations)>{
   // 左栏第 7 项「蓝图」2 条（Batch 7 · D-72-a / D-72-b）
   L10nKeys.shellNavBlueprint: (AppLocalizations t) => t.shellNavBlueprint,
   L10nKeys.shellNavLearning: (AppLocalizations t) => t.shellNavLearning,
+  // 左栏第 9 项「心态」与占位页正文（B42 / B1）
+  L10nKeys.shellNavMood: (AppLocalizations t) => t.shellNavMood,
+  L10nKeys.moodPlaceholder: (AppLocalizations t) => t.moodPlaceholder,
   L10nKeys.shellNavBlueprintDesc: (AppLocalizations t) =>
       t.shellNavBlueprintDesc,
   L10nKeys.shellShortcutsTitle: (AppLocalizations t) => t.shellShortcutsTitle,

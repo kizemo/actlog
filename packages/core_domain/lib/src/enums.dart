@@ -253,6 +253,55 @@ enum HabitScheduleType {
   }
 }
 
+/// 习惯的频率单位 —— 决定「一个周期内做几次」的周期长度。
+///
+/// 与 [HabitScheduleType] 正交：排程方式回答「哪几天该做」，
+/// 频率回答「一天/一周/一月内做几次」。两者可同时存在。
+enum HabitFrequencyUnit {
+  /// 每日 N 次。
+  day('day'),
+
+  /// 每周 N 次。
+  week('week'),
+
+  /// 每月 N 次。
+  month('month');
+
+  /// 构造 [HabitFrequencyUnit] 常量。
+  const HabitFrequencyUnit(this.code);
+
+  /// 存储到数据库的取值。
+  final String code;
+
+  /// 从数据库存储值解析。
+  ///
+  /// 无法识别时返回 null 而**不抛异常** —— 同步对端可能来自更高版本的
+  /// schema，抛异常会导致整个同步批次失败。
+  static HabitFrequencyUnit? fromCode(String? code) {
+    if (code == null) {
+      return null;
+    }
+    for (final u in HabitFrequencyUnit.values) {
+      if (u.code == code) {
+        return u;
+      }
+    }
+    return null;
+  }
+
+  /// 该单位下 frequencyTimes 的合法上限：日 24、周 7、月 31。
+  int get maxTimes {
+    switch (this) {
+      case HabitFrequencyUnit.day:
+        return 24;
+      case HabitFrequencyUnit.week:
+        return 7;
+      case HabitFrequencyUnit.month:
+        return 31;
+    }
+  }
+}
+
 /// 打卡状态。
 enum CheckinStatus {
   /// 完成。

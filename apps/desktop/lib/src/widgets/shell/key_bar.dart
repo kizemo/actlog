@@ -32,9 +32,10 @@ class ShellKeyHint {
 /// - `Enter` → 今日计划**行级**焦点：打开「成果 / 进展」回填弹层；
 /// - `Esc` → Flutter 框架 `WidgetsApp` 默认快捷键 `escape → DismissIntent`，
 ///   弹层由 `ModalRoute` 处理 `DismissIntent` 关闭；
-/// - `Ctrl+1…7` → 壳宿主（`ShellHost`）的 `Shortcuts`：与导航序位逐位绑定，
-///   日志 / 待办池 / 蓝图 / 目标 / 项目 / 学习管理 / 日历（B17 起回到 7 项；
-///   「习惯」退出导航清单，`HabitsPage` 与 `habits` 映射保留）；
+/// - `Ctrl+1…8` → 壳宿主（`ShellHost`）的 `Shortcuts`：`Ctrl+1…7` 保持既有绑定
+///   （日志 / 待办池 / 蓝图 / 目标 / 项目 / 学习管理 / 日历），B41 起新增
+///   `Ctrl+8` → 习惯管理（导航第 3 项「习惯」的真实落点；旧 `HabitsPage` 与
+///   `habits` 映射保留，不占编号）；
 /// - `Ctrl+3` → 同一处：人生蓝图页（B17 起序位前移，原 `Ctrl+4`）；
 /// - `Ctrl+4` → 同一处：目标页（Task 65 UI 半批 B1 起有真实落点；原 `Ctrl+5`）；
 /// - `Ctrl+5` → 同一处：项目页（Task 56 起有真实落点；原 `Ctrl+6`）。
@@ -53,7 +54,7 @@ const List<ShellKeyHint> kShellKeyHints = <ShellKeyHint>[
   ShellKeyHint(keys: <String>['Space'], label: '勾选 / 取消勾选'),
   ShellKeyHint(keys: <String>['Enter'], label: '展开回填'),
   ShellKeyHint(keys: <String>['Esc'], label: '关闭弹层'),
-  ShellKeyHint(keys: <String>['Ctrl+1…7'], label: '切页'),
+  ShellKeyHint(keys: <String>['Ctrl+1…9'], label: '切页'),
   ShellKeyHint(keys: <String>['Ctrl+3'], label: '切到蓝图'),
   ShellKeyHint(keys: <String>['Ctrl+4'], label: '切到目标'),
   ShellKeyHint(keys: <String>['Ctrl+5'], label: '切到项目'),
@@ -86,7 +87,7 @@ List<ShellKeyHint> shellKeyHintsFor(AppLocalizations t) => <ShellKeyHint>[
   ShellKeyHint(keys: <String>['Space'], label: t.shellKeyToggleCheck),
   ShellKeyHint(keys: <String>['Enter'], label: t.shellKeyExpandBackfill),
   ShellKeyHint(keys: <String>['Esc'], label: t.shellKeyClosePopup),
-  ShellKeyHint(keys: <String>['Ctrl+1…7'], label: t.shellKeySwitchTab),
+  ShellKeyHint(keys: <String>['Ctrl+1…9'], label: t.shellKeySwitchTab),
   ShellKeyHint(keys: <String>['Ctrl+3'], label: t.shellKeyGoBlueprint),
   ShellKeyHint(keys: <String>['Ctrl+4'], label: t.shellKeyGoGoals),
   ShellKeyHint(keys: <String>['Ctrl+5'], label: t.shellKeyGoProjects),

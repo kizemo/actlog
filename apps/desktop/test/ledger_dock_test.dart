@@ -168,7 +168,7 @@ void main() {
 
     expect(find.byType(HabitCheckinStrip), findsNothing);
 
-    await tester.tap(_navItem('待办池'));
+    await tester.tap(_navItem('待办'));
     await _settle(tester);
 
     expect(find.byType(HabitCheckinStrip), findsNothing);

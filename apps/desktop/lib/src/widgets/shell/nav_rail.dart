@@ -4,8 +4,30 @@ import '../../l10n/app_localizations.dart';
 import '../../theme/app_fonts.dart';
 import '../../theme/app_tokens.dart';
 import '../../theme/density_profile.dart';
-import '../goal_gear_button.dart';
 import 'key_bar.dart';
+
+/// 导航行内容左右内边距（B41）。
+///
+/// 导航行与底部「设置」行**共用这一个值**：去掉 mono 序号后，导航文字的左缘
+/// 就是这段内边距，设置行的齿轮图标也走同一个值 ⇒ 两者左缘逐像素对齐。
+/// 密度取值集中在这里，不在 widget 里逐处写死（§7.1）。
+const double _navContentInsetX = 8;
+
+/// 导航图标与文案之间的水平间距。
+///
+/// B42 / C7：导航项与底部「设置」行**共用**这一个值 ⇒ 两处图标左缘对齐、
+/// 两处文字左缘对齐（图标对图标、文字对文字）。
+const double _navIconGap = 8;
+
+/// 导航图标边长（B42 / C7 起导航项与「设置」行共用）。
+///
+/// 原自绘齿轮画布 16px；Material 图标在 16px 下细节糊成一团，抬到 18px
+/// 才「比较明显、通用」，仍在导航文案（14.5px）的同一视觉量级。
+const double _navIconSize = 18;
+
+/// 导航文案字号 / 行高（导航行与「设置」行共用，保证两处文字同规格）。
+const double _navLabelFontSize = 14.5;
+const double _navLabelHeight = 1.35;
 
 /// 一个主导航项。
 @immutable
@@ -30,13 +52,13 @@ class ShellNavItem {
 /// 原型主导航（Task 72 / D-72-b 起 7 项；B16 曾扩到 8 项；B17 起回到 7 项）。
 ///
 /// 七项都有真实落点（Task 56 起「项目」页落地；Task 72 起「蓝图」独立成页；
-/// B16 起「学习」占位落地）。顺序即编号：`01 日志 / 02 待办 / 03 蓝图 /
-/// 04 目标 / 05 项目 / 06 学习管理 / 07 日历`。
+/// B16 起「学习」占位落地）。顺序（B41 起导航不再渲染序号，此处只是序位）：
+/// 日志 / 待办 / 蓝图 / 目标 / 项目 / 学习管理 / 日历。
 ///
 /// 口径（Task 61）：这一份**中文常量**保留不动（既有测试直接断言它），
 /// 但运行期不再用它渲染 —— 渲染走 [shellNavItemsFor]，按当前语言现搭。
-/// 口径（Task 64）：第 6 项由「设置」换成「目标」；「设置」沉底成齿轮
-/// （见 [GoalGearButton]）。
+/// 口径（Task 64）：第 6 项由「设置」换成「目标」；「设置」沉底（B41 起为
+/// Material 齿轮图标 + 文字，见 [_SettingsRow]）。
 /// 口径（Task 72）：「蓝图」排在「目标」之后（裁决 D-72-b），图标沿用
 /// `Icons.map_outlined`，不新建蓝图图标。
 /// 口径（B16）：序位重排为日志 / 待办 / 习惯 / 蓝图 / 目标 / 项目 / 学习 / 日历。
@@ -45,17 +67,26 @@ class ShellNavItem {
 /// 口径（B17）：「习惯」退出导航清单（`HabitsPage` 与 `habits` 页面映射
 /// **保留**，只是不再占编号、也不再吃 `Ctrl+N`）；「学习」改称「学习管理」，
 /// 序位回到日志 / 待办 / 蓝图 / 目标 / 项目 / 学习管理 / 日历。
+/// 口径（B41 / B2）：「习惯」以**新页**回归，id 用 `habit_manager`（旧 `habits`
+/// 映射不动），插在「待办池」之后、「蓝图」之前 ⇒ 8 项、`Ctrl+1…8`。
+/// 口径（B42 / C7）：「待办池」→「待办」、「学习管理」→「学习」（只改 l10n
+/// 取值，id 不动）；「心态」追加为第 9 项（id `mood`，排在「日历」之后）⇒
+/// 显示序 = 日志 / 待办 / 习惯 / 蓝图 / 目标 / 项目 / 学习 / 日历 / 心态；
+/// 快捷键沿用既有「显示序 ≠ 快捷键序」的约定：digit1…8 一字不动，
+/// 新项 = `Ctrl+9`（见 `app.dart`）。
 const List<ShellNavItem> kShellNavItems = <ShellNavItem>[
   ShellNavItem(id: 'today', label: '日志'),
-  ShellNavItem(id: 'inbox', label: '待办池'),
+  ShellNavItem(id: 'inbox', label: '待办'),
+  ShellNavItem(id: 'habit_manager', label: '习惯'),
   ShellNavItem(id: 'blueprint', label: '蓝图'),
   ShellNavItem(id: 'goals', label: '目标'),
   ShellNavItem(id: 'projects', label: '项目'),
-  ShellNavItem(id: 'learning', label: '学习管理'),
+  ShellNavItem(id: 'learning', label: '学习'),
   ShellNavItem(id: 'calendar', label: '日历'),
+  ShellNavItem(id: 'mood', label: '心态'),
 ];
 
-/// 运行时构建 7 项主导航（文案走 l10n）。
+/// 运行时构建 9 项主导航（文案走 l10n）。
 ///
 /// `const` 顶层列表不能在编译期常量里调 `t.xxx`，所以运行期的清单在这里现搭；
 /// zh 态的取值与 [kShellNavItems] 逐字相同（那一份常量保留下来，供既有测试
@@ -64,21 +95,46 @@ const List<ShellNavItem> kShellNavItems = <ShellNavItem>[
 List<ShellNavItem> shellNavItemsFor(AppLocalizations t) => <ShellNavItem>[
   ShellNavItem(id: 'today', label: t.shellNavToday),
   ShellNavItem(id: 'inbox', label: t.shellNavInbox),
+  ShellNavItem(id: 'habit_manager', label: t.shellNavHabits),
   ShellNavItem(id: 'blueprint', label: t.shellNavBlueprint),
   ShellNavItem(id: 'goals', label: t.shellNavGoals),
   ShellNavItem(id: 'projects', label: t.shellNavProjects),
   ShellNavItem(id: 'learning', label: t.shellNavLearning),
   ShellNavItem(id: 'calendar', label: t.shellNavCalendar),
+  ShellNavItem(id: 'mood', label: t.shellNavMood),
 ];
+
+/// 导航项图标表（B42 / C7）：id → Material 图标。
+///
+/// 判据「每项文本左侧一枚语义对应、彼此不重复的图标」：9 个 id 各绑一个
+/// 图标，值全部互不相同（`b42_nav_icons_test.dart` 直接断言这一点）。
+/// 用 id 作键而不是给 [ShellNavItem] 加字段：`kShellNavItems` 保持原来的
+/// `const` 形状（既有测试直接构造 / 断言它），图标只是渲染期的派生属性。
+const Map<String, IconData> kShellNavIcons = <String, IconData>{
+  'today': Icons.today,
+  'inbox': Icons.checklist,
+  'habit_manager': Icons.repeat,
+  'blueprint': Icons.architecture,
+  'goals': Icons.flag,
+  'projects': Icons.folder,
+  'learning': Icons.school,
+  'calendar': Icons.calendar_month,
+  'mood': Icons.self_improvement,
+};
+
+/// 取导航项图标；未登记的 id 退化为 [Icons.circle_outlined]（不抛异常）。
+IconData shellNavIconFor(String id) =>
+    kShellNavIcons[id] ?? Icons.circle_outlined;
 
 /// 左主导航（等价原型 `nav.nav`）。
 ///
 /// 竖排：[width] 固定宽、右侧 1px `hair` 边、`18/14/12` 内边距，
-/// 品牌块 + 7 项（mono 序号 `01`–`07`）+ 沉底的设置齿轮。
+/// 品牌块 + 9 项（B42 / C7 起，浮标可滚动）+ 沉底的「设置」行（Material 齿轮 + 文字）。
 /// 横排（`< 1280`）：撑满宽度、顶栏横排、下边 1px `hair` 边。
 ///
 /// 口径（Task 72 / D-72-a）：左栏底部**不再有**快捷键常驻文本；快捷键说明只在
-/// 窄屏 `KeyBar` 与宽屏右轨 `KeyHintList` 两处，`Ctrl+1…7` 与导航序位逐位绑定。
+/// 窄屏 `KeyBar` 与宽屏右轨 `KeyHintList` 两处，`Ctrl+1…8` 与导航序位逐位绑定
+/// （B42 / C7：导航 9 项，`Ctrl+9` 另绑第 9 项「心态」，前言位映射一字不动）。
 class NavRail extends StatelessWidget {
   /// 创建主导航。
   const NavRail({
@@ -123,33 +179,44 @@ class NavRail extends StatelessWidget {
       _Brand(t: t, showSubtitle: true, padded: true),
       const SizedBox(height: 8),
     ];
-    for (int i = 0; i < items.length; i++) {
-      children.add(
-        Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: _NavRow(
-            item: items[i],
-            index: i,
-            selected: items[i].id == currentId,
-            onSelected: onSelected,
+    children.add(
+      // B42 / C7：导航 8 → 9 项 ⇒ 导航区改为**可滚动**，底部「设置」仍沉底。
+      // 为什么不是 `Spacer()`：它在无界滚动区里非法（松约束下 flex 无意义，
+      // 会抛 `RenderFlex children have non-zero flex but incoming height
+      // constraints are unbounded`）。`Expanded` + 单列滚动 = 撑得下时不滚
+      // （视觉与改前逐像素一致）、撑不下时只滚导航行，品牌块与「设置」行
+      // 始终可见（C7「常用窗口高度下不得溢出」）。
+      Expanded(
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              for (final ShellNavItem item in items)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: _NavRow(
+                    item: item,
+                    selected: item.id == currentId,
+                    onSelected: onSelected,
+                  ),
+                ),
+            ],
           ),
         ),
-      );
-    }
-    children
-      ..add(const Spacer())
-      // 「设置」沉底成齿轮（Task 64）：位置在底注之上，仍是左栏第 6 个可点元素。
-      ..add(
-        Padding(
-          padding: const EdgeInsets.only(top: 8, bottom: 8, left: 6),
-          child: GoalGearButton(
-            tooltip: t.shellNavSettings,
-            onPressed: onSelected == null
-                ? null
-                : () => onSelected!('settings'),
-          ),
+      ),
+    );
+    // 「设置」沉底（Task 64 起沉底，B41 起为 Material 齿轮 + 文字）：
+    // 位置在底注之上，仍是左栏最后一个可点元素。
+    children.add(
+      Padding(
+        padding: const EdgeInsets.only(top: 8, bottom: 8),
+        child: _SettingsRow(
+          label: t.shellNavSettings,
+          onSelected: onSelected,
         ),
-      );
+      ),
+    );
     return Container(
       width: width,
       padding: const EdgeInsets.fromLTRB(14, 18, 14, 12),
@@ -203,19 +270,17 @@ class NavRail extends StatelessWidget {
                 padding: const EdgeInsets.only(right: 2),
                 child: _NavRow(
                   item: items[i],
-                  index: i,
                   selected: items[i].id == currentId,
                   onSelected: onSelected,
                 ),
               ),
-            // 「设置」沉底成齿轮（Task 64）：横排模式下挂在行末。
+            // 「设置」沉底（Task 64 起沉底，B41 起为 Material 齿轮 + 文字）：
+            // 横排模式下挂在行末。
             Padding(
               padding: const EdgeInsets.only(left: 8),
-              child: GoalGearButton(
-                tooltip: t.shellNavSettings,
-                onPressed: onSelected == null
-                    ? null
-                    : () => onSelected!('settings'),
+              child: _SettingsRow(
+                label: t.shellNavSettings,
+                onSelected: onSelected,
               ),
             ),
           ],
@@ -297,20 +362,18 @@ class _Brand extends StatelessWidget {
   }
 }
 
-/// 单个导航项：序号（mono）+ 文案。
+/// 单个导航项：文案（B41 起不再渲染 mono 序号）。
 ///
 /// 选中 = `inkWash` 洗底 + `ink` 字 + w500（裁定 A：反白只给 `.btn.pri` / `.chk` / `.cell`）。
 /// 禁用项不渲染任何可点击/可聚焦控件。
 class _NavRow extends StatefulWidget {
   const _NavRow({
     required this.item,
-    required this.index,
     required this.selected,
     required this.onSelected,
   });
 
   final ShellNavItem item;
-  final int index;
   final bool selected;
   final ValueChanged<String>? onSelected;
 
@@ -324,16 +387,6 @@ class _NavRowState extends State<_NavRow> {
   @override
   Widget build(BuildContext context) {
     final ThemeTokens tokens = context.tokens;
-    final double labelSize =
-        Theme.of(context).textTheme.labelSmall?.fontSize ??
-        DensityProfile.comfortable.labelSize;
-    // 序号盒子是**几何量**，必须按实际渲染字号算：`fontSize` 会被
-    // `MediaQuery.textScaler` 放大（`ACTLOG_TEXT_SCALE`），而 `SizedBox` 的
-    // 宽度不参与缩放。写死 `labelSize * 1.5` 时 200% 下文字宽度约为盒子的 2 倍
-    // ⇒ 序号「01」被拆成上下两行。100% 下 `scaler.scale` 是恒等的，
-    // 故 `scaledLabelSize == labelSize`，几何零变化。
-    final double scaledLabelSize =
-        MediaQuery.textScalerOf(context).scale(labelSize);
     final bool enabled = widget.item.enabled;
     final bool selected = widget.selected;
 
@@ -343,41 +396,34 @@ class _NavRowState extends State<_NavRow> {
     final Color labelColor = !enabled
         ? tokens.faint
         : (selected || _hovered ? tokens.ink : tokens.meta);
-    final Color indexColor = selected ? tokens.ink : tokens.faint;
 
     final Widget content = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+      // 与底部「设置」行共用同一个左右内边距 + 同一个图标边长 / 间距 ⇒
+      // 图标左缘 == 齿轮左缘、文字左缘 == 「设置」文字左缘。
+      padding: const EdgeInsets.symmetric(
+        horizontal: _navContentInsetX,
+        vertical: 7,
+      ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.baseline,
-        textBaseline: TextBaseline.alphabetic,
+        // B42 / C7：行首加了图标 ⇒ 垂直对齐由 `baseline` 改为 `center`。
+        // `baseline` 下 `Icon` 没有文字基线可对，会按自身底边贴基线，视觉
+        // 上比文案高一截；`center` 与「设置」行（本来就没有 baseline）一致。
+        crossAxisAlignment: CrossAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          SizedBox(
-            width: scaledLabelSize * 1.5,
-            child: Text(
-              _pad2(widget.index + 1),
-              // 兜底：即便将来字号再变，也只横向溢出，不会碎成两行。
-              maxLines: 1,
-              softWrap: false,
-              style: TextStyle(
-                fontFamily: AppFonts.mono,
-                fontFamilyFallback: AppFonts.monoFallback,
-                fontSize: labelSize,
-                height: 1.3,
-                color: indexColor,
-                fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
-              ),
-            ),
+          Icon(
+            shellNavIconFor(widget.item.id),
+            size: _navIconSize,
+            color: labelColor,
           ),
-          const SizedBox(width: 9),
+          const SizedBox(width: _navIconGap),
           // 标签用 `Flexible`（**松**配合），不是写死宽度，也不是 `Expanded`：
-          // * 中文标签只有 2–3 个汉字（实测 29.5 / 44.25px），远小于净宽 169px
+          // * 中文标签只有 2–3 个汉字（实测 29.5 / 44.25px），远小于净宽
           //   ⇒ 松配合下它仍按自身宽度渲染，**中文态逐像素不变**（同宽同位置）；
-          // * 英文标签更长（实测最长 `To-do Pool` 147.5px，净宽 169px ⇒ 硬排
-          //   溢出 6.3px）⇒ 松配合把「序号盒 + 间隔」之外的空间整块留给标签
-          //   （上限 141.25px），超出就**换行**，既不截断也不丢字形；
-          // * 用 `Expanded`（紧配合）会把中文标签的盒子也拉成 141.25px 宽，
-          //   中文态的字形位置虽不变、盒子却变了 ⇒ 不用。
+          // * 英文标签更长（实测最长 `To-do Pool` 147.5px）⇒ 松配合把剩余空间
+          //   整块留给标签，超出就**换行**，既不截断也不丢字形；
+          // * 用 `Expanded`（紧配合）会把中文标签的盒子也拉满整行，中文态的
+          //   字形位置虽不变、盒子却变了 ⇒ 不用。
           // 横排模式（< 1280）那行在**横向滚动视图**里 ⇒ 主轴无界 ⇒
           // `Flexible` 退化成非弹性子件（标签仍按自身宽度排），行为与改前一致。
           Flexible(
@@ -386,8 +432,8 @@ class _NavRowState extends State<_NavRow> {
               style: TextStyle(
                 fontFamily: AppFonts.body,
                 fontFamilyFallback: AppFonts.bodyFallback,
-                fontSize: 14.5,
-                height: 1.35,
+                fontSize: _navLabelFontSize,
+                height: _navLabelHeight,
                 color: labelColor,
                 fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
               ),
@@ -435,6 +481,99 @@ class _NavRowState extends State<_NavRow> {
       ),
     );
   }
+}
 
-  static String _pad2(int value) => value < 10 ? '0$value' : '$value';
+/// 底部「设置」行（B41）：Material 齿轮图标 + 文字。
+///
+/// 为什么换成 Material 齿轮：原 16px 自绘 6 齿小齿轮在左栏底部辨识度不足，
+/// 用户要求「比较明显、通用的齿轮图标」。`Icons.settings` 是实心齿轮，18px
+/// 下齿形清晰；`Icons.settings_outlined` 在同等尺寸下线条更细、显得偏轻，
+/// 与相邻的中文导航字重（w400 / w500）不匹配 ⇒ 取实心款。
+/// 单色、语义明确、有文字伴生，符合 §7.1 的 Material 图标口径。
+///
+/// 交互与 [_NavRow] 同款：hover 洗底、tooltip、`Semantics(button)`，
+/// 点击回调 `onSelected('settings')`；左右内边距走同一个 [_navContentInsetX]
+/// ⇒ 齿轮左缘与上部导航文字左缘逐像素对齐。
+class _SettingsRow extends StatefulWidget {
+  const _SettingsRow({required this.label, required this.onSelected});
+
+  /// 「设置」文案（既有 l10n key `shellNavSettings`，中英双态）。
+  final String label;
+
+  /// 选中回调；`null` ⇒ 禁用态（不响应点击）。
+  final ValueChanged<String>? onSelected;
+
+  @override
+  State<_SettingsRow> createState() => _SettingsRowState();
+}
+
+class _SettingsRowState extends State<_SettingsRow> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeTokens tokens = context.tokens;
+    final bool enabled = widget.onSelected != null;
+    final Color background = _hovered && enabled
+        ? tokens.sunken
+        : Colors.transparent;
+    final Color color = !enabled
+        ? tokens.faint
+        : (_hovered ? tokens.ink : tokens.meta);
+
+    final Widget content = Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: _navContentInsetX,
+        vertical: 7,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Icon(Icons.settings, size: _navIconSize, color: color),
+          const SizedBox(width: _navIconGap),
+          // 与 [_NavRow] 同款松配合：`ACTLOG_TEXT_SCALE=200%` 下英文「Settings」
+          // 字号翻倍，硬排会横向溢出；`Flexible` 让它超出时换行而不是撑破左栏。
+          Flexible(
+            child: Text(
+              widget.label,
+              style: TextStyle(
+                fontFamily: AppFonts.body,
+                fontFamilyFallback: AppFonts.bodyFallback,
+                fontSize: _navLabelFontSize,
+                height: _navLabelHeight,
+                color: color,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    return Tooltip(
+      message: widget.label,
+      child: Semantics(
+        button: true,
+        enabled: enabled,
+        label: widget.label,
+        child: Material(
+          color: background,
+          borderRadius: BorderRadius.circular(AppTokens.radius),
+          child: InkWell(
+            onTap: enabled ? () => widget.onSelected!('settings') : null,
+            onHover: (bool value) {
+              if (_hovered != value) {
+                setState(() => _hovered = value);
+              }
+            },
+            // 底色由上面的 Material 承担，屏蔽 InkWell 自带的涂色避免叠色。
+            hoverColor: Colors.transparent,
+            splashColor: Colors.transparent,
+            highlightColor: Colors.transparent,
+            borderRadius: BorderRadius.circular(AppTokens.radius),
+            child: content,
+          ),
+        ),
+      ),
+    );
+  }
 }

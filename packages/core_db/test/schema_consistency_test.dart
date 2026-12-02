@@ -25,16 +25,18 @@ import 'package:test/test.dart';
 
 import 'support/schema_source.dart';
 
-/// v4 相对 schema_v1.sql 的**精确增量清单**：表名 → 多出来的列名。
+/// v4 / v8 相对 schema_v1.sql 的**精确增量清单**：表名 → 多出来的列名。
 ///
 /// 白名单 ≠ 放宽比较：比对时先断言
 /// `drift 实际列数 == v1 列数 + 清单长度`，再按名把清单里的列摘掉后逐项比对。
 /// 因此任何**未登记**的多余列、缺失列、改类型都仍然报红。
-/// `v4 增量列…` 用例会反向核对：清单里的列在 drift 表定义与真实 sqlite 表里都
-/// 存在且可空，同时 schema_v1.sql（FROZEN）里确实没有。
+/// `v4 增量列…` / `v8 增量列…` 用例会反向核对：清单里的列在 drift 表定义与真实
+/// sqlite 表里都存在且可空，同时 schema_v1.sql（FROZEN）里确实没有。
 const Map<String, List<String>> _schemaV4AllowedColumnAdditions =
     <String, List<String>>{
       'project_milestone': <String>['start_date'],
+      // v8：habit 的频率两列（追加在 rev 之后）。
+      'habit': <String>['frequency_unit', 'frequency_times'],
     };
 
 void main() {
@@ -177,6 +179,50 @@ void main() {
       );
       expect(fromTable.single.$nullable, isTrue);
       expect(fromTable.single.type, DriftSqlType.string);
+    });
+
+    test('v8 增量列：habit 频率两列在 drift 定义与真实库里都有，schema_v1.sql 里没有', () async {
+      const added = <String>['frequency_unit', 'frequency_times'];
+
+      // 1) schema_v1.sql（FROZEN）里确实没有。
+      final reference = await _columns(referenceDb, 'habit');
+      final referenceNames = reference.map((c) => c['name']).toList();
+      for (final name in added) {
+        expect(
+          referenceNames,
+          isNot(contains(name)),
+          reason: 'schema_v1.sql 是冻结件，不应含 v8 增量列 $name',
+        );
+      }
+
+      // 2) 真实 drift 建出来的表里有，且都可空、按声明顺序排在最后两列
+      //    （ALTER TABLE ADD COLUMN 只能追加，末列位置才能让新建库与升级库
+      //    的物理列序逐字一致）。
+      final actual = await _columns(driftDb, 'habit');
+      final additions = actual.where((c) => added.contains(c['name'])).toList();
+      expect(additions.map((c) => c['name']).toList(), added);
+      expect(
+        _columnSignature(additions[0]),
+        'frequency_unit | TEXT | default=null | pk=0 notnull=0',
+      );
+      expect(
+        _columnSignature(additions[1]),
+        'frequency_times | INTEGER | default=null | pk=0 notnull=0',
+      );
+      expect(
+        actual.sublist(actual.length - 2).map((c) => c['name']).toList(),
+        added,
+        reason: '两个新列必须是 habit 的最后两列',
+      );
+
+      // 3) drift 的 Dart 表定义里也有（否则上面的 DDL 只可能是历史残留）。
+      final fromTable = driftDb.habit.$columns
+          .where((c) => added.contains(c.$name))
+          .toList();
+      expect(fromTable, hasLength(2), reason: 'Habit 应声明频率两列');
+      expect(fromTable.every((c) => c.$nullable), isTrue);
+      expect(fromTable[0].type, DriftSqlType.string);
+      expect(fromTable[1].type, DriftSqlType.int);
     });
 
     test('具名约束（CHECK / UNIQUE / FOREIGN KEY）完全一致', () async {

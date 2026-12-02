@@ -39,24 +39,28 @@ import 'l10n_harness.dart';
 
 const String _today = '2026-11-09';
 
-/// 当前七项：id 与中文标签，逐字序（**顺序即编号**）。
+/// 当前八项：id 与中文标签，逐字序。
 const List<String> _ids = <String>[
   'today',
   'inbox',
+  'habit_manager',
   'blueprint',
   'goals',
   'projects',
   'learning',
   'calendar',
+  'mood',
 ];
 const List<String> _zhLabels = <String>[
   '日志',
-  '待办池',
+  '待办',
+  '习惯',
   '蓝图',
   '目标',
   '项目',
-  '学习管理',
+  '学习',
   '日历',
+  '心态',
 ];
 
 /// 内存真库 + 真仓储 + 固定今天（与 `nav_shortcut_test.dart` 同一形状）。
@@ -158,8 +162,8 @@ Future<void> _pumpRail(
 
 void main() {
   group('B16 左导航「学习」占位项', () {
-    test('常量七项逐字序：日志 / 待办池 / 蓝图 / 目标 / 项目 / 学习管理 / 日历', () {
-      expect(kShellNavItems.length, _ids.length, reason: 'B17 起是 7 项（B16 的 8 项已收回）');
+    test('常量九项逐字序：日志 / 待办 / 习惯 / 蓝图 / 目标 / 项目 / 学习 / 日历 / 心态', () {
+      expect(kShellNavItems.length, _ids.length, reason: 'B42 起是 9 项（新增「心态」）');
       expect(
         kShellNavItems.map((ShellNavItem i) => i.id).toList(growable: false),
         _ids,
@@ -169,15 +173,15 @@ void main() {
         _zhLabels,
       );
       // 「学习」是可点击占位（计划 §4 的另一种实现），不是禁用项：
-      // 只有可点击，`Ctrl+6` 才有真实落点，键条的 `Ctrl+1…7` 才成立。
+      // 只有可点击，`Ctrl+7` 才有真实落点，键条的 `Ctrl+1…9` 才成立。
       expect(
         kShellNavItems.where((ShellNavItem i) => !i.enabled).toList(),
         isEmpty,
-        reason: '七项都必须启用；「学习管理」也不许退化成禁用占位',
+        reason: '九项都必须启用；「学习」也不许退化成禁用占位',
       );
     });
 
-    test('运行期清单与常量同 id 同序；英文态「学习管理」= Learning', () {
+    test('运行期清单与常量同 id 同序；英文态「学习」= Learning', () {
       final List<ShellNavItem> zh = shellNavItemsFor(AppLocalizations.zh);
       expect(zh.length, _ids.length);
       expect(zh.map((ShellNavItem i) => i.id).toList(growable: false), _ids);
@@ -194,51 +198,52 @@ void main() {
         _ids,
         reason: '语言不影响 id 与顺序',
       );
-      expect(en[5].id, 'learning');
-      expect(en[5].label, 'Learning');
-      expect(en[6].label, AppLocalizations.en.shellNavCalendar);
+      expect(en[6].id, 'learning');
+      expect(en[6].label, 'Learning');
+      expect(en[7].label, AppLocalizations.en.shellNavCalendar);
       // 中文那条占位文案换到英文时真的变了（不是漏翻）。
-      expect(en[5].label, isNot(zh[5].label));
+      expect(en[6].label, isNot(zh[6].label));
     });
 
-    testWidgets('竖排渲染 01–07，「学习管理」在 06（05 与 07 之间）', (
+    testWidgets('竖排渲染 9 项，「学习」在「项目」与「日历」之间', (
       WidgetTester tester,
     ) async {
       await _pumpRail(tester);
 
-      for (var i = 1; i <= 7; i++) {
+      // B41 / B1：导航行不再渲染 01–08 序号。
+      for (var i = 1; i <= 9; i++) {
         final String index = i.toString().padLeft(2, '0');
-        expect(find.text(index), findsOneWidget, reason: '缺少序号 $index');
+        expect(find.text(index), findsNothing, reason: '不应出现序号 $index');
       }
-      expect(find.text('学习管理'), findsOneWidget);
+      for (final String label in _zhLabels) {
+        expect(find.text(label), findsOneWidget, reason: '缺少导航项 $label');
+      }
 
-      // 只判「存在」不够：用 y 坐标证明 06 真的排在 05 与 07 之间。
-      final double y05 = tester.getCenter(find.text('05')).dy;
-      final double y06 = tester.getCenter(find.text('06')).dy;
-      final double y07 = tester.getCenter(find.text('07')).dy;
-      expect(y05, lessThan(y06), reason: '06「学习管理」必须排在 05「项目」之后');
-      expect(y06, lessThan(y07), reason: '06「学习管理」必须排在 07「日历」之前');
-
-      // 7 项没有 08 这种溢出序号。
-      expect(find.text('08'), findsNothing);
+      // 只判「存在」不够：用 y 坐标证明「学习」真的排在「项目」与「日历」之间。
+      final double yProjects = tester.getCenter(find.text('项目')).dy;
+      final double yLearning = tester.getCenter(find.text('学习')).dy;
+      final double yCalendar = tester.getCenter(find.text('日历')).dy;
+      expect(yProjects, lessThan(yLearning), reason: '「学习」必须排在「项目」之后');
+      expect(yLearning, lessThan(yCalendar), reason: '「学习」必须排在「日历」之前');
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('英文态竖排渲染 Learning（不是中文「学习管理」）', (
+    testWidgets('英文态竖排渲染 Learning（不是中文「学习」）', (
       WidgetTester tester,
     ) async {
       await _pumpRail(tester, language: AppLanguage.en);
 
       expect(find.text('Learning'), findsOneWidget);
-      expect(find.text('学习管理'), findsNothing);
-      expect(find.text('06'), findsOneWidget);
+      expect(find.text('学习'), findsNothing);
+      // B41 / B1：英文态同样不渲染序号。
+      expect(find.text('07'), findsNothing);
     });
 
-    testWidgets('点「学习管理」回调 id = learning（可点击占位）', (WidgetTester tester) async {
+    testWidgets('点「学习」回调 id = learning（真页面）', (WidgetTester tester) async {
       final List<String> tapped = <String>[];
       await _pumpRail(tester, onSelected: tapped.add);
 
-      await tester.tap(find.text('学习管理'));
+      await tester.tap(find.text('学习'));
       await tester.pump();
 
       expect(tapped, <String>['learning']);
@@ -246,7 +251,7 @@ void main() {
   });
 
   group('B16 壳宿主落点', () {
-    testWidgets('点「学习管理」→ 真页面落点；点「日志」→ 回今日页', (WidgetTester tester) async {
+    testWidgets('点「学习」→ 真页面落点；点「日志」→ 回今日页', (WidgetTester tester) async {
       _useTallSurface(tester);
       final _Harness harness = _Harness.create();
       await harness.mountHost(tester);
@@ -255,7 +260,7 @@ void main() {
       expect(find.byType(TodayPage), findsOneWidget);
       expect(find.byType(LearningPage), findsNothing);
 
-      await tester.tap(_navItem('学习管理'));
+      await tester.tap(_navItem('学习'));
       await _settle(tester);
 
       // 落点：B32 W4 起换成真页面 `LearningPage`（B16 的占位已被替换）。
@@ -265,10 +270,9 @@ void main() {
         findsOneWidget,
       );
       expect(find.byType(TodayPage), findsNothing);
-      // 「学习管理」出现两次 = 导航项 + 页面标题（`learningPageTitle`），
-      // 正好证明页面真的渲染了标题文案。
-      expect(find.text('学习管理'), findsNWidgets(2));
-      expect(tester.takeException(), isNull, reason: '点「学习管理」不许抛异常');
+      // B42：导航项已改称「学习」，页面侧只剩标签条上的「学习管理」一个。
+      expect(find.text('学习管理'), findsOneWidget);
+      expect(tester.takeException(), isNull, reason: '点「学习」不许抛异常');
 
       await tester.tap(_navItem('日志'));
       await _settle(tester);
@@ -278,13 +282,13 @@ void main() {
       await _flushTimers(tester);
     });
 
-    testWidgets('既有页面映射不变：待办池 / 蓝图 / 日历', (WidgetTester tester) async {
+    testWidgets('既有页面映射不变：待办 / 蓝图 / 日历', (WidgetTester tester) async {
       _useTallSurface(tester);
       final _Harness harness = _Harness.create();
       await harness.mountHost(tester);
       await _settle(tester);
 
-      await tester.tap(_navItem('待办池'));
+      await tester.tap(_navItem('待办'));
       await _settle(tester);
       expect(find.byType(TodoPoolPage), findsOneWidget);
 

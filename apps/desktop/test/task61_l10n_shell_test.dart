@@ -32,26 +32,28 @@ import 'package:actlog/src/widgets/shell/tool_rail.dart';
 
 import 'l10n_harness.dart';
 
-/// 左主导航 7 项的中文文案（zh 态逐字）。
+/// 左主导航 9 项的中文文案（zh 态逐字）。
 const List<String> _zhNavLabels = <String>[
   '日志',
-  '待办池',
+  '待办',
   '蓝图',
   '目标',
   '项目',
-  '学习管理',
+  '学习',
   '日历',
+  '心态',
 ];
 
-/// 左主导航 7 项的英文文案（en 态逐字）。
+/// 左主导航 9 项的英文文案（en 态逐字）。
 const List<String> _enNavLabels = <String>[
   'Journal',
-  'To-do Pool',
+  'To-do',
   'Blueprint',
   'Goals',
   'Projects',
   'Learning',
   'Calendar',
+  'Mood',
 ];
 
 /// 9 条快捷键说明的中文文案（zh 态逐字，含全角 `＋` 与斜杠两侧空格）。
