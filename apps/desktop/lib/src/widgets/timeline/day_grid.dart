@@ -1358,7 +1358,10 @@ class _DayGridState extends ConsumerState<DayGrid> {
     await _write(() async {
       final planItem = ref.read(repositoriesProvider).planItem;
       if (result.delete) {
-        await planItem.softDelete(row.id);
+        // 连带撤销回填行的来源记录（打卡 / 学习进度）：网格里这一行是
+        // 打卡或学习回填出来的，删掉它就得把那次打卡、那次学习一起撤回，
+        // 否则库里留着的记录和用户看到的网格会长期对不上（B48）。
+        await planItem.softDeleteWithSource(row.id);
         return;
       }
       if (result.title != null && result.title != row.title) {
@@ -1407,7 +1410,7 @@ class _DayGridState extends ConsumerState<DayGrid> {
   ///
   /// 选中只有两条路建立（点条目、键盘在条目上），点空白即清空；因此这里
   /// 没有选中就什么都不做，不会误删。唯一写入通道仍是 [_confirmDelete]
-  /// （二次确认 → `softDelete`），与条目级 `Delete` 分支等价。
+  /// （二次确认 → `softDeleteWithSource`），与条目级 `Delete` 分支等价。
   void _deleteSelected() {
     final String? id = _selectedPlanItemId;
     if (id == null) {
@@ -1456,9 +1459,10 @@ class _DayGridState extends ConsumerState<DayGrid> {
     if (!mounted || !ok) {
       return;
     }
-    await _write(
-      () => ref.read(repositoriesProvider).planItem.softDelete(row.id),
-    );
+    // Delete / Backspace 与右键菜单删除都落到这里：连带撤销来源记录，理由
+    // 同上（B48）。用 softDeleteWithSource 而不是 softDelete，别改回去。
+    final planItem = ref.read(repositoriesProvider).planItem;
+    await _write(() => planItem.softDeleteWithSource(row.id));
     if (!mounted) {
       return;
     }
@@ -1474,9 +1478,9 @@ class _DayGridState extends ConsumerState<DayGrid> {
     if (_busy || !mounted) {
       return;
     }
-    await _write(
-      () => ref.read(repositoriesProvider).planItem.softDelete(entry.id),
-    );
+    // 拖出即删同样是「用户认为这一行被删了」：来源记录一并撤销（B48）。
+    final planItem = ref.read(repositoriesProvider).planItem;
+    await _write(() => planItem.softDeleteWithSource(entry.id));
     if (!mounted) {
       return;
     }

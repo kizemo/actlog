@@ -891,6 +891,57 @@ final class LearningRepository {
     );
   }
 
+  /// 把某资料某分节在某天的「已学」日程退回未学（B48：删回填行时连带撤销）。
+  ///
+  /// 为什么按 `material_id` 找计划、而不是按 `plan_id`：网格里那行 `plan_item`
+  /// 的 `origin_ref` 只存 `learning:<materialId>:<sectionId>`，**不含 plan_id**。
+  /// 同一份资料可以同时挂多个计划（归档 / 暂停 / 进行中各一份），它们的 done
+  /// 日程都得撤 —— 否则删掉回填行后「已学 3/7 节」还留着那一条。
+  ///
+  /// 只动 `status = 'done'` 的行：`planned` / `skipped` 本来就没有「学过」这件事，
+  /// 改了等于把用户排好的日程抹平。
+  ///
+  /// 只动**当天**那条：同一分节在别的日子已学是另一件事，不能连带清掉。
+  ///
+  /// 幂等：查不到 done 行就返回 0，不插行、不抛错 —— 重复删同一条回填行不会
+  /// 造出第二条记录。返回实际退回的日程条数。
+  ///
+  /// `learning_session` **不在**同步白名单里（见 `oplog_writer.dart` 的
+  /// `_assertSyncedTable`），所以这里直接 drift 写、不落 oplog —— 与
+  /// [setSessionStatus] / [markSectionDone] 同口径：学习五表只保证本机一致。
+  Future<int> unmarkSectionDone({
+    required String materialId,
+    required String sectionId,
+    required String day,
+  }) async {
+    if (parseIsoDate(day) == null) {
+      throw ArgumentError.value(day, 'day', '必须是 YYYY-MM-DD');
+    }
+    final List<LearningPlanData> plans = await (_db.select(_db.learningPlan)
+          ..where((t) => t.materialId.equals(materialId)))
+        .get();
+    if (plans.isEmpty) {
+      return 0;
+    }
+    final List<String> planIds =
+        plans.map((LearningPlanData plan) => plan.id).toList(growable: false);
+    final int ts = nowMillis();
+    return (_db.update(_db.learningSession)..where(
+          (t) =>
+              t.planId.isIn(planIds) &
+              t.day.equals(day) &
+              t.sectionId.equals(sectionId) &
+              t.status.equals(LearningSessionStatus.done.code),
+        ))
+        .write(
+      LearningSessionCompanion(
+        status: Value<String>(LearningSessionStatus.planned.code),
+        completedAt: const Value<int?>(null),
+        updatedAt: Value<int>(ts),
+      ),
+    );
+  }
+
   /// 订阅单个计划的进度派生量（节数 / 分钟）。
   ///
   /// 分母取自**该计划所属资料的分节表**（而不是已排出的日程条数）：日程会随

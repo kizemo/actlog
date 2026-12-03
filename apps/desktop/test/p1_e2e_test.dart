@@ -2,7 +2,8 @@
 //
 // 覆盖的验收点：
 //   P1-3 条目与日志日双向一致
-//   P1-6 整行回填可只存进展，也可以顺手标完成（含删除习惯回填行）
+//   P1-6 整行回填可只存进展，也可以顺手标完成；删除习惯回填行会连带撤销
+//        那次打卡（B48，见下方同名用例）
 //   P1-7 IME 组合输入：拼音未上屏不落库，上屏后回车才落库（Task 40 补）
 //
 // B2（2026-11-12）删掉两条用例，理由见交付说明：
@@ -237,7 +238,7 @@ void main() {
     await _flushTimers(tester);
   });
 
-  testWidgets('P1-6 删除习惯回填行，不影响习惯打卡记录', (tester) async {
+  testWidgets('P1-6 删除习惯回填行，连带撤销那次打卡', (tester) async {
     final harness = _Harness.create();
     addTearDown(harness.db.close);
 
@@ -261,72 +262,83 @@ void main() {
       endMinute: 10 * 60,
     );
 
-    await _boot(tester, harness);
+    // 断言失败时若跳过收尾，残存的 drift 流订阅会打到同文件下一条用例（P1-7）
+    // 头上，把「一条真失败」放大成「整批失败」。与 `ledger_checkbox_enter_test.dart`
+    // 的 `_run` 同因同法：`_flushTimers` 放进 `finally`，成败都卸界面、放掉订阅。
+    try {
+      await _boot(tester, harness);
 
-    // 回填行出现在今日计划里。B44 裁决 C4：网格内**不再渲染**「习惯回填」徽标，
-    // 来源改为格底配色（`slotHabitCheckin`）区分，所以这里反过来钉「不存在」。
-    expect(_inDayGrid('晨跑'), findsOneWidget);
-    expect(
-      _inPlanBlock('习惯回填'),
-      findsNothing,
-      reason: 'B44 C4：习惯回填徽标已从网格移除，来源靠底色区分',
-    );
+      // 回填行出现在今日计划里。B44 裁决 C4：网格内**不再渲染**「习惯回填」徽标，
+      // 来源改为格底配色（`slotHabitCheckin`）区分，所以这里反过来钉「不存在」。
+      expect(_inDayGrid('晨跑'), findsOneWidget);
+      expect(
+        _inPlanBlock('习惯回填'),
+        findsNothing,
+        reason: 'B44 C4：习惯回填徽标已从网格移除，来源靠底色区分',
+      );
 
-    // Task 45 · W2：行尾「删除」已移进任务详情窗（行尾只剩勾选 / 标记 / 标题 /
-    // 时刻 / 字形 / 进展 / 来源徽标）。先钉住行尾确实没有删除入口。
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey<String>('day-grid')),
-        matching: find.text('删除'),
-      ),
-      findsNothing,
-      reason: '行尾不得再有「删除」，删除只在详情窗里',
-    );
+      // Task 45 · W2：行尾「删除」已移进任务详情窗（行尾只剩勾选 / 标记 / 标题 /
+      // 时刻 / 字形 / 进展 / 来源徽标）。先钉住行尾确实没有删除入口。
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey<String>('day-grid')),
+          matching: find.text('删除'),
+        ),
+        findsNothing,
+        reason: '行尾不得再有「删除」，删除只在详情窗里',
+      );
 
-    // B23 · D6-2 / 契约 §9.3：同一条目连击两下 —— 先选中，再开详情。
-    await tester.tap(_inDayGrid('晨跑'));
-    await _settle(tester);
-    await tester.tap(_inDayGrid('晨跑'));
-    await _settle(tester);
-    expect(
-      find.byKey(const ValueKey<String>('plan-detail-title')),
-      findsOneWidget,
-    );
-    await tester.tap(find.byKey(const ValueKey<String>('plan-detail-delete')));
-    await _settle(tester);
+      // B23 · D6-2 / 契约 §9.3：同一条目连击两下 —— 先选中，再开详情。
+      await tester.tap(_inDayGrid('晨跑'));
+      await _settle(tester);
+      await tester.tap(_inDayGrid('晨跑'));
+      await _settle(tester);
+      expect(
+        find.byKey(const ValueKey<String>('plan-detail-title')),
+        findsOneWidget,
+      );
+      await tester.tap(
+        find.byKey(const ValueKey<String>('plan-detail-delete')),
+      );
+      await _settle(tester);
 
-    // 需求 9：删除走二次确认 —— 弹窗期间数据一行都不许动。
-    expect(find.text('删除计划项'), findsOneWidget, reason: '必须先弹确认框');
-    expect(
-      _inDayGrid('晨跑'),
-      findsOneWidget,
-      reason: '只弹确认框、还没点确认时，回填行必须还在',
-    );
-    expect(
-      await harness.repos.planItem.listByDate(_date),
-      hasLength(1),
-      reason: '只弹确认框时不得软删任何行',
-    );
+      // 需求 9：删除走二次确认 —— 弹窗期间数据一行都不许动。
+      expect(find.text('删除计划项'), findsOneWidget, reason: '必须先弹确认框');
+      expect(
+        _inDayGrid('晨跑'),
+        findsOneWidget,
+        reason: '只弹确认框、还没点确认时，回填行必须还在',
+      );
+      expect(
+        await harness.repos.planItem.listByDate(_date),
+        hasLength(1),
+        reason: '只弹确认框时不得软删任何行',
+      );
 
-    await tester.tap(
-      find.byKey(const ValueKey<String>('confirm-dialog-confirm')),
-    );
-    await _settle(tester);
+      await tester.tap(
+        find.byKey(const ValueKey<String>('confirm-dialog-confirm')),
+      );
+      await _settle(tester);
 
-    // 回填行没了。
-    expect(_inDayGrid('晨跑'), findsNothing);
-    expect(
-      await harness.repos.planItem.listByDate(_date),
-      isEmpty,
-      reason: '软删除后计划列表里不该再有这一行',
-    );
+      // 回填行没了。
+      expect(_inDayGrid('晨跑'), findsNothing);
+      expect(
+        await harness.repos.planItem.listByDate(_date),
+        isEmpty,
+        reason: '软删除后计划列表里不该再有这一行',
+      );
 
-    // 但打卡记录**必须还在** —— 删回填行只写 plan_item 墓碑，不碰 habit_checkin。
-    final checkin = await harness.repos.habit.findCheckin(habitId, _date);
-    expect(checkin, isNotNull, reason: '删除回填行不得删掉习惯打卡记录');
-    expect(checkin!.status, CheckinStatus.done.code);
-
-    await _flushTimers(tester);
+      // 打卡记录**也要一起撤销** —— B48 起，删回填行 = 撤销那次打卡。
+      // `findCheckin` 只看活行，撤销后查不到（返回 null，不抛错）。
+      final checkin = await harness.repos.habit.findCheckin(habitId, _date);
+      expect(
+        checkin,
+        isNull,
+        reason: 'B48：删回填行即撤销那次打卡，习惯侧不能再显示今天已打卡',
+      );
+    } finally {
+      await _flushTimers(tester);
+    }
   });
 
   // P1-7 走真正的 IME 通道（不是 `enterText` 一步到位的赋值）。

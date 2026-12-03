@@ -7,9 +7,12 @@
 //      派生表（habit_score / sync_state / snapshot_meta）只能走 writeLocal。
 //   3. 删除一律软删（写 deleted_at 墓碑），**绝不物理删除**，否则对端无法收敛。
 //
-// 另一条容易被破坏的约束（P1-6 验收标准）：
-//   「删除回填行不影响习惯记录」—— plan_item 的墓碑与 habit_checkin 是两张表，
-//   本文件里没有任何一处会因为删 plan_item 而去改 habit_checkin。
+// 另一条曾经成立的约束（P1-6 验收标准，B48 起被用户需求取代）：
+//   「删除回填行不影响习惯记录」—— plan_item 的墓碑与 habit_checkin 是两张表。
+//   B48 之后，**经由网格删除**（`PlanItemRepository.softDeleteWithSource`）会
+//   连带撤销回填行的来源：habit 来源软删对应 habit_checkin，learning 来源把
+//   learning_session 退回 planned。裸 `softDelete` 仍然只动 plan_item 一张表
+//   （selftest 与既有测试依赖该语义），要连带撤销请显式调新方法。
 // =============================================================================
 
 // `hide Todo`：`core_db` 的表类 `Todo` 与 `core_domain` 的实体 `Todo` 同名。
@@ -387,8 +390,11 @@ final class PlanItemRepository {
 
   /// 由习惯打卡生成的回填行（`source_type='habit'` + `is_habit_ref=1`）。
   ///
-  /// 回填行是**独立的 plan_item 行**，与 habit_checkin 没有外键关系 ——
-  /// 因此删除它不会影响任何习惯记录。
+  /// 回填行是**独立的 plan_item 行**，与 habit_checkin 没有外键关系，
+  /// **建行时**不写任何习惯记录。但删除它是另一回事：B48 起，
+  /// [PlanItemRepository.softDeleteWithSource] 会按 `source_id` + 行日期
+  /// 反查并软删对应的 habit_checkin —— 用户「在网格里删掉打卡回填行」就等于
+  /// 撤销那次打卡，两张表必须同步。
   ///
   /// [plannedStart] / [plannedEnd] 是**可选**的当日分钟数（0–1440），默认
   /// `null` 表示「不落时刻」—— 旧调用点的写入结果完全不变。间隔型习惯新建后
@@ -915,7 +921,8 @@ final class PlanItemRepository {
   /// 由循环任务物化出来的行会**联动软删**它的 `recurring_occurrence`：
   /// 否则右栏「今日」仍按 occurrence 列条目、网格里却已经没有这一行，
   /// 看起来就像同一条任务被排了两遍（需求 8 的「重复」根因之一）。
-  /// 计划条目的删除**不会触碰 habit_checkin**。
+  /// 本方法**不碰** habit_checkin / learning_session：要连带撤销回填行的
+  /// 来源记录，请用 [softDeleteWithSource]（网格的三条删除通道都走它）。
   Future<void> softDelete(String id) async {
     final deviceId = await _oplog.resolveDeviceId();
     final ts = nowMillis();
@@ -939,6 +946,83 @@ final class PlanItemRepository {
         );
         await _softDeleteOccurrencesOf(id, deviceId: deviceId, ts: ts);
       },
+    );
+  }
+
+  /// 软删除，并**连带撤销回填行的来源记录**（B48 需求的唯一入口）。
+  ///
+  /// 为什么必须有它：网格里由「习惯打卡」或「学习回填」产生的行，用户看到的
+  /// 只是**一条**记录。删掉它却只写 plan_item 墓碑的话，打卡记录 / 学习进度
+  /// 还留在库里 —— 第二天打开习惯页照样显示今天已打卡，学习进度还挂着那条
+  /// 「已学」。用户理解的「删除」与库里的状态对不上，就是他报的这个 bug。
+  ///
+  /// 与 [softDelete] 的分工：那边保持原语义（只动 plan_item + 联动
+  /// recurring_occurrence），selftest 与既有测试依赖它；这里在其之上按来源
+  /// 追加撤销动作。**同一个事务**内先落墓碑再撤来源 ⇒ 撤来源失败整体回滚，
+  /// 不会留下「网格行没了、打卡还在」的半截状态。
+  ///
+  /// 幂等：行不存在或已是墓碑 ⇒ 立刻返回。既不写第二条 oplog，也不重复撤来源
+  /// —— 连按两次 Delete、拖出与确认同时到达都不会出第二条记录。
+  ///
+  /// 各来源的口径：
+  ///   - `source_type = 'habit'`：按 `source_id`（习惯 id）+ 行日期找
+  ///     `habit_checkin` 的活行并整条软删（[HabitRepository.deleteCheckinsOf]）；
+  ///   - `origin_ref` 以 `learning:` 开头：解析 `materialId` / `sectionId`
+  ///     （sectionId 自身可能含冒号，其余整段还原），把该资料**所有**计划在
+  ///     当天的这条日程退回 `planned`（[LearningRepository.unmarkSectionDone]）；
+  ///   - 其它来源（todo / 循环任务 / 手工）：只删这条 plan_item，不碰别的表。
+  Future<void> softDeleteWithSource(String id) async {
+    await _db.transaction(() async {
+      final PlanItemData? row = await _rowOf(id);
+      // 已经是墓碑 ⇒ 这次删除没有新信息。放在事务最前拦下（而不是靠
+      // softDelete 内部判空）：softDelete 对墓碑行仍会再写一条 delete oplog。
+      if (row == null || row.deletedAt != null) {
+        return;
+      }
+      await softDelete(id);
+      await _releaseSourceOf(row);
+    });
+  }
+
+  /// 撤销 [row] 这条回填行的来源记录（只在该行刚被软删时调用）。
+  ///
+  /// 认不出来源就什么都不做：手工行、todo 行、循环任务行都没有对应记录，
+  /// 强行拿 id 去别的表里找只会误伤别的数据。
+  Future<void> _releaseSourceOf(PlanItemData row) async {
+    if (row.sourceType == 'habit') {
+      final String? habitId = row.sourceId;
+      // 有 `source_type` 却没有 `source_id` 的行是历史脏数据，无从定位。
+      if (habitId == null) {
+        return;
+      }
+      await HabitRepository(_db, _oplog).deleteCheckinsOf(
+        habitId: habitId,
+        date: row.date,
+      );
+      return;
+    }
+    // 学习回填行的来源编码见 [createLearningBackfill]：
+    // `learning:<materialId>:<sectionId>`。手工行 / todo 行的 origin_ref 是
+    // 空的或别的编码，直接返回。
+    final String? originRef = row.originRef;
+    if (originRef == null || !originRef.startsWith('learning:')) {
+      return;
+    }
+    // 只切前两段，第三段起整段拼回去：`section_id` 自己可能带冒号，别把口径
+    // 锁死在「id 里没有冒号」上。段数不足 ⇒ 不是本方法造的编码，不动作。
+    final List<String> parts = originRef.split(':');
+    if (parts.length < 3) {
+      return;
+    }
+    final String materialId = parts[1];
+    final String sectionId = parts.sublist(2).join(':');
+    if (materialId.isEmpty || sectionId.isEmpty) {
+      return;
+    }
+    await LearningRepository(_db).unmarkSectionDone(
+      materialId: materialId,
+      sectionId: sectionId,
+      day: row.date,
     );
   }
 
@@ -2027,6 +2111,35 @@ final class HabitRepository {
         );
       },
     );
+  }
+
+  /// 撤销某习惯某天**全部活行**打卡，返回撤销条数（B48：删回填行时连带撤销）。
+  ///
+  /// 与 [deleteCheckin] 的区别：那边按 checkin id 单条撤销，这边按
+  /// `(habit_id, date)` 定位 —— 网格里的回填行只带 `source_id`（习惯 id）与
+  /// 行日期，拿不到 checkin id，所以得自己查。
+  ///
+  /// 只收活行（`deleted_at IS NULL`）：墓碑行再 `deleteCheckin` 一次只会多落
+  /// 一条删除 oplog，对端合并时纯属噪音。
+  ///
+  /// 没有活行 ⇒ 返回 0，不插行、不抛错。手工建的习惯行、已被撤销过的打卡、
+  /// 以及「打卡是别处做的、回填行被删」都会走到这条路上，报错没有意义。
+  Future<int> deleteCheckinsOf({
+    required String habitId,
+    required String date,
+  }) async {
+    _requireCalendarDate(date);
+    final List<HabitCheckinData> rows = await (_db.select(_db.habitCheckin)..where(
+          (t) =>
+              t.habitId.equals(habitId) &
+              t.date.equals(date) &
+              t.deletedAt.isNull(),
+        ))
+        .get();
+    for (final HabitCheckinData row in rows) {
+      await deleteCheckin(row.id);
+    }
+    return rows.length;
   }
 
   /// 读取某习惯某天已打卡的**次数**（`habit_checkin.value`），没有活行时为 0。
