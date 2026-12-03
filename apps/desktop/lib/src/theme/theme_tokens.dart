@@ -49,10 +49,16 @@ class ThemeTokens extends ThemeExtension<ThemeTokens> {
     required this.slotDone,
     required this.slotBackfill,
     required this.slotHabit,
+    required this.slotHabitCheckin,
+    required this.slotRecurring,
+    required this.slotLearning,
     required this.slotPlanInk,
     required this.slotDoneInk,
     required this.slotBackfillInk,
     required this.slotHabitInk,
+    required this.slotHabitCheckinInk,
+    required this.slotRecurringInk,
+    required this.slotLearningInk,
     required this.gridSectionMorning,
     required this.gridSectionNoon,
     required this.gridSectionEvening,
@@ -150,6 +156,21 @@ class ThemeTokens extends ThemeExtension<ThemeTokens> {
   /// 四态 · 习惯入格（`source_type='habit'` + `is_habit_ref=1`）。
   final Color slotHabit;
 
+  // --- 方格时间轴 · 来源底色（B44，`TOKENS.md` §8.5） ---
+  // 只用于「这一行从哪来」的区分，不改变四态判定顺序（判定仍见
+  // `widgets/timeline/slot_state.dart`）。**不改 [slotHabit] 的语义** ——
+  // 该 token 仍被心情页与习惯管理页复用，网格内的习惯回填改用
+  // [slotHabitCheckin]，两者不是同一个概念。
+
+  /// 来源底 · 习惯打卡回填（网格内 `source_type='habit'`）。
+  final Color slotHabitCheckin;
+
+  /// 来源底 · 循环任务物化出的日程（`origin_ref='recurring:*'`）。
+  final Color slotRecurring;
+
+  /// 来源底 · 学习计划落到日程的行（`origin_ref='learning:*'`）。
+  final Color slotLearning;
+
   // --- 方格时间轴四态前景（`TOKENS.md` §8.2「四态形状 + 文字双通道」） ---
   // 只承载**条目内的可读信息**：字形、状态词、左缘 2px 竖条、完成态删除线。
   // 「赭石纪律」不破：四态**不得**取 [accent] / [accentWash]。
@@ -165,6 +186,15 @@ class ThemeTokens extends ThemeExtension<ThemeTokens> {
 
   /// 四态前景 · 习惯打卡（= [ink]）。
   final Color slotHabitInk;
+
+  /// 来源前景 · 习惯打卡回填（= [ink]）。
+  final Color slotHabitCheckinInk;
+
+  /// 来源前景 · 循环任务（= [ink]）。
+  final Color slotRecurringInk;
+
+  /// 来源前景 · 学习计划（= [ink]）。
+  final Color slotLearningInk;
 
   // --- 方格时间轴 · 三段底色（`TOKENS.md` §8.3） ---
   // 06:00–12:00 / 12:00–18:00 / 18:00–24:00 各一层极淡底，让人一眼分出
@@ -209,10 +239,16 @@ class ThemeTokens extends ThemeExtension<ThemeTokens> {
     slotDone: LightPalette.slotDone,
     slotBackfill: LightPalette.slotBackfill,
     slotHabit: LightPalette.slotHabit,
+    slotHabitCheckin: LightPalette.slotHabitCheckin,
+    slotRecurring: LightPalette.slotRecurring,
+    slotLearning: LightPalette.slotLearning,
     slotPlanInk: LightPalette.slotPlanInk,
     slotDoneInk: LightPalette.slotDoneInk,
     slotBackfillInk: LightPalette.slotBackfillInk,
     slotHabitInk: LightPalette.slotHabitInk,
+    slotHabitCheckinInk: LightPalette.slotHabitCheckinInk,
+    slotRecurringInk: LightPalette.slotRecurringInk,
+    slotLearningInk: LightPalette.slotLearningInk,
     gridSectionMorning: LightPalette.gridSectionMorning,
     gridSectionNoon: LightPalette.gridSectionNoon,
     gridSectionEvening: LightPalette.gridSectionEvening,
@@ -241,10 +277,16 @@ class ThemeTokens extends ThemeExtension<ThemeTokens> {
     slotDone: Color(0xFF383734),
     slotBackfill: Color(0xFF2A2318),
     slotHabit: Color(0xFF322A20),
+    slotHabitCheckin: Color(0xFF263026),
+    slotRecurring: Color(0xFF222A33),
+    slotLearning: Color(0xFF2B2533),
     slotPlanInk: _darkInk,
     slotDoneInk: _darkMeta,
     slotBackfillInk: _darkInk,
     slotHabitInk: _darkInk,
+    slotHabitCheckinInk: _darkInk,
+    slotRecurringInk: _darkInk,
+    slotLearningInk: _darkInk,
     gridSectionMorning: _darkCard,
     gridSectionNoon: _darkPaper,
     gridSectionEvening: _darkCard,
@@ -279,10 +321,16 @@ class ThemeTokens extends ThemeExtension<ThemeTokens> {
       slotDone: const Color(0xFFE8EAE2),
       slotBackfill: const Color(0xFFF1F4E9),
       slotHabit: const Color(0xFFE9EEE3),
+      slotHabitCheckin: const Color(0xFFE2EEDF),
+      slotRecurring: const Color(0xFFE1E9F1),
+      slotLearning: const Color(0xFFE8E3EE),
       slotPlanInk: const Color(0xFF232B1C),
       slotDoneInk: const Color(0xFF4F5A46),
       slotBackfillInk: const Color(0xFF232B1C),
       slotHabitInk: const Color(0xFF232B1C),
+      slotHabitCheckinInk: const Color(0xFF232B1C),
+      slotRecurringInk: const Color(0xFF232B1C),
+      slotLearningInk: const Color(0xFF232B1C),
       gridSectionMorning: const Color(0xFFFAFCF7),
       gridSectionNoon: const Color(0xFFF5F8F1),
       gridSectionEvening: const Color(0xFFFAFCF7),
@@ -306,10 +354,16 @@ class ThemeTokens extends ThemeExtension<ThemeTokens> {
       slotDone: const Color(0xFFE6E9EE),
       slotBackfill: const Color(0xFFEFF3F8),
       slotHabit: const Color(0xFFE7EDF4),
+      slotHabitCheckin: const Color(0xFFE0EDE3),
+      slotRecurring: const Color(0xFFE2EAF3),
+      slotLearning: const Color(0xFFE9E4EF),
       slotPlanInk: const Color(0xFF1E2A38),
       slotDoneInk: const Color(0xFF4A5768),
       slotBackfillInk: const Color(0xFF1E2A38),
       slotHabitInk: const Color(0xFF1E2A38),
+      slotHabitCheckinInk: const Color(0xFF1E2A38),
+      slotRecurringInk: const Color(0xFF1E2A38),
+      slotLearningInk: const Color(0xFF1E2A38),
       gridSectionMorning: const Color(0xFFF8FAFD),
       gridSectionNoon: const Color(0xFFF2F6FA),
       gridSectionEvening: const Color(0xFFF8FAFD),
@@ -337,6 +391,9 @@ class ThemeTokens extends ThemeExtension<ThemeTokens> {
       slotDone: const Color(0xFF363A32),
       slotBackfill: const Color(0xFF232A1B),
       slotHabit: const Color(0xFF2A3121),
+      slotHabitCheckin: const Color(0xFF213022),
+      slotRecurring: const Color(0xFF1E2830),
+      slotLearning: const Color(0xFF292233),
       gridSectionMorning: const Color(0xFF1F2419),
       gridSectionNoon: const Color(0xFF171B13),
       gridSectionEvening: const Color(0xFF1F2419),
@@ -356,6 +413,9 @@ class ThemeTokens extends ThemeExtension<ThemeTokens> {
       slotDone: const Color(0xFF33373C),
       slotBackfill: const Color(0xFF1E242B),
       slotHabit: const Color(0xFF262C34),
+      slotHabitCheckin: const Color(0xFF1E2A26),
+      slotRecurring: const Color(0xFF1B2733),
+      slotLearning: const Color(0xFF262233),
       gridSectionMorning: const Color(0xFF1B1F25),
       gridSectionNoon: const Color(0xFF14171B),
       gridSectionEvening: const Color(0xFF1B1F25),
@@ -391,10 +451,16 @@ class ThemeTokens extends ThemeExtension<ThemeTokens> {
     Color? slotDone,
     Color? slotBackfill,
     Color? slotHabit,
+    Color? slotHabitCheckin,
+    Color? slotRecurring,
+    Color? slotLearning,
     Color? slotPlanInk,
     Color? slotDoneInk,
     Color? slotBackfillInk,
     Color? slotHabitInk,
+    Color? slotHabitCheckinInk,
+    Color? slotRecurringInk,
+    Color? slotLearningInk,
     Color? gridSectionMorning,
     Color? gridSectionNoon,
     Color? gridSectionEvening,
@@ -421,10 +487,16 @@ class ThemeTokens extends ThemeExtension<ThemeTokens> {
       slotDone: slotDone ?? this.slotDone,
       slotBackfill: slotBackfill ?? this.slotBackfill,
       slotHabit: slotHabit ?? this.slotHabit,
+      slotHabitCheckin: slotHabitCheckin ?? this.slotHabitCheckin,
+      slotRecurring: slotRecurring ?? this.slotRecurring,
+      slotLearning: slotLearning ?? this.slotLearning,
       slotPlanInk: slotPlanInk ?? this.slotPlanInk,
       slotDoneInk: slotDoneInk ?? this.slotDoneInk,
       slotBackfillInk: slotBackfillInk ?? this.slotBackfillInk,
       slotHabitInk: slotHabitInk ?? this.slotHabitInk,
+      slotHabitCheckinInk: slotHabitCheckinInk ?? this.slotHabitCheckinInk,
+      slotRecurringInk: slotRecurringInk ?? this.slotRecurringInk,
+      slotLearningInk: slotLearningInk ?? this.slotLearningInk,
       gridSectionMorning: gridSectionMorning ?? this.gridSectionMorning,
       gridSectionNoon: gridSectionNoon ?? this.gridSectionNoon,
       gridSectionEvening: gridSectionEvening ?? this.gridSectionEvening,
@@ -460,6 +532,13 @@ class ThemeTokens extends ThemeExtension<ThemeTokens> {
       slotBackfill:
           Color.lerp(slotBackfill, other.slotBackfill, t) ?? slotBackfill,
       slotHabit: Color.lerp(slotHabit, other.slotHabit, t) ?? slotHabit,
+      slotHabitCheckin:
+          Color.lerp(slotHabitCheckin, other.slotHabitCheckin, t) ??
+          slotHabitCheckin,
+      slotRecurring:
+          Color.lerp(slotRecurring, other.slotRecurring, t) ?? slotRecurring,
+      slotLearning:
+          Color.lerp(slotLearning, other.slotLearning, t) ?? slotLearning,
       slotPlanInk: Color.lerp(slotPlanInk, other.slotPlanInk, t) ?? slotPlanInk,
       slotDoneInk: Color.lerp(slotDoneInk, other.slotDoneInk, t) ?? slotDoneInk,
       slotBackfillInk:
@@ -467,6 +546,15 @@ class ThemeTokens extends ThemeExtension<ThemeTokens> {
           slotBackfillInk,
       slotHabitInk:
           Color.lerp(slotHabitInk, other.slotHabitInk, t) ?? slotHabitInk,
+      slotHabitCheckinInk:
+          Color.lerp(slotHabitCheckinInk, other.slotHabitCheckinInk, t) ??
+          slotHabitCheckinInk,
+      slotRecurringInk:
+          Color.lerp(slotRecurringInk, other.slotRecurringInk, t) ??
+          slotRecurringInk,
+      slotLearningInk:
+          Color.lerp(slotLearningInk, other.slotLearningInk, t) ??
+          slotLearningInk,
       gridSectionMorning:
           Color.lerp(gridSectionMorning, other.gridSectionMorning, t) ??
           gridSectionMorning,
@@ -563,7 +651,19 @@ abstract final class LightPalette {
   static const Color slotBackfill = Color(0xFFF3EEE4);
 
   /// 四态底 · 习惯入格（四态中最深，优先级最高）。
+  ///
+  /// **语义不动**：心情页 / 习惯管理页复用本值；B44 起网格内的习惯回填
+  /// 改用 [slotHabitCheckin]，两者刻意分开。
   static const Color slotHabit = Color(0xFFEDE8DE);
+
+  /// 来源底 · 习惯打卡回填（B44，网格专用）。
+  static const Color slotHabitCheckin = Color(0xFFE6EDE4);
+
+  /// 来源底 · 循环任务（B44）。
+  static const Color slotRecurring = Color(0xFFE5EBF1);
+
+  /// 来源底 · 学习计划（B44）。
+  static const Color slotLearning = Color(0xFFEBE6EF);
 
   /// 四态前景 · 已排未做（= [ink]）。
   static const Color slotPlanInk = ink;
@@ -576,6 +676,15 @@ abstract final class LightPalette {
 
   /// 四态前景 · 习惯打卡（= [ink]）。
   static const Color slotHabitInk = ink;
+
+  /// 来源前景 · 习惯打卡回填（= [ink]）。
+  static const Color slotHabitCheckinInk = ink;
+
+  /// 来源前景 · 循环任务（= [ink]）。
+  static const Color slotRecurringInk = ink;
+
+  /// 来源前景 · 学习计划（= [ink]）。
+  static const Color slotLearningInk = ink;
 
   /// 三段底色 · 06:00–12:00（= [card]）。
   static const Color gridSectionMorning = card;

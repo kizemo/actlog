@@ -7,7 +7,8 @@
 //   2. 当日 plan_item 回填：没有就新建一条 done 的 habit 来源行，有就更新它。
 //
 // 这些行为错了都不会抛异常，只会**静默错账**，所以每条都单独钉住：
-//   * 首次打卡 ⇒ 计数 1 + 新建回填行（默认时段 540–570，is_habit_ref=1）；
+//   * 首次打卡 ⇒ 计数 1 + 新建回填行（B44 起时段以打卡时刻为结束、
+//     向前 15 分钟，is_habit_ref=1）；
 //   * 同日再打卡 ⇒ 计数 2，回填行**仍是同一行**（幂等，不新建）；
 //   * 当日已有习惯计划条目 ⇒ 只置 done，**不新建、不改用户排的时段**；
 //   * decrement 只减计数，**不回退**已回填的行；
@@ -58,12 +59,14 @@ void main() {
   }
 
   group('incrementCheckinAndBackfill · 计数 + 回填同事务', () {
-    test('首次打卡：计数 1，并新建一条 done 的回填行（默认时段 540–570）', () async {
+    test('首次打卡：计数 1，并新建一条 done 的回填行（时段 = 打卡时刻前 15 分钟）', () async {
       final String habitId = await repos.habit.createHabit(name: '晨跑');
 
+      // 11:00 打卡 ⇒ 回填行 10:45–11:00。
       final double count = await repos.habit.incrementCheckinAndBackfill(
         habitId: habitId,
         date: _monday,
+        checkinMinute: 660,
       );
 
       expect(count, 1.0);
@@ -78,8 +81,8 @@ void main() {
       expect(row.read<String>('title'), '晨跑');
       expect(row.read<String>('status'), 'done');
       expect(row.read<int>('is_habit_ref'), 1);
-      expect(row.read<int?>('planned_start'), 540);
-      expect(row.read<int?>('planned_end'), 570);
+      expect(row.read<int?>('planned_start'), 645);
+      expect(row.read<int?>('planned_end'), 660);
       expect(row.read<String>('result_note'), contains('晨跑'));
       expect(row.read<int?>('deleted_at'), isNull);
     });

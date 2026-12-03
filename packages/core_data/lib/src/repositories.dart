@@ -50,6 +50,17 @@ const String settingsKeyPriorityDisplayMode = 'priority_display_mode';
 /// 设置键：完整/极简模式的全局默认值。
 const String settingsKeyDefaultDayMode = 'default_day_mode';
 
+/// 打卡回填行的默认时段长度（分钟，B44 意见 2）。
+///
+/// 回填行以打卡时刻为结束时刻，向前取这么多分钟作为开始时刻。
+const int kHabitBackfillSpanMinutes = 15;
+
+/// 当前本地时刻折算成的「当日分钟数」（0–1439）。
+int _minuteOfDayNow(int millis) {
+  final DateTime local = DateTime.fromMillisecondsSinceEpoch(millis);
+  return local.hour * 60 + local.minute;
+}
+
 void _requireCalendarDate(String date, [String name = 'date']) {
   if (parseIsoDate(date) == null) {
     throw ArgumentError.value(date, name, '必须是合法的 YYYY-MM-DD 日历日');
@@ -438,6 +449,10 @@ final class PlanItemRepository {
   /// `source_type` 仍取既有值域里的 `manual`
   /// —— 该列的 CHECK 在 v1 已冻结，加第六个取值须重建整表；权威的
   /// 「这条是哪条循环规则生成的」关系记在 `recurring_occurrence.plan_item_id`。
+  ///
+  /// [originRef] 是 v9 新增的来源标注（可空）：`recurring:<taskId>` /
+  /// `learning:<materialId>:<sectionId>`，只影响网格底色，不参与
+  /// `source_type` 的五值语义。
   Future<String> createScheduled({
     required String date,
     required String title,
@@ -447,6 +462,7 @@ final class PlanItemRepository {
     int? estMinutes,
     String? sourceId,
     String sourceType = 'manual',
+    String? originRef,
     String? id,
   }) {
     _requireCalendarDate(date);
@@ -471,7 +487,82 @@ final class PlanItemRepository {
       isHabitRef: 0,
       plannedStart: plannedStart,
       plannedEnd: plannedEnd,
+      originRef: originRef,
     );
+  }
+
+  /// 学习回填行：`origin_ref = 'learning:<materialId>:<sectionId>'`，直接落成 `done`。
+  ///
+  /// **幂等**：同一 `(date, originRef)` 已有未删行时**不写第二条**，返回 `null`；
+  /// 写入成功返回新行 id。幂等键只有 `origin_ref` 里带的学习维度，
+  /// 因此「同一天同一节只回填一次、换节或换天各算一次」由库这一层兜住，
+  /// 不依赖界面侧的内存标记（进程重启后仍然成立）。
+  ///
+  /// `title` 传**学习内容标题**（`LearningMaterialData.title`），不追加任何
+  /// 「回填」字样 —— 时间轴上它就是一条普通的学习记录。
+  ///
+  /// `plannedStart` / `plannedEnd` 与 [createScheduled] 同口径（当日分钟数
+  /// 0–1439）；`plannedEnd <= plannedStart` 时向后顺延 1 分钟，避免
+  /// 零长度时段被网格整条丢弃（见 `gridEntriesOf` 的 `end <= start` 过滤）。
+  ///
+  /// `source_type` 取 `manual`：该列 CHECK 在 v1 冻结，学习来源的权威标注
+  /// 记在 `origin_ref`（v9 新增），不靠 `source_type` 表达。
+  Future<String?> createLearningBackfill({
+    required String date,
+    required String materialId,
+    required String sectionId,
+    required String title,
+    required int plannedStart,
+    required int plannedEnd,
+  }) async {
+    _requireCalendarDate(date);
+    if (materialId.trim().isEmpty) {
+      throw ArgumentError.value(materialId, 'materialId', '学习内容 id 不能为空');
+    }
+    if (sectionId.trim().isEmpty) {
+      throw ArgumentError.value(sectionId, 'sectionId', '分节 id 不能为空');
+    }
+    if (title.trim().isEmpty) {
+      throw ArgumentError.value(title, 'title', '标题不能为空');
+    }
+    if (plannedStart < 0 || plannedStart > 1439) {
+      throw ArgumentError.value(plannedStart, 'plannedStart', '开始时刻须在 0–1439');
+    }
+    if (plannedEnd > 1440) {
+      throw ArgumentError.value(plannedEnd, 'plannedEnd', '结束时刻须在 0–1440');
+    }
+
+    final String originRef = 'learning:$materialId:$sectionId';
+    final existing = await (_db.select(_db.planItem)..where(
+          (t) => t.date.equals(date) &
+              t.originRef.equals(originRef) &
+              t.deletedAt.isNull(),
+        ))
+        .getSingleOrNull();
+    if (existing != null) {
+      return null;
+    }
+
+    final String id = uuidV7();
+    await _insert(
+      id: id,
+      date: date,
+      title: title.trim(),
+      detail: '',
+      quadrant: null,
+      priorityAbc: null,
+      domain: '',
+      estMinutes: null,
+      sourceType: 'manual',
+      sourceId: null,
+      sourceTodoId: null,
+      isHabitRef: 0,
+      plannedStart: plannedStart,
+      plannedEnd: plannedEnd <= plannedStart ? plannedStart + 1 : plannedEnd,
+      originRef: originRef,
+    );
+    await setStatus(id, PlanStatus.done);
+    return id;
   }
 
   Future<String> _insert({
@@ -489,6 +580,7 @@ final class PlanItemRepository {
     required int isHabitRef,
     int? plannedStart,
     int? plannedEnd,
+    String? originRef,
   }) async {
     final ts = nowMillis();
     final deviceId = await _oplog.resolveDeviceId();
@@ -512,6 +604,7 @@ final class PlanItemRepository {
           isHabitRef: Value(isHabitRef),
           plannedStart: Value(plannedStart),
           plannedEnd: Value(plannedEnd),
+          originRef: Value(originRef),
           createdAt: ts,
           updatedAt: ts,
           originDeviceId: deviceId,
@@ -1878,15 +1971,21 @@ final class HabitRepository {
   ///
   /// - 今日已有该习惯的条目 ⇒ **更新**它（置 `done` + 写 `result_note` 与
   ///   `done_at`），**不新建**，也**不动它原有的计划时段**（时段是用户排的）；
-  /// - 没有 ⇒ 新建一条回填行（`is_habit_ref = 1`），时段回落
-  ///   [autoPlanStartMinute] .. [autoPlanEndMinute]（09:00–09:30）。
+  /// - 没有 ⇒ 新建一条回填行（`is_habit_ref = 1`），时段以
+  ///   [checkinMinute]（打卡时刻，当日分钟数）为**结束**时刻，向前取
+  ///   [kHabitBackfillSpanMinutes] 分钟作为开始时刻（下限钳到 0），
+  ///   即「刚刚这一小段」而不是固定的 09:00–09:30。
   ///
   /// 幂等：同一天重复打卡只刷新同一行，不会长出第二行。
   Future<void> _backfillHabitPlanItem({
     required String habitId,
     required String date,
     required String title,
+    required int checkinMinute,
   }) async {
+    final int backfillEnd = checkinMinute.clamp(0, 1439);
+    final int backfillStart =
+        (backfillEnd - kHabitBackfillSpanMinutes).clamp(0, 1439);
     final String note = '习惯打卡：$title';
     final int ts = nowMillis();
     final String? existingId = await _habitPlanItemIdToday(habitId, date);
@@ -1925,8 +2024,8 @@ final class HabitRepository {
         'status': PlanStatus.done.code,
         'result_note': note,
         'is_habit_ref': 1,
-        'planned_start': autoPlanStartMinute,
-        'planned_end': autoPlanEndMinute,
+        'planned_start': backfillStart,
+        'planned_end': backfillEnd,
       },
       write: () => _db.into(_db.planItem).insert(
         PlanItemCompanion.insert(
@@ -1940,8 +2039,8 @@ final class HabitRepository {
           status: Value<String>(PlanStatus.done.code),
           doneAt: Value<int>(ts),
           resultNote: Value<String>(note),
-          plannedStart: const Value<int>(autoPlanStartMinute),
-          plannedEnd: const Value<int>(autoPlanEndMinute),
+          plannedStart: Value<int>(backfillStart),
+          plannedEnd: Value<int>(backfillEnd),
           domain: const Value<String>(''),
           createdAt: ts,
           updatedAt: ts,
@@ -1958,11 +2057,18 @@ final class HabitRepository {
   /// 证据」的半截状态。回填口径见 [_backfillHabitPlanItem]。
   ///
   /// 习惯不存在时抛 [StateError]，且**不写库**（计数与回填一起回滚）。
+  ///
+/// [checkinMinute] 是这次打卡的「当日分钟数」（0–1439），决定新建回填行的
+/// 时段（结束于该时刻，见 [_backfillHabitPlanItem]）。传 null 时用本机当前
+/// 时刻折算 —— 生产调用方无需感知这个参数；测试应显式传入以固定结果。
   Future<double> incrementCheckinAndBackfill({
     required String habitId,
     required String date,
+    int? checkinMinute,
   }) async {
     _requireCalendarDate(date);
+    final int resolvedMinute =
+        (checkinMinute ?? _minuteOfDayNow(nowMillis())).clamp(0, 1439);
     late double next;
     await _db.transaction(() async {
       final habit = await (_db.select(
@@ -1976,6 +2082,7 @@ final class HabitRepository {
         habitId: habitId,
         date: date,
         title: habit.name,
+        checkinMinute: resolvedMinute,
       );
     });
     return next;

@@ -330,6 +330,19 @@ class PlanItem extends Table {
   /// 本地修订号。
   IntColumn get rev => integer().withDefault(const Constant(1))();
 
+  /// 来源引用（v9 新增，可空）。
+  ///
+  /// 用「来源前缀 + 业务 id」描述这一行的出处，替代给 `source_type`
+  /// 加第六个枚举值（`source_type` 的 CHECK 仍冻结五值）：
+  ///   · `recurring:<recurringTaskId>` —— 循环任务物化出的日程；
+  ///   · `learning:<materialId>:<sectionId>` —— 学习计划落到日程的行。
+  /// 空值 = 无来源标注（手工、待办、习惯回填等）。
+  ///
+  /// **必须声明在最后一列**：升级路径用 `ALTER TABLE ADD COLUMN`（只能追加），
+  /// 新建库若把它排在中间，两条路径的物理列序就会不一致
+  /// （见 `schema_consistency_test.dart` 的末列断言）。
+  TextColumn get originRef => text().nullable()();
+
   /// 具名约束（与 schema_v1.sql 一致）。
   @override
   List<String> get customConstraints => const [

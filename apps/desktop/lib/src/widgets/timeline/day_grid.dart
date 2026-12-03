@@ -83,9 +83,18 @@ Color fillOfSlot(
   bool selected = false,
 }) {
   // 习惯是**类型轴**，优先级最高、不受完成态影响：打卡条目的底色不随勾选变化。
+  // B44：网格内的习惯回填改用专用底 `slotHabitCheckin` —— `slotHabit` 仍被
+  // 心情页 / 习惯管理页复用，语义不变，两者刻意分开。
   final Color base;
   if (entry.kind == SlotKind.habit) {
-    base = tokens.slotHabit;
+    base = tokens.slotHabitCheckin;
+  } else if (entry.origin == GridOrigin.learning) {
+    // B44：学习计划落到日程的行。来源**先于**完成态判定 —— 否则已完成的学习行
+    // 会被 `slotDone` 吞掉，学习底色永远不可见。
+    base = tokens.slotLearning;
+  } else if (entry.origin == GridOrigin.recurring) {
+    // B44：循环任务物化出的日程，同上。
+    base = tokens.slotRecurring;
   } else if (entry.completed) {
     base = tokens.slotDone;
   } else {
@@ -112,7 +121,7 @@ Color fillOfSlot(
 /// 为什么需要它：条目宽度现在由「起始分钟 → 列」决定（`slot_layout.dart` 的
 /// `col`）。窄视口下 15 分钟只占 `658 / 4 = 164.5px`，减掉左右各 2px 缝与
 /// 内边距 8px 只剩 152.5px；而正文那串**不可压缩**的子项（复选框 22 +
-/// 字形 11 + 习惯回填徽标 50 及各处 3–6px 间隔）在测试字体
+/// 字形 11 及各处 3–6px 间隔）在测试字体
 /// （Ahem，每字符宽 = 字号）下就要 180px 左右，`Row` 会在窄档当场
 /// `RenderFlex overflowed`。
 ///
@@ -946,7 +955,7 @@ class _DayGridState extends ConsumerState<DayGrid> {
     );
   }
 
-  /// 一行内容：复选框 · 四维标记 · 标题 · 四态字形 · 习惯回填徽标。
+  /// 一行内容：复选框 · 四维标记 · 标题 · 四态字形。
   ///
   /// 全部单行、全部可省略，唯一会撑宽的是标题（带省略号）。
   ///
@@ -1034,8 +1043,7 @@ class _DayGridState extends ConsumerState<DayGrid> {
         entry.kind == SlotKind.habit ? glyphOfSlotKind(entry.kind) : null;
     final Widget content = Row(
       children: <Widget>[
-        // 账页行序（方向 A）：勾选框 → 四维标记 → 标题 → 四态字形 →
-        // 习惯回填。
+        // 账页行序（方向 A）：勾选框 → 四维标记 → 标题 → 四态字形。
         // 勾选框提到最左是「账页行」与「横排芯片」的差别所在：勾是行的第一列，
         // 不是标题的尾巴。行落位仍由 15 分钟格引擎决定。
         //
@@ -1044,6 +1052,10 @@ class _DayGridState extends ConsumerState<DayGrid> {
         if (seg?.continuesAbove ?? false) const SizedBox(width: 12),
         LedgerCheckbox(
           value: checked,
+          // B44 · 意见 3：网格内一律用单圆圈形态（未勾 = 空心圆，已勾 = 实心
+          // 圆 + `✓`），不再画「方框套圆圈」。方形形态仍是控件默认值，
+          // 其它调用点（详情窗、待办页）渲染逐字不变。
+          shape: LedgerCheckboxShape.circle,
           semanticLabel: entry.title,
           // B43 · 修正：待办来源行**同样**受「未来日不可勾选」约束。
           // 交互裁定 §H-1「未来日只可预排」不区分来源 —— 勾掉待办写的是
@@ -1094,21 +1106,6 @@ class _DayGridState extends ConsumerState<DayGrid> {
               ),
             ),
           ),
-        if (entry.kind == SlotKind.habit) ...<Widget>[
-          const SizedBox(width: 6),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-            decoration: BoxDecoration(
-              color: t.paper,
-              borderRadius: BorderRadius.circular(AppTokens.radius),
-              border: Border.all(color: t.hair),
-            ),
-            child: Text(
-              AppLocalizations.of(context).timelineHabitBackfill,
-              style: TextStyle(fontSize: 10, color: t.meta),
-            ),
-          ),
-        ],
         // 向下跨行的箭头占在右下角（需求 e），末尾同样让开 12px。
         if (seg?.continuesBelow ?? false) const SizedBox(width: 12),
       ],

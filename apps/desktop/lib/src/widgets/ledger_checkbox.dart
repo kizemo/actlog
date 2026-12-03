@@ -4,6 +4,13 @@ import '../theme/app_fonts.dart';
 import '../theme/app_tokens.dart';
 import 'focus_ring.dart';
 
+/// 勾选框形态（B44）。
+///
+/// [square] 是历史形态（22×22 方框 + `✓` / `○` 字形），渲染逐字不变；
+/// [circle] **不画方框**，只保留 `○` / `✓` 字形本身（命中区仍是 22×22），
+/// 视觉上就是一个圆 —— 对应 B44 用户意见 3「方框里套圆圈 → 只要一个圆」。
+enum LedgerCheckboxShape { square, circle }
+
 /// 账页勾选框（`v2-ledger.html:206-211` 的 `.chk`）。
 ///
 /// 形态：22×22 方框 + `✓` / `○` 字形 + 1.5px `--hair-strong` 边 + 3px 圆角；
@@ -23,6 +30,7 @@ class LedgerCheckbox extends StatefulWidget {
     this.focusNode,
     this.semanticLabel,
     this.autofocus = false,
+    this.shape = LedgerCheckboxShape.square,
   });
 
   /// 是否已勾选。
@@ -39,6 +47,9 @@ class LedgerCheckbox extends StatefulWidget {
 
   /// 是否自动获焦。
   final bool autofocus;
+
+  /// 形态（B44）；默认 [LedgerCheckboxShape.square]，历史渲染逐字不变。
+  final LedgerCheckboxShape shape;
 
   @override
   State<LedgerCheckbox> createState() => _LedgerCheckboxState();
@@ -77,6 +88,8 @@ class _LedgerCheckboxState extends State<LedgerCheckbox> {
     final glyphColor =
         checked ? t.paper : (_enabled ? t.ink : t.faint);
 
+    final bool circle = widget.shape == LedgerCheckboxShape.circle;
+
     return Semantics(
       checked: checked,
       enabled: _enabled,
@@ -103,11 +116,19 @@ class _LedgerCheckboxState extends State<LedgerCheckbox> {
                 width: 22,
                 height: 22,
                 alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: fill,
-                  borderRadius: BorderRadius.circular(3),
-                  border: Border.all(color: border, width: 1.5),
-                ),
+                // 圆形形态（B44）：**不画方框**，只留 `○` / `✓` 字形本身，
+                // 于是眼睛看到的是「一个圆」，而不是「方框里套一个圆」。
+                // 方形形态逐字保持历史渲染（22×22 + 3px 圆角 + 1.5px 边）。
+                decoration: circle
+                    ? (checked
+                          // 已完成 = 同形**实心圆**，`✓` 反白压在上面（AC1 的 filled 一路）。
+                          ? BoxDecoration(color: t.ink, shape: BoxShape.circle)
+                          : null)
+                    : BoxDecoration(
+                        color: fill,
+                        borderRadius: BorderRadius.circular(3),
+                        border: Border.all(color: border, width: 1.5),
+                      ),
                 child: Text(
                   checked ? '✓' : '○',
                   style: TextStyle(

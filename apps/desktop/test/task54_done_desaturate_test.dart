@@ -343,13 +343,25 @@ void main() {
       expect(fillOfSlot(_entryOf(SlotKind.plannedOpen, isDone: false), t),
           t.slotPlan);
 
-      // 类型轴：习惯不受完成态影响。
-      expect(fillOfSlot(_entryOf(SlotKind.habit, isDone: true), t), t.slotHabit);
-      expect(fillOfSlot(_entryOf(SlotKind.habit, isDone: false), t), t.slotHabit);
+      // 类型轴：习惯不受完成态影响。B44 起网格专用底是 `slotHabitCheckin`
+      // （`slotHabit` 仍归心情页 / 习惯管理页），判据本身不变。
+      expect(
+        fillOfSlot(_entryOf(SlotKind.habit, isDone: true), t),
+        t.slotHabitCheckin,
+      );
+      expect(
+        fillOfSlot(_entryOf(SlotKind.habit, isDone: false), t),
+        t.slotHabitCheckin,
+      );
       expect(
         fillOfSlot(_entryOf(SlotKind.habit, isDone: true), t),
         fillOfSlot(_entryOf(SlotKind.habit, isDone: false), t),
         reason: 'habit 是类型轴，不能被完成态改写',
+      );
+      expect(
+        t.slotHabitCheckin,
+        isNot(t.slotHabit),
+        reason: 'B44：网格习惯底与通用习惯底必须分开，否则这次拆分等于没做',
       );
 
       // 旧调用点语义：不传 isDone ⇒ 由 kind 推断（kind == done ⇒ 已完成）。
@@ -370,7 +382,11 @@ void main() {
           t.slotDone);
       expect(fillOfSlot(_entryOf(SlotKind.plannedOpen, isDone: false), t),
           t.slotPlan);
-      expect(fillOfSlot(_entryOf(SlotKind.habit, isDone: true), t), t.slotHabit);
+      expect(
+        fillOfSlot(_entryOf(SlotKind.habit, isDone: true), t),
+        t.slotHabitCheckin,
+        reason: 'B44：暗档网格习惯底同样是 slotHabitCheckin',
+      );
 
       expect(t.slotDone, isNot(ThemeTokens.light.slotDone));
       expect(t.slotDone, isNot(t.slotBackfill));

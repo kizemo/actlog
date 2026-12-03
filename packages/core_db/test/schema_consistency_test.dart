@@ -25,7 +25,7 @@ import 'package:test/test.dart';
 
 import 'support/schema_source.dart';
 
-/// v4 / v8 相对 schema_v1.sql 的**精确增量清单**：表名 → 多出来的列名。
+/// v4 / v8 / v9 相对 schema_v1.sql 的**精确增量清单**：表名 → 多出来的列名。
 ///
 /// 白名单 ≠ 放宽比较：比对时先断言
 /// `drift 实际列数 == v1 列数 + 清单长度`，再按名把清单里的列摘掉后逐项比对。
@@ -37,6 +37,8 @@ const Map<String, List<String>> _schemaV4AllowedColumnAdditions =
       'project_milestone': <String>['start_date'],
       // v8：habit 的频率两列（追加在 rev 之后）。
       'habit': <String>['frequency_unit', 'frequency_times'],
+      // v9：plan_item 的来源引用列（追加在最后一列）。
+      'plan_item': <String>['origin_ref'],
     };
 
 void main() {
@@ -223,6 +225,36 @@ void main() {
       expect(fromTable.every((c) => c.$nullable), isTrue);
       expect(fromTable[0].type, DriftSqlType.string);
       expect(fromTable[1].type, DriftSqlType.int);
+    });
+
+    test('v9 增量列：plan_item.origin_ref 在 drift 定义与真实库里都有，schema_v1.sql 里没有', () async {
+      const String added = 'origin_ref';
+
+      // 1) schema_v1.sql（FROZEN）里确实没有。
+      final reference = await _columns(referenceDb, 'plan_item');
+      expect(
+        reference.map((c) => c['name']).toList(),
+        isNot(contains(added)),
+        reason: 'schema_v1.sql 是冻结件，不应含 v9 增量列 $added',
+      );
+
+      // 2) 真实 drift 建出来的表里有，可空，且是**最后一列**
+      //    （升级路径 ALTER TABLE ADD COLUMN 只能追加，新建库必须同序）。
+      final actual = await _columns(driftDb, 'plan_item');
+      expect(actual.last['name'], added, reason: '新列必须是 plan_item 的最后一列');
+      expect(
+        _columnSignature(actual.last),
+        'origin_ref | TEXT | default=null | pk=0 notnull=0',
+      );
+
+      // 3) drift 的 Dart 表定义里也有。
+      final fromTable = driftDb.planItem.$columns
+          .where((c) => c.$name == added)
+          .toList();
+      expect(fromTable, hasLength(1), reason: 'PlanItem 应声明 originRef');
+      expect(fromTable.single.$nullable, isTrue);
+      expect(fromTable.single.type, DriftSqlType.string);
+      expect(schemaV9ColumnNames, <String>{added});
     });
 
     test('具名约束（CHECK / UNIQUE / FOREIGN KEY）完全一致', () async {

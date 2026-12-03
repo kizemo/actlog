@@ -9,7 +9,7 @@
 //   * 分类「行动日志」sort_order = 3、未归档；
 //   * 资料标题逐字与讲义 H1 一致，`source` 是 `asset:` 资源路径（不是本机绝对
 //     路径、也不是下载地址），`source_url` 为 NULL（随包分发不联网）；
-//   * 5 个分节标题**逐字**（第三、四条里是 ASCII 直引号 `U+0022`），各 12 分钟、
+//   * 5 个分节标题**逐字**（第三条里是 ASCII 直引号 `U+0022`），各 12 分钟、
 //     sort_order 1..5；
 //   * 计划 weekday_mask = 21（周一/周三/周五）、daily_minutes = 12、
 //     start_day = 2026-01-05、status = 'active'；
@@ -104,9 +104,13 @@ void main() {
         expect(rows[i].read<int>('minutes'), 12);
         expect(rows[i].read<int>('sort_order'), i + 1);
       }
-      // 第三、四条必须是 ASCII 直引号（换成中文引号正文就取不到）。
-      expect(rows[2].read<String>('title'), contains('"做了"'));
-      expect(rows[3].read<String>('title'), contains('"想做"'));
+      // 第三条必须是 ASCII 直引号（换成中文引号正文就取不到）。
+      expect(rows[2].read<String>('title'), contains('"要做"'));
+      // 全部分节标题禁止中文弯引号，否则与正文 `## ` 行逐字匹配会错位。
+      for (final QueryRow row in rows) {
+        expect(row.read<String>('title'), isNot(contains('\u201C')));
+        expect(row.read<String>('title'), isNot(contains('\u201D')));
+      }
     });
   });
 

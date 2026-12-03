@@ -7,7 +7,7 @@
 //
 // 判据：
 //   红 = v7 夹具升级后 `PRAGMA table_info(habit)` 里查不到新列，
-//        或 `PRAGMA user_version` 没落到 8；
+//        或 `PRAGMA user_version` 没落到 9；
 //   绿 = 新列齐全（逐列名 + 类型 + 可空 + 默认值 + 排在最后两列） +
 //        种子行既有列逐字不变、新列为 NULL + 重复打开结构与行数不变 +
 //        表 DDL 只追加两段（不重建）。
@@ -41,8 +41,8 @@ const String seedHabitId = 'habit-v7-legacy';
 
 void main() {
   group('schema v8 · 版本与列定义', () {
-    test('currentSchemaVersion = 8', () {
-      expect(currentSchemaVersion, 8);
+    test('currentSchemaVersion = 9', () {
+      expect(currentSchemaVersion, 9);
     });
 
     test('空库：habit 在既有列之后追加两列频率（可空）', () async {
@@ -79,7 +79,7 @@ void main() {
   });
 
   group('v7 老库 → v8', () {
-    test('升级后 user_version = 8，两列存在且可空，既有行存活、新列为 NULL', () async {
+    test('升级后 user_version = 9，两列存在且可空，既有行存活、新列为 NULL', () async {
       final file = await _buildV7Fixture();
       final before = _rawSnapshot(file);
       expect(before.userVersion, 7, reason: '夹具必须是真 v7 库');
@@ -90,7 +90,7 @@ void main() {
       await db.customSelect('SELECT 1').get();
 
       final after = _rawSnapshot(file);
-      expect(after.userVersion, 8, reason: '升级后 user_version 必须落到 8');
+      expect(after.userVersion, 9, reason: '升级后 user_version 必须落到 9');
       expect(
         after.signatures.sublist(0, 19),
         before.signatures,
@@ -173,8 +173,8 @@ void main() {
       final first = await _openAndSnapshot(file);
       final second = await _openAndSnapshot(file);
 
-      expect(first.userVersion, 8);
-      expect(second.userVersion, 8);
+      expect(first.userVersion, 9);
+      expect(second.userVersion, 9);
       expect(first.signatures, hasLength(21));
       expect(second.signatures, first.signatures, reason: '第二次打开不许改结构');
       expect(second.rows, hasLength(1), reason: '第二次打开不许丢行/加行');

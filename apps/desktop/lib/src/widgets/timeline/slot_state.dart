@@ -347,6 +347,7 @@ class GridEntry {
     required this.endMinute,
     required this.kind,
     this.isDone,
+    this.origin,
   });
 
   /// `plan_item.id`（拖动与改起止都按这个 id 定位，**不新建行**）。
@@ -379,8 +380,35 @@ class GridEntry {
   /// 该条目是否已完成 —— 底色按它取 `slotDone`（见 `day_grid.dart` 的 `fillOfSlot`）。
   bool get completed => isDone ?? kind == SlotKind.done;
 
+  /// 来源（B44）：只影响底色，**不参与** [slotKindOf] 的四态判定。
+  ///
+  /// `null` = 无来源标注（手工 / 待办 / 存量行），底色按四态走。
+  final GridOrigin? origin;
+
   /// 持续分钟数。
   int get durationMinutes => endMinute - startMinute;
+}
+
+/// 网格条目的**来源**（B44）。
+enum GridOrigin { recurring, learning }
+
+/// 从 `plan_item.origin_ref` 解析来源。
+///
+/// 约定与 `tables.dart` 的 `PlanItem.originRef` 注释逐字对应：
+///   · `recurring:<recurringTaskId>` ⇒ [GridOrigin.recurring]
+///   · `learning:<materialId>:<sectionId>` ⇒ [GridOrigin.learning]
+/// 其余（`null` / 空串 / 未识别前缀）⇒ `null`，按无来源处理。
+GridOrigin? originOfRef(String? ref) {
+  if (ref == null || ref.isEmpty) {
+    return null;
+  }
+  if (ref.startsWith('recurring:')) {
+    return GridOrigin.recurring;
+  }
+  if (ref.startsWith('learning:')) {
+    return GridOrigin.learning;
+  }
+  return null;
 }
 
 /// 把某天的 `plan_item` 投影成网格条目。
@@ -405,6 +433,12 @@ List<GridEntry> gridEntriesOf(
     if (clampedEnd <= clampedStart) {
       continue;
     }
+    final GridOrigin? origin = originOfRef(item.originRef);
+    // 学习回填是**已经发生**的记录，不是「计划过但没做」的错过态：
+    // 若让它走 `isBackfill`，四态会变成虚线 backfill 抢在 done 前面，
+    // 时间轴上就成了「漏做」。这里学习行直接跳过 backfill 判定，
+    // 由 `isDone` 决定实心完成态，底色再由 `origin` 取 `slotLearning`。
+    final bool isLearning = origin == GridOrigin.learning;
     entries.add(
       GridEntry(
         id: item.id,
@@ -414,16 +448,19 @@ List<GridEntry> gridEntriesOf(
         kind: slotKindOf(
           status: item.status,
           isHabitRef: item.isHabitRef == 1,
-          backfill: isBackfill(
-            date: date,
-            plannedStart: clampedStart,
-            todayIso: todayIso,
-            nowMinute: nowMinute,
-          ),
+          backfill: !isLearning &&
+              isBackfill(
+                date: date,
+                plannedStart: clampedStart,
+                todayIso: todayIso,
+                nowMinute: nowMinute,
+              ),
         ),
         // 完成态单独走一条通道：`kind` 里它已经被 `backfill` 抢先吞掉了
         // （见 [GridEntry.isDone]）。
         isDone: item.status == PlanStatus.done.code,
+        // 来源同样单独走一条通道：四态判定顺序不动，来源只决定底色。
+        origin: origin,
       ),
     );
   }

@@ -172,8 +172,8 @@ const int learningSeedMaterialTotalMinutes =
 //
 // 源文件（仓库内，`apps/desktop/assets/learning/actlog_guide.md` 是它的逐字节副本）：
 //   origin  = docs/learning/actlog_guide.md
-//   sha256  = 030D1D49F2FD02B1E67E526AA0C34EB0C74145B81FE588B5B3BC6B68F83986D8
-//   bytes   = 9047
+//   sha256  = 97400333F23B3D2AEB06149B078A9DE3895DF8AECDBCA8680F84CE674C8B1D9B
+//   bytes   = 14138
 //   小节标题 = 下面 `learningSeedActlogGuideSections` 的 5 条（逐字，含 ASCII 直引号）
 
 /// 「行动日志」分类的固定 id（B43 新增；`sort_order` 排在既有三类之后）。
@@ -197,21 +197,21 @@ const String learningSeedMaterialActlogGuideSource =
 
 /// 源文章的 sha256（与 `docs/learning/actlog_guide.md` 逐字节一致时成立）。
 const String learningSeedActlogGuideSha256 =
-    '030D1D49F2FD02B1E67E526AA0C34EB0C74145B81FE588B5B3BC6B68F83986D8';
+    '97400333F23B3D2AEB06149B078A9DE3895DF8AECDBCA8680F84CE674C8B1D9B';
 
 /// 源文章的字节数（与 sha256 同期核对）。
-const int learningSeedActlogGuideBytes = 9047;
+const int learningSeedActlogGuideBytes = 14138;
 
 /// 第二份学习资源的分节标题（源文章 5 个 `## ` 行，逐字）。
 ///
-/// 注意第三、四条里的引号是 **ASCII 直引号** `U+0022`，不是中文引号 ——
+/// 注意第三条里的引号是 **ASCII 直引号** `U+0022`，不是中文引号 ——
 /// 逐字匹配靠它，改一个字符正文就取不到。
 const List<String> learningSeedActlogGuideSections = <String>[
   '一、多数人的日志，败在第三天',
-  '二、日志页：把今天摊开来看',
-  '三、习惯与待办：让"做了"留下证据',
-  '四、目标与时间：把"想做"拆到今天',
-  '五、心态与学习：两条容易被跳过的线',
+  '二、蓝图与目标：先想清楚要成为什么',
+  '三、待办与习惯：把"要做"拆成今天做得动的动作',
+  '四、日志页与学习：把今天摊开，把输入接住',
+  '五、复盘与心态：让记录长出下一步',
 ];
 
 /// 第二份学习资源每节的预计时长（分钟）。

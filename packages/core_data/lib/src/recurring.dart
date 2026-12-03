@@ -287,6 +287,8 @@ final class RecurringTaskRepository {
       plannedEnd: plannedEnd,
       estMinutes: task.durationMinutes,
       sourceId: task.id,
+      // B44：来源标注，网格据此给循环任务实例上独立底色。
+      originRef: 'recurring:${task.id}',
     );
 
     final int ts = nowMillis();

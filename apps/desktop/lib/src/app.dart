@@ -337,12 +337,14 @@ class _ShellHostState extends State<ShellHost> {
   /// 右轨面板：只放真实数据。
   ///
   /// 「快捷键」面板由 [LedgerShell] 自动追加，这里**不重复注入**。
-  /// 今日页右轨五块，顺序即展示顺序（清单见 [todayRailPanels]）。
+  /// 今日页右轨六块，顺序即展示顺序（清单见 [todayRailPanels]）。
   /// 学习管理页右轨三块：学习计划 → 已下载 → 收藏（清单见 [learningRailPanels]）。
   /// 其余页面不挂额外面板：信息密度已经在正文里，右轨放空比塞假数据好。
   List<ShellRailPanel> _railPanels(BuildContext context) {
     if (_nav == ShellHost.kTodayNavId) {
-      return todayRailPanels(context);
+      // `onGo` 传 `_go`：右轨「学习」按钮既要切学习页状态，
+      // 也要真的把壳层导航切过去（否则点了只改状态、界面不动）。
+      return todayRailPanels(context, onGo: _go);
     }
     if (_nav == 'learning') {
       return learningRailPanels(context);
@@ -414,7 +416,7 @@ class _NavIntent extends Intent {
   final String navId;
 }
 
-/// 今日页右轨的五块面板（**顺序即展示顺序**）。
+/// 今日页右轨的六块面板（**顺序即展示顺序**）。
 ///
 /// 抽成顶层函数是为了让 widget test 能在不启动窗口壳的前提下按**生产同一份
 /// 清单**渲染右轨：`ShellHost` 依赖 `window_manager`，测试进程里起不来。
@@ -424,13 +426,17 @@ class _NavIntent extends Intent {
 /// * 待办 ⇒ 复用既有的 [showQuickTodoDialog]（不另造轮子）；
 /// * 习惯 ⇒ [showHabitQuickDialog]；
 /// * 循环任务 ⇒ [showRecurringTaskDialog]（保存后立刻幂等物化当前选中日）。
-/// 末两块「闭环提示」/「未完成周目标」不动，也不带动作位；第 5 块是 Task 72
-/// 的可编译占位（内容体在 W3 换），本棒不接数据、不写库。
+/// 末两块「闭环提示」/「未完成周目标」不动，也不带动作位；第四块是
+/// B44 / A2 的「学习计划」（已加入计划的学习内容 + 「学习」按钮，
+/// 点击切到学习页并定位；[onGo] 由壳层传入，缺省只改状态不切页）。
 ///
 /// 口径（Task 61）：面板标题与动作位文案走 l10n（英文界面下这块右轨零中文）。
 /// 文案表从 context 取（`L10nScope`）；取不到时回落中文态，理由与理由见
 /// [shellLocalizationsOf]（既有测试直接构造这份清单、不套 `L10nScope`）。
-List<ShellRailPanel> todayRailPanels(BuildContext context) {
+List<ShellRailPanel> todayRailPanels(
+  BuildContext context, {
+  void Function(String navId)? onGo,
+}) {
   final AppLocalizations t = shellLocalizationsOf(context);
   return <ShellRailPanel>[
     ShellRailPanel(
@@ -459,6 +465,13 @@ List<ShellRailPanel> todayRailPanels(BuildContext context) {
         onPressed: () => showRecurringTaskDialog(context),
       ),
       child: const RecurringRailPanel(),
+    ),
+    // B44 / A2：右轨「学习计划」——已加入计划的学习内容 + 「学习」按钮，
+    // 点一下切到学习页并定位到该计划当前该学的那一节。动作型列表聚在一起，
+    // 所以排在「循环任务」之后、「闭环提示」之前。
+    ShellRailPanel(
+      title: t.learningPlanModuleTitle,
+      child: LearningPlanRailPanel(onGo: onGo),
     ),
     ShellRailPanel(title: t.shellPanelLoopHint, child: const LoopHintPanel()),
     ShellRailPanel(

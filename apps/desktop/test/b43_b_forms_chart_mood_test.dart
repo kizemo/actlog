@@ -5,7 +5,8 @@
 //      （名称/描述/频次单位/频次次数，另有排程/开始日期）；
 //   2. C2「添加待办」入口表单有到期日期输入（待办池页新建表单同款）；
 //   3. C4 图谱按习惯过滤：传 `habitId` 后只剩一条线，不传时口径不变；
-//   4. C7 心态页是正式页：3+2 维度卡 + 汇总 + 备注 + 曲线容器，占位页已消失。
+//   4. C7 心态页是正式页：3+2 维度卡 + 汇总；B44 起去掉备注与旧均分曲线，
+//      改为日组 / 周组两组维度折线（本文件只断言占位页消失与空态 key）。
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart';
 import 'package:flutter/material.dart';
@@ -285,10 +286,20 @@ void main() {
       find.byKey(const ValueKey<String>('mood-page-average')),
       findsOne,
     );
-    expect(find.byKey(const ValueKey<String>('mood-page-note')), findsOne);
-    // 无数据时曲线走空态，而不是画一条 0 线。
+    // B44 / 意见 1：备注模块已移除。
+    expect(find.byKey(const ValueKey<String>('mood-page-note')), findsNothing);
+    // B44：旧的「近 30 天均分曲线」已拆成日组 / 周组两组维度折线，
+    // 无数据时两组各自走空态，而不是画一条 0 线。
     expect(
       find.byKey(const ValueKey<String>('mood-page-curve-empty')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('mood-page-curve-daily-empty')),
+      findsOne,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('mood-page-curve-weekly-empty')),
       findsOne,
     );
 

@@ -110,8 +110,8 @@ void main() {
       await db.close();
     });
 
-    test('版本常量 = 8（v4 槽位已被 project_milestone.start_date 占用）', () {
-      expect(currentSchemaVersion, 8);
+    test('版本常量 = 9（v4 槽位已被 project_milestone.start_date 占用）', () {
+      expect(currentSchemaVersion, 9);
     });
 
     test('五张表都在，且列 / 类型 / 可空性 / 默认值 / 主键逐列符合 §3.2', () async {

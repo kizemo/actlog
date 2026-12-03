@@ -182,3 +182,127 @@ final learningSectionProgressProvider =
           .watch(learningRepositoryProvider)
           .watchSectionProgress(key.planId, key.materialId);
     });
+
+// ---------------------------------------------------------------------------
+// B44 / A2：学习计时 + 自动回填
+// ---------------------------------------------------------------------------
+
+/// 「现在」的取值通道。
+///
+/// 单独做成 provider 只有一个理由：**60 秒判据要可测**。widget 测试里
+/// `tester.pump` 只推进 `Timer` 的虚拟时间，`DateTime.now()` 仍走真实墙钟，
+/// 直接调它会让「停留 61 秒」在测试里变成真的等 61 秒。测试把本 provider
+/// 覆盖成一个受控假时钟即可，生产路径仍是 [DateTime.now]。
+final learningStudyClockProvider = Provider<DateTime Function()>(
+  (ref) => DateTime.now,
+);
+
+/// 学习时长阈值：进入某节后**严格超过**该秒数才算「学过」。
+const int learningStudyBackfillThresholdSeconds = 60;
+
+/// 每节的计时起点登记表（内存态，`docs/b44-plan.md` AC5 允许）。
+///
+/// 刻意做成**普通可变对象**而不是 `Notifier`：它既不需要被 `watch`
+/// （时间本身不驱动任何 UI 重建），也不能在 widget 构建期改状态，
+/// 否则会踩「build 期间改 provider」的断言。由 [learningStudyTimerProvider]
+/// 持有单实例，随 `ProviderContainer` 生命周期销毁。
+final class LearningStudyTimer {
+  final Map<String, DateTime> _starts = <String, DateTime>{};
+
+  /// 登记某节的进入时刻；**已有起点不覆盖** —— 视图重建（热刷新、
+  /// 主题切换、上游流重发）不该把已经走过的 50 秒清零。
+  void start({
+    required String planId,
+    required String materialId,
+    required String sectionId,
+    required DateTime at,
+  }) {
+    _starts.putIfAbsent(
+      _key(planId, materialId, sectionId),
+      () => at,
+    );
+  }
+
+  /// 取某节的计时起点（未登记 ⇒ null）。
+  DateTime? startOf({
+    required String planId,
+    required String materialId,
+    required String sectionId,
+  }) {
+    return _starts[_key(planId, materialId, sectionId)];
+  }
+
+  /// 忘记某节（该节已判定过，或用户离开后不再关心）。
+  void forget({
+    required String planId,
+    required String materialId,
+    required String sectionId,
+  }) {
+    _starts.remove(_key(planId, materialId, sectionId));
+  }
+
+  static String _key(String planId, String materialId, String sectionId) =>
+      '$planId|$materialId|$sectionId';
+}
+
+/// 全应用共享一份计时登记表。
+final learningStudyTimerProvider = Provider<LearningStudyTimer>(
+  (ref) => LearningStudyTimer(),
+);
+
+/// 学习回填写入器：把「这一节花掉了哪段时间」落到当天时间轴。
+///
+/// 桌面侧只有这一个写入口，真正的落库与幂等判定都在
+/// `PlanItemRepository.createLearningBackfill`；本类只负责
+/// 把时间点换算成当日分钟数、把标题空值挡在库外面。
+final class LearningBackfillWriter {
+  LearningBackfillWriter(this._ref);
+
+  final Ref _ref;
+
+  /// 写入一条学习记录；`title` 为空或时间倒退时静默跳过（返回 null）。
+  Future<String?> write({
+    required DateTime startedAt,
+    required DateTime at,
+    required String materialId,
+    required String sectionId,
+    required String title,
+  }) async {
+    final String trimmed = title.trim();
+    if (trimmed.isEmpty) {
+      return null;
+    }
+    final DateTime start = at.isBefore(startedAt) ? at : startedAt;
+    return _ref.read(repositoriesProvider).planItem.createLearningBackfill(
+      date: _ref.read(todayProvider),
+      materialId: materialId,
+      sectionId: sectionId,
+      title: trimmed,
+      plannedStart: _minuteOf(start),
+      plannedEnd: _minuteOf(at),
+    );
+  }
+
+  static int _minuteOf(DateTime at) => at.hour * 60 + at.minute;
+}
+
+/// 全应用共享一份回填写入器。
+final learningBackfillWriterProvider = Provider<LearningBackfillWriter>(
+  (ref) => LearningBackfillWriter(ref),
+);
+
+/// 从资料清单里取学习内容标题（找不到 ⇒ 空串）。
+///
+/// 回填行的标题只能是**学习内容标题**：不加「回填」前缀、不用 materialId、
+/// 不用分节标题 —— 时间轴上它就是一次学习。
+String learningMaterialTitle(
+  List<LearningMaterialData> materials,
+  String materialId,
+) {
+  for (final LearningMaterialData material in materials) {
+    if (material.id == materialId) {
+      return material.title;
+    }
+  }
+  return '';
+}

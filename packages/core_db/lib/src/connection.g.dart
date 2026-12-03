@@ -3730,6 +3730,17 @@ class $PlanItemTable extends PlanItem
     requiredDuringInsert: false,
     defaultValue: const Constant(1),
   );
+  static const VerificationMeta _originRefMeta = const VerificationMeta(
+    'originRef',
+  );
+  @override
+  late final GeneratedColumn<String> originRef = GeneratedColumn<String>(
+    'origin_ref',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -3754,6 +3765,7 @@ class $PlanItemTable extends PlanItem
     deletedAt,
     originDeviceId,
     rev,
+    originRef,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3923,6 +3935,12 @@ class $PlanItemTable extends PlanItem
         rev.isAcceptableOrUnknown(data['rev']!, _revMeta),
       );
     }
+    if (data.containsKey('origin_ref')) {
+      context.handle(
+        _originRefMeta,
+        originRef.isAcceptableOrUnknown(data['origin_ref']!, _originRefMeta),
+      );
+    }
     return context;
   }
 
@@ -4020,6 +4038,10 @@ class $PlanItemTable extends PlanItem
         DriftSqlType.int,
         data['${effectivePrefix}rev'],
       )!,
+      originRef: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}origin_ref'],
+      ),
     );
   }
 
@@ -4095,6 +4117,19 @@ class PlanItemData extends DataClass implements Insertable<PlanItemData> {
 
   /// 本地修订号。
   final int rev;
+
+  /// 来源引用（v9 新增，可空）。
+  ///
+  /// 用「来源前缀 + 业务 id」描述这一行的出处，替代给 `source_type`
+  /// 加第六个枚举值（`source_type` 的 CHECK 仍冻结五值）：
+  ///   · `recurring:<recurringTaskId>` —— 循环任务物化出的日程；
+  ///   · `learning:<materialId>:<sectionId>` —— 学习计划落到日程的行。
+  /// 空值 = 无来源标注（手工、待办、习惯回填等）。
+  ///
+  /// **必须声明在最后一列**：升级路径用 `ALTER TABLE ADD COLUMN`（只能追加），
+  /// 新建库若把它排在中间，两条路径的物理列序就会不一致
+  /// （见 `schema_consistency_test.dart` 的末列断言）。
+  final String? originRef;
   const PlanItemData({
     required this.id,
     required this.date,
@@ -4118,6 +4153,7 @@ class PlanItemData extends DataClass implements Insertable<PlanItemData> {
     this.deletedAt,
     required this.originDeviceId,
     required this.rev,
+    this.originRef,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -4162,6 +4198,9 @@ class PlanItemData extends DataClass implements Insertable<PlanItemData> {
     }
     map['origin_device_id'] = Variable<String>(originDeviceId);
     map['rev'] = Variable<int>(rev);
+    if (!nullToAbsent || originRef != null) {
+      map['origin_ref'] = Variable<String>(originRef);
+    }
     return map;
   }
 
@@ -4207,6 +4246,9 @@ class PlanItemData extends DataClass implements Insertable<PlanItemData> {
           : Value(deletedAt),
       originDeviceId: Value(originDeviceId),
       rev: Value(rev),
+      originRef: originRef == null && nullToAbsent
+          ? const Value.absent()
+          : Value(originRef),
     );
   }
 
@@ -4238,6 +4280,7 @@ class PlanItemData extends DataClass implements Insertable<PlanItemData> {
       deletedAt: serializer.fromJson<int?>(json['deletedAt']),
       originDeviceId: serializer.fromJson<String>(json['originDeviceId']),
       rev: serializer.fromJson<int>(json['rev']),
+      originRef: serializer.fromJson<String?>(json['originRef']),
     );
   }
   @override
@@ -4266,6 +4309,7 @@ class PlanItemData extends DataClass implements Insertable<PlanItemData> {
       'deletedAt': serializer.toJson<int?>(deletedAt),
       'originDeviceId': serializer.toJson<String>(originDeviceId),
       'rev': serializer.toJson<int>(rev),
+      'originRef': serializer.toJson<String?>(originRef),
     };
   }
 
@@ -4292,6 +4336,7 @@ class PlanItemData extends DataClass implements Insertable<PlanItemData> {
     Value<int?> deletedAt = const Value.absent(),
     String? originDeviceId,
     int? rev,
+    Value<String?> originRef = const Value.absent(),
   }) => PlanItemData(
     id: id ?? this.id,
     date: date ?? this.date,
@@ -4315,6 +4360,7 @@ class PlanItemData extends DataClass implements Insertable<PlanItemData> {
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
     originDeviceId: originDeviceId ?? this.originDeviceId,
     rev: rev ?? this.rev,
+    originRef: originRef.present ? originRef.value : this.originRef,
   );
   PlanItemData copyWithCompanion(PlanItemCompanion data) {
     return PlanItemData(
@@ -4358,6 +4404,7 @@ class PlanItemData extends DataClass implements Insertable<PlanItemData> {
           ? data.originDeviceId.value
           : this.originDeviceId,
       rev: data.rev.present ? data.rev.value : this.rev,
+      originRef: data.originRef.present ? data.originRef.value : this.originRef,
     );
   }
 
@@ -4385,7 +4432,8 @@ class PlanItemData extends DataClass implements Insertable<PlanItemData> {
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
           ..write('originDeviceId: $originDeviceId, ')
-          ..write('rev: $rev')
+          ..write('rev: $rev, ')
+          ..write('originRef: $originRef')
           ..write(')'))
         .toString();
   }
@@ -4414,6 +4462,7 @@ class PlanItemData extends DataClass implements Insertable<PlanItemData> {
     deletedAt,
     originDeviceId,
     rev,
+    originRef,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -4440,7 +4489,8 @@ class PlanItemData extends DataClass implements Insertable<PlanItemData> {
           other.updatedAt == this.updatedAt &&
           other.deletedAt == this.deletedAt &&
           other.originDeviceId == this.originDeviceId &&
-          other.rev == this.rev);
+          other.rev == this.rev &&
+          other.originRef == this.originRef);
 }
 
 class PlanItemCompanion extends UpdateCompanion<PlanItemData> {
@@ -4466,6 +4516,7 @@ class PlanItemCompanion extends UpdateCompanion<PlanItemData> {
   final Value<int?> deletedAt;
   final Value<String> originDeviceId;
   final Value<int> rev;
+  final Value<String?> originRef;
   final Value<int> rowid;
   const PlanItemCompanion({
     this.id = const Value.absent(),
@@ -4490,6 +4541,7 @@ class PlanItemCompanion extends UpdateCompanion<PlanItemData> {
     this.deletedAt = const Value.absent(),
     this.originDeviceId = const Value.absent(),
     this.rev = const Value.absent(),
+    this.originRef = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   PlanItemCompanion.insert({
@@ -4515,6 +4567,7 @@ class PlanItemCompanion extends UpdateCompanion<PlanItemData> {
     this.deletedAt = const Value.absent(),
     required String originDeviceId,
     this.rev = const Value.absent(),
+    this.originRef = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        date = Value(date),
@@ -4545,6 +4598,7 @@ class PlanItemCompanion extends UpdateCompanion<PlanItemData> {
     Expression<int>? deletedAt,
     Expression<String>? originDeviceId,
     Expression<int>? rev,
+    Expression<String>? originRef,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -4570,6 +4624,7 @@ class PlanItemCompanion extends UpdateCompanion<PlanItemData> {
       if (deletedAt != null) 'deleted_at': deletedAt,
       if (originDeviceId != null) 'origin_device_id': originDeviceId,
       if (rev != null) 'rev': rev,
+      if (originRef != null) 'origin_ref': originRef,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -4597,6 +4652,7 @@ class PlanItemCompanion extends UpdateCompanion<PlanItemData> {
     Value<int?>? deletedAt,
     Value<String>? originDeviceId,
     Value<int>? rev,
+    Value<String?>? originRef,
     Value<int>? rowid,
   }) {
     return PlanItemCompanion(
@@ -4622,6 +4678,7 @@ class PlanItemCompanion extends UpdateCompanion<PlanItemData> {
       deletedAt: deletedAt ?? this.deletedAt,
       originDeviceId: originDeviceId ?? this.originDeviceId,
       rev: rev ?? this.rev,
+      originRef: originRef ?? this.originRef,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -4695,6 +4752,9 @@ class PlanItemCompanion extends UpdateCompanion<PlanItemData> {
     if (rev.present) {
       map['rev'] = Variable<int>(rev.value);
     }
+    if (originRef.present) {
+      map['origin_ref'] = Variable<String>(originRef.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -4726,6 +4786,7 @@ class PlanItemCompanion extends UpdateCompanion<PlanItemData> {
           ..write('deletedAt: $deletedAt, ')
           ..write('originDeviceId: $originDeviceId, ')
           ..write('rev: $rev, ')
+          ..write('originRef: $originRef, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -19877,6 +19938,7 @@ typedef $$PlanItemTableCreateCompanionBuilder = PlanItemCompanion Function({
   Value<int?> deletedAt,
   required String originDeviceId,
   Value<int> rev,
+  Value<String?> originRef,
   Value<int> rowid,
 });
 typedef $$PlanItemTableUpdateCompanionBuilder = PlanItemCompanion Function({
@@ -19902,6 +19964,7 @@ typedef $$PlanItemTableUpdateCompanionBuilder = PlanItemCompanion Function({
   Value<int?> deletedAt,
   Value<String> originDeviceId,
   Value<int> rev,
+  Value<String?> originRef,
   Value<int> rowid,
 });
 
@@ -20083,6 +20146,11 @@ class $$PlanItemTableFilterComposer
 
   ColumnFilters<int> get rev => $composableBuilder(
     column: $table.rev,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get originRef => $composableBuilder(
+    column: $table.originRef,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -20274,6 +20342,11 @@ class $$PlanItemTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get originRef => $composableBuilder(
+    column: $table.originRef,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$TodoTableOrderingComposer get sourceTodoId {
     final $$TodoTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -20385,6 +20458,9 @@ class $$PlanItemTableAnnotationComposer
 
   GeneratedColumn<int> get rev =>
       $composableBuilder(column: $table.rev, builder: (column) => column);
+
+  GeneratedColumn<String> get originRef =>
+      $composableBuilder(column: $table.originRef, builder: (column) => column);
 
   $$TodoTableAnnotationComposer get sourceTodoId {
     final $$TodoTableAnnotationComposer composer = $composerBuilder(
@@ -20515,6 +20591,7 @@ class $$PlanItemTableTableManager
                 Value<int?> deletedAt = const Value.absent(),
                 Value<String> originDeviceId = const Value.absent(),
                 Value<int> rev = const Value.absent(),
+                Value<String?> originRef = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PlanItemCompanion(
                 id: id,
@@ -20539,6 +20616,7 @@ class $$PlanItemTableTableManager
                 deletedAt: deletedAt,
                 originDeviceId: originDeviceId,
                 rev: rev,
+                originRef: originRef,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -20565,6 +20643,7 @@ class $$PlanItemTableTableManager
                 Value<int?> deletedAt = const Value.absent(),
                 required String originDeviceId,
                 Value<int> rev = const Value.absent(),
+                Value<String?> originRef = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PlanItemCompanion.insert(
                 id: id,
@@ -20589,6 +20668,7 @@ class $$PlanItemTableTableManager
                 deletedAt: deletedAt,
                 originDeviceId: originDeviceId,
                 rev: rev,
+                originRef: originRef,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

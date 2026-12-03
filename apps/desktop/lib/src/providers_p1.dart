@@ -214,6 +214,64 @@ final moodHistoryProvider =
   return List<MoodDayPoint>.unmodifiable(points);
 });
 
+/// 心态页两组折线的数据（B44 / 用户意见 1）。
+///
+/// 与 [moodHistoryProvider] **并存**、不互相替代：
+/// - [moodHistoryProvider] = 单条「每日均分」线（B43 口径，既有调用方不动）；
+/// - 本类 = 按**维度**的 3 + 2 两组线，供心态页分组展示。
+///
+/// 聚合规则不在 UI 里写：日桶 / 周桶与「未评不进分母、整周未评断线」全部由
+/// `packages\core_data\lib\src\mood_dimensions.dart` 的
+/// [moodDailyDimensionPoints] / [moodWeeklyDimensionPoints] 决定。
+final class MoodDimensionHistory {
+  /// 创建两组走势。
+  const MoodDimensionHistory({required this.daily, required this.weekly});
+
+  /// 日组：`fulfillment` / `efficiency` / `positiveMind`，逐日一个桶。
+  final List<MoodDimensionPoint> daily;
+
+  /// 周组：`selfEfficacy` / `contribution`，逐 ISO 周一个桶。
+  final List<MoodDimensionPoint> weekly;
+}
+
+/// 近 [days] 天的心态**维度**走势（B44 / 意见 1）。
+///
+/// 单次 `listRange` 取回区间内的 `day_log` 行，再分别按日、按周聚合成两组点：
+/// 周组覆盖的是同一区间**跨到的那几个 ISO 周**（近 30 天 ⇒ 5–6 个周桶），
+/// 不另开一个「周数」参数 —— 两张图横轴必须来自同一份数据快照，否则
+/// 「今天刚打的周维度分」可能只出现在其中一张图上。
+///
+/// 刷新触发与 [moodHistoryProvider] 同一套：`day_log` 仓储没有区间流，
+/// 这里 watch 一次当日 [dayLogProvider]，今日页一写入就整体重算。
+final moodDimensionHistoryProvider =
+    FutureProvider.family<MoodDimensionHistory, int>((ref, days) async {
+  if (days <= 0) {
+    return const MoodDimensionHistory(
+      daily: <MoodDimensionPoint>[],
+      weekly: <MoodDimensionPoint>[],
+    );
+  }
+  final String today = ref.watch(todayProvider);
+  ref.watch(dayLogProvider);
+  final String start = shiftIsoDate(today, -(days - 1));
+  final List<DayLogData> logs = await ref
+      .watch(repositoriesProvider)
+      .dayLog
+      .listRange(start, today);
+  return MoodDimensionHistory(
+    daily: moodDailyDimensionPoints(
+      logs: logs,
+      startDate: start,
+      endDate: today,
+    ),
+    weekly: moodWeeklyDimensionPoints(
+      logs: logs,
+      startDate: start,
+      endDate: today,
+    ),
+  );
+});
+
 /// 习惯打卡写库后的**统一失效清单**（B43 / C1，E4）。
 ///
 /// 三处打卡入口（主区打卡条、右栏单行、`Ctrl+D`）与习惯管理页**都**必须调用本

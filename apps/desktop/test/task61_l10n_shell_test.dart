@@ -7,7 +7,7 @@
 // * 左主导航 7 项（第 3 项「蓝图」，Task 72 · D-72-b）；
 // * 导航底注**已删除**（Task 72 · D-72-a）⇒ 相关用例改为阴性断言；
 // * 右轨「快捷键 / Shortcuts」面板与 9 条快捷键说明；
-// * 右轨 5 个面板（今日页生产清单 `todayRailPanels`）的标题与 `＋` 动作位文案
+// * 右轨 6 个面板（今日页生产清单 `todayRailPanels`）的标题与 `＋` 动作位文案
 //   （第 5 块「未完成周目标」是 Batch 7 占位面板，没有 `＋`）。
 //
 // 断言口径（§47.3 铁律 1 · 本批次派工书 §1 第 9 条）：
@@ -82,11 +82,12 @@ const List<String> _enKeyLabels = <String>[
   'Go to Goals',
 ];
 
-/// 右轨 5 个面板的中文标题（zh 态逐字，顺序即展示顺序）。
+/// 右轨 6 个面板的中文标题（zh 态逐字，顺序即展示顺序）。
 const List<String> _zhPanelTitles = <String>[
   '待办列表',
   '习惯速览',
   '循环任务',
+  '学习计划',
   '闭环提示',
   '未完成周目标',
 ];
@@ -98,11 +99,12 @@ const List<String> _zhPanelActions = <String>[
   '添加循环任务',
 ];
 
-/// 右轨 5 个面板的英文标题（en 态逐字，顺序即展示顺序）。
+/// 右轨 6 个面板的英文标题（en 态逐字，顺序即展示顺序）。
 const List<String> _enPanelTitles = <String>[
   'To-do list',
   'Habit overview',
   'Recurring tasks',
+  'Learning Plan',
   'Loop hint',
   'Open weekly goals',
 ];
@@ -328,7 +330,7 @@ void main() {
     }
   });
 
-  testWidgets('zh 态：右轨 5 个面板的标题与动作位文案逐字命中', (
+  testWidgets('zh 态：右轨 6 个面板的标题与动作位文案逐字命中', (
     WidgetTester tester,
   ) async {
     final BuildContext context = await _pumpProbe(tester, AppLanguage.zh);
@@ -338,7 +340,7 @@ void main() {
     expect(_panelActionLabels(panels), _zhPanelActions);
   });
 
-  testWidgets('en 态：右轨 5 个面板的标题与动作位英文文案逐字命中', (
+  testWidgets('en 态：右轨 6 个面板的标题与动作位英文文案逐字命中', (
     WidgetTester tester,
   ) async {
     final BuildContext context = await _pumpProbe(tester, AppLanguage.en);
@@ -348,7 +350,7 @@ void main() {
     expect(_panelActionLabels(panels), _enPanelActions);
   });
 
-  testWidgets('en 态阴性对照：右轨 5 个面板里没有一条中文文案', (
+  testWidgets('en 态阴性对照：右轨 6 个面板里没有一条中文文案', (
     WidgetTester tester,
   ) async {
     final BuildContext context = await _pumpProbe(tester, AppLanguage.en);

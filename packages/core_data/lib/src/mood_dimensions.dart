@@ -13,6 +13,7 @@ import 'package:core_db/core_db.dart' show DayLogData;
 import 'package:core_domain/core_domain.dart';
 
 import 'mood.dart';
+import 'support.dart';
 
 /// 心态维度的统计周期。
 enum MoodPeriod {
@@ -283,6 +284,167 @@ int? _validScore(int? value) {
     return null;
   }
   return value;
+}
+
+// =============================================================================
+// 走势聚合（B44 / 用户意见 1：日组 3 条线 + 周组 2 条线）
+// =============================================================================
+// 数据只有一张 `day_log`（`mood_1..mood_8` 按**日**存），没有「周」表，也没有
+// 单独的周维度列。所以「周维度」不是另一种存储，而是**同一批日行按周聚合**：
+//
+//   **周桶 = 该 ISO 周（周一 00:00 起 7 天）；桶内该维度的值 = 这一周内
+//   `scoreMoodDimensionsOfDayLog` 已评出分的那几天的算术平均。**
+//
+// 三条口径都写死在这里（测试 `b44_mood_dimension_agg_test.dart` 钉住）：
+// 1. **未评的天不参与分母**（绝不把「没打分」当 0 —— 那会把没记录画成最低分）；
+// 2. 整周该维度都没评 ⇒ 该点为 `null`，画图处**断线**；
+// 3. 桶按**周一**对齐，与 `learning.dart` 的 `weekStartDay`、`GoalPeriod` 的
+//    ISO 周口径一致，避免「同一周在两张表里起点不同」。
+//
+// 分数口径沿用 [scoreMoodDimensionsOfDayLog]（单维 0..10，即写入页 11 档
+// ChoiceChip 的真实落库范围），不在这里做归一化。
+// =============================================================================
+
+/// 某个周期的维度 key 列表（顺序同 [moodDimensionDefs]）。
+List<String> moodDimensionKeysOf(MoodPeriod period) => <String>[
+  for (final MoodDimensionDef definition in moodDimensionDefs)
+    if (definition.period == period) definition.key,
+];
+
+/// 一条走势曲线上的一个点（一个日桶 / 一个周桶）。
+final class MoodDimensionPoint {
+  /// 创建一个桶。
+  const MoodDimensionPoint({required this.bucket, required this.scores});
+
+  /// 桶的起点：日桶 = `YYYY-MM-DD`；周桶 = 该周**周一**的 `YYYY-MM-DD`。
+  final String bucket;
+
+  /// 维度 key → 得分；`null` = 该桶内这个维度未评（画图断线，不补 0）。
+  final Map<String, double?> scores;
+
+  /// 取某维度在该桶的得分；未评返回 `null`。
+  double? scoreOf(String key) => scores[key];
+
+  /// 该桶是否至少有一个已评维度。
+  bool get rated => scores.values.any((double? value) => value != null);
+}
+
+/// [date] 所在 ISO 周的周一（`YYYY-MM-DD`）。
+///
+/// 非法日期抛 [ArgumentError]：这里不沿用「解析层不崩溃」的宽松约定，
+/// 因为静默返回原串会让走势桶悄悄错位一周。
+String moodWeekStartOf(String date) {
+  final DateTime? parsed = parseIsoDate(date);
+  if (parsed == null) {
+    throw ArgumentError.value(date, 'date', '必须是 YYYY-MM-DD');
+  }
+  // `DateTime.weekday`：周一 = 1 … 周日 = 7；减掉偏移即回到本周周一。
+  return isoDate(
+    DateTime(parsed.year, parsed.month, parsed.day - (parsed.weekday - 1)),
+  );
+}
+
+/// 日维度走势：`[startDate, endDate]` 内**每个日历日**一个桶。
+///
+/// 没有 `day_log` 行的那天也占一个桶（全 `null`），这样横轴是连续日期，
+/// 断线位置与「哪天没记录」严格对齐。
+List<MoodDimensionPoint> moodDailyDimensionPoints({
+  required Iterable<DayLogData> logs,
+  required String startDate,
+  required String endDate,
+}) {
+  final DateTime? start = parseIsoDate(startDate);
+  final DateTime? end = parseIsoDate(endDate);
+  if (start == null || end == null) {
+    throw ArgumentError('startDate / endDate 必须是 YYYY-MM-DD');
+  }
+  final int span = end.difference(start).inDays;
+  if (span < 0) {
+    return const <MoodDimensionPoint>[];
+  }
+  final Map<String, Map<String, double?>> byDate =
+      <String, Map<String, double?>>{
+        for (final DayLogData log in logs) log.date: _scoresByDimensionKey(log),
+      };
+  final List<String> keys = moodDimensionKeysOf(MoodPeriod.day);
+  final List<MoodDimensionPoint> points = <MoodDimensionPoint>[];
+  for (var offset = 0; offset <= span; offset++) {
+    final String date = shiftIsoDate(startDate, offset);
+    final Map<String, double?>? scored = byDate[date];
+    points.add(
+      MoodDimensionPoint(
+        bucket: date,
+        scores: <String, double?>{
+          for (final String key in keys) key: scored?[key],
+        },
+      ),
+    );
+  }
+  return List<MoodDimensionPoint>.unmodifiable(points);
+}
+
+/// 周维度走势：`[startDate, endDate]` 覆盖到的**每个 ISO 周**一个桶。
+///
+/// 聚合口径见本段开头注释：桶内已评分那几天的均值，未评天不进分母，
+/// 整周未评 ⇒ `null`（断线）。
+List<MoodDimensionPoint> moodWeeklyDimensionPoints({
+  required Iterable<DayLogData> logs,
+  required String startDate,
+  required String endDate,
+}) {
+  final DateTime? start = parseIsoDate(startDate);
+  final DateTime? end = parseIsoDate(endDate);
+  if (start == null || end == null) {
+    throw ArgumentError('startDate / endDate 必须是 YYYY-MM-DD');
+  }
+  if (end.isBefore(start)) {
+    return const <MoodDimensionPoint>[];
+  }
+  final Map<String, DayLogData> byDate = <String, DayLogData>{
+    for (final DayLogData log in logs) log.date: log,
+  };
+  final List<String> keys = moodDimensionKeysOf(MoodPeriod.week);
+  final String firstWeek = moodWeekStartOf(startDate);
+  final String lastWeek = moodWeekStartOf(endDate);
+
+  final List<MoodDimensionPoint> points = <MoodDimensionPoint>[];
+  String weekStart = firstWeek;
+  while (true) {
+    // 一周 7 天逐日取；只把「该维度已评」的日分数累进分子/分母。
+    final List<Map<String, double?>> scoredDays = <Map<String, double?>>[
+      for (var offset = 0; offset < 7; offset++)
+        if (byDate[shiftIsoDate(weekStart, offset)] case final DayLogData log)
+          _scoresByDimensionKey(log),
+    ];
+    final Map<String, double?> scores = <String, double?>{};
+    for (final String key in keys) {
+      double sum = 0;
+      int count = 0;
+      for (final Map<String, double?> day in scoredDays) {
+        final double? value = day[key];
+        if (value == null) {
+          continue;
+        }
+        sum += value;
+        count += 1;
+      }
+      scores[key] = count == 0 ? null : sum / count;
+    }
+    points.add(MoodDimensionPoint(bucket: weekStart, scores: scores));
+    if (weekStart == lastWeek) {
+      break;
+    }
+    weekStart = shiftIsoDate(weekStart, 7);
+  }
+  return List<MoodDimensionPoint>.unmodifiable(points);
+}
+
+/// `day_log` 一行 → 5 个维度的 `{key: score}`（未评为 `null`）。
+Map<String, double?> _scoresByDimensionKey(DayLogData row) {
+  return <String, double?>{
+    for (final MoodDimensionScore score in scoreMoodDimensionsOfDayLog(row))
+      score.definition.key: score.score,
+  };
 }
 
 bool _matchesPeriod(MoodDimensionScore score, MoodPeriod? period) {

@@ -263,9 +263,14 @@ void main() {
 
     await _boot(tester, harness);
 
-    // 回填行出现在今日计划里，且带「习惯回填」来源标记。
+    // 回填行出现在今日计划里。B44 裁决 C4：网格内**不再渲染**「习惯回填」徽标，
+    // 来源改为格底配色（`slotHabitCheckin`）区分，所以这里反过来钉「不存在」。
     expect(_inDayGrid('晨跑'), findsOneWidget);
-    expect(_inPlanBlock('习惯回填'), findsOneWidget);
+    expect(
+      _inPlanBlock('习惯回填'),
+      findsNothing,
+      reason: 'B44 C4：习惯回填徽标已从网格移除，来源靠底色区分',
+    );
 
     // Task 45 · W2：行尾「删除」已移进任务详情窗（行尾只剩勾选 / 标记 / 标题 /
     // 时刻 / 字形 / 进展 / 来源徽标）。先钉住行尾确实没有删除入口。

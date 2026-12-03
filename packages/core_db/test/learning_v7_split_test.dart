@@ -114,11 +114,11 @@ void main() {
   });
 
   group('新建库（onCreate）种子按 15 分钟片插入', () {
-    test('currentSchemaVersion = 8', () {
-      expect(currentSchemaVersion, 8);
+    test('currentSchemaVersion = 9', () {
+      expect(currentSchemaVersion, 9);
     });
 
-    test('空库开三次：100 小词 100 片 / 必读 5 片、全表 105、user_version = 8', () async {
+    test('空库开三次：100 小词 100 片 / 必读 5 片、全表 105、user_version = 9', () async {
       final dir = Directory.systemTemp.createTempSync('actlog_b35_v7_fresh');
       addTearDown(() => _deleteTempDir(dir));
       final file = File('${dir.path}${Platform.pathSeparator}actlog.db');
@@ -178,7 +178,7 @@ void main() {
         final userVersion = await db
             .customSelect('PRAGMA user_version')
             .getSingle();
-        expect(userVersion.data['user_version'], 8);
+        expect(userVersion.data['user_version'], 9);
 
         await db.close();
       }
@@ -439,7 +439,7 @@ void main() {
       expect(day2.map((r) => r.data['sort_order']).toList(), <int>[0, 1]);
     });
 
-    test('升级后：user_version = 8；表数仍是 23', () async {
+    test('升级后：user_version = 9；表数仍是 23', () async {
       final file = await _buildV6Fixture();
 
       final db = ActLogDatabase(NativeDatabase(file));
@@ -449,7 +449,7 @@ void main() {
       final userVersion = await db
           .customSelect('PRAGMA user_version')
           .getSingle();
-      expect(userVersion.data['user_version'], 8);
+      expect(userVersion.data['user_version'], 9);
 
       final tables = await db
           .customSelect(
@@ -521,7 +521,7 @@ void main() {
       expect(third.sections, first.sections);
       expect(second.sessions, first.sessions);
       expect(third.sessions, first.sessions);
-      expect(second.userVersion, 8);
+      expect(second.userVersion, 9);
       expect(second.doneMinutes, first.doneMinutes);
       expect(second.sectionMinutes, first.sectionMinutes);
     });

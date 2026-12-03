@@ -9,7 +9,7 @@ import '../providers_p1.dart';
 import '../theme/app_fonts.dart';
 import '../theme/app_tokens.dart';
 
-/// 心态页（B43 / C7）。
+/// 心态页（B43 / C7，B44 / 意见 1）。
 ///
 /// 口径**只认** `packages\core_data\lib\src\mood_dimensions.dart` 的 3 + 2 结构
 /// （[moodDimensionDefs]：[MoodPeriod.day] 三维在前、[MoodPeriod.week] 两维在后），
@@ -24,12 +24,17 @@ import '../theme/app_tokens.dart';
 /// - `mood-page`（页面根，保留）
 /// - `mood-page-dim-<key>`（每个维度卡片）
 /// - `mood-page-average`（均分）
-/// - `mood-page-note`（备注内容）
+/// - `mood-page-curve-daily` / `mood-page-curve-weekly`（两组折线画布）
+/// - `mood-page-curve-daily-empty` / `mood-page-curve-weekly-empty`（各组空态）
+/// - `mood-page-legend-<dimKey>`（图例项）
+/// - `<curveKey>-yaxis` / `<curveKey>-x-first` / `<curveKey>-x-last`（坐标轴）
+///
+/// B44 起**不再渲染**「备注」与「近 30 天均分曲线」两个模块（用户意见 1）。
 class MoodPage extends ConsumerWidget {
   /// 创建心态页。
   const MoodPage({super.key});
 
-  /// 曲线窗口（天）。
+  /// 曲线窗口（天）。两组折线共用同一份区间快照。
   static const int historyDays = 30;
 
   @override
@@ -37,8 +42,9 @@ class MoodPage extends ConsumerWidget {
     final ThemeTokens tokens = context.tokens;
     final AppLocalizations t = ref.watch(appLocalizationsProvider);
     final AsyncValue<DayLogData?> logAsync = ref.watch(dayLogProvider);
-    final AsyncValue<List<MoodDayPoint>> history =
-        ref.watch(moodHistoryProvider(historyDays));
+    final AsyncValue<MoodDimensionHistory> history = ref.watch(
+      moodDimensionHistoryProvider(historyDays),
+    );
 
     return Material(
       type: MaterialType.transparency,
@@ -76,14 +82,30 @@ class MoodPage extends ConsumerWidget {
                 : _MoodBody(log: log, t: t, tokens: tokens),
           ),
           const SizedBox(height: AppTokens.gapCard),
-          _CurveSection(history: history, t: t, tokens: tokens),
+          _MoodCurveSection(
+            period: MoodPeriod.day,
+            title: '每日心态走势',
+            curveKey: 'mood-page-curve-daily',
+            history: history,
+            emptyLabel: t.moodPageCurveEmpty,
+            tokens: tokens,
+          ),
+          const SizedBox(height: AppTokens.gapCard),
+          _MoodCurveSection(
+            period: MoodPeriod.week,
+            title: '每周心态走势',
+            curveKey: 'mood-page-curve-weekly',
+            history: history,
+            emptyLabel: t.moodPageCurveEmpty,
+            tokens: tokens,
+          ),
         ],
       ),
     );
   }
 }
 
-/// 正文：3+2 维度 + 汇总 + 备注。
+/// 正文：3+2 维度 + 汇总。
 class _MoodBody extends ConsumerWidget {
   const _MoodBody({required this.log, required this.t, required this.tokens});
 
@@ -142,29 +164,6 @@ class _MoodBody extends ConsumerWidget {
               ),
             ),
           ],
-        ),
-        const SizedBox(height: AppTokens.gapSec),
-        Text(
-          t.moodPageNote,
-          style: TextStyle(
-            fontFamily: AppFonts.body,
-            fontFamilyFallback: AppFonts.bodyFallback,
-            fontSize: 11,
-            height: 1.4,
-            color: tokens.faint,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          log.moodNote.trim().isEmpty ? '—' : log.moodNote,
-          key: const ValueKey<String>('mood-page-note'),
-          style: TextStyle(
-            fontFamily: AppFonts.body,
-            fontFamilyFallback: AppFonts.bodyFallback,
-            fontSize: 13,
-            height: 1.6,
-            color: tokens.ink2,
-          ),
         ),
       ],
     );
@@ -315,16 +314,26 @@ class _DimensionCard extends StatelessWidget {
   }
 }
 
-/// 近 30 天均分曲线。
-class _CurveSection extends StatelessWidget {
-  const _CurveSection({
+/// 一组维度折线（日组 3 条线 / 周组 2 条线）。
+///
+/// 数据由 [moodDimensionHistoryProvider] 一次取回，本段只负责选组、画线与标签。
+/// 空态判定按「该组是否至少有一个桶有值」，而不是按整页是否为空 ——
+/// 刚打完日维度、周维度还没打时，日组有图、周组显示空态，这是正确行为。
+class _MoodCurveSection extends StatelessWidget {
+  const _MoodCurveSection({
+    required this.period,
+    required this.title,
+    required this.curveKey,
     required this.history,
-    required this.t,
+    required this.emptyLabel,
     required this.tokens,
   });
 
-  final AsyncValue<List<MoodDayPoint>> history;
-  final AppLocalizations t;
+  final MoodPeriod period;
+  final String title;
+  final String curveKey;
+  final AsyncValue<MoodDimensionHistory> history;
+  final String emptyLabel;
   final ThemeTokens tokens;
 
   @override
@@ -333,7 +342,7 @@ class _CurveSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        _GroupHeader(text: t.moodPageRecent30, tokens: tokens),
+        _GroupHeader(text: title, tokens: tokens),
         const SizedBox(height: 8),
         history.when(
           loading: () => const LinearProgressIndicator(),
@@ -341,29 +350,79 @@ class _CurveSection extends StatelessWidget {
             '$error',
             style: _metaStyle(tokens),
           ),
-          data: (List<MoodDayPoint> points) {
+          data: (MoodDimensionHistory data) {
+            final List<MoodDimensionPoint> points = period == MoodPeriod.day
+                ? data.daily
+                : data.weekly;
             final bool hasAny = points.any(
-              (MoodDayPoint point) => point.average != null,
+              (MoodDimensionPoint point) => point.rated,
             );
             if (!hasAny) {
               return Text(
-                t.moodPageCurveEmpty,
-                key: const ValueKey<String>('mood-page-curve-empty'),
+                emptyLabel,
+                key: ValueKey<String>('$curveKey-empty'),
                 style: _metaStyle(tokens),
               );
             }
-            return SizedBox(
-              height: 96,
-              child: CustomPaint(
-                key: const ValueKey<String>('mood-page-curve'),
-                painter: _MoodCurvePainter(
-                  points: points,
-                  lineColor: tokens.slotHabit,
-                  dotColor: tokens.accent,
-                  gridColor: tokens.hairSoft,
-                  axisColor: tokens.hair,
+            final List<MoodCurveSeries> series = _seriesFor(
+              period: period,
+              points: points,
+              tokens: tokens,
+            );
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                _CurveLegend(series: series, tokens: tokens),
+                const SizedBox(height: 6),
+                SizedBox(
+                  height: 132,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Column(
+                        key: ValueKey<String>('$curveKey-yaxis'),
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: <Widget>[
+                          // 刻度与写入面一致：0..10 共 11 档（`moodScoreMax = 10`）。
+                          for (final int tick in const <int>[10, 5, 0])
+                            Text(tick.toString(), style: _axisStyle(tokens)),
+                        ],
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: CustomPaint(
+                          key: ValueKey<String>(curveKey),
+                          painter: MoodCurvesPainter(
+                            series: series,
+                            minValue: 0,
+                            maxValue: 10,
+                            gridColor: tokens.hairSoft,
+                            axisColor: tokens.hair,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
+                const SizedBox(height: 4),
+                Row(
+                  children: <Widget>[
+                    const SizedBox(width: 28),
+                    Text(
+                      points.first.bucket,
+                      key: ValueKey<String>('$curveKey-x-first'),
+                      style: _axisStyle(tokens),
+                    ),
+                    const Spacer(),
+                    Text(
+                      points.last.bucket,
+                      key: ValueKey<String>('$curveKey-x-last'),
+                      style: _axisStyle(tokens),
+                    ),
+                  ],
+                ),
+              ],
             );
           },
         ),
@@ -372,24 +431,135 @@ class _CurveSection extends StatelessWidget {
   }
 }
 
-/// 均分折线：纵轴固定 1..5；`null` 处断开（不补零）。
-class _MoodCurvePainter extends CustomPainter {
-  const _MoodCurvePainter({
-    required this.points,
-    required this.lineColor,
-    required this.dotColor,
+/// 图例：一条线一项（颜色条 + 维度名）。
+class _CurveLegend extends StatelessWidget {
+  const _CurveLegend({required this.series, required this.tokens});
+
+  final List<MoodCurveSeries> series;
+  final ThemeTokens tokens;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 12,
+      runSpacing: 6,
+      children: <Widget>[
+        for (final MoodCurveSeries line in series)
+          Row(
+            key: ValueKey<String>('mood-page-legend-${line.dimensionKey}'),
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Container(
+                width: 10,
+                height: 3,
+                decoration: BoxDecoration(
+                  color: line.color,
+                  borderRadius: BorderRadius.circular(1.5),
+                ),
+              ),
+              const SizedBox(width: 5),
+              Text(line.label, style: _axisStyle(tokens)),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+/// 按维度把桶序列摊成一条线。
+List<MoodCurveSeries> _seriesFor({
+  required MoodPeriod period,
+  required List<MoodDimensionPoint> points,
+  required ThemeTokens tokens,
+}) {
+  final Map<String, Color> palette = _curvePalette(tokens);
+  return <MoodCurveSeries>[
+    for (final MoodDimensionDef def in moodDimensionDefs)
+      if (def.period == period)
+        MoodCurveSeries(
+          dimensionKey: def.key,
+          label: def.label,
+          color: palette[def.key] ?? tokens.accent,
+          values: <double?>[
+            for (final MoodDimensionPoint point in points) point.scoreOf(def.key),
+          ],
+        ),
+  ];
+}
+
+/// 页内配色：不改 `theme_tokens.dart`（属 A1 写集），也不给维度加第二个 token
+/// 概念；浅底用低饱和暖调、深底用同色系的提亮档，保证纸面上都能看清。
+Map<String, Color> _curvePalette(ThemeTokens tokens) {
+  final bool dark = tokens.paper.computeLuminance() < 0.5;
+  return dark ? _curvePaletteDark : _curvePaletteLight;
+}
+
+/// 浅色纸面（`paper` 亮度高）用的五条线颜色。
+const Map<String, Color> _curvePaletteLight = <String, Color>{
+  'fulfillment': Color(0xFFA9691F),
+  'efficiency': Color(0xFF3F6B5B),
+  'positiveMind': Color(0xFF4A5A82),
+  'selfEfficacy': Color(0xFF9C5A46),
+  'contribution': Color(0xFF6B6A2F),
+};
+
+/// 深色纸面用的五条线颜色（同色系提亮，避免黑底压成一片）。
+const Map<String, Color> _curvePaletteDark = <String, Color>{
+  'fulfillment': Color(0xFFD79B54),
+  'efficiency': Color(0xFF74A895),
+  'positiveMind': Color(0xFF8E9ECB),
+  'selfEfficacy': Color(0xFFD08F79),
+  'contribution': Color(0xFFB3B168),
+};
+
+/// 一条折线：维度 key + 图例文字 + 颜色 + 逐桶取值（`null` = 该桶未评，断线）。
+class MoodCurveSeries {
+  /// 创建一条折线。
+  const MoodCurveSeries({
+    required this.dimensionKey,
+    required this.label,
+    required this.color,
+    required this.values,
+  });
+
+  /// 维度 key（同 [moodDimensionDefs] 的 `key`）。
+  final String dimensionKey;
+
+  /// 图例文字。
+  final String label;
+
+  /// 线色。
+  final Color color;
+
+  /// 逐桶取值；`null` 处**断线**，不补 0。
+  final List<double?> values;
+}
+
+/// 多条折线画布：纵轴固定 [minValue]..[maxValue]，`null` 处断开。
+class MoodCurvesPainter extends CustomPainter {
+  /// 创建画布。
+  const MoodCurvesPainter({
+    required this.series,
+    required this.minValue,
+    required this.maxValue,
     required this.gridColor,
     required this.axisColor,
   });
 
-  final List<MoodDayPoint> points;
-  final Color lineColor;
-  final Color dotColor;
-  final Color gridColor;
-  final Color axisColor;
+  /// 要画的线（顺序即图例顺序）。
+  final List<MoodCurveSeries> series;
 
-  static const double _min = 1;
-  static const double _max = 5;
+  /// 纵轴下界（含）。
+  final double minValue;
+
+  /// 纵轴上界（含）。
+  final double maxValue;
+
+  /// 网格线颜色。
+  final Color gridColor;
+
+  /// 轴线颜色。
+  final Color axisColor;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -404,11 +574,12 @@ class _MoodCurvePainter extends CustomPainter {
       return;
     }
 
+    // 横向网格：0 / 5 / 10 三档，与左侧刻度一一对齐。
     final Paint grid = Paint()
       ..color = gridColor
       ..strokeWidth = 1;
-    for (var row = 0; row <= 4; row++) {
-      final double y = top + height * row / 4;
+    for (var row = 0; row <= 2; row++) {
+      final double y = top + height * row / 2;
       canvas.drawLine(Offset(left, y), Offset(right, y), grid);
     }
     canvas.drawLine(
@@ -419,38 +590,41 @@ class _MoodCurvePainter extends CustomPainter {
         ..strokeWidth = 1,
     );
 
-    final Paint line = Paint()
-      ..color = lineColor
-      ..strokeWidth = 1.6
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
-    final Paint dot = Paint()..color = dotColor;
-
-    Offset? previous;
-    for (var i = 0; i < points.length; i++) {
-      final double? value = points[i].average;
-      if (value == null) {
-        // 断开：不把「没记录」连成一条斜线。
-        previous = null;
-        continue;
+    final double span = maxValue - minValue;
+    for (final MoodCurveSeries line in series) {
+      final Paint stroke = Paint()
+        ..color = line.color
+        ..strokeWidth = 1.6
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round;
+      final Paint dot = Paint()..color = line.color;
+      final int count = line.values.length;
+      Offset? previous;
+      for (var i = 0; i < count; i++) {
+        final double? value = line.values[i];
+        if (value == null) {
+          // 断开：不把「没记录」连成一条斜线，也不补 0。
+          previous = null;
+          continue;
+        }
+        final double x = count > 1
+            ? left + width * i / (count - 1)
+            : (left + right) / 2;
+        final double ratio = span <= 0
+            ? 0
+            : (value.clamp(minValue, maxValue).toDouble() - minValue) / span;
+        final Offset current = Offset(x, top + height - ratio * height);
+        if (previous != null) {
+          canvas.drawLine(previous, current, stroke);
+        }
+        canvas.drawCircle(current, 2, dot);
+        previous = current;
       }
-      final double x = points.length > 1
-          ? left + width * i / (points.length - 1)
-          : (left + right) / 2;
-      final double ratio =
-          (value.clamp(_min, _max).toDouble() - _min) / (_max - _min);
-      final double y = top + height - ratio * height;
-      final Offset current = Offset(x, y);
-      if (previous != null) {
-        canvas.drawLine(previous, current, line);
-      }
-      canvas.drawCircle(current, 2.2, dot);
-      previous = current;
     }
   }
 
   @override
-  bool shouldRepaint(_MoodCurvePainter oldDelegate) => true;
+  bool shouldRepaint(MoodCurvesPainter oldDelegate) => true;
 }
 
 TextStyle _metaStyle(ThemeTokens tokens) => TextStyle(
@@ -458,5 +632,13 @@ TextStyle _metaStyle(ThemeTokens tokens) => TextStyle(
   fontFamilyFallback: AppFonts.bodyFallback,
   fontSize: 12,
   height: 1.5,
+  color: tokens.meta,
+);
+
+TextStyle _axisStyle(ThemeTokens tokens) => TextStyle(
+  fontFamily: AppFonts.mono,
+  fontFamilyFallback: AppFonts.bodyFallback,
+  fontSize: 10,
+  height: 1.2,
   color: tokens.meta,
 );

@@ -119,6 +119,18 @@ class LearningStudyView extends ConsumerWidget {
     final LearningMaterialData? material = _findMaterial(materials, materialId);
 
     return <Widget>[
+      // 学习计时闸（B44 / A2）：进入本节即起表，停留超阈值自动回填一条
+      // 学习记录。key 带节 id ⇒ 换节时旧闸先 dispose（补一次判定），
+      // 新闸随后 initState 重新起表，天然是「每节一个计时器」。
+      _LearningSessionGate(
+        key: ValueKey<String>(
+          'learning-session-${plan?.id ?? page.planId ?? ''}-${sections[index].sectionId}',
+        ),
+        planId: plan?.id ?? page.planId ?? '',
+        materialId: materialId,
+        sectionId: sections[index].sectionId,
+        title: material?.title ?? '',
+      ),
       _StudyProgressHeader(
         l10n: l10n,
         materialTitle: material?.title ?? '',
@@ -150,7 +162,12 @@ class LearningStudyView extends ConsumerWidget {
         const SizedBox(height: AppTokens.gapCard),
         // 「标记本节已学」只在有真计划时出现（`plan != null` 即证明 planId /
         // materialId 归属成立），异常不冒到 UI 层。
-        _MarkSectionDone(plan: plan, section: sections[index]),
+        _MarkSectionDone(
+          plan: plan,
+          section: sections[index],
+          materialId: materialId,
+          materialTitle: material?.title ?? '',
+        ),
       ],
       const SizedBox(height: AppTokens.gapCard),
       Row(
@@ -512,11 +529,23 @@ class _StudySectionCard extends StatelessWidget {
 }
 
 /// 「标记本节已学」/ 已学回执（B36 W1 从当前节卡片里搬出来）。
+///
+/// B44 / A2 起，点这个按钮同时做两件事：**先回填一条学习记录**（时间轴可见），
+/// 再走原有的 `markSectionDone`（分节进度置 done）。顺序不能反 ——
+/// 仓储写库都是异步的，若先置 done，视图可能先重建出「已学」回执、
+/// 而回填那条还没落库，用户会以为没生效。
 class _MarkSectionDone extends ConsumerWidget {
-  const _MarkSectionDone({required this.plan, required this.section});
+  const _MarkSectionDone({
+    required this.plan,
+    required this.section,
+    required this.materialId,
+    required this.materialTitle,
+  });
 
   final LearningPlanData plan;
   final LearningSectionProgress section;
+  final String materialId;
+  final String materialTitle;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -541,15 +570,143 @@ class _MarkSectionDone extends ConsumerWidget {
       child: TextButton(
         key: const ValueKey<String>('learning-study-mark-done'),
         style: learningTextButtonStyle(context, active: true),
-        onPressed: () => unawaited(
-          repo.markSectionDone(
-            planId: plan.id,
-            sectionId: section.sectionId,
-            day: ref.read(todayProvider),
-          ),
-        ),
+        onPressed: () {
+          final DateTime now = ref.read(learningStudyClockProvider)();
+          final LearningStudyTimer timer = ref.read(
+            learningStudyTimerProvider,
+          );
+          // 计时起点可能不存在（直接点按钮、闸还没建）：退回「现在」，
+          // 这样回填行至少是一段有意义的零长度记录。
+          final DateTime startedAt =
+              timer.startOf(
+                planId: plan.id,
+                materialId: materialId,
+                sectionId: section.sectionId,
+              ) ??
+              now;
+          unawaited(
+            ref
+                .read(learningBackfillWriterProvider)
+                .write(
+                  startedAt: startedAt,
+                  at: now,
+                  materialId: materialId,
+                  sectionId: section.sectionId,
+                  title: materialTitle,
+                ),
+          );
+          unawaited(
+            repo.markSectionDone(
+              planId: plan.id,
+              sectionId: section.sectionId,
+              day: ref.read(todayProvider),
+            ),
+          );
+        },
         child: Text(l10n.learningMarkSectionLearned),
       ),
     );
   }
+}
+
+/// 学习计时闸：本节停留在屏幕上的这段时间里，负责「待够阈值 ⇒ 回填」。
+///
+/// 它**不渲染任何东西**（`SizedBox.shrink`）：只是一个挂在节内容里的
+/// 生命周期锚点。放在视图里而不是 `LearningPageController` 里，是因为
+/// 「这一节真的被打开了」只有视图解析完之后才知道（`studyNow` 只给计划 id，
+/// 具体落在哪一节要等库里进度算出来），而「离开这一节」正好等于 widget
+/// dispose —— AC5 要求的两处判定都由这一层自然满足。
+class _LearningSessionGate extends ConsumerStatefulWidget {
+  const _LearningSessionGate({
+    super.key,
+    required this.planId,
+    required this.materialId,
+    required this.sectionId,
+    required this.title,
+  });
+
+  final String planId;
+  final String materialId;
+  final String sectionId;
+  final String title;
+
+  @override
+  ConsumerState<_LearningSessionGate> createState() =>
+      _LearningSessionGateState();
+}
+
+class _LearningSessionGateState extends ConsumerState<_LearningSessionGate> {
+  late final DateTime Function() _clock;
+  late final LearningStudyTimer _timer;
+  late final LearningBackfillWriter _writer;
+
+  Timer? _ticker;
+
+  /// 本节已经判定过（写过或试过写）；避免每秒重复落库。
+  bool _settled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // 三个依赖全部在这里抓成字段：dispose 之后 widget 已失效，
+    // 不能再通过 `ref` 读 provider（虽然本 state 的 ref 仍可用，
+    // 但提前取好语义更清楚，也不依赖框架实现细节）。
+    _clock = ref.read(learningStudyClockProvider);
+    _timer = ref.read(learningStudyTimerProvider);
+    _writer = ref.read(learningBackfillWriterProvider);
+    // `start` 是 putIfAbsent 语义：视图重建（上游流重发、主题切换）
+    // 不会把已经走过的秒数清零。
+    _timer.start(
+      planId: widget.planId,
+      materialId: widget.materialId,
+      sectionId: widget.sectionId,
+      at: _clock(),
+    );
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _check());
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    _ticker = null;
+    // 离开这一节也做一次判定（AC5）：待够时间却一直没被 tick 抓到的，
+    // 在卸载时补写。
+    _check();
+    super.dispose();
+  }
+
+  /// 判定一次：待够且标题可用就写一行；写成功 / 写过之后不再重复。
+  void _check() {
+    if (_settled) {
+      return;
+    }
+    final DateTime? startedAt = _timer.startOf(
+      planId: widget.planId,
+      materialId: widget.materialId,
+      sectionId: widget.sectionId,
+    );
+    if (startedAt == null) {
+      return;
+    }
+    final DateTime now = _clock();
+    // **严格大于**阈值：正好 60 秒不算，口径写死在这里，
+    // 测试与界面读的是同一个常量。
+    if (now.difference(startedAt).inSeconds <=
+        learningStudyBackfillThresholdSeconds) {
+      return;
+    }
+    _settled = true;
+    unawaited(
+      _writer.write(
+        startedAt: startedAt,
+        at: now,
+        materialId: widget.materialId,
+        sectionId: widget.sectionId,
+        title: widget.title,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }
