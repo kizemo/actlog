@@ -9,9 +9,9 @@
 //   * 分类「行动日志」sort_order = 3、未归档；
 //   * 资料标题逐字与讲义 H1 一致，`source` 是 `asset:` 资源路径（不是本机绝对
 //     路径、也不是下载地址），`source_url` 为 NULL（随包分发不联网）；
-//   * 5 个分节标题**逐字**（第三条里是 ASCII 直引号 `U+0022`），各 12 分钟、
-//     sort_order 1..5；
-//   * 计划 weekday_mask = 21（周一/周三/周五）、daily_minutes = 12、
+//   * 5 个分节标题**逐字**（第三条里是 ASCII 直引号 `U+0022`），各 15 分钟、
+//     sort_order 1..5（B45 起由 12 提到 15，与扩写后的正文匹配）；
+//   * 计划 weekday_mask = 21（周一/周三/周五）、daily_minutes = 15、
 //     start_day = 2026-01-05、status = 'active'；
 //   * 幂等：重复调用不新增行、不覆盖用户改过的字段。
 //
@@ -75,7 +75,7 @@ void main() {
         row.read<String>('source'),
         'asset:assets/learning/actlog_guide.md',
       );
-      expect(row.read<int>('total_minutes'), 60);
+      expect(row.read<int>('total_minutes'), 75);
       expect(row.read<int>('archived'), 0);
       expect(row.read<int>('sort_order'), 1);
       expect(row.read<String?>('source_url'), isNull);
@@ -83,7 +83,7 @@ void main() {
   });
 
   group('5 个分节', () {
-    test('id / 标题逐字 / 每节 12 分钟 / sort_order 1..5', () async {
+    test('id / 标题逐字 / 每节 15 分钟 / sort_order 1..5', () async {
       final List<QueryRow> rows = await db
           .customSelect(
             'SELECT id, title, minutes, sort_order FROM learning_section '
@@ -101,7 +101,7 @@ void main() {
           '$learningSeedActlogSectionIdPrefix${i + 1}',
         );
         expect(rows[i].read<String>('title'), learningSeedActlogGuideSections[i]);
-        expect(rows[i].read<int>('minutes'), 12);
+        expect(rows[i].read<int>('minutes'), 15);
         expect(rows[i].read<int>('sort_order'), i + 1);
       }
       // 第三条必须是 ASCII 直引号（换成中文引号正文就取不到）。
@@ -115,7 +115,7 @@ void main() {
   });
 
   group('学习计划', () {
-    test('每周一/三/五、每天 12 分钟、起始日 2026-01-05、生效中', () async {
+    test('每周一/三/五、每天 15 分钟、起始日 2026-01-05、生效中', () async {
       final QueryRow row = await one(
         'SELECT material_id, weekday_mask, daily_minutes, start_day, status '
         'FROM learning_plan WHERE id = ?',
@@ -123,7 +123,7 @@ void main() {
       );
       expect(row.read<String>('material_id'), learningSeedMaterialActlogGuideId);
       expect(row.read<int>('weekday_mask'), 21);
-      expect(row.read<int>('daily_minutes'), 12);
+      expect(row.read<int>('daily_minutes'), 15);
       expect(row.read<String>('start_day'), '2026-01-05');
       expect(row.read<String>('status'), 'active');
     });

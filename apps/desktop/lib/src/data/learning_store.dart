@@ -200,6 +200,14 @@ final learningStudyClockProvider = Provider<DateTime Function()>(
 /// 学习时长阈值：进入某节后**严格超过**该秒数才算「学过」。
 const int learningStudyBackfillThresholdSeconds = 60;
 
+/// 回填时段的**下限**分钟数（B45 · D-45-a）。
+///
+/// 用户原话：「回填学习记录，起始时长应为 15 分钟（1 节 15 分钟）」。
+/// 旧的写入口径是「实际停留多久就写多久」，停留 60 秒只得到 1–2 分钟的时段，
+/// 时间轴上看不出「我学过这一节」。15 分钟是**下限而不是固定值**：真的学了
+/// 25 分钟就保留 25 分钟，不压缩用户真实投入的时间。
+const int learningBackfillDefaultMinutes = 15;
+
 /// 每节的计时起点登记表（内存态，`docs/b44-plan.md` AC5 允许）。
 ///
 /// 刻意做成**普通可变对象**而不是 `Notifier`：它既不需要被 `watch`
@@ -261,29 +269,45 @@ final class LearningBackfillWriter {
   final Ref _ref;
 
   /// 写入一条学习记录；`title` 为空或时间倒退时静默跳过（返回 null）。
+  ///
+  /// `sectionMinutes` 是该节标称时长，用作时段的**下限**（B45 · D-45-a）：
+  /// 实际停留 60 秒也至少记 [learningBackfillDefaultMinutes] 分钟；
+  /// 真的学了更久则保留真实投入。为 null 时退回默认下限。
   Future<String?> write({
     required DateTime startedAt,
     required DateTime at,
     required String materialId,
     required String sectionId,
     required String title,
+    int? sectionMinutes,
   }) async {
     final String trimmed = title.trim();
     if (trimmed.isEmpty) {
       return null;
     }
     final DateTime start = at.isBefore(startedAt) ? at : startedAt;
+    final int startMinute = _minuteOf(start);
+    final int minSpan = sectionMinutes ?? learningBackfillDefaultMinutes;
+    final int actual = _minuteOf(at);
+    // 不低于下限，也不把用户真实投入压缩回来。
+    final int endMinute = _clampMinute(
+      actual > startMinute + minSpan ? actual : startMinute + minSpan,
+    );
     return _ref.read(repositoriesProvider).planItem.createLearningBackfill(
       date: _ref.read(todayProvider),
       materialId: materialId,
       sectionId: sectionId,
       title: trimmed,
-      plannedStart: _minuteOf(start),
-      plannedEnd: _minuteOf(at),
+      plannedStart: startMinute,
+      plannedEnd: endMinute,
     );
   }
 
   static int _minuteOf(DateTime at) => at.hour * 60 + at.minute;
+
+  /// 当日分钟数上限收口（23:59）。`end <= start` 由
+  /// `createLearningBackfill` 的顺延兜底处理，这一层不重复实现。
+  static int _clampMinute(int minute) => minute > 1439 ? 1439 : minute;
 }
 
 /// 全应用共享一份回填写入器。

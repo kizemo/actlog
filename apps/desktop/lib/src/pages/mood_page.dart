@@ -472,7 +472,7 @@ List<MoodCurveSeries> _seriesFor({
   required List<MoodDimensionPoint> points,
   required ThemeTokens tokens,
 }) {
-  final Map<String, Color> palette = _curvePalette(tokens);
+  final Map<String, Color> palette = moodCurvePalette(tokens);
   return <MoodCurveSeries>[
     for (final MoodDimensionDef def in moodDimensionDefs)
       if (def.period == period)
@@ -489,25 +489,33 @@ List<MoodCurveSeries> _seriesFor({
 
 /// 页内配色：不改 `theme_tokens.dart`（属 A1 写集），也不给维度加第二个 token
 /// 概念；浅底用低饱和暖调、深底用同色系的提亮档，保证纸面上都能看清。
-Map<String, Color> _curvePalette(ThemeTokens tokens) {
+///
+/// 三个标识符**公开**（B45 · D-45-e）：色板判据要能被测试直接断言
+/// 「五条线两两不同」「positiveMind 与 efficiency 色相差 ≥90°」，
+/// 私有常量只能靠渲染像素推断，判据不硬。
+Map<String, Color> moodCurvePalette(ThemeTokens tokens) {
   final bool dark = tokens.paper.computeLuminance() < 0.5;
-  return dark ? _curvePaletteDark : _curvePaletteLight;
+  return dark ? moodCurvePaletteDark : moodCurvePaletteLight;
 }
 
 /// 浅色纸面（`paper` 亮度高）用的五条线颜色。
-const Map<String, Color> _curvePaletteLight = <String, Color>{
+///
+/// `positiveMind` 由蓝灰 `0xFF4A5A82` 改紫（B45 · D-45-e）：原色与
+/// `efficiency` 的墨绿在色相上只差约 60°，五条线里最容易被看混的一对。
+/// 紫色约 271°，与 `efficiency`（约 158°）拉开 ≥90°。
+const Map<String, Color> moodCurvePaletteLight = <String, Color>{
   'fulfillment': Color(0xFFA9691F),
   'efficiency': Color(0xFF3F6B5B),
-  'positiveMind': Color(0xFF4A5A82),
+  'positiveMind': Color(0xFF7A4FA3),
   'selfEfficacy': Color(0xFF9C5A46),
   'contribution': Color(0xFF6B6A2F),
 };
 
 /// 深色纸面用的五条线颜色（同色系提亮，避免黑底压成一片）。
-const Map<String, Color> _curvePaletteDark = <String, Color>{
+const Map<String, Color> moodCurvePaletteDark = <String, Color>{
   'fulfillment': Color(0xFFD79B54),
   'efficiency': Color(0xFF74A895),
-  'positiveMind': Color(0xFF8E9ECB),
+  'positiveMind': Color(0xFFB78FE0),
   'selfEfficacy': Color(0xFFD08F79),
   'contribution': Color(0xFFB3B168),
 };

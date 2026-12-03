@@ -41,8 +41,8 @@ void main() {
       );
     });
 
-    test('67 条插值方法登记在方法表里', () {
-      expect(L10nKeys.byMethod.length, 67);
+    test('68 条插值方法登记在方法表里', () {
+      expect(L10nKeys.byMethod.length, 68);
       expect(L10nKeys.byMethod.keys.toSet(), <String>{
         // 既有 6 条（domain 4 + calendar 2）
         'hoursCount',
@@ -64,6 +64,8 @@ void main() {
         'timelineHoverNote',
         'timelineHoverState',
         'timelineHoverLevel',
+        // B45 · D-45-b：学习条悬停的进度行
+        'timelineHoverLearningProgress',
         // today 11 条
         'todayTimeSet',
         'todayDateLabel',
@@ -123,13 +125,13 @@ void main() {
       });
     });
 
-    test('全部键值不重复（739 + 6 + 67 = 812）', () {
+    test('全部键值不重复（751 + 6 + 68 = 825）', () {
       final Set<String> all = <String>{
         ...L10nKeys.byGetter.values,
         ...L10nKeys.byListGetter.values,
         ...L10nKeys.byMethod.values,
       };
-      expect(all.length, 824);
+      expect(all.length, 825);
     });
 
     test('键一律 kebab-case（小写字母数字，单横线分隔）', () {
@@ -602,6 +604,10 @@ void main() {
       expect(AppLocalizations.zh.timelineHoverNote('推进中'), '进展：推进中');
       expect(AppLocalizations.zh.timelineHoverState('已排'), '状态：已排');
       expect(AppLocalizations.zh.timelineHoverLevel('高'), '级别：高');
+      expect(
+        AppLocalizations.zh.timelineHoverLearningProgress(2, 5, 1),
+        '第2节 / 共5节 · 已完成1节',
+      );
 
       // ---- today（11） ----
       expect(AppLocalizations.zh.todayTimeSet('09:00'), '时间 · 09:00');
@@ -740,6 +746,8 @@ void main() {
                 l.timelineHoverState('已排'),
             'timelineHoverLevel': (AppLocalizations l) =>
                 l.timelineHoverLevel('高'),
+            'timelineHoverLearningProgress': (AppLocalizations l) =>
+                l.timelineHoverLearningProgress(2, 5, 1),
             'todayTimeSet': (AppLocalizations l) => l.todayTimeSet('09:00'),
             'todayDateLabel': (AppLocalizations l) => l.todayDateLabel('3月5日'),
             'todayDateChipA11y': (AppLocalizations l) =>
@@ -802,7 +810,7 @@ void main() {
             'dialogPoolScheduled': (AppLocalizations l) =>
                 l.dialogPoolScheduled('09:00'),
           };
-      expect(newReaders.length, 47);
+      expect(newReaders.length, 48);
       for (final MapEntry<String, String Function(AppLocalizations)> entry
           in newReaders.entries) {
         expect(

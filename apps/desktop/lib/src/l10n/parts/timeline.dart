@@ -175,6 +175,11 @@ abstract class TimelineL10n {
   /// 悬停卡片：级别行。
   String timelineHoverLevel(String level);
 
+  /// 悬停卡片：学习行进度行（B45 · D-45-b）。
+  ///
+  /// `current` / `total` 是分节序号与总数，`done` 是已完成节数。
+  String timelineHoverLearningProgress(int current, int total, int done);
+
   /// 待办行的日期前缀（如「截止」）。
   String get timelineTodoDueLabel;
 
@@ -377,6 +382,10 @@ mixin TimelineZhL10n implements TimelineL10n {
   String timelineHoverLevel(String level) => '级别：$level';
 
   @override
+  String timelineHoverLearningProgress(int current, int total, int done) =>
+      '第$current节 / 共$total节 · 已完成$done节';
+
+  @override
   String get timelineTodoDueLabel => '截止';
 
   @override
@@ -525,6 +534,10 @@ mixin TimelineEnL10n implements TimelineL10n {
 
   @override
   String timelineHoverLevel(String level) => 'Level: $level';
+
+  @override
+  String timelineHoverLearningProgress(int current, int total, int done) =>
+      'Section $current of $total · $done completed';
 
   @override
   String get timelineTodoDueLabel => 'Due';

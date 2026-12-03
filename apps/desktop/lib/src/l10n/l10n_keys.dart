@@ -956,6 +956,10 @@ abstract final class L10nKeys {
   /// 悬停卡片：级别行。
   static const String timelineHoverLevel = 'timeline-hover-level';
 
+  /// 悬停卡片：学习行进度行（B45 · D-45-b）。
+  static const String timelineHoverLearningProgress =
+      'timeline-hover-learning-progress';
+
   /// 待办行的日期前缀（如「截止」）。
   static const String timelineTodoDueLabel = 'timeline-todo-due-label';
 
@@ -3586,6 +3590,7 @@ abstract final class L10nKeys {
     'timelineHoverNote': timelineHoverNote,
     'timelineHoverState': timelineHoverState,
     'timelineHoverLevel': timelineHoverLevel,
+    'timelineHoverLearningProgress': timelineHoverLearningProgress,
     // today 11 条（Task 63 轮二）
     'todayTimeSet': todayTimeSet,
     'todayDateLabel': todayDateLabel,

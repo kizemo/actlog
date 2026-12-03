@@ -5,7 +5,8 @@
 // 锁五件事（`docs/b44-plan.md` §5 AC1–AC5）：
 //  1. 今日右轨多一块「学习计划」：每行 = 学习内容标题 + 「学习」按钮；
 //  2. 点「学习」⇒ `studyNow`（切到学习页并定位）+ 壳层导航切到 `learning`；
-//  3. 学习页停留**严格超过** 60 秒 ⇒ 自动回填一行（59 秒不得写）；
+//  3. 学习页停留**严格超过** 60 秒 ⇒ 自动回填一行（59 秒不得写；
+//     B45 · D-45-a 起回填时段有 15 分钟下限，故 end 是 540+15）；
 //  4. 点「标记本节已学完」⇒ 立即回填一行；
 //  5. 同一节回填幂等：自动回填后再离开页面，仍只有一行。
 //
@@ -293,7 +294,8 @@ void main() {
     expect(rows.single.read<String>('title'), title);
     expect(rows.single.read<String>('status'), PlanStatus.done.code);
     expect(rows.single.read<int>('planned_start'), 540);
-    expect(rows.single.read<int>('planned_end'), 541);
+    // B45 · D-45-a：时段有 15 分钟下限，61 秒也至少占到 540+15=555。
+    expect(rows.single.read<int>('planned_end'), 555);
 
     await _flushTimers(tester);
 
@@ -320,7 +322,7 @@ void main() {
     final List<QueryRow> rows = await _rowsOf(tester, harness, 'sec-1');
     expect(rows, hasLength(1), reason: '标记已学完必须立刻回填');
     expect(rows.single.read<String>('title'), title);
-    expect(rows.single.read<int>('planned_end'), 542);
+    expect(rows.single.read<int>('planned_end'), 555);
 
     // 分节进度照旧置 done（回填不替代原有标记）。
     final List<LearningSectionProgress>? progress = await tester.runAsync(

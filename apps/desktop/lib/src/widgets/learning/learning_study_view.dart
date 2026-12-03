@@ -130,6 +130,7 @@ class LearningStudyView extends ConsumerWidget {
         materialId: materialId,
         sectionId: sections[index].sectionId,
         title: material?.title ?? '',
+        sectionMinutes: sections[index].minutes,
       ),
       _StudyProgressHeader(
         l10n: l10n,
@@ -593,6 +594,7 @@ class _MarkSectionDone extends ConsumerWidget {
                   materialId: materialId,
                   sectionId: section.sectionId,
                   title: materialTitle,
+                  sectionMinutes: section.minutes,
                 ),
           );
           unawaited(
@@ -623,12 +625,16 @@ class _LearningSessionGate extends ConsumerStatefulWidget {
     required this.materialId,
     required this.sectionId,
     required this.title,
+    required this.sectionMinutes,
   });
 
   final String planId;
   final String materialId;
   final String sectionId;
   final String title;
+
+  /// 本节标称时长，作为回填时段的**下限**（B45 · D-45-a）。
+  final int sectionMinutes;
 
   @override
   ConsumerState<_LearningSessionGate> createState() =>
@@ -703,6 +709,7 @@ class _LearningSessionGateState extends ConsumerState<_LearningSessionGate> {
         materialId: widget.materialId,
         sectionId: widget.sectionId,
         title: widget.title,
+        sectionMinutes: widget.sectionMinutes,
       ),
     );
   }

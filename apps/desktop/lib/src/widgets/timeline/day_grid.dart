@@ -17,6 +17,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/learning_store.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../../providers_p1.dart';
@@ -1138,9 +1139,78 @@ class _DayGridState extends ConsumerState<DayGrid> {
       note: row?.resultNote ?? '',
       stateLabel: stateLabelOfSlotKind(entry.kind, localizations: l10n),
       levelLabel: _levelLabelOf(quadrant, l10n),
+      progressLabel: _learningProgressLabel(entry, l10n),
       showNote: !_minimal,
       child: child,
     );
+  }
+
+  /// 学习行浮窗的进度串（B45 · D-45-b）：`第x节 / 共y节 · 已完成z节`。
+  ///
+  /// 任一环节取不到就返回 null —— 卡片回落成「课程名 + 原有各行」，
+  /// 而不是显示一行半成品或 0 值。
+  ///
+  /// 取数路径刻意**全走已解析缓存**（`asData?.value`），不碰
+  /// `StreamProvider.future`：后者在 widget 测试里会挂死。
+  String? _learningProgressLabel(GridEntry entry, AppLocalizations l10n) {
+    if (entry.origin != GridOrigin.learning) {
+      return null;
+    }
+    final String? originRef = _rowOf(entry.id)?.originRef;
+    if (originRef == null) {
+      return null;
+    }
+    // 形如 `learning:<materialId>:<sectionId>`；sectionId 自身可能含冒号，
+    // 所以只切前两段，余下整段还原。
+    final List<String> parts = originRef.split(':');
+    if (parts.length < 3) {
+      return null;
+    }
+    final String materialId = parts[1];
+    final String sectionId = parts.sublist(2).join(':');
+    final plans = ref
+        .watch(learningActivePlansProvider)
+        .asData
+        ?.value;
+    if (plans == null) {
+      return null;
+    }
+    String? planId;
+    for (final plan in plans) {
+      if (plan.materialId == materialId) {
+        planId = plan.id;
+        break;
+      }
+    }
+    if (planId == null) {
+      return null;
+    }
+    final progress = ref
+        .watch(
+          learningSectionProgressProvider((
+            planId: planId,
+            materialId: materialId,
+          )),
+        )
+        .asData
+        ?.value;
+    if (progress == null || progress.isEmpty) {
+      return null;
+    }
+    int done = 0;
+    int? current;
+    for (final section in progress) {
+      if (section.done) {
+        done++;
+      }
+      if (section.sectionId == sectionId) {
+        current = section.sortOrder;
+      }
+    }
+    if (current == null) {
+      return null;
+    }
+    return l10n.timelineHoverLearningProgress(current, progress.length, done);
   }
 
   /// 悬停浮窗「级别」行的文案。

@@ -197,10 +197,10 @@ const String learningSeedMaterialActlogGuideSource =
 
 /// 源文章的 sha256（与 `docs/learning/actlog_guide.md` 逐字节一致时成立）。
 const String learningSeedActlogGuideSha256 =
-    '97400333F23B3D2AEB06149B078A9DE3895DF8AECDBCA8680F84CE674C8B1D9B';
+    'D544617EB2509CDCDA5E4D038CFBBBEC7DEC16A6233738EDB247073E07B0F156';
 
 /// 源文章的字节数（与 sha256 同期核对）。
-const int learningSeedActlogGuideBytes = 14138;
+const int learningSeedActlogGuideBytes = 31054;
 
 /// 第二份学习资源的分节标题（源文章 5 个 `## ` 行，逐字）。
 ///
@@ -215,12 +215,30 @@ const List<String> learningSeedActlogGuideSections = <String>[
 ];
 
 /// 第二份学习资源每节的预计时长（分钟）。
-const int learningSeedActlogGuideSectionMinutes = 12;
+const int learningSeedActlogGuideSectionMinutes = 15;
+
+/// B43 那版每节的时长（分钟）。
+///
+/// **只作为 D-45-d 定向补写的旧值守卫**，不参与任何新写入：库里的值逐字
+/// 等于它才说明这行还是种子原值（没被用户改过），才允许更新。
+const int learningSeedActlogGuideLegacySectionMinutes = 12;
+
+/// B43 那版的分节标题（`lsec-seed-actlog-2` … `-5`）。
+///
+/// 同上是**旧值守卫**：第 1 节标题两版相同，所以不在表里；这 4 条逐字等于
+/// 库里的值才更新。用户改过任何一个字 ⇒ 不命中 ⇒ 原样不动。
+const Map<String, String> learningSeedActlogGuideLegacySectionTitles =
+    <String, String>{
+      'lsec-seed-actlog-2': '二、日志页：把今天摊开来看',
+      'lsec-seed-actlog-3': '三、习惯与待办：让"做了"留下证据',
+      'lsec-seed-actlog-4': '四、目标与时间：把"想做"拆到今天',
+      'lsec-seed-actlog-5': '五、心态与学习：两条容易被跳过的线',
+    };
 
 /// 第二份学习资源的分节 id 前缀（`lsec-seed-actlog-1` … `-5`，1 基）。
 const String learningSeedActlogSectionIdPrefix = 'lsec-seed-actlog-';
 
-/// 第二份学习资源的时长聚合缓存（5 节 × 12 分钟 = 60）。
+/// 第二份学习资源的时长聚合缓存（5 节 × 15 分钟 = 75）。
 const int learningSeedActlogGuideTotalMinutes =
     learningSeedActlogGuideSectionMinutes * 5;
 
@@ -234,7 +252,7 @@ const String learningSeedActlogPlanId = 'lplan-seed-actlog';
 const int learningSeedActlogPlanWeekdayMask = 21;
 
 /// 计划的每天投入分钟数（正好一节）。
-const int learningSeedActlogPlanDailyMinutes = 12;
+const int learningSeedActlogPlanDailyMinutes = 15;
 
 /// 计划的起始日：2026-01-05（**周一**，固定值 ⇒ 种子可复现）。
 const String learningSeedActlogPlanStartDay = '2026-01-05';
@@ -384,6 +402,65 @@ Future<void> seedLearningModule(ActLogDatabase db) async {
         learningSeedActlogPlanStartDay,
         learningSeedTimestamp,
         learningSeedTimestamp,
+      ],
+    );
+
+    // ---- B45 · D-45-d：存量库受控定向补写 -------------------------------------
+    // B43 已经把 actlog 资料的种子行写进老库（12 分钟 / 旧分节标题），
+    // 上面的 `INSERT OR IGNORE` 对它们不生效 ⇒ 旧库里标题与时长仍是 B43 那版，
+    // 而正文已经换成 B45 的新结构 ⇒ 正文按分节标题逐字匹配取不到，学习页空白。
+    //
+    // 这里做**受控定向 UPDATE**，判据是「固定 seed id + 当前值逐字等于已知旧
+    // 种子值」两个条件同时成立。用户改过任何一个字或一个数字 ⇒ 条件不命中 ⇒
+    // 该行原样不动。只碰 title / minutes / total_minutes / daily_minutes 四列，
+    // 不碰 `learning_session` 历史，不碰非 seed 行；也不 bump `updated_at`
+    // （沿用上面 source_url 补写那段的先例，改动面最小）。
+    for (final entry in learningSeedActlogGuideLegacySectionTitles.entries) {
+      final sectionNo = int.parse(
+        entry.key.substring(learningSeedActlogSectionIdPrefix.length),
+      );
+      await db.customStatement(
+        'UPDATE learning_section SET title = ? WHERE id = ? AND title = ?',
+        <Object?>[
+          learningSeedActlogGuideSections[sectionNo - 1],
+          entry.key,
+          entry.value,
+        ],
+      );
+    }
+
+    for (
+      var sectionNo = 1;
+      sectionNo <= learningSeedActlogGuideSections.length;
+      sectionNo++
+    ) {
+      await db.customStatement(
+        'UPDATE learning_section SET minutes = ? WHERE id = ? AND minutes = ?',
+        <Object?>[
+          learningSeedActlogGuideSectionMinutes,
+          '$learningSeedActlogSectionIdPrefix$sectionNo',
+          learningSeedActlogGuideLegacySectionMinutes,
+        ],
+      );
+    }
+
+    await db.customStatement(
+      'UPDATE learning_material SET total_minutes = ? '
+      'WHERE id = ? AND total_minutes = ?',
+      <Object?>[
+        learningSeedActlogGuideTotalMinutes,
+        learningSeedMaterialActlogGuideId,
+        learningSeedActlogGuideLegacySectionMinutes * 5,
+      ],
+    );
+
+    await db.customStatement(
+      'UPDATE learning_plan SET daily_minutes = ? '
+      'WHERE id = ? AND daily_minutes = ?',
+      <Object?>[
+        learningSeedActlogPlanDailyMinutes,
+        learningSeedActlogPlanId,
+        learningSeedActlogGuideLegacySectionMinutes,
       ],
     );
   });

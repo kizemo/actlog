@@ -94,6 +94,7 @@ class SlotHoverCard extends StatefulWidget {
     this.note = '',
     this.stateLabel,
     this.levelLabel,
+    this.progressLabel,
     this.showNote = true,
     super.key,
   });
@@ -121,6 +122,12 @@ class SlotHoverCard extends StatefulWidget {
 
   /// 是否显示进展行 —— 极简模式下为假（见 `DayGrid.minimal`）。
   final bool showNote;
+
+  /// 学习行专用的进度串（B45 · D-45-b）：`第x节 / 共y节 · 已完成z节`。
+  ///
+  /// 已由调用方本地化好；null 或空串时不渲染该行 —— 非学习行、以及进度
+  /// 取不到的学习行都走这条回落路径，卡片仍是「课程名 + 原有各行」。
+  final String? progressLabel;
 
   /// 锚点子树（条目正文）。
   final Widget child;
@@ -434,6 +441,10 @@ class _SlotHoverCardState extends State<SlotHoverCard> {
         style: TextStyle(fontSize: 14, height: 1.3, color: t.ink),
       ),
     ];
+    final String? progressLabel = widget.progressLabel;
+    if (progressLabel != null && progressLabel.isNotEmpty) {
+      lines.add(_metaLine('slot-hover-card-progress', progressLabel, t));
+    }
     if (widget.detail.isNotEmpty) {
       lines.add(
         _metaLine(
