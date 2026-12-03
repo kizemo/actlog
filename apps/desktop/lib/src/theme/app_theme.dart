@@ -12,8 +12,10 @@ import 'density_profile.dart';
 /// 里显式引用 [ThemeTokens]（`context.tokens.<字段>`）—— 这样 token 口径只有一处。
 ///
 /// 两档的装配策略（Task 41）：
-/// - **浅色**：`ColorScheme.fromSeed` 后只覆盖既有 24 个 slot，其余走 seed 派生
-///   ⇒ 渲染逐字节等于改造前；
+/// - **浅色**：`ColorScheme.fromSeed` 后只覆盖既有 24 个 slot，其余走 seed 派生；
+///   `ThemeData` 的亮度敏感字段自 B50 起与深色档同组钉死（见 `_buildLight` 内注）。
+///   唯一有意改变的默认渲染是 `hover/focus/highlight/splash` 由 `black@α`
+///   改为 `ink@α`，以及 `canvasColor` 由 `grey[50]` 改为 `paper`；
 /// - **深色**：47 个 `ColorScheme` 现役字段**全部钉死**（设计文档 §3.3），
 ///   再显式给定 `ThemeData` 的亮度敏感字段（§3.4）⇒ 不留任何 seed 派生的
 ///   「半深半浅」缺口。3 个已废弃的 `ColorScheme` 字段
@@ -73,8 +75,36 @@ class AppTheme {
     final base = ThemeData(useMaterial3: true, colorScheme: scheme);
     return base.copyWith(
       textTheme: _textTheme(base.textTheme, density, tokens),
-      dividerColor: tokens.hair,
+      // --- 底色 ---
+      canvasColor: tokens.paper,
+      cardColor: tokens.card,
       scaffoldBackgroundColor: tokens.paper,
+      secondaryHeaderColor: tokens.card,
+      // --- 线 ---
+      dividerColor: tokens.hair,
+      // --- 主色三阶（M2 遗留字段：一律落在墨色阶上，不引入新色相）---
+      primaryColor: tokens.ink,
+      primaryColorDark: tokens.ink2,
+      primaryColorLight: tokens.ink,
+      // --- 状态层：M3 语义 = `onSurface` @ 低 alpha，故用 `ink` 派生 ---
+      // 与深色档同公式（`ink` 而非 `black`）：Flutter 默认给浅色档派
+      // `black @ 0.12 / 0.04`，灰黑叠在米纸上偏脏，且与 TOKENS §5「hover = ink-wash 洗底」
+      // 口径不一致。此处是全批唯一有意改变浅色档默认渲染的落点。
+      focusColor: tokens.ink.withValues(alpha: 0.12),
+      hoverColor: tokens.ink.withValues(alpha: 0.08),
+      highlightColor: tokens.ink.withValues(alpha: 0.10),
+      splashColor: tokens.ink.withValues(alpha: 0.12),
+      // --- 前景 / 边界 ---
+      disabledColor: tokens.faint,
+      hintColor: tokens.faint,
+      unselectedWidgetColor: tokens.meta,
+      shadowColor: tokens.shadowTint,
+      // NOTE(B50): 以下三组**刻意不在浅色档设值**，理由写死在此以免后人误补：
+      // · `iconTheme` / `primaryIconTheme`：浅色档 Material 默认已是深字压浅底，
+      //   改钉 `meta` 会把全应用图标统一调淡（可见回归），且设计文档未规定浅色图标色；
+      // · `primaryTextTheme`：浅色档主色 = `ink`（深底），默认白色系正文字色本就正确，
+      //   照抄深色档的 `ink` 会让主色面上的文字不可读；
+      // · `applyElevationOverlayColor`：仅在深色档生效，浅色档设值无语义。
       extensions: <ThemeExtension<dynamic>>[tokens],
     );
   }
@@ -180,7 +210,7 @@ class AppTheme {
     );
   }
 
-  /// 9 个 TextTheme 角色（白名单，两档共用同一装配逻辑）。
+  /// 15 个 TextTheme 角色（M3 全量，两档共用同一装配逻辑）。
   static TextTheme _textTheme(
     TextTheme base,
     DensityProfile density,
@@ -239,6 +269,47 @@ class AppTheme {
       titleSmall: TextStyle(
         fontSize: density.labelSize,
         height: 1.3,
+        color: tokens.ink,
+        fontFamily: AppFonts.body,
+        fontFamilyFallback: AppFonts.bodyFallback,
+      ),
+      // --- 以下 7 个 role 是本批（B50）补全：此前落到 Material 默认 ---
+      // 只接管**字族与字色**，字号/行高/字距一律继承 `base` 的 Material 原值：
+      // 这 7 个 role 有活 widget 消费（`headlineMedium` → `goal_blueprint_band.dart:83`，
+      // `titleMedium` → `habit_manager_page.dart:542` / `goal_brand_panel.dart:918`），
+      // 改字号会改变既有页面布局 ⇒ 越界。族/色则必须接管，否则 Roboto 与
+      // 深色档近纯白会漏进 B 版设计语言（TOKENS §1 的暖墨 + 衬线标题）。
+      displayLarge: base.displayLarge?.copyWith(
+        color: tokens.ink,
+        fontFamily: AppFonts.display,
+        fontFamilyFallback: AppFonts.displayFallback,
+      ),
+      displayMedium: base.displayMedium?.copyWith(
+        color: tokens.ink,
+        fontFamily: AppFonts.display,
+        fontFamilyFallback: AppFonts.displayFallback,
+      ),
+      displaySmall: base.displaySmall?.copyWith(
+        color: tokens.ink,
+        fontFamily: AppFonts.display,
+        fontFamilyFallback: AppFonts.displayFallback,
+      ),
+      headlineLarge: base.headlineLarge?.copyWith(
+        color: tokens.ink,
+        fontFamily: AppFonts.display,
+        fontFamilyFallback: AppFonts.displayFallback,
+      ),
+      headlineMedium: base.headlineMedium?.copyWith(
+        color: tokens.ink,
+        fontFamily: AppFonts.display,
+        fontFamilyFallback: AppFonts.displayFallback,
+      ),
+      headlineSmall: base.headlineSmall?.copyWith(
+        color: tokens.ink,
+        fontFamily: AppFonts.display,
+        fontFamilyFallback: AppFonts.displayFallback,
+      ),
+      titleMedium: base.titleMedium?.copyWith(
         color: tokens.ink,
         fontFamily: AppFonts.body,
         fontFamilyFallback: AppFonts.bodyFallback,
