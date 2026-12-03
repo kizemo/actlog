@@ -7,8 +7,9 @@
 // 判据分三类，缺一条都会让过度删除 / 删漏悄悄过关：
 //   A 删干净 —— plannedOpen 不再有尾部 `○`(U+25CB)、done 不再有尾部 `✓`(U+2713)，
 //     done 的标题不再有删除线；
-//   B 没删多 —— habit `●`(U+25CF) 与 backfill `▶`(U+25B6) 必须仍在（它们表达
-//     「任务类型」，不是完成态）；
+//   B 没删多 —— 删除只发生在「条目尾部字形」这一层：backfill `▶`(U+25B6) 由
+//     Task 54 删、habit `●`(U+25CF) 由 Task 46 · D-46-d 删（都写成否定断言，
+//     谁放回去谁红）；勾选框（C 组）与条目其余文字不得被连带删掉；
 //   C 没误伤 —— 前置勾选框（`LedgerCheckbox`，`Text` 通道）的 `○` / `✓` 必须
 //     仍在，且各态条目里恰好一个。
 //
@@ -41,7 +42,10 @@ const String _past = '2026-11-08';
 /// 未来日：全不算回填 ⇒ 能拿到 `SlotKind.done` / `plannedOpen`。
 const String _future = '2026-11-10';
 
-/// 尾部字形的两个保留项（表达任务类型，不是完成态）。
+/// 尾部字形的已删项（Task 46 · D-46-d 起 `●` 也进了删除清单）。
+///
+/// `●` 曾经被当作「任务类型」而不是完成态保留，用户 2026-12-03 明确要求
+/// 「习惯条后面黑色的圆盘去掉」⇒ 删除项多一个；`▶` 仍在删除清单（Task 54）。
 const String _habitGlyph = '\u25CF'; // ●
 const String _backfillGlyph = '\u25B6'; // ▶
 
@@ -260,10 +264,18 @@ void main() {
         isNot(contains(_backfillGlyph)),
         reason: 'Task 54 已按用户要求删除回填态尾部 ▶（标题后的三角形）',
       );
+      // Task 46 · D-46-d（用户原话「习惯条后面黑色的圆盘去掉」）：习惯行也不再有
+      // 任何尾部字形。这是**翻面**断言 —— 以前要求「● 必须在（它表达任务类型）」，
+      // 现在要求「一个字形都不许剩」；谁把 `●` 放回渲染层，这里立刻红。
       expect(
         _tailGlyphs(tester, habitEntryId),
-        contains(_habitGlyph),
-        reason: 'habit 的 ● 被一并删掉了 —— 它表达任务类型，不是完成态',
+        isNot(contains(_habitGlyph)),
+        reason: 'Task 46 已按用户要求删除习惯行尾部 ●（黑色圆盘）',
+      );
+      expect(
+        _tailGlyphs(tester, habitEntryId),
+        isEmpty,
+        reason: 'habit 仍有尾部字形（Task 46 已删 ●）',
       );
 
       await _flushTimers(tester);

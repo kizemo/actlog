@@ -11,6 +11,10 @@
 //  - Task 45 · W6 起未来日的行**可**聚焦、`Enter` 也能开详情窗（编辑 / 删除
 //    必须可达），但 `Space` 仍零副作用、勾选框仍禁用（A7）。
 //
+// Task 46 · D-46-c 又推翻一条：指针单击计划行**会**把行级焦点交给该行（旧 A9 的
+// 断言是「点击不夺焦」），于是「点击行 → 按 Space / Enter / Delete」都不再空转；
+// Delete 的删除面另由 `test/b46_delete_key_test.dart` 判。
+//
 // 真实库往返：断言都读 `plan_item` 表，不用内存假态。
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart';
@@ -369,7 +373,7 @@ void main() {
     await _flushTimers(tester);
   });
 
-  testWidgets('A9：指针点击计划行不会把行级焦点放上去（否掉「先点再 Tab」的补测配方）', (
+  testWidgets('A9：指针单击计划行 ⇒ 行级焦点落到该行（Task 46 · D-46-c 推翻旧契约）', (
     tester,
   ) async {
     _useTallSurface(tester);
@@ -381,31 +385,31 @@ void main() {
     final FocusNode row = _rowNode(tester, itemId);
     expect(FocusManager.instance.primaryFocus, isNot(row));
 
-    // 真指针点击行（`InkWell.canRequestFocus == false`，子级 `GestureDetector` 也不抢焦点）。
     // 全局 `find.text` 会命中 2 个同名 Text（外层宿主 Roboto/14.0 与行标题 Inter/13.5），
     // 故先限定在「今日计划」卡片内再取第一个，保证点击落在行标题上。
     final Finder rowTitle = _inPlanCard(find.text('点我开层'));
     expect(rowTitle, findsWidgets, reason: '计划卡片内必须能找到行标题作为点击目标');
-    // B23 · D6-2 / 契约 §9.3：单击是两段式 —— 第一击只**选中**，已选中的条再击
-    // 一次才开详情窗。这里对**同一个行标题**连击两下；两击之间必须越过双击竞技场
-    // 的 300ms 超时，否则会被首段的 `onDoubleTap` 判成「改起止时间」。
+
+    // 只击一次：第一击是「选中」，已选中的条再击一次才开详情窗。
+    //
+    // Task 46 · D-46-c **推翻**了本条旧断言：以前要求「点击不建立行级焦点」（于是
+    // 「点击行 → 按 Space」在真机上必然空转），现在 `_onTapEntry` 写完
+    // `_selectedPlanItemId` 后把焦点交给该行的行级 `FocusNode` ⇒ 点击之后的
+    // Space / Enter / Delete 都作用在这一行上。谁把这行 `requestFocus()` 删掉，
+    // 这里立刻红。
     await tester.tap(rowTitle.first);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.tap(rowTitle.first);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
+    await _settle(tester);
 
     expect(
       FocusManager.instance.primaryFocus,
-      isNot(row),
-      reason: '点击不建立行级焦点 ⇒ `点击行 → 按 Space` 的配方在真机上必然空转',
+      row,
+      reason: '单击后行级焦点没落上去 ⇒ 「点击行 → 按 Delete」的配方仍然空转',
     );
-    // 点击的真实后果是**打开任务详情窗**（不是把焦点给行，也不是回填弹层）。
+    // 单击的后果仍只是**选中**：详情窗不开、回填层不弹。
     expect(
       find.byKey(const ValueKey<String>('plan-detail-title')),
-      findsOneWidget,
-      reason: '点击计划行没有打开任务详情窗',
+      findsNothing,
+      reason: '第一击不该开详情窗（开层是第二击）',
     );
     expect(find.byType(OutcomeComposer), findsNothing);
 

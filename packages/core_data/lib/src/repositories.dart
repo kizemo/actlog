@@ -495,8 +495,18 @@ final class PlanItemRepository {
   ///
   /// **幂等**：同一 `(date, originRef)` 已有未删行时**不写第二条**，返回 `null`；
   /// 写入成功返回新行 id。幂等键只有 `origin_ref` 里带的学习维度，
-  /// 因此「同一天同一节只回填一次、换节或换天各算一次」由库这一层兜住，
-  /// 不依赖界面侧的内存标记（进程重启后仍然成立）。
+  /// 因此「同一天同一节只回填一次」由库这一层兜住，不依赖界面侧的内存标记
+  /// （进程重启后仍然成立）。
+  ///
+  /// **合并**（B46 裁决 D-46-e）：幂等未命中时，若当天**同一 `materialId`** 的
+  /// 既有学习行与本条时段**有交集**，则合并进那一行 —— 窗口取并集
+  /// （`planned_start` 取更早、`planned_end` 取更晚，只扩不缩），被并入的
+  /// `sectionId` 记进 `result_note`，返回**被扩行**的 id 而不是新 id。
+  /// 「同一 `materialId`」= `origin_ref` 的资料段 `learning:<materialId>`
+  /// **逐字相等**（不是前缀匹配：资料 id 自身含 `:` 时前缀会跨资料误并，
+  /// 见 [_overlappingLearningRow]）。
+  /// 交集判据 `oldStart <= newEnd && newStart <= oldEnd`（相邻端点算重叠），
+  /// 于是「同一个时间段不会出现两条相同的学习打卡」。
   ///
   /// `title` 传**学习内容标题**（`LearningMaterialData.title`），不追加任何
   /// 「回填」字样 —— 时间轴上它就是一条普通的学习记录。
@@ -543,6 +553,46 @@ final class PlanItemRepository {
       return null;
     }
 
+    final int backfillEnd =
+        plannedEnd <= plannedStart ? plannedStart + 1 : plannedEnd;
+    final PlanItemData? overlap = await _overlappingLearningRow(
+      date: date,
+      materialId: materialId,
+      start: plannedStart,
+      end: backfillEnd,
+    );
+    final int? overlapStart = overlap?.plannedStart;
+    final int? overlapEnd = overlap?.plannedEnd;
+    if (overlap != null && overlapStart != null && overlapEnd != null) {
+      final int unionStart =
+          plannedStart < overlapStart ? plannedStart : overlapStart;
+      final int unionEnd = backfillEnd > overlapEnd ? backfillEnd : overlapEnd;
+      final String mergedNote = _learningSectionNote(
+        existingNote: overlap.resultNote,
+        existingSectionId: _sectionIdOfOriginRef(overlap.originRef),
+        sectionId: sectionId,
+      );
+      // 只改窗口与备注：`status` / `done_at` 是既有行已经发生过的事实，
+      // 合并不能把完成时刻挪到「此刻」。
+      await _patch(
+        overlap.id,
+        changedFields: <String, Object?>{
+          'planned_start': unionStart,
+          'planned_end': unionEnd,
+          'result_note': mergedNote,
+        },
+        build: (deviceId, ts, rev) => PlanItemCompanion(
+          plannedStart: Value<int>(unionStart),
+          plannedEnd: Value<int>(unionEnd),
+          resultNote: Value<String>(mergedNote),
+          updatedAt: Value<int>(ts),
+          originDeviceId: Value<String>(deviceId),
+          rev: Value<int>(rev),
+        ),
+      );
+      return overlap.id;
+    }
+
     final String id = uuidV7();
     await _insert(
       id: id,
@@ -558,11 +608,114 @@ final class PlanItemRepository {
       sourceTodoId: null,
       isHabitRef: 0,
       plannedStart: plannedStart,
-      plannedEnd: plannedEnd <= plannedStart ? plannedStart + 1 : plannedEnd,
+      plannedEnd: backfillEnd,
       originRef: originRef,
     );
     await setStatus(id, PlanStatus.done);
     return id;
+  }
+
+  /// 当天同一学习内容里与 `[start, end]` 有交集的未删行（无 ⇒ `null`）。
+  ///
+  /// 合并键 = `origin_ref` 里的**资料段**（`learning:<materialId>`）**逐字相等**，
+  /// **不是前缀匹配**：资料 `a:b` 的行 `learning:a:b:sec-1` 会被资料 `a` 的
+  /// 前缀 `learning:a:` 命中 ⇒ 两种学习内容被并成一行（B46 复核缺陷 A）。
+  /// 资料段按 [_splitLearningOriginRef] 的口径取（**最后一个** `:` 之前那一段），
+  /// 于是 `materialId` 自身含 `:` 时也能与写入端逐字对上。
+  /// `planned_start` / `planned_end` 为空的脏行跳过：判不出交集就宁可不合并，
+  /// 免得把两条无关记录吞成一条。
+  Future<PlanItemData?> _overlappingLearningRow({
+    required String date,
+    required String materialId,
+    required int start,
+    required int end,
+  }) async {
+    final String materialRef = 'learning:$materialId';
+    final List<PlanItemData> rows = await (_db.select(_db.planItem)
+          ..where(
+            (t) =>
+                t.date.equals(date) &
+                t.originRef.isNotNull() &
+                t.deletedAt.isNull(),
+          )
+          ..orderBy(<OrderingTerm Function($PlanItemTable)>[
+            (t) => OrderingTerm(expression: t.createdAt),
+            (t) => OrderingTerm(expression: t.id),
+          ]))
+        .get();
+    for (final PlanItemData row in rows) {
+      final String? ref = row.originRef;
+      final int? rowStart = row.plannedStart;
+      final int? rowEnd = row.plannedEnd;
+      if (ref == null || rowStart == null || rowEnd == null) {
+        continue;
+      }
+      final (String, String)? parts = _splitLearningOriginRef(ref);
+      if (parts == null || parts.$1 != materialRef) {
+        continue;
+      }
+      if (rowStart <= end && start <= rowEnd) {
+        return row;
+      }
+    }
+    return null;
+  }
+
+  /// 把 `origin_ref`（`learning:<materialId>:<sectionId>`）按**最后一个** `:`
+  /// 切成 `(资料段, 分节 id)`；不是学习来源行 ⇒ `null`。
+  ///
+  /// 口径：最后一个 `:` 就是「资料 / 分节」的分界 —— 与写入端
+  /// `'learning:$materialId:$sectionId'` 的拼法对称，于是资料段就是
+  /// `'learning:$materialId'` **整一段**（`materialId` 自身含 `:` 也不受影响）。
+  /// 既有行与新行用同一口径切开，两边才能逐字对上。
+  (String, String)? _splitLearningOriginRef(String? originRef) {
+    if (originRef == null || !originRef.startsWith('learning:')) {
+      return null;
+    }
+    final int at = originRef.lastIndexOf(':');
+    if (at <= 'learning:'.length) {
+      return null;
+    }
+    return (originRef.substring(0, at), originRef.substring(at + 1));
+  }
+
+  /// 从 `origin_ref`（`learning:<materialId>:<sectionId>`）里取回 `sectionId`。
+  ///
+  /// 与 [_splitLearningOriginRef] 同一口径（最后一个 `:` 之后那一段）。
+  String? _sectionIdOfOriginRef(String? originRef) {
+    final (String, String)? parts = _splitLearningOriginRef(originRef);
+    if (parts == null) {
+      return null;
+    }
+    return parts.$2;
+  }
+
+  /// 合并后的 `result_note`：记录这一行覆盖了哪些分节。
+  ///
+  /// 按 `,` / `，` 切成 token 去重（用户手写的内容原样保留），再用 `', '` 拼回；
+  /// 重复并入同一分节不会反复追加，备注不会无限变长。
+  String _learningSectionNote({
+    required String? existingNote,
+    required String? existingSectionId,
+    required String sectionId,
+  }) {
+    final List<String> tokens = <String>[];
+    void add(String? raw) {
+      if (raw == null) {
+        return;
+      }
+      for (final String part in raw.split(RegExp('[,，]'))) {
+        final String token = part.trim();
+        if (token.isNotEmpty && !tokens.contains(token)) {
+          tokens.add(token);
+        }
+      }
+    }
+
+    add(existingSectionId);
+    add(existingNote);
+    add(sectionId);
+    return tokens.join(', ');
   }
 
   Future<String> _insert({
@@ -1969,12 +2122,14 @@ final class HabitRepository {
 
   /// 把某天的打卡回填成一条 `plan_item`（`source_type = 'habit'`）。
   ///
-  /// - 今日已有该习惯的条目 ⇒ **更新**它（置 `done` + 写 `result_note` 与
-  ///   `done_at`），**不新建**，也**不动它原有的计划时段**（时段是用户排的）；
-  /// - 没有 ⇒ 新建一条回填行（`is_habit_ref = 1`），时段以
-  ///   [checkinMinute]（打卡时刻，当日分钟数）为**结束**时刻，向前取
-  ///   [kHabitBackfillSpanMinutes] 分钟作为开始时刻（下限钳到 0），
-  ///   即「刚刚这一小段」而不是固定的 09:00–09:30。
+  /// - 今日已有该习惯的条目 ⇒ **更新**它：把时段**重锚**成
+  ///   `[打卡分钟 − kHabitBackfillSpanMinutes, 打卡分钟]`（B46 意见 D-46-f：
+  ///   结束时刻必须等于点击打卡的那一刻），再置 `done` + 写 `result_note` 与
+  ///   `done_at`；**不新建**。用户手排 / 手改过的时段同样被重锚 —— 打卡记录
+  ///   是既成事实，结束时刻就是点击那一刻。
+  /// - 没有 ⇒ 新建一条回填行（`is_habit_ref = 1`），窗口口径与上面完全一致
+  ///   （开始时刻下限钳到 0）。`end <= start` 时结束时刻顺延 1 分钟，
+  ///   避免零长度时段被网格整条丢弃（见 `gridEntriesOf` 的 `end <= start` 过滤）。
   ///
   /// 幂等：同一天重复打卡只刷新同一行，不会长出第二行。
   Future<void> _backfillHabitPlanItem({
@@ -1986,10 +2141,17 @@ final class HabitRepository {
     final int backfillEnd = checkinMinute.clamp(0, 1439);
     final int backfillStart =
         (backfillEnd - kHabitBackfillSpanMinutes).clamp(0, 1439);
+    // 00:00 打卡时 start 也被钳到 0，补 1 分钟避免零长度。
+    final int backfillStop =
+        backfillEnd <= backfillStart ? backfillStart + 1 : backfillEnd;
     final String note = '习惯打卡：$title';
     final int ts = nowMillis();
     final String? existingId = await _habitPlanItemIdToday(habitId, date);
     if (existingId != null) {
+      final PlanItemData? existingRow = await (_db.select(
+        _db.planItem,
+      )..where((t) => t.id.equals(existingId))).getSingleOrNull();
+      final String deviceId = await _oplog.resolveDeviceId();
       await _oplog.writeWithOplog<void>(
         table: 'plan_item',
         id: existingId,
@@ -1997,6 +2159,8 @@ final class HabitRepository {
           'status': PlanStatus.done.code,
           'result_note': note,
           'done_at': ts,
+          'planned_start': backfillStart,
+          'planned_end': backfillStop,
         },
         write: () =>
             (_db.update(_db.planItem)..where((t) => t.id.equals(existingId)))
@@ -2005,7 +2169,11 @@ final class HabitRepository {
                     status: Value<String>(PlanStatus.done.code),
                     resultNote: Value<String>(note),
                     doneAt: Value<int>(ts),
+                    plannedStart: Value<int>(backfillStart),
+                    plannedEnd: Value<int>(backfillStop),
                     updatedAt: Value<int>(ts),
+                    originDeviceId: Value<String>(deviceId),
+                    rev: Value<int>((existingRow?.rev ?? 0) + 1),
                   ),
                 ),
       );
@@ -2025,7 +2193,7 @@ final class HabitRepository {
         'result_note': note,
         'is_habit_ref': 1,
         'planned_start': backfillStart,
-        'planned_end': backfillEnd,
+        'planned_end': backfillStop,
       },
       write: () => _db.into(_db.planItem).insert(
         PlanItemCompanion.insert(
@@ -2040,7 +2208,7 @@ final class HabitRepository {
           doneAt: Value<int>(ts),
           resultNote: Value<String>(note),
           plannedStart: Value<int>(backfillStart),
-          plannedEnd: Value<int>(backfillEnd),
+          plannedEnd: Value<int>(backfillStop),
           domain: const Value<String>(''),
           createdAt: ts,
           updatedAt: ts,

@@ -529,7 +529,9 @@ void main() {
     await _flushTimers(tester);
   });
 
-  testWidgets('habit 态：● + 「打卡」，压过回填与完成', (tester) async {
+  testWidgets('habit 态：无尾部字形（Task 46 删 ●）+ 「打卡」，压过回填与完成', (
+    tester,
+  ) async {
     _useTallSurface(tester);
     final _Harness harness = _Harness.create(selected: _past);
     final String habitId = await harness.repos.habit.create(
@@ -553,12 +555,15 @@ void main() {
     await _settle(tester);
 
     // 过去日 + status='done' 本来会是 backfill，`is_habit_ref=1` 把它压成 habit。
+    //
+    // Task 46 · D-46-d：habit 尾部的 `●` 也已删（渲染层不再画尾字形），这条与
+    // 上面三态拉平为**翻面**断言 —— 以前要求「必须有 ●」，现在要求「一个都没有」。
     _expectDualChannel(
       tester,
       planItemId: id,
       kind: SlotKind.habit,
       title: '晨间拉伸',
-      glyph: '\u25CF',
+      glyph: null,
     );
 
     await _flushTimers(tester);
@@ -582,7 +587,7 @@ void main() {
   // 的日期**无条件** true，所以过去日永远拿不到 `done` / `plannedOpen`；未来日
   // 又拿不到 `backfill`。一次 mount 装不下四态，两次是唯一确定性的走法（同为
   // 过去日的 `habit` 与 `backfill` 共用第二屏）。
-  testWidgets('最小视口 + 最小格高：四态同屏、零溢出、仅 habit 保留字形', (tester) async {
+  testWidgets('最小视口 + 最小格高：四态同屏、零溢出、四态均无尾部字形', (tester) async {
     _useNarrowSurface(tester);
 
     // 15 分钟格交给内容的净高：Task 51 · 诉求 2 之后段高与真实跨度无关，
@@ -686,15 +691,19 @@ void main() {
     }
 
     // Task 54 · 诉求 1：回填态尾部不再带 `▶`（用户原话「去除主界面中，任务
-    // 标题后面的三角形」）；习惯态的 `●` 是唯一保留的尾部字形。这段同样是
-    // 翻面断言：backfill 以前要求「有 ▶」，现在要求「一个字形都没有」。
+    // 标题后面的三角形」）；Task 46 · D-46-d 又把最后剩下的习惯态 `●` 删掉，
+    // 于是四态一律「一个尾字形都没有」。两段都是翻面断言：以前要求「有」，
+    // 现在要求「没有」。
     expect(
       _tailGlyphs(tester, backfillId),
       isEmpty,
       reason: 'backfill 仍有尾部字形（Task 54 已删 ▶）',
     );
-    final String habitGlyph = _renderedGlyph(tester, habitEntryId);
-    expect(habitGlyph, '\u25CF', reason: 'habit 字形变了');
+    expect(
+      _tailGlyphs(tester, habitEntryId),
+      isEmpty,
+      reason: 'habit 仍有尾部字形（Task 46 · D-46-d 已删 ●）',
+    );
     _expectNoChipText(tester, backfillId);
     _expectNoChipText(tester, habitEntryId);
 
@@ -1262,9 +1271,12 @@ void _expectMinTile(
 
 /// 条目正文里所有「正文字族 + 单字符」的 `RichText` 文本。
 ///
-/// Task 53 删掉 `○` / `✓`、Task 54 再删掉回填的 `▶` 之后，只有 habit 恒为
-/// `●`，其余三态恒为空。把筛选口径抽出来，「还剩几个」与「剩下的必须是
-/// 哪一个」才能用同一把尺子量。
+/// Task 53 删掉 `○` / `✓`、Task 54 再删掉回填的 `▶`、Task 46 · D-46-d 最后
+/// 删掉 habit 的 `●` 之后，四态尾部字形**恒为空**。把筛选口径抽出来，
+/// 「还剩几个」与「剩下的必须是哪一个」才能用同一把尺子量。
+///
+/// 现在这个列表是「零容忍」判据：谁把任一态的尾字形放回来，条目上立刻多一个
+/// 单字符 `RichText`。
 List<String> _tailGlyphs(WidgetTester tester, String planItemId) {
   return tester
       .widgetList<RichText>(
@@ -1280,18 +1292,6 @@ List<String> _tailGlyphs(WidgetTester tester, String planItemId) {
       )
       .map((RichText rich) => rich.text.toPlainText())
       .toList();
-}
-
-/// 条目里那一个字形 `RichText` 实际渲染出的字符。
-///
-/// 定位沿用 W1 已证成的双条件（`fontFamily == AppFonts.body` + 单字符），但
-/// **不预设期望值**：先读回真值、再交由调用方与期望比对，映射写错（例如 done
-/// 与 backfill 张冠李戴）才会被咬住。单字符条件顺带把状态词、时间、标题，以及
-/// `LedgerCheckbox` 自绘的 `✓`（JetBrains Mono）排除在外。
-String _renderedGlyph(WidgetTester tester, String planItemId) {
-  final List<String> hits = _tailGlyphs(tester, planItemId);
-  expect(hits, hasLength(1), reason: '条目 $planItemId 里的字形不唯一');
-  return hits.single;
 }
 
 /// 条目里的「未分级 / 状态词 / 删除」文字必须**一个都不剩**。

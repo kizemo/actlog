@@ -2,14 +2,15 @@
 // =============================================================================
 // core_data · 打卡回填时段（B44 意见 2）
 // =============================================================================
-// 口径（B44 裁决 C3）：
+// 口径（B44 裁决 C3；B46 意见 D-46-f 起「已有行」口径已变更）：
 //   * 新建回填行 ⇒ `planned_end` = 打卡时刻（当日分钟数），
 //     `planned_start` = 打卡时刻 − [kHabitBackfillSpanMinutes]（下限钳 0）；
-//   * 已有行 ⇒ 只更新 `status / result_note / done_at`，
-//     **绝不动用户排过或改过的时段**；
+//   * 已有行 ⇒ 时段**同样重锚**成 `[打卡分钟 − 15, 打卡分钟]`，
+//     再刷新 `status / result_note / done_at`
+//     （B46 推翻了 B44 的「不动用户排的时段」，理由见 `b46-plan.md` §2 D-46-f）；
 //   * 调用方不传 `checkinMinute` ⇒ 用本机当前时刻折算（生产路径）。
 //
-// 判别性：把时段改回固定 540–570、或让已有行分支顺手写时段、
+// 判别性：把时段改回固定 540–570、或让已有行分支保留旧时段、
 // 或忽略 clamp 下限，都会让至少一条变红。
 // =============================================================================
 
@@ -93,7 +94,10 @@ void main() {
     expect(row.read<int?>('planned_end'), 7);
   });
 
-  test('用户改过时段后再打卡：时段原样保留，只刷新状态与备注', () async {
+  // 契约变更（B46 意见 D-46-f）：用户原话「结束时间要和点击打卡的时间一致，
+  // 默认使用 15 分钟时间长度」。故已有行（含用户手改过的时段）在打卡时
+  // 一律重锚，B44 的「原样保留」断言已被本轮判定推翻。
+  test('用户改过时段后再打卡：时段重锚到打卡时刻', () async {
     final String habitId = await repos.habit.createHabit(name: '晨跑');
     await repos.habit.incrementCheckinAndBackfill(
       habitId: habitId,
@@ -115,8 +119,13 @@ void main() {
     );
 
     final QueryRow row = await rowById(id);
-    expect(row.read<int?>('planned_start'), 800, reason: '不覆盖用户编辑过的开始时刻');
-    expect(row.read<int?>('planned_end'), 860, reason: '不覆盖用户编辑过的结束时刻');
+    expect(row.read<int?>('planned_start'), 885, reason: '15:00 打卡 ⇒ 14:45 起');
+    expect(row.read<int?>('planned_end'), 900, reason: '结束时刻 = 点击打卡的时刻');
+    expect(
+      row.read<int?>('planned_end')! - row.read<int?>('planned_start')!,
+      kHabitBackfillSpanMinutes,
+      reason: '默认 15 分钟长度',
+    );
     expect(row.read<String>('status'), 'done');
     expect(row.read<String>('result_note'), contains('晨跑'));
   });

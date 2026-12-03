@@ -12,7 +12,7 @@
 // | F-1 | 100% 下左栏里没有任何 `KeyCap`、没有「页面切换」文本、零异常 |
 // | F-2 | 200% 下同样零底注、零异常（放大不会把删掉的东西「放出来」） |
 // | F-3 | 竖排导航渲染 8 项，序号 `01`–`08` 全无（B41 起恢复「习惯」为第 3 项；B1 起导航行不再渲染 mono 序号） |
-// | F-4 | 200% 下左栏内所有文本右边缘不越过导航栏宽度（`NavRail.width == 214`） |
+// | F-4 | 200% 下左栏内所有文本右边缘不越过导航栏宽度（`NavRail.width == 196`） |
 // | F-5 | 底注三段残留文案（「Ctrl」「…」等键帽文字）在整棵左栏树里都找不到 |
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -132,7 +132,8 @@ void main() {
   ) async {
     await _pumpNavScaled(tester, scale: 2);
 
-    expect(NavRail.width, 214);
+    // Task 46 / D-46-a：左导航 214 → 196。
+    expect(NavRail.width, 196);
     for (final Text text in _navTexts(tester)) {
       final Rect rect = tester.getRect(find.byWidget(text));
       expect(

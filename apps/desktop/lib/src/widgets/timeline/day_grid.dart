@@ -21,7 +21,6 @@ import '../../data/learning_store.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../../providers_p1.dart';
-import '../../theme/app_fonts.dart';
 import '../../theme/app_tokens.dart';
 import '../confirm_dialog.dart';
 import '../day_timeline.dart';
@@ -352,41 +351,51 @@ class _DayGridState extends ConsumerState<DayGrid> {
     final SlotLayout layout = layoutSlots(win, _entries);
     _layout = layout;
 
-    return LayoutBuilder(
-      builder: (BuildContext context, BoxConstraints box) {
-        final double axisWidth = tlWidthFor(box.maxWidth);
-        final double axisGap = tlGapFor(box.maxWidth);
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            // Task 49：日期表头整行删除（日期只由顶部日期模块表达），
-            // 这里保留一条上沿发丝线把网格区与上方内容分开 —— 「表格感」
-            // 来自这条线，而不是多套一层容器：线用 `hair`，与格子区边框同阶，
-            // 不引入新色。
-            Container(height: 1, color: t.hair),
-            const SizedBox(height: 6),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                SizedBox(
-                  width: axisWidth,
-                  height: layout.totalHeight,
-                  child: _axis(layout, t),
-                ),
-                SizedBox(width: axisGap),
-                Expanded(
-                  child: _gridArea(
-                    layout,
-                    box.maxWidth - axisWidth - axisGap,
-                    t,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        );
+    // Task 46 / D-46-c：`Delete` / `Backspace` 在**方格区内**删除选中条目。
+    // 快捷键挂在 DayGrid 自己身上而不是页面级：右栏、输入框、详情窗都在这个
+    // 子树之外，退格不会误触删除；更近的 `EditableText` 也先消费。
+    // 无选中时 [_deleteSelected] 直接返回 —— 不弹窗、不写库。
+    return CallbackShortcuts(
+      bindings: <ShortcutActivator, VoidCallback>{
+        const SingleActivator(LogicalKeyboardKey.delete): _deleteSelected,
+        const SingleActivator(LogicalKeyboardKey.backspace): _deleteSelected,
       },
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints box) {
+          final double axisWidth = tlWidthFor(box.maxWidth);
+          final double axisGap = tlGapFor(box.maxWidth);
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              // Task 49：日期表头整行删除（日期只由顶部日期模块表达），
+              // 这里保留一条上沿发丝线把网格区与上方内容分开 —— 「表格感」
+              // 来自这条线，而不是多套一层容器：线用 `hair`，与格子区边框同阶，
+              // 不引入新色。
+              Container(height: 1, color: t.hair),
+              const SizedBox(height: 6),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  SizedBox(
+                    width: axisWidth,
+                    height: layout.totalHeight,
+                    child: _axis(layout, t),
+                  ),
+                  SizedBox(width: axisGap),
+                  Expanded(
+                    child: _gridArea(
+                      layout,
+                      box.maxWidth - axisWidth - axisGap,
+                      t,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 
@@ -940,6 +949,16 @@ class _DayGridState extends ConsumerState<DayGrid> {
         // 「未来日不可勾选」由 `LedgerCheckbox` 的 `onChanged: null` 与
         // [_toggleStatus] 的双重守卫保证。
         canRequestFocus: true,
+        // Task 46 · D-46-c：焦点落到行上＝「键盘在条目上」，这也是一种选中
+        // （[_deleteSelected] 文档里写明的第二条建立路径，此前并未接线）。
+        // 指针单击已由 [_onTapEntry] 选中；补上这条后，Tab / 键盘移到行上时
+        // 选中环同样点亮，`Delete` 永远有明确目标，不会「看着没选中却删掉」。
+        onFocusChange: (bool hasFocus) {
+          if (!hasFocus || _selectedPlanItemId == entry.id) {
+            return;
+          }
+          setState(() => _selectedPlanItemId = entry.id);
+        },
         onKeyEvent: (FocusNode target, KeyEvent event) =>
             _onKey(target, event, entry),
         child: FocusRing(
@@ -991,8 +1010,6 @@ class _DayGridState extends ConsumerState<DayGrid> {
     // 行里存的是码值字符串，渲染层自己解析；无法识别（未来 schema）就当作
     // 未分级 —— 不画标记，也不抛异常。
     final Quadrant? quadrant = Quadrant.fromCode(row?.quadrant);
-    
-    final Color ink = foregroundOfSlotKind(entry.kind, t);
     // 需求 g：被更高层的条目包含时，本条的标题必须让出「内嵌小盒左缘」之前
     // 的空间 —— 上限由布局层逐像素算出（宿主标题右缘 / 小盒左缘），这里只
     // 负责把宽度钉死。`null` = 没有宿主，按原样 `Flexible` 铺满。
@@ -1037,11 +1054,12 @@ class _DayGridState extends ConsumerState<DayGrid> {
     } else {
       title = SizedBox(width: titleWidth, child: titleText);
     }
-    // Task 54 · 诉求 1：尾部字形只留给习惯态（用户原话「去除主界面中，任务
-    // 标题后面的三角形」—— 那个三角形是回填态的 `▶` U+25B6）。回填态不再带
-    // 任何标记；完成/计划的判定交给前置勾选框，不给尾部留重复信息。
-    final String? tailGlyph =
-        entry.kind == SlotKind.habit ? glyphOfSlotKind(entry.kind) : null;
+    // Task 46 / D-46-d：尾部字形**整体移除** —— 回填态的 `▶`（Task 54）与
+    // 习惯态的 `●`（B46 用户第 2 条原话「请去除日志页面，填入的习惯条中，
+    // 习惯名称后面的黑色圆盘，保持简洁」）都不再画。行内状态由
+    // 前置勾选框 + 行底色表达。字形映射 [glyphOfSlotKind] 本身不动：它保留在
+    // `slot_state` 里只为兼容既有测试 `timeline_slot_state_test.dart`，
+    // 本批渲染层已不再调用它。
     final Widget content = Row(
       children: <Widget>[
         // 账页行序（方向 A）：勾选框 → 四维标记 → 标题 → 四态字形。
@@ -1084,29 +1102,7 @@ class _DayGridState extends ConsumerState<DayGrid> {
         // 标题：宽度未知（无宿主）时自己 `Flexible` 吃满剩余空间；有宿主时
         // 宽度已被 [titleWidth] 钉死，不再参与弹性分配。
         title,
-        // 尾部字形只留给习惯态；回填态不带任何标记 —— Task 54 诉求①。
-        // 计划 `○` 与完成 `✓` 早在 Task 53 已由前置勾选框表达，尾部再画一遍
-        // 是重复 —— 用户原话「后面的圆圈可以去除 / 也不用显示后面的对号」。
-        //
-        // 仍然用 `RichText` 而非 `Text`：这个字形与 `LedgerCheckbox` 自绘的
-        // 勾选符是同一批码位，用 `Text` 会让既有的 `find.text('✓')` 精确计数
-        // 从 1 变 2。`find.text` 只认 `Text` / `EditableText`，不匹配
-        // `RichText`，所以这里既保住了字形通道，也不污染既有断言。
-        if (tailGlyph != null)
-          RichText(
-            textDirection: TextDirection.ltr,
-            text: TextSpan(
-              text: tailGlyph,
-              style: TextStyle(
-                fontSize: 11,
-                color: ink,
-                // 两个字形都不在 Inter 里，只能靠 `Noto Sans SC` 兜底；
-                // 这里必须显式声明族，继承 `DefaultTextStyle` 会渲染成豆腐块。
-                fontFamily: AppFonts.body,
-                fontFamilyFallback: AppFonts.bodyFallback,
-              ),
-            ),
-          ),
+        // 尾部字形已按 Task 46 / D-46-d 整体删除（含习惯态 `●`）。
         // 向下跨行的箭头占在右下角（需求 e），末尾同样让开 12px。
         if (seg?.continuesBelow ?? false) const SizedBox(width: 12),
       ],
@@ -1398,6 +1394,31 @@ class _DayGridState extends ConsumerState<DayGrid> {
       return;
     }
     setState(() => _selectedPlanItemId = entry.id);
+    // Task 46 / D-46-c：选中后把焦点交到这一行的焦点节点上，键盘 `Delete`
+    // 才能落到条目的 [_onKey] 分支（`primaryFocus != node` 的守卫不再被
+    // 复选框等子控件占住）。节点尚未挂到树上时（芯片/落位未渲染）不夺焦。
+    final FocusNode node = _nodeFor(entry.id);
+    if (node.context != null) {
+      node.requestFocus();
+    }
+  }
+
+  /// Task 46 / D-46-c：`Delete` / `Backspace` 删掉**当前选中**的条目。
+  ///
+  /// 选中只有两条路建立（点条目、键盘在条目上），点空白即清空；因此这里
+  /// 没有选中就什么都不做，不会误删。唯一写入通道仍是 [_confirmDelete]
+  /// （二次确认 → `softDelete`），与条目级 `Delete` 分支等价。
+  void _deleteSelected() {
+    final String? id = _selectedPlanItemId;
+    if (id == null) {
+      return;
+    }
+    for (final GridEntry entry in _entries) {
+      if (entry.id == id) {
+        _confirmDelete(entry);
+        return;
+      }
+    }
   }
 
   /// 点空白处清空选中（B23 · D6-2）。
@@ -2130,9 +2151,16 @@ class _DayGridState extends ConsumerState<DayGrid> {
     // B43 · C5 方式一：`Delete` / `Backspace` 删掉选中条目 —— 先二次确认，
     // 确认后才软删。不挂进 `Actions`：它是「一次写库 + 一个弹窗」，不是可复用
     // 的 intent；既有 `Space` / `Enter` 两条分支保持逐字不变。
+    //
+    // Task 46 · D-46-c：删除**只认选中**。点空白清掉选中环后焦点可能还留在行上，
+    // 此处必须让位（返回 `ignored` 交给外层 `_deleteSelected`：无选中即什么都不做），
+    // 否则会出现「看着没选中、一按 Delete 却删了」。
     final LogicalKeyboardKey key = event.logicalKey;
     if (key == LogicalKeyboardKey.delete ||
         key == LogicalKeyboardKey.backspace) {
+      if (_selectedPlanItemId != entry.id) {
+        return KeyEventResult.ignored;
+      }
       _confirmDelete(entry);
       return KeyEventResult.handled;
     }

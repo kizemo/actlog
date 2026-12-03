@@ -146,7 +146,11 @@ class NavRail extends StatelessWidget {
   });
 
   /// 竖排栏宽（`--nav-w`）。
-  static const double width = 214;
+  ///
+  /// Task 46 / D-46-a：214 → 196。取 196 而非原型的 194，是为了让
+  /// 1280 视口下 `b30` 周表宽度链算出的 412 不与判定的 414 相撞
+  /// （`b30_week_table_no_word_break_test.dart` 的宽度唯一性断言）。
+  static const double width = 196;
 
   /// 导航项列表；`null` ⇒ 按当前语言现搭（[shellNavItemsFor]）。
   final List<ShellNavItem>? items;

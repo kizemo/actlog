@@ -10,7 +10,8 @@
 //   * 首次打卡 ⇒ 计数 1 + 新建回填行（B44 起时段以打卡时刻为结束、
 //     向前 15 分钟，is_habit_ref=1）；
 //   * 同日再打卡 ⇒ 计数 2，回填行**仍是同一行**（幂等，不新建）；
-//   * 当日已有习惯计划条目 ⇒ 只置 done，**不新建、不改用户排的时段**；
+//   * 当日已有习惯计划条目 ⇒ 只置 done 并把时段重锚到打卡时刻
+//     （B46 意见 D-46-f），**不新建**；
 //   * decrement 只减计数，**不回退**已回填的行；
 //   * 习惯不存在 ⇒ 抛 StateError，且事务回滚后**没有孤儿打卡行**。
 //
@@ -113,7 +114,9 @@ void main() {
       );
     });
 
-    test('当日已有习惯计划条目：只置 done，不新建、不改用户排的时段', () async {
+    // 契约变更（B46 意见 D-46-f）：用户原话「结束时间要和点击打卡的时间一致」。
+    // 已有条目同样重锚，B44 的「不改用户排的时段」断言已被本轮判定推翻。
+    test('当日已有习惯计划条目：置 done 并把时段重锚到打卡时刻，不新建', () async {
       final String habitId = await repos.habit.createHabit(name: '晨跑');
       final String planId = await repos.planItem.createHabitRef(
         date: _monday,
@@ -123,9 +126,11 @@ void main() {
         plannedEnd: 780,
       );
 
+      // 12:00 打卡 ⇒ 行时段必须变成 11:45–12:00，而不是用户排的 12:00–13:00。
       await repos.habit.incrementCheckinAndBackfill(
         habitId: habitId,
         date: _monday,
+        checkinMinute: 720,
       );
 
       final List<QueryRow> rows = await planRows(habitId, _monday);
@@ -133,9 +138,8 @@ void main() {
       final QueryRow row = rows.single;
       expect(row.read<String>('id'), planId);
       expect(row.read<String>('status'), 'done');
-      // 时段是用户排的（12:00–13:00），回填不许覆盖成默认 09:00–09:30。
-      expect(row.read<int?>('planned_start'), 720);
-      expect(row.read<int?>('planned_end'), 780);
+      expect(row.read<int?>('planned_start'), 705);
+      expect(row.read<int?>('planned_end'), 720);
       expect(row.read<String>('result_note'), contains('晨跑'));
     });
   });

@@ -22,13 +22,13 @@
 //  3. **D-2 预算**：窄到 414 时标题列宽仍不低于调整前的 flex 份额，
 //     缺口由「完成 / 完成期限 / 象限」的余量出，「服务于」表头同样不断词；
 //  4. **中文回归**：中文态所有实测需求都 ≤ 旧常量 ⇒ 列宽与 flex 3:2 份额
-//     与改动前逐像素一致（含 414 / 394 两个最窄场景）。
+//     与改动前逐像素一致（含 414 / 412 两个最窄场景）。
 //
 // 「整词落行」的判据不靠看行数（词间折行是合法的），而是问渲染段落：
 // 一个词的字符范围是否被排到同一行 —— 被硬断时它会跨两行。
 //
 // **必须用真字体量测**：`flutter_test` 默认的 Ahem 每字 1em（≈ 2 倍于 Inter），
-// 在 394 / 414 这种真实窄宽度下会给出假红。这里在 `setUpAll` 里注册随包的
+// 在 412 / 414 这种真实窄宽度下会给出假红。这里在 `setUpAll` 里注册随包的
 // `Inter-400.ttf` 与 `NotoSansSC-Regular.ttf`（族名取自 `AppFonts`，与
 // `app_theme.dart` 的 `fontFamily` / `fontFamilyFallback` 对得上），
 // 量测与渲染命中同一套字形。
@@ -86,12 +86,14 @@ const double _narrowPaperPadding = 16 + 16;
 ///
 /// 三步，每步都取自源码：
 ///  1. **纸面内容宽**：壳层宽版是
-///     `Row[ NavRail(214), Expanded(Row[ Expanded(LedgerPaper), ToolRail(290) ]) ]`
-///     ⇒ 纸面可用 = 视口 − 214 − 290；`LedgerPaper` 的内边距挂在
+///     `Row[ NavRail(196), Expanded(Row[ Expanded(LedgerPaper), ToolRail(290) ]) ]`
+///     ⇒ 纸面可用 = 视口 − 196 − 290；`LedgerPaper` 的内边距挂在
 ///     `SingleChildScrollView` 上、在 `Center` + `ConstrainedBox` **之外**
 ///     ⇒ 内容宽 = min(可用 − 52, 770 | 860)。`>= 1920` 才出第三栏，周页
 ///     不传 `secondaryRailPanels` ⇒ 不给第三栏。
-///     窄版（`< 1280`）不限宽、内边距 16/16 ⇒ 内容宽 = 视口 − 32。
+///     窄版（`< 1280`）不限宽、内边距 16/16；Task 46 · D-46-b 起右轨在
+///     `>= 960` 时留在右侧一列 ⇒ 内容宽 = 视口 − 290 − 32（`< 960` 只有测试
+///     视口可达，右轨落底 ⇒ 视口 − 32）。
 ///  2. **周页左列幅**：内容宽 `>= 514`（210 + 14 + 290）时与上游面板并排
 ///     ⇒ 左列 = 内容宽 − 14 − 290；否则上下堆叠 ⇒ 左列 = 内容宽。
 ///  3. **表宽**：`_GoalCard` 的 `EdgeInsets.all(12)` + 1px 边框 ⇒ 表宽 =
@@ -99,7 +101,11 @@ const double _narrowPaperPadding = 16 + 16;
 double _weekTableWidth(double viewport) {
   final double paper;
   if (viewport < LedgerShell.narrowBreakpoint) {
-    paper = viewport - _narrowPaperPadding;
+    // Task 46 · D-46-b：`>= railSideBreakpoint`（960）时右轨留在右侧一列，
+    // 纸面宽要扣掉它；`< 960` 才落底堆叠（那条只有测试视口可达）。
+    paper = viewport >= LedgerShell.railSideBreakpoint
+        ? viewport - LedgerShell.railWidth - _narrowPaperPadding
+        : viewport - _narrowPaperPadding;
   } else {
     final double avail = viewport - LedgerShell.navWidth - LedgerShell.railWidth;
     final double limit = viewport >= LedgerShell.wideBreakpoint
@@ -115,8 +121,8 @@ double _weekTableWidth(double viewport) {
 
 /// 真实场景视口（表宽由 [_weekTableWidth] 现算）：
 ///   1920（宽屏上限）→ 530   1440（标准上限）→ 440
-///   1280（折列下沿）→ 394   1279（窄屏不限宽）→ 917
-///    520（小窗堆叠）→ 462
+///   1280（折列下沿）→ 412   1279（窄屏、右轨在右侧）→ 627
+///    520（小窗堆叠，右轨落底）→ 462
 const List<double> _viewportScenarios = <double>[
   1920,
   1440,
@@ -412,11 +418,15 @@ void main() {
       reason: '宽屏正文可用宽应正好是 860',
     );
 
-    // 未触顶的视口：内容宽 = 视口 − 214 − 290 − 52（不留 770 上限）。
+    // 未触顶的视口：内容宽 = 视口 − 196（导航）− 290（右轨）− 52（纸面内边距），
+    // 不留 770 上限。
     await _pumpShellAt(tester, 1280);
     expect(
       _probedPaperWidth,
-      moreOrLessEquals(1280 - 504 - _paperPadding, epsilon: 1e-6),
+      moreOrLessEquals(
+        1280 - LedgerShell.navWidth - LedgerShell.railWidth - _paperPadding,
+        epsilon: 1e-6,
+      ),
       reason: '1280 视口还没到 770 上限，应逐像素来自可用宽',
     );
 
@@ -433,13 +443,13 @@ void main() {
     );
     expect(
       _weekTableWidth(1280),
-      moreOrLessEquals(394, epsilon: 1e-6),
-      reason: '1280 视口 → 表 394（折列下沿）',
+      moreOrLessEquals(412, epsilon: 1e-6),
+      reason: '1280 视口 → 表 412（折列下沿；导航 196 后内容宽 742）',
     );
     expect(
       _weekTableWidth(1279),
-      moreOrLessEquals(917, epsilon: 1e-6),
-      reason: '1279 视口（窄屏不限宽）→ 表 917',
+      moreOrLessEquals(627, epsilon: 1e-6),
+      reason: '1279 视口（窄屏、右轨在右侧 290）→ 表 627',
     );
     expect(
       _weekTableWidth(520),
@@ -557,7 +567,7 @@ void main() {
     }
   });
 
-  testWidgets('中文态：414 / 394 / 440 下列宽与 flex 3:2 份额逐像素不变',
+  testWidgets('中文态：414 / 412 / 440 下列宽与 flex 3:2 份额逐像素不变',
       (WidgetTester tester) async {
     final AppLocalizations zh = AppLocalizations.zh;
     final List<double> widths = <double>[

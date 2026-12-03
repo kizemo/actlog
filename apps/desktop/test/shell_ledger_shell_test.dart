@@ -39,16 +39,17 @@ double _paperMaxWidth(WidgetTester tester) {
 }
 
 void main() {
-  testWidgets('1440×900：导航 214 + 账页 770 + 右轨 290，底部无快捷键条', (
+  testWidgets('1440×900：导航 196 + 账页 770 + 右轨 290，底部无快捷键条', (
     WidgetTester tester,
   ) async {
     await _pumpShell(tester, const Size(1440, 900));
 
-    expect(NavRail.width, 214);
+    // Task 46 / D-46-a：左导航 214 → 196。
+    expect(NavRail.width, 196);
     expect(ToolRail.railWidth, 290);
     expect(LedgerPaper.standardMaxWidth, 770);
 
-    expect(tester.getSize(find.byKey(const Key('shell-nav'))).width, 214);
+    expect(tester.getSize(find.byKey(const Key('shell-nav'))).width, 196);
     expect(tester.getSize(find.byKey(const Key('shell-rail'))).width, 290);
     expect(_paperMaxWidth(tester), 770);
     // 1440 不到第三栏断点，第三栏不存在。
@@ -100,7 +101,7 @@ void main() {
     expect(find.text('闭环提示'), findsOneWidget);
   });
 
-  testWidgets('1200：导航折叠成顶栏、右轨落到账页下方、账页取消限宽', (
+  testWidgets('1200：导航折叠成顶栏、右轨留在右侧一列、账页取消限宽', (
     WidgetTester tester,
   ) async {
     await _pumpShell(tester, const Size(1200, 900));
@@ -108,21 +109,41 @@ void main() {
     final NavRail nav = tester.widget<NavRail>(find.byKey(const Key('shell-nav')));
     final ToolRail rail = tester.widget<ToolRail>(find.byKey(const Key('shell-rail')));
     expect(nav.horizontal, isTrue);
-    expect(rail.stacked, isTrue);
+    // Task 46 / D-46-b：1200 >= 960 ⇒ 右轨不再压到账页下方，仍占右侧一列。
+    expect(rail.stacked, isFalse);
     expect(tester.getSize(find.byKey(const Key('shell-nav'))).width, 1200);
     expect(_paperMaxWidth(tester), double.infinity);
 
-    // 右轨在账页下方（同一滚动区），不再占右侧一列。
+    // 右轨在账页右侧、与账页同高起步（不再是账页下方的整行）。
+    final Rect railRect = tester.getRect(find.byKey(const Key('shell-rail')));
+    final Rect navRect = tester.getRect(find.byKey(const Key('shell-nav')));
+    // 右轨与顶栏在同一行起步 ⇒ top 应与顶栏底边齐平（相等即正确），只禁重叠。
+    expect(
+      railRect.top,
+      greaterThanOrEqualTo(navRect.bottom),
+      reason: '右轨必须在顶栏之下起步，不许与顶栏重叠',
+    );
+    expect(railRect.width, 290);
+    expect(railRect.left, closeTo(1200 - 290, 0.5));
+    expect(find.byKey(const Key('shell-rail2')), findsNothing);
+
+    // 窄屏同样不装配底部快捷键条；右轨那份清单保留（这次在右侧一列里）。
+    expect(find.byType(KeyBar), findsNothing);
+    expect(find.byType(KeyHintList), findsOneWidget);
+  });
+
+  testWidgets('900（< 960）：右轨落回账页下方、账页取消限宽', (
+    WidgetTester tester,
+  ) async {
+    await _pumpShell(tester, const Size(900, 900));
+
+    final ToolRail rail = tester.widget<ToolRail>(find.byKey(const Key('shell-rail')));
+    expect(rail.stacked, isTrue);
     final Rect railRect = tester.getRect(find.byKey(const Key('shell-rail')));
     final Rect navRect = tester.getRect(find.byKey(const Key('shell-nav')));
     expect(railRect.top, greaterThan(navRect.bottom));
-    // 右轨落在账页的内边距里（原型 `.ledger{padding:16px 16px 22px}`），两侧各让 16px。
-    expect(railRect.width, closeTo(1200 - 32, 0.5));
-    expect(find.byKey(const Key('shell-rail2')), findsNothing);
-
-    // 窄屏同样不装配底部快捷键条；右轨那份清单保留（落在账页下方的滚动区里）。
-    expect(find.byType(KeyBar), findsNothing);
-    expect(find.byType(KeyHintList), findsOneWidget);
+    expect(railRect.width, closeTo(900 - 32, 0.5));
+    expect(_paperMaxWidth(tester), double.infinity);
   });
 
   testWidgets('断点常量与判定一致：1279 折叠、1280 不折叠、1919 三栏关闭', (
@@ -130,11 +151,18 @@ void main() {
   ) async {
     expect(LedgerShell.narrowBreakpoint, 1280);
     expect(LedgerShell.wideBreakpoint, 1920);
+    // Task 46 / D-46-b：右轨归位断点 = 原生窗口最小宽 960。
+    expect(LedgerShell.railSideBreakpoint, 960);
 
     await _pumpShell(tester, const Size(1279, 900));
     expect(
       tester.widget<NavRail>(find.byKey(const Key('shell-nav'))).horizontal,
       isTrue,
+    );
+    // 1279 >= 960：折叠成顶栏，但右轨仍留在右侧一列。
+    expect(
+      tester.widget<ToolRail>(find.byKey(const Key('shell-rail'))).stacked,
+      isFalse,
     );
 
     await _pumpShell(tester, const Size(1280, 900));

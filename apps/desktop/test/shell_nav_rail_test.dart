@@ -98,7 +98,7 @@ void main() {
   testWidgets('竖排导航渲染 9 项、不再渲染序号', (WidgetTester tester) async {
     await _pumpNav(tester);
 
-    expect(NavRail.width, 214);
+    expect(NavRail.width, 196);
     for (final String label in _navLabels) {
       expect(find.text(label), findsOneWidget, reason: '缺少导航项 $label');
     }

@@ -11,7 +11,7 @@ import 'tool_rail.dart';
 ///
 /// 结构（标准 / 宽屏，`>= 1280`）：
 /// ```
-/// Row[ 导航 214, Expanded( Column[ Expanded( Row[ 账页, 右轨 290, (宽屏) 第三栏 286 ] ), (可选) dock 行 ] ) ]
+/// Row[ 导航 196, Expanded( Column[ Expanded( Row[ 账页, 右轨 290, (宽屏) 第三栏 286 ] ), (可选) dock 行 ] ) ]
 /// ```
 /// 快捷键清单只有一份：渲染在右轨的「快捷键」面板里（`KeyHintList`）。
 /// 底部快捷键条已按 Task 56 诉求③删除，壳层底部不再有第二份重复提示。
@@ -19,7 +19,10 @@ import 'tool_rail.dart';
 /// 底线：`dock` 行是**列里的兄弟**，不是浮层 —— 严禁 `Stack` + `Positioned`
 /// 叠在正文上，否则正文最后一行会被行压住。
 ///
-/// 窄屏（`< 1280`）：导航折叠成顶栏横排，右轨落到账页下方、与正文同一滚动区。
+/// 窄屏（`< 1280`）：导航折叠成顶栏横排；右轨在视口 `>= 960` 时留在右侧
+/// 竖列，`< 960` 时才落到账页下方、与正文同一滚动区（Task 46 / D-46-b）。
+/// 960 是原生窗口最小宽度（`desktop_shell.dart` 的 `Size(960, 640)`），
+/// 即真实用户可见的最小视口仍能拿到右侧竖排右轨。
 ///
 /// 骨架不认识业务：导航项、右轨面板、快捷键清单、正文一律由调用方注入
 /// （裁定 G），本文件不得 import `pages/*`。
@@ -47,8 +50,14 @@ class LedgerShell extends StatelessWidget {
   /// 宽屏第三栏宽度（`--rail2-w`）。
   static const double rail2Width = ToolRail.rail2Width;
 
-  /// 折叠断点：`< 1280` 导航转顶栏、右轨落到底部。
+  /// 折叠断点：`< 1280` 导航转顶栏。
   static const double narrowBreakpoint = 1280;
+
+  /// 右轨断点：窄屏分支下 `>= 960` 右轨留在右侧竖列（Task 46 / D-46-b）。
+  ///
+  /// 取值等于原生窗口最小宽度（960×640），保证真实窗口下右轨不会掉到正文
+  /// 下方；低于此宽度只有测试视口可达，此时退回「落入滚动区」的兜底布局。
+  static const double railSideBreakpoint = 960;
 
   /// 第三栏断点：`>= 1920` 出现第三栏、账页放宽到 860。
   static const double wideBreakpoint = 1920;
@@ -96,6 +105,7 @@ class LedgerShell extends StatelessWidget {
     final double viewportWidth = MediaQuery.sizeOf(context).width;
     final bool narrow = viewportWidth < narrowBreakpoint;
     final bool wide = viewportWidth >= wideBreakpoint;
+    final bool railOnSide = viewportWidth >= railSideBreakpoint;
 
     // 文案表从 context 取（`L10nScope`；取不到时回落中文态，理由见
     // [shellLocalizationsOf]）。导航项与快捷键清单在这里现搭 ⇒ 壳层不持有
@@ -118,16 +128,39 @@ class LedgerShell extends StatelessWidget {
     return Material(
       color: context.tokens.paper,
       child: narrow
-          ? _buildNarrow(context, resolvedNavItems, panels)
+          ? _buildNarrow(context, railOnSide, resolvedNavItems, panels)
           : _buildWide(context, wide, resolvedNavItems, panels),
     );
   }
 
   Widget _buildNarrow(
     BuildContext context,
+    bool railOnSide,
     List<ShellNavItem> navItems,
     List<ShellRailPanel> panels,
   ) {
+    // Task 46 / D-46-b：`>= 960` 时右轨留在右侧竖列（不再压到正文下方），
+    // 左导航仍是顶栏横排；`< 960` 只有测试视口可达，退回落底兜底布局。
+    final Widget paper = LedgerPaper(
+      key: const Key('shell-ledger-paper'),
+      maxWidth: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 22),
+      pinnedHeader: pinnedHeader,
+      child: railOnSide
+          ? content
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                content,
+                ToolRail(
+                  key: const Key('shell-rail'),
+                  panels: panels,
+                  stacked: true,
+                ),
+              ],
+            ),
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -139,23 +172,15 @@ class LedgerShell extends StatelessWidget {
           horizontal: true,
         ),
         Expanded(
-          child: LedgerPaper(
-            key: const Key('shell-ledger-paper'),
-            maxWidth: double.infinity,
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 22),
-            pinnedHeader: pinnedHeader,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                content,
-                ToolRail(
-                  key: const Key('shell-rail'),
-                  panels: panels,
-                  stacked: true,
-                ),
-              ],
-            ),
-          ),
+          child: railOnSide
+              ? Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Expanded(child: paper),
+                    ToolRail(key: const Key('shell-rail'), panels: panels),
+                  ],
+                )
+              : paper,
         ),
         ?dock,
       ],
