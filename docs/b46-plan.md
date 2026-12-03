@@ -175,4 +175,4 @@
 - [x] 门禁 PASS（精确等值）
 - [x] 1.2.11 出包 + 装机 PASS（release\ 顶层 exe 恒 1）
 - [x] 打包态取证（或如实登记未做）
-- [ ] 台账 + AGENTS §7 + handoff-b46 + commit+push
+- [x] 台账 + AGENTS §7 + handoff-b46 + commit+push
