@@ -9,6 +9,52 @@
 [![Dart](https://img.shields.io/badge/Dart-3.13.7-0175C2?logo=dart&logoColor=white)](#)
 [![CI](https://github.com/kizemo/actlog/actions/workflows/ci.yml/badge.svg)](https://github.com/kizemo/actlog/actions/workflows/ci.yml)
 
+---
+
+## Why Most Logbooks Fail by Day Three
+
+A notebook is rarely abandoned because the person is lazy. It is abandoned because the tool asks for the same thing twice, and the second copy costs more than it returns. Open a logbook that stopped in week two and the same three shapes are usually there:
+
+- **A plan written once and never updated.** The goal is copied out in good handwriting on day one; a week later nobody can say whether it happened. The log has turned into a wish list.
+- **An outcome recorded without its process.** The month falls short of the target and nobody can name the broken link: the target was too large, the method was wrong, or the hours were never protected. Without the process, the same month repeats.
+- **Notes written and never read.** The page is filled and closed. Nothing written yesterday changes what happens today, so writing gets mistaken for using.
+
+One question decides whether a logbook survives:
+
+> **Does the same action have to be recorded twice?**
+
+If the answer is yes, the tool is at fault, not the person. Copying a to-do into the journal, then copying the journal into the review, is the work that ends most logs on day three.
+
+Actlog's answer is **one ledger, five lines, one landing point**. The five lines are the ones named in *The Five Management Disciplines*: state of mind, goals, time, learning and action.
+
+- **State of mind**: five 0-10 scores per week, three recorded daily and two weekly, so the week's condition becomes a number instead of a mood.
+- **Goals**: weekly, monthly and yearly targets, with the actual result entered beside the target, so the gap appears without anyone grading it.
+- **Time**: the day laid out from 06:00 to 24:00 in 15-minute cells, so a plan occupies a real span and an empty cell stays visible.
+- **Learning**: a resource split into sections plus a study plan that turns a rate into daily tasks, so input is scheduled rather than hoped for.
+- **Action**: the to-do pool, habits and recurring tasks. Each is a separate container for a different shape of work, and all three land on the same timeline.
+
+Because the five lines write into one local SQLite ledger, an action is recorded once and read everywhere it matters. Drag a to-do into a cell and the pool marks it scheduled. Check a habit and the timeline gains one backfilled record. Finish a section and the journal receives the study entry. No page asks for a second copy of the same fact.
+
+The value of a logbook is not in the writing, it is in the looking-back. That is where the review line works: three questions at the end of the day (what I learned, what went well, what to improve), asked in that order so facts come before judgement, with the answers stored next to the day's plan and its actual record. Re-reading a month later returns the one thing a checklist never keeps: why the day went the way it did, and which rule to change instead of which resolution to renew.
+
+## What Actlog Is For
+
+| Purpose | Value | Advantage |
+|---|---|---|
+| Journal: lays the day out in 15-minute cells from 06:00 to 24:00 and holds the plan, the record and the review on one page. | You see where the day actually went instead of where you assume it went. | Plans, habit check-ins and study sessions all write to the same timeline, so none of them needs a hand-written copy in the journal. |
+| To-do pool: holds one-off items with deadlines and sorts them by the importance and urgency axes. | Which item to start next is computed from two yes/no answers, not guessed. | Dragging an item into a cell changes the same row the pool displays: the pool marks it scheduled and the timeline owns the time. |
+| Habits: tracks actions that repeat by frequency, with a counted check-in state and a weekly chart. | "2 of 3 this week" is counted from the database, so it is neither estimated nor self-reported. | One check-in adds one backfilled span to the day, and a repeated check-in updates that span instead of stacking a new one. |
+| Recurring tasks: materialises scheduled work (a weekly meeting, a duty day) onto the current day. | A fixed weekly commitment does not have to be rebuilt by hand. | Instances appear on the same timeline with their own colour, and materialisation is idempotent, so a second run adds no duplicate row. |
+| Blueprint and Goals: a four-tier time matrix (ultimate, long-range, mid-range, short-range) that breaks a direction down to this year's targets. | The chain from "who I want to become" to "what I do at 21:30" stays on one screen, so a broken link can be located. | A yearly goal broken out of the blueprint appears on the Goals page without being created again, and one step can become a to-do directly. |
+| Projects: long-running work with a start-end range, milestones, append-only increments and a domain label. | Long work keeps a schedule and a progress trail instead of a status guess. | A project or an increment is scheduled into a day through the same write path as any plan item, and a review conclusion can be pushed into the project as an increment. |
+| Learning: a resource library (category, material, section) plus a study plan that spreads a rate across days. | Input gets a rhythm and leaves a trace, so month-end reading can be counted rather than recalled. | Finishing a section backfills a timeline record with the real reading time, so there is no separate "what I studied today" note. |
+| Review: three questions at the end of the day, saved as they are typed. | The day's record gains an explanation, so the next change starts from a cause instead of a feeling. | The answers sit on the same day as the plan and the actual record, and a conclusion can be pushed into a project. |
+| State of mind: five 0-10 scores with trend lines, three daily and two weekly. | A vague "today was fine" becomes a number that can be compared across weeks. | Unscored items stay blank instead of being filled with zero, and the curves read from the same ledger as the day's plan. |
+
+All of it runs on one local SQLite file with no account system, so the ledger works on a machine with the network unplugged.
+
+---
+
 **Actlog** is a personal Windows desktop productivity tool, and it deliberately does **not do only one thing**. **Daily planning, learning management and state-of-mind tracking** share one data layer: the hours you scheduled today, the study material you are working through and the state-of-mind scores you recorded all land in the same review ledger. Most comparable projects are single-purpose — a to-do list, a habit tracker, a diary, or a goal dashboard. Actlog joins "what I planned → what I studied → how I felt → what came out of the review → what changes tomorrow" into **one loop**, and personal improvement needs that loop, not three unrelated lists.
 
 **Its design comes from two classics of management thinking, not from decorative citations:**
@@ -17,7 +63,7 @@
 - **Peter Drucker** — *The Effective Executive* (**first things first / focusing on contribution / knowing where time goes / effective decisions**), *The Practice of Management* (**MBO: objectives are written by the person accountable, the system carries them and never fills them in**), and *The Knowledge Worker* (**find out where your time actually goes**);
 - **Stephen Covey, *The 7 Habits of Highly Effective People*** — begin with the end in mind, put first things first, be proactive.
 
-Theory is held to account only for what **actually ships**: every module below states its real shape in this repository, and planned capabilities are never written as finished (see also the [survey of comparable projects](docs/GitHub同类项目调研报告.md)).
+Theory is held to account only for what **actually ships**: every module below states its real shape in this repository, and planned capabilities are never written as finished (see also the [survey of comparable projects](docs/GitHub%E5%90%8C%E7%B1%BB%E9%A1%B9%E7%9B%AE%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md)).
 
 **Module map** — seven destinations in the main navigation, each with one job, all on the same data:
 
@@ -41,6 +87,8 @@ Theory is held to account only for what **actually ships**: every module below s
 
 ## Table of contents
 
+- [Why Most Logbooks Fail by Day Three](#why-most-logbooks-fail-by-day-three)
+- [What Actlog Is For](#what-actlog-is-for)
 - [Core features](#core-features)
 - [Screenshots](#screenshots)
 - [Architecture](#architecture)
@@ -150,7 +198,7 @@ The repository holds three design/planning documents produced in Task 40. All ar
 ---
 
 ## Screenshots
-The screenshots below are **real renders of the v1.0.0 app** with the interface **switched to English** and the ledger **seeded with sample data** (journal entries, to-dos, goals, projects, milestones, recurring tasks). The frames come from the Flutter test harness (`flutter test` + `RepaintBoundary.toImage()`) driving the same widget tree the shipping app builds - the real UI, not a mock-up. The sample data is seeded into a **throw-away data directory** (`--data-dir`), so capturing them never touches a real ledger.
+The screenshots below are **real renders of an early version of the app** with the interface **switched to English** and the ledger **seeded with sample data** (journal entries, to-dos, goals, projects, milestones, recurring tasks). The frames come from the Flutter test harness (`flutter test` + `RepaintBoundary.toImage()`) driving the same widget tree the shipping app builds - the real UI, not a mock-up. The sample data is seeded into a **throw-away data directory** (`--data-dir`), so capturing them never touches a real ledger.
 
 ### Today page - timeline
 
@@ -338,17 +386,18 @@ pwsh -File tools/build/make_installer.ps1
 **The one package that may be distributed right now**:
 
 ```
-release\actlog-Setup-1.0.0.exe     22,909,256 B
-sha16 (first 16 hex digits) = F256E48408059669
-sha256 = F256E4840805966952AF64029A9093C247FCDCB11890D95373798783DE7AADD2
-built  = 2026-11-28 23:58:54
+release\actlog-Setup-1.2.12_20261203-204720.exe     23,075,749 B
+version = 1.2.12 (build 9)
+sha16 (first 16 hex digits) = 457AC6D74442603A
+sha256 = 457AC6D74442603A69D351367536D8C37E34B42A512002E3CEAD60D54BEC204E
+built  = 2026-12-03 20:47:50
 ```
 
-> `release\` holds **exactly one executable — the one above**. Earlier packages were renamed into `reports\_release_archive_b23\` and **must no longer be distributed**. The GitHub release **v1.0.0** ships this exact file as its single asset.
+> `release\` holds **exactly one executable — the one above**. The immediately previous package, `actlog-Setup-1.2.11_20261203-173440.exe`, was renamed into `reports\_release_archive_b47\`; the oldest of them are in `reports\_release_archive_b23\`, and each package in between has its own `reports\_release_archive_*\` folder. **Superseded packages must no longer be distributed.**
 
 The install check is not "it opens after installing" but **binary identity**: the sha16 of `data\app.so` in the install directory must equal the build artifact's, and every user data file must hash identically (zero loss). The scripts live in `tools/verify/`, and the running record is [the acceptance record](docs/B1_%E9%AA%8C%E6%94%B6%E8%AE%B0%E5%BD%95.md).
 
-**The GitHub release is published as `v1.0.0`** with the installer above as its single asset; the tag points at the commit whose tree passed the gates described in *Testing and gates*.
+The package cleared for distribution is published on the official site: the download page is <https://www.aiec.fun/actlog/study/software/>, the always-latest direct link is <https://www.aiec.fun/actlog/download.php>, and <https://www.aiec.fun/actlog/version.json> carries the machine-readable record of it (version, byte size, sha256 and release notes). This repository publishes no GitHub Release assets; each round's state is recorded in this README's package block, the gate results below and the roadmap.
 
 ---
 
@@ -364,10 +413,10 @@ The install check is not "it opens after installing" but **binary identity**: th
 
 | Target | Baseline |
 |---|---|
-| `apps/desktop` (`flutter test`) | `+1225` |
-| `packages/core_data` (`dart test`) | `+204` |
-| `packages/core_db` | `+98` |
-| `packages/core_domain` | `+91` |
+| `apps/desktop` (`flutter test`) | `+1401` |
+| `packages/core_data` (`dart test`) | `+355` |
+| `packages/core_db` | `+177` |
+| `packages/core_domain` | `+94` |
 
 Three hard rules:
 
