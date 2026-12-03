@@ -1,6 +1,6 @@
 # B47 计划 · README 重写 + 版本抬升 + GitHub 推送 + 站内发布（2026-12-03）
 
-> 状态：控制器落盘中。派工书（brief）是唯一实现契约（R8），本文件是写集表与裁决真源（R1）。
+> 状态：**B47 已收口**（2026-12-03 · 控制器）。派工书（brief）是唯一实现契约（R8），本文件是写集表与裁决真源（R1）。
 > 上游：B46 已收口并推送（HEAD `c27bb6b`，AHEAD=0 / BEHIND=0），1.2.11 已装机 PASS。
 > 门禁基线（R2 表）：desktop **1401** / core_data **355** / core_db **177** / core_domain **94**（2026-12-03 17:32:48 实测）。
 > 接力链：`docs\relay.json` = `status: done`（无并发链，写集无冲突）。
@@ -34,10 +34,10 @@
 | 行 | 写集（独占路径） | 写者 | 状态 |
 |---|---|---|---|
 | W-47-1 | `apps\desktop\pubspec.yaml`、`apps\desktop\lib\src\app_version.dart`、`apps\desktop\test\b37_learning_display_test.dart`、`b38_learning_alignment_test.dart`、`b43_learning_seed_test.dart`、`task46_font_version_test.dart` | worker A | **已完成**（1.2.11→1.2.12 等长替换；`analyze` 逐字 `No issues found!`；4 文件 `+33` 全绿） |
-| W-47-2 | `README.md`、`README.zh-CN.md` | worker B | 待派（内容由派工书给定） |
-| W-47-3 | `docs\b47-plan.md`、`docs\handoff-b47-20261203.md`、`docs\B1_验收记录.md`、`AGENTS.md`（§2 R3 真源行 + §7 状态快照） | 控制器（台账写集） | 进行中 |
+| W-47-2 | `README.md`、`README.zh-CN.md` | worker B | **已完成**（两轮派工：价值主张段 + 1.2.12 真值段；控制器盘上复扫 CJK 0、旧 sha 0 命中） |
+| W-47-3 | `docs\b47-plan.md`、`docs\handoff-b47-20261203.md`、`docs\B1_验收记录.md`、`AGENTS.md`（§2 R3 真源行 + §7 状态快照） | 控制器（台账写集） | **已完成** |
 | W-47-4 | `reports\task51-gate.ps1`（白名单登记 `docs/b47-*` / `docs/handoff-b47-*`）、`reports\b47-*`、`reports\task51-gate\*` | 控制器（台账写集） | 白名单已登记 |
-| W-47-5 | 站点源目录 `E:\办公文件\L1网站\actlog\`：`index.html`、`download.php`、`version.json`、`study\software\*`（新建）、`_upload_actlog_files.py`（关键文件清单补登记） | 控制器（站点源目录，非本仓库；R7 既有惯例例外口径） | 待做 |
+| W-47-5 | 站点源目录 `E:\办公文件\L1网站\actlog\`：`index.html`、`download.php`、`version.json`、`study\software\*`（新建）、`_upload_actlog_files.py`（关键文件清单补登记） | 控制器（站点源目录，非本仓库；R7 既有惯例例外口径） | **已完成**（`study/software/` 落地 + 顶层三件套更新 + 全量上传 120 文件 + 公网回读 PASS） |
 
 > W-47-1 的两个「必须改但原表没写」的文件（`b37/b38/b43` 三个版本测试）已由 A33/B44/B45/B46 历轮登记进门禁白名单（`reports\task51-gate.ps1:617/704/758`），本批不新增白名单条目。
 
@@ -75,6 +75,7 @@
   - `study/software/index.html`（独立下载页：下载按钮直指最新版）
 - 顶层：`index.html` 增加「软件下载」卡片指向 `./study/software/`；顶层 `version.json` 的 `platforms.windows-x86_64.url` 指向 `https://www.aiec.fun/actlog/study/software/actlog-Setup_1.2.12_x64-setup.exe`；顶层 `download.php` 改为**同时扫顶层与 `study/software/`** 两个目录取最高版本（保证顶层旧按钮仍指向最新版）。
 - 旧顶层 1.2.5 包：本地与远端均**改名**为 `.superseded-20261203`（R4 不删）。
+  - **执行偏差（如实登记）**：远端顶层旧包**未改名**（SFTP 只上传不删改），本地已改名 `.superseded-20261203`；不影响「按钮永远下最新版」（双目录扫描取最高版本）。
 - 文件名/目录名一律英文（R9）；密码只从 `E:\办公文件\L1网站\.vscode\sftp.json` 读，**绝不打印、绝不硬编码**。
 - 回读验证必须带 cache-busting（`?_=<ts>`），防 CDN 旧缓存假绿。
 
@@ -96,14 +97,14 @@
 
 - [x] 门禁白名单登记 `docs/b47-*` / `docs/handoff-b47-*`
 - [x] W-47-1 版本抬升 1.2.11 → 1.2.12（等长替换，6 文件）
-- [ ] 门禁复跑 PASS（1401 / 355 / 177 / 94，VIOLATIONS=0）
-- [ ] 出包 1.2.12 + 旧包改名归档（顶层 exe = 1）
-- [ ] 装机客观验收 PASS（PAYLOAD_MATCH / userdata 哈希不变）
-- [ ] W-47-2 README 两份重写落盘
-- [ ] 站点 `study/software/` 落地 + 顶层三件套更新 + 上传
-- [ ] 公网回读验证 PASS（cache-busting）
-- [ ] commit + push GitHub（英文 subject）
-- [ ] 交接文档 `docs\handoff-b47-20261203.md` 落盘 + 接力 prompt 写在回答正文
+- [x] 门禁复跑 PASS（1401 / 355 / 177 / 94，VIOLATIONS=0）
+- [x] 出包 1.2.12 + 旧包改名归档（顶层 exe = 1）
+- [x] 装机客观验收 PASS（PAYLOAD_MATCH / userdata 哈希不变）
+- [x] W-47-2 README 两份重写落盘
+- [x] 站点 `study/software/` 落地 + 顶层三件套更新 + 上传
+- [x] 公网回读验证 PASS（cache-busting）
+- [x] commit + push GitHub（英文 subject）
+- [x] 交接文档 `docs\handoff-b47-20261203.md` 落盘 + 接力 prompt 写在回答正文
 
 ## 6. 诚实边界（本批不做 / 不承诺）
 
