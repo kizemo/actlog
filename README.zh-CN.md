@@ -1,6 +1,6 @@
 [![English](https://img.shields.io/badge/Language-English-0078D4?logo=github)](README.md) [![中文](https://img.shields.io/badge/Language-%E4%B8%AD%E6%96%87-8A6D3B?logo=github)](README.zh-CN.md)
 
-![Actlog hero poster - Log the Action. Compound the Growth. Time Grid, Learning Vault, 8D Mindset, Unified Review](docs/assets/actlog-hero-zh.jpg)
+![知行留痕，日拱一卒 —— 品牌海报：今日方格 Time Grid / 学习收藏 Learning Vault / 8 维心态 8D Mindset / 统一复盘 Unified Review，右侧为日视图界面截图](docs/assets/actlog-hero-zh.jpg)
 
 # 知行日志 · actlog
 
