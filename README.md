@@ -386,14 +386,16 @@ pwsh -File tools/build/make_installer.ps1
 **The one package that may be distributed right now**:
 
 ```
-release\actlog-Setup-1.2.12_20261203-204720.exe     23,075,749 B
-version = 1.2.12 (build 9)
-sha16 (first 16 hex digits) = 457AC6D74442603A
-sha256 = 457AC6D74442603A69D351367536D8C37E34B42A512002E3CEAD60D54BEC204E
-built  = 2026-12-03 20:47:50
+release\actlog-Setup-1.2.15_20261204-124550.exe     23,077,075 B
+version = 1.2.15 (build 12)
+sha16 (first 16 hex digits) = 7A953D5D1194CDC1
+sha256 = 7A953D5D1194CDC11669DF232CADDE1090638DE64EF980971704220F7B65F60E
+built  = 2026-12-04 12:46:20
 ```
 
-> `release\` holds **exactly one executable — the one above**. The immediately previous package, `actlog-Setup-1.2.11_20261203-173440.exe`, was renamed into `reports\_release_archive_b47\`; the oldest of them are in `reports\_release_archive_b23\`, and each package in between has its own `reports\_release_archive_*\` folder. **Superseded packages must no longer be distributed.**
+> `release\` holds **exactly one executable — the one above**. The immediately previous package, `actlog-Setup-1.2.14_20261203-230110.exe`, was renamed into `reports\_release_archive_b52\`; older ones live in `reports\_release_archive_b47\`, `reports\_release_archive_b23\` and the matching `reports\_release_archive_*\` folders. **Superseded packages must no longer be distributed.**
+>
+> The official site still serves the previous release (1.2.14): replacing it is a separate, explicitly authorized step and has **not** been performed for 1.2.15.
 
 The install check is not "it opens after installing" but **binary identity**: the sha16 of `data\app.so` in the install directory must equal the build artifact's, and every user data file must hash identically (zero loss). The scripts live in `tools/verify/`, and the running record is [the acceptance record](docs/B1_%E9%AA%8C%E6%94%B6%E8%AE%B0%E5%BD%95.md).
 
