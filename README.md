@@ -1,5 +1,7 @@
 [![English](https://img.shields.io/badge/Language-English-0078D4?logo=github)](README.md) [![Chinese](https://img.shields.io/badge/Language-Chinese-8A6D3B?logo=github)](README.zh-CN.md)
 
+![Actlog hero poster - Log the Action. Compound the Growth. Time Grid, Learning Vault, 8D Mindset, Unified Review](docs/assets/actlog-hero.png)
+
 # Actlog
 
 > Turn "goal — plan — execute — review" into **daily data you can record today and trace back later.**
@@ -395,7 +397,7 @@ built  = 2026-12-04 12:46:20
 
 > `release\` holds **exactly one executable — the one above**. The immediately previous package, `actlog-Setup-1.2.14_20261203-230110.exe`, was renamed into `reports\_release_archive_b52\`; older ones live in `reports\_release_archive_b47\`, `reports\_release_archive_b23\` and the matching `reports\_release_archive_*\` folders. **Superseded packages must no longer be distributed.**
 >
-> The official site still serves the previous release (1.2.14): replacing it is a separate, explicitly authorized step and has **not** been performed for 1.2.15.
+> The official site already serves this release: both `version.json` copies (root and `study/software/`) report version 1.2.15 with the byte size and sha256 of the package above, and `download.php` redirects to it. Every gate run now re-checks this automatically - the site manifest is compared against the single package in `release\` and the gate fails if the two drift apart.
 
 The install check is not "it opens after installing" but **binary identity**: the sha16 of `data\app.so` in the install directory must equal the build artifact's, and every user data file must hash identically (zero loss). The scripts live in `tools/verify/`, and the running record is [the acceptance record](docs/B1_%E9%AA%8C%E6%94%B6%E8%AE%B0%E5%BD%95.md).
 
@@ -410,6 +412,7 @@ The package cleared for distribution is published on the official site: the down
 | G1 | Static analysis | **verbatim** `No issues found!` (zero error / warning / info) |
 | G2 | Unit tests | All green, and the case count may only **grow** |
 | G3 | Empty database → v1 migration + schema consistency + constraints have teeth | Migration succeeds **and** it must fail once the constraints are neutralised |
+| G4 | Site manifest vs the single package in `release\` | The site's `version.json` (both copies) must match that package's version, byte size and sha256; a mismatch fails the gate. An unreachable site is a skip, not a failure |
 
 **Test count baselines** (new cases may only be added; never delete cases or loosen assertions to make the pipeline green):
 

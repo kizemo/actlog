@@ -1,5 +1,7 @@
 [![English](https://img.shields.io/badge/Language-English-0078D4?logo=github)](README.md) [![中文](https://img.shields.io/badge/Language-%E4%B8%AD%E6%96%87-8A6D3B?logo=github)](README.zh-CN.md)
 
+![Actlog hero poster - Log the Action. Compound the Growth. Time Grid, Learning Vault, 8D Mindset, Unified Review](docs/assets/actlog-hero.png)
+
 # 知行日志 · actlog
 
 > 把「目标 — 计划 — 执行 — 复盘」变成**每天可记录、事后可追溯**的日常数据。
