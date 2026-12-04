@@ -11,16 +11,24 @@ import 'density_profile.dart';
 /// 一旦写死会在升级时炸编译。卡片 / 芯片 / 弹层的外观一律在各自 widget
 /// 里显式引用 [ThemeTokens]（`context.tokens.<字段>`）—— 这样 token 口径只有一处。
 ///
-/// 两档的装配策略（Task 41）：
-/// - **浅色**：`ColorScheme.fromSeed` 后只覆盖既有 24 个 slot，其余走 seed 派生；
+/// 两档的装配策略（Task 41；B52 起浅色档补齐到与深色档同口径）：
+/// - **浅色**：`ColorScheme.fromSeed` 派生后把 **47 个现役 `ColorScheme` 字段
+///   全部钉死**（B52 由 24 扩到 47，与深色档逐 role 同表，只换 token 包）；
 ///   `ThemeData` 的亮度敏感字段自 B50 起与深色档同组钉死（见 `_buildLight` 内注）。
 ///   唯一有意改变的默认渲染是 `hover/focus/highlight/splash` 由 `black@α`
 ///   改为 `ink@α`，以及 `canvasColor` 由 `grey[50]` 改为 `paper`；
 /// - **深色**：47 个 `ColorScheme` 现役字段**全部钉死**（设计文档 §3.3），
 ///   再显式给定 `ThemeData` 的亮度敏感字段（§3.4）⇒ 不留任何 seed 派生的
-///   「半深半浅」缺口。3 个已废弃的 `ColorScheme` 字段
-///   （`background` / `onBackground` / `surfaceVariant`）**不设值**，
-///   它们由已钉死的 `surface` / `onSurface` / `surfaceContainerHighest` 派生。
+///   「半深半浅」缺口。
+///
+/// 两档共同：
+/// - 47 个 role 走**同一张映射表**（`TOKENS.md` §8.7），差别只有 token 包
+///   （[ThemeTokens.lightFor] / [ThemeTokens.darkFor]）与 3 个亮度敏感底
+///   （浅色 `surfaceBright` = `paper`、`surfaceContainerLowest` = `paper`、
+///   `surfaceContainerHighest` = `sunken`；深色分别为 `card` / `sunken` / `card`）；
+/// - 3 个已废弃的 `ColorScheme` 字段（`background` / `onBackground` /
+///   `surfaceVariant`）**两档都不设值**，它们由已钉死的
+///   `surface` / `onSurface` / `surfaceContainerHighest` 派生。
 class AppTheme {
   const AppTheme._();
 
@@ -46,6 +54,7 @@ class AppTheme {
       seedColor: tokens.ink,
       brightness: Brightness.light,
     ).copyWith(
+      // 前 24 个 slot 是 Task 41 的钉死集合（色值与 B50 逐字节相同）。
       primary: tokens.ink,
       onPrimary: tokens.paper,
       secondary: tokens.ink2,
@@ -70,6 +79,32 @@ class AppTheme {
       surfaceContainerHighest: tokens.sunken,
       outline: tokens.hairStrong,
       outlineVariant: tokens.hair,
+      // 以下 23 个 slot 是 B52 补齐：与深色档同一张映射表，只是 token 包不同。
+      // 曾经漏掉的后果：`primaryContainer` / `primaryFixed*` 等落 seed 派生色，
+      // 浅色档出现「墨色系 + seed 暖棕」两套色相（TOKENS.md §8.7 / MERGE-NOTES D3）。
+      brightness: Brightness.light,
+      primaryContainer: tokens.inkWash,
+      onPrimaryContainer: tokens.ink,
+      primaryFixed: tokens.ink2,
+      primaryFixedDim: tokens.meta,
+      onPrimaryFixed: tokens.paper,
+      onPrimaryFixedVariant: tokens.ink2,
+      secondaryFixed: tokens.ink2,
+      secondaryFixedDim: tokens.meta,
+      onSecondaryFixed: tokens.paper,
+      onSecondaryFixedVariant: tokens.ink2,
+      tertiaryContainer: tokens.inkWash,
+      onTertiaryContainer: tokens.ink,
+      tertiaryFixed: tokens.ink2,
+      tertiaryFixedDim: tokens.meta,
+      onTertiaryFixed: tokens.paper,
+      onTertiaryFixedVariant: tokens.ink2,
+      shadow: tokens.shadowTint,
+      scrim: tokens.shadowTint,
+      inverseSurface: tokens.ink,
+      onInverseSurface: tokens.paper,
+      inversePrimary: tokens.paper,
+      surfaceTint: tokens.ink,
     );
 
     final base = ThemeData(useMaterial3: true, colorScheme: scheme);

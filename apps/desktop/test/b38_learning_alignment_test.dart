@@ -572,21 +572,21 @@ void main() {
     });
   });
 
-  group('B38 W1 T6 · 版本抬到 1.2.14+11', () {
+  group('B38 W1 T6 · 版本抬到 1.2.15+12', () {
     test('::B38-T6:: 常量三项 + pubspec version 行逐字一致', () {
       // B43 抬版 1.2.7+8 → 1.2.8+9（docs\b43-plan.md §216 / §334 由 A 组统一改），
-      // Task 46 / D-46-g 再抬 1.2.8+9（构建号不动）；B49 出包前抬版 1.2.13+10；B50 出包前抬版 1.2.14+11；
+      // Task 46 / D-46-g 再抬 1.2.8+9（构建号不动）；B49 出包前抬版 1.2.13+10；B50 出包前抬版 1.2.14+11；B52 出包前抬版 1.2.15+12；
       // 断言跟着盘上真实值同步，仍是「常量三项 + pubspec 行」逐字一致，判别力不变。
-      expect(kAppVersion, '1.2.14');
-      expect(kAppBuildNumber, '11');
-      expect(kAppVersionFull, '1.2.14+11');
+      expect(kAppVersion, '1.2.15');
+      expect(kAppBuildNumber, '12');
+      expect(kAppVersionFull, '1.2.15+12');
 
       final Directory root = _packageRoot();
       final String pubspec = File('${root.path}/pubspec.yaml').readAsStringSync();
       expect(
-        RegExp(r'^version:\s*1\.2\.14\+11\s*$', multiLine: true).hasMatch(pubspec),
+        RegExp(r'^version:\s*1\.2\.15\+12\s*$', multiLine: true).hasMatch(pubspec),
         isTrue,
-        reason: 'pubspec.yaml 的 version 行必须逐字是 `version: 1.2.14+11`',
+        reason: 'pubspec.yaml 的 version 行必须逐字是 `version: 1.2.15+12`',
       );
     });
   });

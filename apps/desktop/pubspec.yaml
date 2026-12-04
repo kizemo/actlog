@@ -8,7 +8,7 @@
 name: actlog
 description: "知行日志 ActLog：面向高绩效人士的每日知行闭环桌面应用。"
 publish_to: 'none'
-version: 1.2.14+11
+version: 1.2.15+12
 
 environment:
   sdk: ^3.13.0
