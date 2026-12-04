@@ -518,10 +518,10 @@ practilog/
 | 最新分发 | **1.2.15+12** `actlog-Setup-1.2.15_20261204-124550.exe`（23,077,075 B / sha16 7A953D5D1194CDC1）；`release\` 顶层 exe=1 | `release\` + 门禁 summary |
 | 门禁 | PASS：desktop **1445** / core_data 363 / core_db 177 / core_domain 94；四 analyze VERBATIM；OUT_OF_SET=0；RUN_AT=2026-12-04 19:57:02 | `reports\task51-gate\summary.txt` |
 | 站内 | aiec.fun/actlog version.json = 1.2.15+12 与本包四项全匹配（LOCAL+PUBLIC 双腿），**已纳入门禁自动项**（B53） | `reports\b53-site-version-check.py` |
-| git | B53+B54+B55 已提交推送：`38bad53`（`98541e8..38bad53`，AHEAD/BEHIND=0 0，本轮盘上回读）；tag `v1.2.15` @ `99d6481` + GitHub Release（附唯一包资产）当轮授权已发布 | `git log` + <https://github.com/kizemo/actlog/releases/tag/v1.2.15> |
+| git | B53+B54+B55 已提交推送：`38bad53`；台账同步 `9f78a34`（`98541e8..38bad53..9f78a34`，AHEAD/BEHIND=0 0，本轮盘上回读）；tag `v1.2.15` @ `99d6481` + GitHub Release（附唯一包资产）当轮授权已发布 | `git log` + <https://github.com/kizemo/actlog/releases/tag/v1.2.15> |
 | 产品代码 | 最新产品批 = **B52**（1.2.15+12 发布）；B53/B54/B55 均为纯控制器批，零产品改动 | `docs\handoff-b52-20261204.md` 起的批次链 |
 
-**挂账（当前）**：① B53+B54+B55 文件集 commit + push —— **已完成**（`38bad53` 已推送）；② 1.2.15 git tag / GitHub Release —— **已完成**（当轮授权：tag `v1.2.15` 指向 `99d6481`，Release 附安装包资产，<https://github.com/kizemo/actlog/releases/tag/v1.2.15>）；③ GitHub README 海报渲染效果人工核对（仍待肉眼）。本台账同步 commit 的 sha 按惯例由下一棒收口登记。
+**挂账（当前）**：① B53+B54+B55 文件集 commit + push —— **已完成**（`38bad53` 已推送）；② 1.2.15 git tag / GitHub Release —— **已完成**（当轮授权：tag `v1.2.15` 指向 `99d6481`，Release 附安装包资产，<https://github.com/kizemo/actlog/releases/tag/v1.2.15>）；③ GitHub README 海报渲染效果人工核对 —— **已完成**（2026-12-04 20:22 用户肉眼核对渲染正常，英文海报态）。**新增（2026-12-04 夜）**：中文 README 海报换中文版 `docs/assets/actlog-hero-zh.jpg`（106,170 B / sha16 F85EDBAC7CE72284；附件实为 JPEG 魔数 FF D8 FF，按真扩展名入库；`.gitattributes` 已有 `*.jpg binary`；门禁白名单 `docs/assets/*` 已覆盖，无需改门禁脚本）；未提交，待当轮授权 commit+push，push 后中文 README 渲染需再核对一次。本轮收口 commit 的 sha 按惯例由下一棒收口登记。
 
 **历史归档指针**：§7 原 bullet 全文（B1–B54 逐批）见 `docs/ledger-archive/agents-md-7-20261204.md`；每批收口正文见 `docs/handoff-b*-*.md`。
 

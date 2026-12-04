@@ -50,4 +50,4 @@
 - [x] T3 门禁白名单登记 + C1–C3 落盘校验
 - [x] T4 全量门禁跑（期望 desktop 1445，`OUT_OF_SET=0`）
 - [x] T5 台账（AGENTS.md §7）+ 本计划打勾 + 收口交接文档
-- [ ] T6 人工验收点：是否授权 commit + push（GitHub 侧可见的前提）
+- [x] T6 人工验收点：是否授权 commit + push（GitHub 侧可见的前提）
