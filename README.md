@@ -401,7 +401,7 @@ built  = 2026-12-04 12:46:20
 
 The install check is not "it opens after installing" but **binary identity**: the sha16 of `data\app.so` in the install directory must equal the build artifact's, and every user data file must hash identically (zero loss). The scripts live in `tools/verify/`, and the running record is [the acceptance record](docs/B1_%E9%AA%8C%E6%94%B6%E8%AE%B0%E5%BD%95.md).
 
-The package cleared for distribution is published on the official site: the download page is <https://www.aiec.fun/actlog/study/software/>, the always-latest direct link is <https://www.aiec.fun/actlog/download.php>, and <https://www.aiec.fun/actlog/version.json> carries the machine-readable record of it (version, byte size, sha256 and release notes). This repository publishes no GitHub Release assets; each round's state is recorded in this README's package block, the gate results below and the roadmap.
+The package cleared for distribution is published on the official site: the download page is <https://www.aiec.fun/actlog/study/software/>, the always-latest direct link is <https://www.aiec.fun/actlog/download.php>, and <https://www.aiec.fun/actlog/version.json> carries the machine-readable record of it (version, byte size, sha256 and release notes). The same cleared package is additionally mirrored as a GitHub Release asset under `v<version>` tags (first one: v1.2.15); the official site remains the primary download channel. Each round's state is recorded in this README's package block, the gate results below and the roadmap.
 
 ---
 

@@ -396,7 +396,7 @@ sha256 = 457AC6D74442603A69D351367536D8C37E34B42A512002E3CEAD60D54BEC204E
 
 装机核对的判据不是「装完能点开」，而是**二进制一致**：装机目录 `data\app.so` 与构建产物的 sha16 必须相等，且用户数据文件逐一哈希一致（零丢失）。脚本见 `tools/verify/`，流水记录见 [`docs/B1_验收记录.md`](docs/B1_验收记录.md)。
 
-放行的安装包发布在官方站点：下载页为 <https://www.aiec.fun/actlog/study/software/>，始终指向最新版的直链为 <https://www.aiec.fun/actlog/download.php>，机器可读记录在 <https://www.aiec.fun/actlog/version.json>（版本、字节数、sha256 与更新说明）。本仓库不发布 GitHub Release 资产；每一轮的状态记在本 README 的安装包块、下面的门禁结果和路线图里。
+放行的安装包发布在官方站点：下载页为 <https://www.aiec.fun/actlog/study/software/>，始终指向最新版的直链为 <https://www.aiec.fun/actlog/download.php>，机器可读记录在 <https://www.aiec.fun/actlog/version.json>（版本、字节数、sha256 与更新说明）。同一个放行包会以 `v<版本号>` 标签镜像发布为 GitHub Release 资产（首个为 v1.2.15）；官方站点仍是主下载渠道。每一轮的状态记在本 README 的安装包块、下面的门禁结果和路线图里。
 
 ---
 
