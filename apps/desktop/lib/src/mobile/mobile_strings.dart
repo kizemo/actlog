@@ -95,11 +95,100 @@ extension MobileStrings on AppLocalizations {
 
   /// 记录页副标题（说明数据窗口）。
   String get mobileRecordsSubtitle =>
-      _en ? 'Entries from the last 7 days' : '近 7 天的真实条目';
+      _en ? 'Entries from the last 30 days' : '近 30 天的真实条目';
 
-  /// 记录页空态。
+  /// 记录页空态：窗口内一条都没有。
   String get mobileRecordsEmpty =>
-      _en ? 'No entries in the last 7 days' : '近 7 天还没有条目';
+      _en ? 'No entries in the last 30 days' : '近 30 天还没有条目';
+
+  /// 搜索框提示。
+  String get mobileRecordsSearchHint =>
+      _en ? 'Search title or note' : '搜索标题或备注';
+
+  /// 清除搜索按钮的语义标签。
+  String get mobileRecordsSearchClear => _en ? 'Clear search' : '清除搜索';
+
+  /// 记录页搜索框的无障碍标签（B60 T2）。
+  ///
+  /// 与 [mobileRecordsSearchHint] 刻意分开：hint 是输入提示，语义标签是读屏
+  /// 软件报出的控件名；两者文案不同，测试才能分辨「标签真的挂上去了」。
+  String get mobileRecordsSearchLabel => _en ? 'Search records' : '搜索记录';
+
+  /// 记录页空态：有记录，但搜索 / 筛选没有匹配。
+  ///
+  /// 与 [mobileRecordsEmpty] 分开，是因为「本来就没有」和「被条件挡掉了」
+  /// 对用户是两种完全不同的处境：前者该去记一条，后者该清条件。
+  String get mobileRecordsNoMatch => _en
+      ? 'No entries match the current search and filter'
+      : '当前搜索 / 筛选没有匹配的记录';
+
+  /// 状态筛选：全部。
+  String get mobileFilterAll => _en ? 'All' : '全部';
+
+  /// 状态筛选：待办（`PlanStatus.pending`）。
+  String get mobileFilterPending => _en ? 'Pending' : '待办';
+
+  /// 状态筛选：已完成（`PlanStatus.done`）。
+  String get mobileFilterDone => _en ? 'Done' : '已完成';
+
+  /// 状态筛选：已取消（`PlanStatus.cancelled`）。
+  ///
+  /// 文案必须与 [mobileStatusLabel] 的 `cancelled` 分支逐字相同：用户在今日页
+  /// 看到「已取消」，到记录页筛选里必须能找到同名选项。
+  String get mobileFilterDropped => _en ? 'Cancelled' : '已取消';
+
+  // --- 条目详情 -------------------------------------------------------------
+
+  /// 详情弹层标题。
+  String get mobileEntrySheetTitle => _en ? 'Entry details' : '条目详情';
+
+  /// 标题输入框。
+  String get mobileEntryTitleLabel => _en ? 'Title' : '标题';
+
+  /// 备注输入框。
+  String get mobileEntryDetailLabel => _en ? 'Note' : '备注';
+
+  /// 保存按钮。
+  String get mobileEntrySave => _en ? 'Save' : '保存';
+
+  /// 标记完成。
+  String get mobileEntryMarkDone => _en ? 'Mark done' : '标记完成';
+
+  /// 标记已取消（`PlanStatus.cancelled`）。
+  String get mobileEntryMarkDropped => _en ? 'Mark cancelled' : '标记已取消';
+
+  /// 删除按钮。
+  String get mobileEntryDelete => _en ? 'Delete' : '删除';
+
+  /// 删除二次确认标题。
+  String get mobileEntryDeleteTitle => _en ? 'Delete this entry?' : '删除这条记录？';
+
+  /// 删除二次确认正文。
+  String get mobileEntryDeleteBody => _en
+      ? 'It will disappear from lists and will not count in stats.'
+      : '删除后不会出现在列表里，也不参与统计。';
+
+  /// 二次确认的取消。
+  String get mobileEntryCancel => _en ? 'Cancel' : '取消';
+
+  /// 删除成功提示。
+  String get mobileEntryDeleted => _en ? 'Deleted' : '已删除';
+
+  /// 标记状态成功提示（`label` 用当前状态文案）。
+  String mobileEntryMarked(String label) =>
+      _en ? 'Marked as $label' : '已标记为$label';
+
+  /// 保存失败（带原因）。
+  String mobileEntrySaveFailed(String error) =>
+      _en ? 'Save failed: $error' : '保存失败：$error';
+
+  /// 状态更新失败（带原因）。
+  String mobileEntryStatusFailed(String error) =>
+      _en ? 'Status update failed: $error' : '状态更新失败：$error';
+
+  /// 删除失败（带原因）。
+  String mobileEntryDeleteFailed(String error) =>
+      _en ? 'Delete failed: $error' : '删除失败：$error';
 
   // --- 快速记一条 -----------------------------------------------------------
 

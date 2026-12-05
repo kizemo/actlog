@@ -1,10 +1,15 @@
 // =============================================================================
-// 移动端首屏（B58 W1）
+// 移动端首屏（B58 W1）· 壳与共用组件（B60 W1 拆分）
 // =============================================================================
-// 三个 tab + 单列布局，411 dp 宽可完整使用：
-//   1. today   今日概览：今日条目数 / 最近条目 / 习惯打卡（可勾选）
-//   2. records 记录：近 7 天真实条目流，下拉刷新
-//   3. capture 快速记一条：输入 → 写库 → 回读（证明「能记」）
+// B60 W1 把原来 1,127 行的单文件按职责拆成五个文件（零行为变化）：
+//   * mobile_home.dart                 —— 本文件：壳 / 兜底页 / 底栏 / 共用行组件
+//   * mobile_today_tab.dart            —— tab 1 今日概览
+//   * mobile_records_tab.dart          —— tab 2 记录（近 30 天，惰性渲染）
+//   * mobile_entry_detail_sheet.dart   —— 条目详情弹层
+//   * mobile_capture_tab.dart          —— tab 3 快速记一条
+//
+// 本文件继续 `export` 拆出去的四个文件：`package:actlog/src/mobile/mobile_home.dart`
+// 这条 import 路径仍然能拿到全部公开符号，既有测试（b58 / b59）一行不用改。
 //
 // 三条纪律：
 //  * 不 import `window_manager` / `tray_manager` / `desktop_shell.dart`；
@@ -19,7 +24,6 @@ import 'dart:io';
 
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart';
-import 'package:core_domain/core_domain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -27,8 +31,16 @@ import 'package:path/path.dart' as p;
 import '../l10n/app_localizations.dart';
 import '../l10n/l10n_scope.dart';
 import '../providers.dart';
+import 'mobile_capture_tab.dart';
 import 'mobile_data.dart';
+import 'mobile_records_tab.dart';
 import 'mobile_strings.dart';
+import 'mobile_today_tab.dart';
+
+export 'mobile_capture_tab.dart';
+export 'mobile_entry_detail_sheet.dart';
+export 'mobile_records_tab.dart';
+export 'mobile_today_tab.dart';
 
 /// 移动端启动日志文件名。
 ///
@@ -111,9 +123,9 @@ class _MobileShellHomeState extends ConsumerState<MobileShellHome> {
         child: IndexedStack(
           index: _index,
           children: const <Widget>[
-            _TodayTab(),
-            _RecordsTab(),
-            _CaptureTab(),
+            MobileTodayTab(),
+            MobileRecordsTab(),
+            MobileCaptureTab(),
           ],
         ),
       ),
@@ -289,475 +301,81 @@ class _MobileBottomBar extends StatelessWidget {
 }
 
 // =============================================================================
-// tab 1 · 今日概览
+// 条目行（今日概览与记录页共用）
 // =============================================================================
 
-class _TodayTab extends ConsumerWidget {
-  const _TodayTab();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final AppLocalizations t = L10nScope.of(context);
-    final ThemeData theme = Theme.of(context);
-    final String date = ref.watch(todayProvider);
-    final AsyncValue<List<PlanItemData>> entriesAsync =
-        ref.watch(mobileTodayEntriesProvider);
-    final AsyncValue<List<HabitData>> habitsAsync =
-        ref.watch(mobileHabitsProvider);
-    final AsyncValue<List<HabitCheckinData>> checkinsAsync =
-        ref.watch(mobileCheckinsProvider);
-
-    final List<PlanItemData> entries = <PlanItemData>[
-      ...?entriesAsync.asData?.value,
-    ]..sort((PlanItemData a, PlanItemData b) => b.createdAt.compareTo(a.createdAt));
-    final List<HabitData> habits = <HabitData>[...?habitsAsync.asData?.value];
-    final Set<String> checked = <String>{
-      for (final HabitCheckinData row
-          in checkinsAsync.asData?.value ?? const <HabitCheckinData>[])
-        if (row.status == 'done') row.habitId,
-    };
-    final int doneCount =
-        entries.where((PlanItemData e) => e.status == 'done').length;
-
-    return RefreshIndicator(
-      onRefresh: () async {
-        ref.invalidate(mobileTodayEntriesProvider);
-        ref.invalidate(mobileHabitsProvider);
-        ref.invalidate(mobileCheckinsProvider);
-        try {
-          await ref.read(mobileTodayEntriesProvider.future);
-        } on Object {
-          // 失败由下面的 error 分支展示，下拉动作本身不抛。
-        }
-      },
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-        children: <Widget>[
-          Text(t.mobileTodayTitle, style: theme.textTheme.titleLarge),
-          const SizedBox(height: 2),
-          Text('$date · ${t.mobilePullToRefresh}',
-              style: theme.textTheme.bodySmall),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: <Widget>[
-              _StatChip(label: t.mobileStatEntries, value: '${entries.length}'),
-              _StatChip(label: t.mobileStatDone, value: '$doneCount'),
-              _StatChip(
-                label: t.mobileStatHabits,
-                value: t.mobileHabitCount(checked.length, habits.length),
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
-          Text(t.mobileRecentTitle, style: theme.textTheme.titleMedium),
-          const SizedBox(height: 4),
-          if (entriesAsync.isLoading && entries.isEmpty)
-            Text(t.mobileLoading)
-          else if (entriesAsync.hasError)
-            Text(
-              t.mobileLoadFailed('${entriesAsync.error}'),
-              style: TextStyle(color: theme.colorScheme.error),
-            )
-          else if (entries.isEmpty)
-            Text(t.mobileTodayEmpty, style: theme.textTheme.bodyMedium)
-          else
-            for (final PlanItemData entry in entries.take(3))
-              _EntryRow(entry: entry),
-          const SizedBox(height: 24),
-          Text(t.mobileHabitTitle, style: theme.textTheme.titleMedium),
-          const SizedBox(height: 4),
-          if (habitsAsync.isLoading && habits.isEmpty)
-            Text(t.mobileLoading)
-          else if (habitsAsync.hasError)
-            Text(
-              t.mobileLoadFailed('${habitsAsync.error}'),
-              style: TextStyle(color: theme.colorScheme.error),
-            )
-          else if (habits.isEmpty)
-            Text(t.mobileHabitEmpty, style: theme.textTheme.bodyMedium)
-          else
-            for (final HabitData habit in habits)
-              _HabitRow(
-                habit: habit,
-                checked: checked.contains(habit.id),
-                onChanged: (bool value) =>
-                    _toggleHabitCheckin(context, ref, habit, value),
-              ),
-        ],
-      ),
-    );
-  }
-}
-
-class _StatChip extends StatelessWidget {
-  const _StatChip({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text(value, style: theme.textTheme.titleMedium),
-          Text(label, style: theme.textTheme.bodySmall),
-        ],
-      ),
-    );
-  }
-}
-
-class _HabitRow extends StatelessWidget {
-  const _HabitRow({
-    required this.habit,
-    required this.checked,
-    required this.onChanged,
+/// 单条计划条目的行组件。
+///
+/// 两个 tab 共用：今日概览不传 [onTap]（只读），记录页传 [onTap] 打开详情弹层。
+/// `key` 由调用方给（中间记录页用 `mobile-records-entry-<id>`，与今日页区分）。
+class MobileEntryRow extends StatelessWidget {
+  /// 构造。
+  const MobileEntryRow({
+    super.key,
+    required this.entry,
+    this.onTap,
+    this.statusLabel,
   });
 
-  final HabitData habit;
-  final bool checked;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    return Row(
-      children: <Widget>[
-        Checkbox(
-          key: ValueKey<String>('mobile-habit-${habit.id}'),
-          value: checked,
-          onChanged: (bool? value) => onChanged(value ?? false),
-        ),
-        Expanded(
-          child: Text(
-            habit.name,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodyLarge,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// 勾选 / 取消勾选一次习惯打卡（真写库）。
-///
-/// 取消勾选写成 `CheckinStatus.skip`（合法中断出口）而不是删行：`core_data`
-/// 对外只暴露 `upsertCheckin`，`skip` 的语义是「今天不做、不断连击」，
-/// 与「取消勾选」最接近；统计口径只把 `done` 算作已打卡。
-Future<void> _toggleHabitCheckin(
-  BuildContext context,
-  WidgetRef ref,
-  HabitData habit,
-  bool checked,
-) async {
-  final AppLocalizations t = L10nScope.of(context);
-  final String date = ref.read(todayProvider);
-  try {
-    await ref.read(repositoriesProvider).habit.upsertCheckin(
-          habitId: habit.id,
-          date: date,
-          status: checked ? CheckinStatus.done : CheckinStatus.skip,
-          value: checked ? 1 : 0,
-        );
-    ref.invalidate(mobileCheckinsProvider);
-  } on Object catch (error) {
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(t.mobileCheckinFailed('$error'))),
-    );
-  }
-}
-
-// =============================================================================
-// tab 2 · 记录
-// =============================================================================
-
-class _RecordsTab extends ConsumerWidget {
-  const _RecordsTab();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final AppLocalizations t = L10nScope.of(context);
-    final ThemeData theme = Theme.of(context);
-    final AsyncValue<List<PlanItemData>> async =
-        ref.watch(mobileRecentEntriesProvider);
-    final List<PlanItemData> rows = <PlanItemData>[
-      ...?async.asData?.value,
-    ]..sort((PlanItemData a, PlanItemData b) {
-        final int byDate = b.date.compareTo(a.date);
-        return byDate != 0 ? byDate : b.createdAt.compareTo(a.createdAt);
-      });
-
-    final List<Widget> children = <Widget>[
-      Text(t.mobileRecordsTitle, style: theme.textTheme.titleLarge),
-      const SizedBox(height: 2),
-      Text(t.mobileRecordsSubtitle, style: theme.textTheme.bodySmall),
-      const SizedBox(height: 12),
-    ];
-    if (async.isLoading && rows.isEmpty) {
-      children.add(Text(t.mobileLoading));
-    } else if (async.hasError) {
-      children.add(
-        Text(
-          t.mobileLoadFailed('${async.error}'),
-          style: TextStyle(color: theme.colorScheme.error),
-        ),
-      );
-    } else if (rows.isEmpty) {
-      children.add(Text(t.mobileRecordsEmpty, style: theme.textTheme.bodyMedium));
-    } else {
-      String? lastDate;
-      for (final PlanItemData row in rows) {
-        if (row.date != lastDate) {
-          lastDate = row.date;
-          children.add(
-            Padding(
-              padding: const EdgeInsets.only(top: 16, bottom: 4),
-              child: Text(row.date, style: theme.textTheme.titleSmall),
-            ),
-          );
-        }
-        children.add(_EntryRow(entry: row));
-      }
-    }
-
-    return RefreshIndicator(
-      onRefresh: () async {
-        ref.invalidate(mobileRecentEntriesProvider);
-        ref.invalidate(mobileTodayEntriesProvider);
-        try {
-          await ref.read(mobileRecentEntriesProvider.future);
-        } on Object {
-          // 失败由 error 分支展示，下拉动作本身不抛。
-        }
-      },
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-        children: children,
-      ),
-    );
-  }
-}
-
-// =============================================================================
-// tab 3 · 快速记一条
-// =============================================================================
-
-class _CaptureTab extends ConsumerStatefulWidget {
-  const _CaptureTab();
-
-  @override
-  ConsumerState<_CaptureTab> createState() => _CaptureTabState();
-}
-
-class _CaptureTabState extends ConsumerState<_CaptureTab> {
-  final TextEditingController _title = TextEditingController();
-  final TextEditingController _detail = TextEditingController();
-  bool _saving = false;
-  String? _error;
-  PlanItemData? _readBack;
-
-  @override
-  void dispose() {
-    _title.dispose();
-    _detail.dispose();
-    super.dispose();
-  }
-
-  Future<void> _save() async {
-    final AppLocalizations t = L10nScope.of(context);
-    final String title = _title.text.trim();
-    final String detail = _detail.text.trim();
-    if (title.isEmpty) {
-      setState(() => _error = t.mobileCaptureEmptyTitle);
-      return;
-    }
-    setState(() {
-      _saving = true;
-      _error = null;
-    });
-    try {
-      final String date = ref.read(todayProvider);
-      final PlanItemRepository repo = ref.read(repositoriesProvider).planItem;
-      final String id = await repo.create(
-        date: date,
-        title: title,
-        detail: detail,
-      );
-      // 写完立刻按同一日期读回来 —— 「写进去了」+「读得出来」才算能记。
-      final List<PlanItemData> rows = await repo.listByDate(date);
-      PlanItemData? row;
-      for (final PlanItemData candidate in rows) {
-        if (candidate.id == id) {
-          row = candidate;
-          break;
-        }
-      }
-      if (row == null) {
-        throw StateError('created id=$id not found after read-back');
-      }
-      ref.invalidate(mobileTodayEntriesProvider);
-      ref.invalidate(mobileRecentEntriesProvider);
-      if (!mounted) return;
-      setState(() {
-        _saving = false;
-        _readBack = row;
-        _title.clear();
-        _detail.clear();
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(t.mobileCaptureSaved)),
-      );
-    } on Object catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _saving = false;
-        _error = t.mobileCaptureFailed('$error');
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final AppLocalizations t = L10nScope.of(context);
-    final ThemeData theme = Theme.of(context);
-    final PlanItemData? readBack = _readBack;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-      children: <Widget>[
-        Text(t.mobileCaptureTitle, style: theme.textTheme.titleLarge),
-        const SizedBox(height: 2),
-        Text(t.mobileCaptureSubtitle, style: theme.textTheme.bodySmall),
-        const SizedBox(height: 16),
-        TextField(
-          key: const ValueKey<String>('mobile-capture-title'),
-          controller: _title,
-          textInputAction: TextInputAction.next,
-          decoration: InputDecoration(
-            labelText: t.mobileCaptureHint,
-            border: const OutlineInputBorder(),
-          ),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          key: const ValueKey<String>('mobile-capture-detail'),
-          controller: _detail,
-          minLines: 3,
-          maxLines: 6,
-          decoration: InputDecoration(
-            labelText: t.mobileCaptureDetailHint,
-            border: const OutlineInputBorder(),
-            alignLabelWithHint: true,
-          ),
-        ),
-        const SizedBox(height: 16),
-        FilledButton(
-          key: const ValueKey<String>('mobile-capture-save'),
-          onPressed: _saving ? null : _save,
-          child: Text(_saving ? t.mobileCaptureSaving : t.mobileCaptureSave),
-        ),
-        if (_error != null) ...<Widget>[
-          const SizedBox(height: 12),
-          Text(
-            _error!,
-            style: TextStyle(color: theme.colorScheme.error),
-          ),
-        ],
-        if (readBack != null) ...<Widget>[
-          const SizedBox(height: 16),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    t.mobileCaptureReadBack(readBack.title),
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${readBack.date} · ${t.mobileStatusLabel(readBack.status)}',
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-// =============================================================================
-// 条目行（两个 tab 共用）
-// =============================================================================
-
-class _EntryRow extends StatelessWidget {
-  const _EntryRow({required this.entry});
-
+  /// 要展示的条目。
   final PlanItemData entry;
+
+  /// 点击行为（记录页用来打开详情弹层）。今日概览不传，保持只读。
+  final VoidCallback? onTap;
+
+  /// 状态文案由调用方传入，目前记录页与今日页都走 [AppLocalizations.mobileStatusLabel]
+  /// 同一口径（`cancelled` → 「已取消」/`Cancelled`）。
+  final String? statusLabel;
 
   @override
   Widget build(BuildContext context) {
     final AppLocalizations t = L10nScope.of(context);
     final ThemeData theme = Theme.of(context);
     final bool done = entry.status == 'done';
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: Icon(
-              done ? Icons.check_circle_outline : Icons.radio_button_unchecked,
-              size: 18,
-              color: done ? theme.colorScheme.primary : theme.colorScheme.outline,
+    final String status = statusLabel ?? t.mobileStatusLabel(entry.status);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Icon(
+                done ? Icons.check_circle_outline : Icons.radio_button_unchecked,
+                size: 18,
+                color: done ? theme.colorScheme.primary : theme.colorScheme.outline,
+              ),
             ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  entry.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyLarge,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  <String>[
-                    entry.date,
-                    t.mobileStatusLabel(entry.status),
-                    if (entry.detail.isNotEmpty) entry.detail,
-                  ].join(' · '),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall,
-                ),
-              ],
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    entry.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyLarge,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    <String>[
+                      entry.date,
+                      status,
+                      if (entry.detail.isNotEmpty) entry.detail,
+                    ].join(' · '),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

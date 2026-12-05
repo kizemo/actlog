@@ -28,13 +28,17 @@ final FutureProvider<List<PlanItemData>> mobileTodayEntriesProvider =
   return ref.watch(repositoriesProvider).planItem.listByDate(date);
 });
 
-/// 近 7 天条目流（「记录」tab 的数据源）。
-final FutureProvider<List<PlanItemData>> mobileRecentEntriesProvider =
+/// 近 30 天条目流（「记录」tab 的数据源）。
+///
+/// B59 W1 把记录页的窗口从 7 天扩到 30 天：`listRange` 含两端，所以
+/// `today - 29` 到 `today` 正好 30 个日历日。窗口只影响记录页，
+/// `mobileTodayEntriesProvider`（今日概览）口径不动。
+final FutureProvider<List<PlanItemData>> mobileHistoryEntriesProvider =
     FutureProvider<List<PlanItemData>>((ref) {
   final String date = ref.watch(todayProvider);
   final DateTime todayDate = DateTime.parse(date);
   final String start = mobileIsoDate(
-    todayDate.subtract(const Duration(days: 6)),
+    todayDate.subtract(const Duration(days: 29)),
   );
   return ref.watch(repositoriesProvider).planItem.listRange(start, date);
 });
@@ -59,6 +63,30 @@ String mobileIsoDate(DateTime date) {
   final String m = date.month.toString().padLeft(2, '0');
   final String d = date.day.toString().padLeft(2, '0');
   return '$y-$m-$d';
+}
+
+/// 记录页状态筛选的「全部」哨兵值；其余取值直接用 `PlanStatus.code`。
+const String kMobileRecordFilterAll = 'all';
+
+/// 记录页的搜索 + 状态筛选（纯函数）。
+///
+/// 为什么把口径放在数据层：界面只负责把搜索框 / chip 的当前值传进来，
+/// 「什么算被选中」由这里定义，就能脱离 widget 直接断言大小写、trim、
+/// 空查询与「搜索 + 筛选」叠加的行为。
+List<PlanItemData> filterMobileRecords(
+  List<PlanItemData> rows, {
+  required String query,
+  required String statusFilter,
+}) {
+  final String needle = query.trim().toLowerCase();
+  return rows.where((PlanItemData row) {
+    if (statusFilter != kMobileRecordFilterAll && row.status != statusFilter) {
+      return false;
+    }
+    if (needle.isEmpty) return true;
+    return row.title.toLowerCase().contains(needle) ||
+        row.detail.toLowerCase().contains(needle);
+  }).toList(growable: false);
 }
 
 /// 组装 `b58.mobile.ready=` 契约行（纯函数，便于单测直接断言格式）。
