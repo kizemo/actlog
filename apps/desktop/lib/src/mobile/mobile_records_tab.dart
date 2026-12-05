@@ -1,5 +1,5 @@
 // =============================================================================
-// tab 2 · 记录（近 30 天）（B60 W1 从 mobile_home.dart 拆出）
+// tab 2 · 记录（默认近 30 天，可切自定义区间）（B60 W1 从 mobile_home.dart 拆出）
 // =============================================================================
 // 搜索 + 四个状态筛选 + 下拉刷新。列表用 `ListView.builder` 惰性构建：
 // 头部（标题 / 搜索框 / 筛选 chip）作为前几个 item 参与构建，滚动位置与拆分前
@@ -7,6 +7,9 @@
 //
 // 搜索框外面套了一层 `Semantics(label: ...)`（B60 T2）：读屏软件报出的是稳定的
 // 控件名，而不是 hint 文案；视觉零变化。
+//
+// B61 T2：副标题右侧两个入口 ——「区间」打开自定义起止日期面板，「新增」打开
+// 详情弹层的空态。默认（provider 为 `null`）时副标题与空态文案逐字沿用 B60。
 // =============================================================================
 
 import 'package:core_db/core_db.dart';
@@ -58,12 +61,33 @@ class _RecordsTabState extends ConsumerState<MobileRecordsTab> {
     );
   }
 
+  /// 自定义区间面板（B61 T2）。校验全在面板内完成，非法区间不写库也不关弹层。
+  Future<void> _openRange() {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (BuildContext sheetContext) => const MobileRecordsRangeSheet(),
+    );
+  }
+
+  /// 新增条目（B61 T3）：复用详情弹层的空态，保存即 `create` 一行。
+  Future<void> _openNewEntry() {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (BuildContext sheetContext) =>
+          const MobileEntryDetailSheet.newEntry(),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final AppLocalizations t = L10nScope.of(context);
     final ThemeData theme = Theme.of(context);
     final AsyncValue<List<PlanItemData>> async =
         ref.watch(mobileHistoryEntriesProvider);
+    // `null` = 默认近 30 天；非空 = 用户在区间面板里选定的窗口。
+    final MobileDateRange? range = ref.watch(mobileRecordsRangeProvider);
     // 先排序再过滤：过滤只删行、不重排，所以「按日期倒序」在筛选后仍然成立。
     final List<PlanItemData> all = <PlanItemData>[
       ...?async.asData?.value,
@@ -81,7 +105,29 @@ class _RecordsTabState extends ConsumerState<MobileRecordsTab> {
       _HeaderRow(Text(t.mobileRecordsTitle, style: theme.textTheme.titleLarge)),
       const _HeaderRow(SizedBox(height: 2)),
       _HeaderRow(
-        Text(t.mobileRecordsSubtitle, style: theme.textTheme.bodySmall),
+        // 副标题与两个入口同一行：不新增一行垂直高度，列表首屏可视区不变。
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: Text(
+                range == null
+                    ? t.mobileRecordsSubtitle
+                    : t.mobileRecordsRangeSubtitle(range.start, range.end),
+                style: theme.textTheme.bodySmall,
+              ),
+            ),
+            TextButton(
+              key: const ValueKey<String>('mobile-records-range'),
+              onPressed: _openRange,
+              child: Text(t.mobileRecordsRange),
+            ),
+            TextButton(
+              key: const ValueKey<String>('mobile-entry-new'),
+              onPressed: _openNewEntry,
+              child: Text(t.mobileEntryNew),
+            ),
+          ],
+        ),
       ),
       const _HeaderRow(SizedBox(height: 12)),
       _HeaderRow(
@@ -151,7 +197,14 @@ class _RecordsTabState extends ConsumerState<MobileRecordsTab> {
     } else if (all.isEmpty) {
       items.add(
         _HeaderRow(
-          Text(t.mobileRecordsEmpty, style: theme.textTheme.bodyMedium),
+          // 窗口内本来就没有：默认态与自定义态的文案分开，否则用户会拿
+          // 「近 30 天」的口径去解释一个别的区间。
+          Text(
+            range == null
+                ? t.mobileRecordsEmpty
+                : t.mobileRecordsRangeEmpty(range.start, range.end),
+            style: theme.textTheme.bodyMedium,
+          ),
         ),
       );
     } else if (rows.isEmpty) {

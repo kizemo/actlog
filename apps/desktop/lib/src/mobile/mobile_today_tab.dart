@@ -94,7 +94,23 @@ class MobileTodayTab extends ConsumerWidget {
             for (final PlanItemData entry in entries.take(3))
               MobileEntryRow(entry: entry),
           const SizedBox(height: 24),
-          Text(t.mobileHabitTitle, style: theme.textTheme.titleMedium),
+          // 小节标题右侧挂「管理习惯」入口（B61 T1）：管理口径是
+          // `listActive()`，与今日是否排程无关。
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  t.mobileHabitTitle,
+                  style: theme.textTheme.titleMedium,
+                ),
+              ),
+              TextButton(
+                key: const ValueKey<String>('mobile-habit-manage'),
+                onPressed: () => _openHabitManager(context),
+                child: Text(t.mobileHabitManage),
+              ),
+            ],
+          ),
           const SizedBox(height: 4),
           if (habitsAsync.isLoading && habits.isEmpty)
             Text(t.mobileLoading)
@@ -117,6 +133,16 @@ class MobileTodayTab extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// 打开习惯管理弹层（B61 T1）。列表口径是 `listActive()`（未归档）而不是
+/// 今日排程：起算日在未来、或只排某几个星期几的习惯照样能改、能归档。
+Future<void> _openHabitManager(BuildContext context) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    builder: (BuildContext sheetContext) => const MobileHabitManagerSheet(),
+  );
 }
 
 class _StatChip extends StatelessWidget {

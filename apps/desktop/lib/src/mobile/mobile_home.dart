@@ -39,6 +39,8 @@ import 'mobile_today_tab.dart';
 
 export 'mobile_capture_tab.dart';
 export 'mobile_entry_detail_sheet.dart';
+export 'mobile_habit_sheet.dart';
+export 'mobile_records_range_sheet.dart';
 export 'mobile_records_tab.dart';
 export 'mobile_today_tab.dart';
 

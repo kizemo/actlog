@@ -142,6 +142,12 @@ extension MobileStrings on AppLocalizations {
   /// 详情弹层标题。
   String get mobileEntrySheetTitle => _en ? 'Entry details' : '条目详情';
 
+  /// 记录页「新增」入口（复用详情弹层的新增模式）。
+  String get mobileEntryNew => _en ? 'New' : '新增';
+
+  /// 新增模式下的弹层标题。
+  String get mobileEntryNewTitle => _en ? 'New entry' : '新增条目';
+
   /// 标题输入框。
   String get mobileEntryTitleLabel => _en ? 'Title' : '标题';
 
@@ -225,6 +231,134 @@ extension MobileStrings on AppLocalizations {
   /// 回读成功（证明「写进去了、又读回来了」）。
   String mobileCaptureReadBack(String title) =>
       _en ? 'Read back from DB: $title' : '已从数据库回读：$title';
+
+  // --- 习惯管理（B61 T1） ----------------------------------------------------
+
+  /// 今日页习惯小节的「管理习惯」入口。
+  ///
+  /// 刻意与 [mobileHabitManagerTitle]（弹层标题「习惯管理」）用不同字面量：
+  /// 两者同字会让「弹层真的开了」在测试里无法分辨。
+  String get mobileHabitManage => _en ? 'Manage' : '管理习惯';
+
+  /// 习惯管理弹层标题。
+  String get mobileHabitManagerTitle => _en ? 'Manage habits' : '习惯管理';
+
+  /// 新增习惯按钮。
+  String get mobileHabitNew => _en ? 'Add habit' : '新增习惯';
+
+  /// 编辑某条习惯的按钮。
+  String get mobileHabitEdit => _en ? 'Edit' : '编辑';
+
+  /// 名称输入框。
+  String get mobileHabitNameLabel => _en ? 'Name' : '名称';
+
+  /// 说明输入框。
+  String get mobileHabitDescriptionLabel =>
+      _en ? 'Note (optional)' : '说明（可选）';
+
+  /// 频率小节标题。
+  String get mobileHabitFrequencyLabel => _en ? 'Frequency' : '频率';
+
+  /// 次数输入框。
+  String get mobileHabitTimesLabel => _en ? 'Times' : '次数';
+
+  /// 频率单位：每天。
+  String get mobileHabitUnitDay => _en ? 'Day' : '每天';
+
+  /// 频率单位：每周。
+  String get mobileHabitUnitWeek => _en ? 'Week' : '每周';
+
+  /// 频率单位：每月。
+  String get mobileHabitUnitMonth => _en ? 'Month' : '每月';
+
+  /// 保存按钮。
+  String get mobileHabitSave => _en ? 'Save' : '保存';
+
+  /// 返回习惯列表。
+  String get mobileHabitBack => _en ? 'Back to list' : '返回列表';
+
+  /// 归档按钮。
+  String get mobileHabitArchive => _en ? 'Archive' : '归档';
+
+  /// 归档成功提示。
+  String mobileHabitArchived(String name) =>
+      _en ? 'Archived: $name' : '已归档：$name';
+
+  /// 保存成功提示。
+  String mobileHabitSaved(String name) => _en ? 'Saved: $name' : '已保存：$name';
+
+  /// 名称为空：界面必须挡住，不写库。
+  String get mobileHabitNameEmpty => _en ? 'Name is required' : '习惯名称不能为空';
+
+  /// 只给频率单位不给次数：仓储的成对校验会拒，界面先挡。
+  String get mobileHabitFrequencyIncomplete =>
+      _en ? 'Frequency needs a count as well' : '选择了频率就必须填次数';
+
+  /// 次数越界（上限按单位区分：天 24 / 周 7 / 月 31）。
+  String mobileHabitTimesInvalid(int max) => _en
+      ? 'Times must be an integer between 1 and $max'
+      : '次数必须是 1 到 $max 之间的整数';
+
+  /// 只给次数不给单位：同样挡在界面。
+  String get mobileHabitUnitRequired =>
+      _en ? 'Pick a frequency unit for the count' : '填了次数就必须选频率单位';
+
+  /// 管理列表空态。
+  String get mobileHabitManagerEmpty =>
+      _en ? 'No habits yet — tap Add habit' : '还没有习惯 —— 点「新增习惯」建第一条';
+
+  /// 保存习惯失败（带原因）。
+  String mobileHabitSaveFailed(String error) =>
+      _en ? 'Save habit failed: $error' : '保存习惯失败：$error';
+
+  /// 归档失败（带原因）。
+  String mobileHabitArchiveFailed(String error) =>
+      _en ? 'Archive failed: $error' : '归档失败：$error';
+
+  // --- 记录页自定义区间（B61 T2） --------------------------------------------
+
+  /// 打开区间弹层的按钮。
+  String get mobileRecordsRange => _en ? 'Range' : '区间';
+
+  /// 区间弹层标题。
+  String get mobileRecordsRangeTitle => _en ? 'Custom range' : '自定义区间';
+
+  /// 开始日期输入框。
+  String get mobileRecordsRangeStartLabel =>
+      _en ? 'Start (YYYY-MM-DD)' : '开始日期（YYYY-MM-DD）';
+
+  /// 结束日期输入框。
+  String get mobileRecordsRangeEndLabel =>
+      _en ? 'End (YYYY-MM-DD)' : '结束日期（YYYY-MM-DD）';
+
+  /// 应用区间。
+  String get mobileRecordsRangeApply => _en ? 'Apply' : '应用';
+
+  /// 恢复默认近 30 天。
+  String get mobileRecordsRangeReset =>
+      _en ? 'Reset to last 30 days' : '恢复近 30 天';
+
+  /// 预设 chip 文案（`days` = 含今天在内的天数）。
+  String mobileRecordsRangePreset(int days) =>
+      _en ? 'Last $days days' : '近 $days 天';
+
+  /// 自定义区间生效后的副标题。
+  String mobileRecordsRangeSubtitle(String start, String end) =>
+      _en ? 'Entries from $start to $end' : '$start 至 $end 的条目';
+
+  /// 自定义区间内没有条目。
+  String mobileRecordsRangeEmpty(String start, String end) => _en
+      ? 'No entries from $start to $end'
+      : '$start 至 $end 没有条目';
+
+  /// 起点晚于终点：不写状态、不关弹层。
+  String get mobileRecordsRangeInvalidOrder => _en
+      ? 'Start date cannot be later than end date'
+      : '区间的开始日期不能晚于结束日期';
+
+  /// 日期格式不合法。
+  String get mobileRecordsRangeInvalidDate =>
+      _en ? 'Dates must be YYYY-MM-DD' : '日期必须是 YYYY-MM-DD 格式';
 
   // --- 条目状态 -------------------------------------------------------------
 

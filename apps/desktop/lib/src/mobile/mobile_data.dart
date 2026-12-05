@@ -10,7 +10,9 @@
 // =============================================================================
 
 import 'package:core_db/core_db.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 
 import '../providers.dart';
 
@@ -28,19 +30,71 @@ final FutureProvider<List<PlanItemData>> mobileTodayEntriesProvider =
   return ref.watch(repositoriesProvider).planItem.listByDate(date);
 });
 
-/// 近 30 天条目流（「记录」tab 的数据源）。
+/// 记录页区间：`null` = 默认近 30 天（B61 T2）。
 ///
-/// B59 W1 把记录页的窗口从 7 天扩到 30 天：`listRange` 含两端，所以
-/// `today - 29` 到 `today` 正好 30 个日历日。窗口只影响记录页，
-/// `mobileTodayEntriesProvider`（今日概览）口径不动。
+/// 把「窗口」提到 provider 层，列表与副标题才是同一个真源：区间一变，
+/// [mobileHistoryEntriesProvider] 自动重算（真的重新取数，不是本地过滤）。
+final StateProvider<MobileDateRange?> mobileRecordsRangeProvider =
+    StateProvider<MobileDateRange?>((ref) => null);
+
+/// 记录页的日期区间（ISO `YYYY-MM-DD`，含两端）。
+@immutable
+class MobileDateRange {
+  /// 构造。
+  const MobileDateRange({required this.start, required this.end});
+
+  /// 起始日（含）。
+  final String start;
+
+  /// 结束日（含）。
+  final String end;
+
+  @override
+  bool operator ==(Object other) =>
+      other is MobileDateRange && other.start == start && other.end == end;
+
+  @override
+  int get hashCode => Object.hash(start, end);
+
+  @override
+  String toString() => 'MobileDateRange($start..$end)';
+}
+
+/// 默认窗口：`today` 往前 29 天到 `today`（含两端 = 30 个日历日）。
+///
+/// 与 B59 的算法逐字等价：`listRange` 含两端，所以 `today - 29` 起正好 30 天。
+MobileDateRange mobileDefaultRange(String today) {
+  final DateTime todayDate = DateTime.parse(today);
+  return MobileDateRange(
+    start: mobileIsoDate(todayDate.subtract(const Duration(days: 29))),
+    end: today,
+  );
+}
+
+/// 是否是合法的日历日 `YYYY-MM-DD`。
+///
+/// `DateTime.tryParse` 会把 `2026-02-31` 归一化成 3 月 3 日，所以还要回写比对
+/// 一次：只有「原样回写得回来」才算合法。
+bool mobileIsCalendarDate(String value) {
+  if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value)) return false;
+  final DateTime? parsed = DateTime.tryParse(value);
+  if (parsed == null) return false;
+  return mobileIsoDate(parsed) == value;
+}
+
+/// 记录页条目流（默认近 30 天，可切自定义区间）。
+///
+/// 默认路径与 B59 完全一致：`today - 29` 到 `today`，逐字不变。
+/// 窗口只影响记录页，`mobileTodayEntriesProvider`（今日概览）口径不动。
 final FutureProvider<List<PlanItemData>> mobileHistoryEntriesProvider =
     FutureProvider<List<PlanItemData>>((ref) {
   final String date = ref.watch(todayProvider);
-  final DateTime todayDate = DateTime.parse(date);
-  final String start = mobileIsoDate(
-    todayDate.subtract(const Duration(days: 29)),
-  );
-  return ref.watch(repositoriesProvider).planItem.listRange(start, date);
+  final MobileDateRange range =
+      ref.watch(mobileRecordsRangeProvider) ?? mobileDefaultRange(date);
+  return ref
+      .watch(repositoriesProvider)
+      .planItem
+      .listRange(range.start, range.end);
 });
 
 /// 今日排程习惯（真实 DB）。
@@ -48,6 +102,16 @@ final FutureProvider<List<HabitData>> mobileHabitsProvider =
     FutureProvider<List<HabitData>>((ref) {
   final String date = ref.watch(todayProvider);
   return ref.watch(repositoriesProvider).habit.listScheduledFor(date);
+});
+
+/// 未归档习惯（「管理习惯」弹层的列表口径，B61 T1）。
+///
+/// 口径是 `listActive()` 而不是 `listScheduledFor(today)`：管理界面要能改
+/// 「今天不排程」的习惯（起算日在未来、或只排在某几个星期几），拿今日排程
+/// 当列表会让这些习惯永远没法改。
+final FutureProvider<List<HabitData>> mobileActiveHabitsProvider =
+    FutureProvider<List<HabitData>>((ref) {
+  return ref.watch(repositoriesProvider).habit.listActive();
 });
 
 /// 今日打卡行（真实 DB，Stream：桌面端同一张表的写入也会推过来）。

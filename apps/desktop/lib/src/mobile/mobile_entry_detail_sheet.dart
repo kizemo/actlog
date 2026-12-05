@@ -1,6 +1,10 @@
 // =============================================================================
 // 条目详情弹层（B60 W1 从 mobile_home.dart 拆出）
 // =============================================================================
+// B61 T3 起兼任「新增」入口：`MobileEntryDetailSheet.newEntry()` 没有条目，
+// 只保留标题 / 备注 + 保存，保存走 `PlanItemRepository.create` 新建一行。
+// 编辑模式下的一切行为（三个状态按钮、改标题备注、软删除）保持原样。
+// =============================================================================
 
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart';
@@ -14,16 +18,20 @@ import '../providers.dart';
 import 'mobile_data.dart';
 import 'mobile_strings.dart';
 
-/// 条目详情弹层：编辑标题 / 备注、标记完成 / 已取消、二次确认后软删除。
+/// 条目详情弹层：编辑标题 / 备注、标记完成 / 已取消、二次确认后软删除；
+/// 新增模式只写一行新条目。
 ///
 /// 每次操作都走仓储真写库，成功后同时刷新记录页与今日概览；失败一律
 /// 内联提示 + `SnackBar`，不吞异常（与今日页的习惯打卡同一写法）。
 class MobileEntryDetailSheet extends ConsumerStatefulWidget {
-  /// 构造。
+  /// 编辑既有条目。
   const MobileEntryDetailSheet({super.key, required this.entry});
 
-  /// 要编辑的条目（软删除 / 改状态都只认它的 `id`）。
-  final PlanItemData entry;
+  /// 新增模式：没有条目，保存即新建。
+  const MobileEntryDetailSheet.newEntry({super.key}) : entry = null;
+
+  /// 要编辑的条目；`null` 表示新增模式（软删除 / 改状态都只认它的 `id`）。
+  final PlanItemData? entry;
 
   @override
   ConsumerState<MobileEntryDetailSheet> createState() =>
@@ -32,11 +40,24 @@ class MobileEntryDetailSheet extends ConsumerStatefulWidget {
 
 class _EntryDetailSheetState extends ConsumerState<MobileEntryDetailSheet> {
   late final TextEditingController _title =
-      TextEditingController(text: widget.entry.title);
+      TextEditingController(text: widget.entry?.title ?? '');
   late final TextEditingController _detail =
-      TextEditingController(text: widget.entry.detail);
+      TextEditingController(text: widget.entry?.detail ?? '');
   bool _busy = false;
   String? _error;
+
+  /// 新增模式没有既有行：标题、副行与三个状态按钮整体不出现。
+  bool get _isNew => widget.entry == null;
+
+  /// 编辑专用动作（改状态 / 软删除）的目标 id。新增模式没有这一行，
+  /// 走到这里就是接线错误，直接抛而不是静默写库。
+  String get _entryId {
+    final PlanItemData? entry = widget.entry;
+    if (entry == null) {
+      throw StateError('edit-only action used in new-entry mode');
+    }
+    return entry.id;
+  }
 
   @override
   void dispose() {
@@ -67,8 +88,23 @@ class _EntryDetailSheetState extends ConsumerState<MobileEntryDetailSheet> {
     });
     final PlanItemRepository repo = ref.read(repositoriesProvider).planItem;
     try {
-      await repo.setTitle(widget.entry.id, title);
-      await repo.setDetail(widget.entry.id, detail);
+      if (_isNew) {
+        // 新增：`create` 只回传新行 id。写库后立刻按当天回读，确认这一行
+        // 真的在库里（与捕获页同一口径），再刷新列表。
+        final String date = ref.read(todayProvider);
+        final String id = await repo.create(
+          date: date,
+          title: title,
+          detail: detail,
+        );
+        final List<PlanItemData> rows = await repo.listByDate(date);
+        if (!rows.any((PlanItemData row) => row.id == id)) {
+          throw StateError('created id=$id not found after read-back');
+        }
+      } else {
+        await repo.setTitle(_entryId, title);
+        await repo.setDetail(_entryId, detail);
+      }
       _refreshLists();
       if (!mounted) return;
       final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
@@ -98,7 +134,7 @@ class _EntryDetailSheetState extends ConsumerState<MobileEntryDetailSheet> {
       await ref
           .read(repositoriesProvider)
           .planItem
-          .setStatus(widget.entry.id, status);
+          .setStatus(_entryId, status);
       _refreshLists();
       if (!mounted) return;
       final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
@@ -150,7 +186,7 @@ class _EntryDetailSheetState extends ConsumerState<MobileEntryDetailSheet> {
       _error = null;
     });
     try {
-      await ref.read(repositoriesProvider).planItem.softDelete(widget.entry.id);
+      await ref.read(repositoriesProvider).planItem.softDelete(_entryId);
       _refreshLists();
       if (!mounted) return;
       final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
@@ -174,6 +210,7 @@ class _EntryDetailSheetState extends ConsumerState<MobileEntryDetailSheet> {
   Widget build(BuildContext context) {
     final AppLocalizations t = L10nScope.of(context);
     final ThemeData theme = Theme.of(context);
+    final PlanItemData? entry = widget.entry;
     return Padding(
       key: const ValueKey<String>('mobile-entry-sheet'),
       // 键盘顶起来时把弹层整体抬高，避免输入框被输入法盖住。
@@ -195,13 +232,18 @@ class _EntryDetailSheetState extends ConsumerState<MobileEntryDetailSheet> {
               ),
             ),
             const SizedBox(height: 12),
-            Text(t.mobileEntrySheetTitle, style: theme.textTheme.titleLarge),
-            const SizedBox(height: 4),
             Text(
-              '${widget.entry.date} · '
-              '${t.mobileStatusLabel(widget.entry.status)}',
-              style: theme.textTheme.bodySmall,
+              _isNew ? t.mobileEntryNewTitle : t.mobileEntrySheetTitle,
+              style: theme.textTheme.titleLarge,
             ),
+            // 日期 + 状态只对既有条目有意义：新增行还没有 date / status。
+            if (entry != null) ...<Widget>[
+              const SizedBox(height: 4),
+              Text(
+                '${entry.date} · ${t.mobileStatusLabel(entry.status)}',
+                style: theme.textTheme.bodySmall,
+              ),
+            ],
             const SizedBox(height: 16),
             TextField(
               key: const ValueKey<String>('mobile-entry-title'),
@@ -241,25 +283,29 @@ class _EntryDetailSheetState extends ConsumerState<MobileEntryDetailSheet> {
                   onPressed: _busy ? null : _save,
                   child: Text(t.mobileEntrySave),
                 ),
-                OutlinedButton(
-                  key: const ValueKey<String>('mobile-entry-mark-done'),
-                  onPressed: _busy ? null : () => _setStatus(PlanStatus.done),
-                  child: Text(t.mobileEntryMarkDone),
-                ),
-                OutlinedButton(
-                  key: const ValueKey<String>('mobile-entry-mark-dropped'),
-                  onPressed:
-                      _busy ? null : () => _setStatus(PlanStatus.cancelled),
-                  child: Text(t.mobileEntryMarkDropped),
-                ),
-                TextButton(
-                  key: const ValueKey<String>('mobile-entry-delete'),
-                  onPressed: _busy ? null : _confirmDelete,
-                  style: TextButton.styleFrom(
-                    foregroundColor: theme.colorScheme.error,
+                // 新增模式下这三件事都没有对象：已完成 / 已取消会作用到哪一行？
+                // 软删除更是无行可删，所以整体不渲染而不是置灰。
+                if (!_isNew) ...<Widget>[
+                  OutlinedButton(
+                    key: const ValueKey<String>('mobile-entry-mark-done'),
+                    onPressed: _busy ? null : () => _setStatus(PlanStatus.done),
+                    child: Text(t.mobileEntryMarkDone),
                   ),
-                  child: Text(t.mobileEntryDelete),
-                ),
+                  OutlinedButton(
+                    key: const ValueKey<String>('mobile-entry-mark-dropped'),
+                    onPressed:
+                        _busy ? null : () => _setStatus(PlanStatus.cancelled),
+                    child: Text(t.mobileEntryMarkDropped),
+                  ),
+                  TextButton(
+                    key: const ValueKey<String>('mobile-entry-delete'),
+                    onPressed: _busy ? null : _confirmDelete,
+                    style: TextButton.styleFrom(
+                      foregroundColor: theme.colorScheme.error,
+                    ),
+                    child: Text(t.mobileEntryDelete),
+                  ),
+                ],
               ],
             ),
           ],
