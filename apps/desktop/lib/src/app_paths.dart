@@ -103,6 +103,13 @@ enum DataDirLayout {
 
   /// 命令行 / 环境变量显式指定的目录，主要用于自测与验收脚本。
   explicit,
+
+  /// Android 应用私有目录（`path_provider` 的 application support dir）。
+  ///
+  /// 移动端没有「exe 同级」与 `%PROGRAMDATA%` / `%LOCALAPPDATA%` 这些 Windows
+  /// 语义，由调用方把目录路径注进来（见 [resolveDataDirectory] 的
+  /// `androidSupportDir`）；纯桌面平台上这一档永远不会出现。
+  androidAppSupport,
 }
 
 /// 数据目录解析结果：落在哪里、为什么、有哪些证据。
@@ -182,9 +189,12 @@ bool needsLegacyMigration({
 /// 1. [explicitDir] —— 命令行 `--data-dir` 或环境变量 `ACTLOG_DATA_DIR`
 ///    （旧名 `PRACTILOG_DATA_DIR` 兜底），供自测与验收脚本把数据钉死在临时目录，
 ///    避免污染真机数据。
-/// 2. 安装目录 `<exe 所在目录>\userdata`。
-/// 3. `%PROGRAMDATA%\actlog`。
-/// 4. `%LOCALAPPDATA%\com.actlog\actlog-fallback`。
+/// 2. [androidSupportDir] —— **仅 Android**：`path_provider` 的应用私有目录
+///    （Android 上 APK 安装目录只读，`%PROGRAMDATA%` / `%LOCALAPPDATA%` 不存在，
+///    2–4 号桌面候选在那里全部不可写）。
+/// 3. 安装目录 `<exe 所在目录>\userdata`。
+/// 4. `%PROGRAMDATA%\actlog`。
+/// 5. `%LOCALAPPDATA%\com.actlog\actlog-fallback`。
 ///
 /// 每个候选都**实写一个探针文件**验证可写，而不是只看目录能否创建：
 /// `Program Files` 下普通用户能建目录不代表能写文件，只看创建结果会让应用一路
@@ -199,9 +209,13 @@ bool needsLegacyMigration({
 /// 新版不再往里写；命中且新位置还没有库时把库（含 `-wal`/`-shm`）**复制**到新位置，
 /// 旧文件保留，让老用户第一次看到的就是原来那份数据而不是空库。
 ///
-/// [exePath]/[appData]/[programData]/[localAppData] 用于注入，便于单测。
+/// [exePath]/[appData]/[programData]/[localAppData]/[androidSupportDir]
+/// 用于注入，便于单测。
 Future<DataDirResolution> resolveDataDirectory({
   String? explicitDir,
+  /// **仅 Android** 的应用私有目录（`path_provider` 解析结果）。
+  /// 为 `null` 时不产生任何候选，桌面候选顺序与语义不变。
+  String? androidSupportDir,
   String? exePath,
   String? appData,
   String? programData,
@@ -215,6 +229,11 @@ Future<DataDirResolution> resolveDataDirectory({
   final candidates = <(DataDirLayout, String)>[];
   if (explicitDir != null && explicitDir.isNotEmpty) {
     candidates.add((DataDirLayout.explicit, explicitDir));
+  }
+  // Android 的应用私有目录：排在显式目录之后、所有 Windows 候选之前。
+  // 显式目录仍然优先，是为了让 `--data-dir` 在移动端也能钉死验收目录。
+  if (androidSupportDir != null && androidSupportDir.isNotEmpty) {
+    candidates.add((DataDirLayout.androidAppSupport, androidSupportDir));
   }
   candidates.add((DataDirLayout.install, userDataDirPathFromExe(resolvedExe)));
   final pd = programData ?? env['PROGRAMDATA'];
