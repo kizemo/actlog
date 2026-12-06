@@ -138,6 +138,7 @@ class _RecordsTabState extends ConsumerState<MobileRecordsTab> {
             controller: _search,
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
+              labelText: t.mobileRecordsSearchLabel,
               hintText: t.mobileRecordsSearchHint,
               prefixIcon: const Icon(Icons.search),
               border: const OutlineInputBorder(),

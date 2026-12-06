@@ -141,12 +141,30 @@ void main() {
       habitId: habitId,
       date: today,
     );
+    final DateTime after = DateTime.now();
 
     final QueryRow row = await rowById(await habitRowId(habitId, today));
     final int end = row.read<int?>('planned_end')!;
     final int start = row.read<int?>('planned_start')!;
     expect((end - (now.hour * 60 + now.minute)).abs(), lessThanOrEqualTo(1));
-    expect(end - start, kHabitBackfillSpanMinutes);
+    // 窗口感知期望：m < span 时实现把 start 钳到 0（m=0 再补 1 分钟避免零长度），
+    // 故时长 f(m) = max(1, min(kHabitBackfillSpanMinutes, m))，只有 m >= span 才是满窗。
+    final int mBefore = now.hour * 60 + now.minute;
+    final int mAfter = after.hour * 60 + after.minute;
+    int spanOf(int minute) {
+      final int capped = minute < kHabitBackfillSpanMinutes
+          ? minute
+          : kHabitBackfillSpanMinutes;
+      return capped < 1 ? 1 : capped;
+    }
+
+    if (mAfter < mBefore) {
+      // 调用恰好跨过 00:00：实现取到的分钟数只可能是调用前或调用后那一侧。
+      expect(<int>{spanOf(mBefore), spanOf(mAfter)}, contains(end - start));
+    } else {
+      // f 单调不减，且实现取到的分钟数必落在 [mBefore, mAfter] 内。
+      expect(end - start, inInclusiveRange(spanOf(mBefore), spanOf(mAfter)));
+    }
     expect(start, greaterThanOrEqualTo(0));
   });
 

@@ -5,8 +5,8 @@
 //  1. 拆分契约：`mobile_home.dart` 单点导出四个拆出的文件；五个源文件行数
 //     （主文件 ≤ 400，其余每个 ≤ 500）。
 //  2. T2 搜索框无障碍标签：读屏节点上必须出现**专用文案**「搜索记录」，它与
-//     hint（「搜索标题或备注」）是两个不同字符串；视觉零变化（hint 仍在、
-//     页面上没有可见的标签文案）。
+//     hint（「搜索标题或备注」）是两个不同字符串；B62 起标签改为可见 labelText：
+//     空态标签在框内、hint 隐藏，聚焦/非空时浮起（控制器裁决，否决即随代码回退）。
 //  3. T3 惰性渲染：列表 delegate 必须是按需回调的 `SliverChildBuilderDelegate`，
 //     不再是持有一整份 children 的 `SliverChildListDelegate`；同时 key /
 //     padding / physics / 日期分组 / 滚动到底都不回归。
@@ -261,7 +261,7 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('标签零视觉变化：hint 仍显示，页面没有可见的「搜索记录」文本', (
+    testWidgets('标签视觉契约：空态标签可见且在框内、hint 隐藏', (
       WidgetTester tester,
     ) async {
       final _Harness harness = _Harness.create();
@@ -269,10 +269,21 @@ void main() {
       await _settle(tester);
       await _openRecords(tester);
 
-      // Semantics 只影响无障碍树，不应变成可见文案。
-      expect(find.text('搜索记录'), findsNothing);
-      // hint 还是原来那句输入提示。
-      expect(find.text('搜索标题或备注'), findsOneWidget);
+      // B62：labelText 让「搜索记录」成为可见标签，空态停在输入框内。
+      final Finder label = find.text('搜索记录');
+      expect(label, findsOneWidget);
+      final Rect fieldRect = tester.getRect(find.byKey(_searchKey));
+      expect(tester.getRect(label).top, greaterThan(fieldRect.top + 4));
+      // hint 受 maintainHintSize 影响仍留在 widget 树里，但渲染透明度为 0
+      // （页面上不可见）——B62 以该等价判据替代「findsNothing」。
+      final Finder hint = find.text('搜索标题或备注');
+      expect(hint, findsOneWidget);
+      final FadeTransition hintFade = tester.widget<FadeTransition>(
+        find
+            .ancestor(of: hint, matching: find.byType(FadeTransition))
+            .first,
+      );
+      expect(hintFade.opacity.value, 0.0);
       // 搜索框本身仍在记录页列表里（拆分后位置没变）。
       expect(
         find.descendant(
