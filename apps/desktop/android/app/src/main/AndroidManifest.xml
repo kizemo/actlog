@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Android 13+ 通知运行时权限（flutter_local_notifications 需要，B57 W1 仅声明，运行时申请在 W3/V1 验证）。 -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- B63 W4 A4：学习资料下载落盘需要联网取正文（此前清单里没有这行，下载会直接失败）。 -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="actlog"
         android:name="${applicationName}"

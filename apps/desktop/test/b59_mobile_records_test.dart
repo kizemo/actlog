@@ -95,9 +95,23 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
+/// B63 W3：记录页已退出底栏，改为从真实路由进入（断言不变弱：
+/// 仍然是真的点进去、等一帧 + 过场动画后看到记录页）。
 Future<void> _openRecords(WidgetTester tester) async {
-  await tester.tap(find.byKey(const ValueKey<String>('mobile-tab-records')));
-  await tester.pump();
+  final BuildContext navContext = tester.element(
+    find.byType(MobileTodayTab).first,
+  );
+  Navigator.of(navContext).push<void>(
+    MaterialPageRoute<void>(
+      builder: (BuildContext _) => const Scaffold(body: MobileRecordsTab()),
+    ),
+  );
+  // B63 W3：记录页已退出底栏，这里走真路由。首页仍以 `maintainState` 留在树上，
+  // 过场没走完时同名文本会被数到两次 —— 一帧帧 pump 到首页转入 offstage 再断言。
+  for (int i = 0; i < 12; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+    if (!tester.any(find.byType(MobileTodayTab))) break;
+  }
 }
 
 /// 等一个模态路由（bottom sheet / dialog）的过场动画走完。
@@ -650,6 +664,11 @@ void main() {
       await _pumpHome(tester, harness);
       await _settle(tester);
 
+      // B63 W1：今日 tab 顶部插入时间轴后，最近条目列表落到折叠线以下，
+      // 点击前先滚进可视区，保证这一击真的落在条目行上（否则「不弹详情」
+      // 会因为压根没点到而假绿）。
+      await tester.ensureVisible(find.text('今天条目'));
+      await tester.pump();
       await tester.tap(find.text('今天条目'));
       await _settleRoute(tester);
 

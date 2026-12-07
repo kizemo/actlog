@@ -4,7 +4,7 @@
 //  1. 契约行格式逐字（`b58.mobile.ready` / `b58.notify.init`）；
 //  2. 探针的 db 判定真有鉴别力：读库成功 `db=ok`、读库抛错 `db=err`；
 //  3. 通知在非 Android 上彻底 no-op（不碰通道），Android 上把原生返回值归一；
-//  4. 三个 tab 真实挂载，今日数据来自真库（seed 什么就显示什么）；
+//  4. 五个 tab 真实挂载，今日数据来自真库（seed 什么就显示什么）；
 //  5. 「快速记一条」真的写进 DB 且回读得到；
 //  6. 411 dp × 200% 字号不出现 `RenderFlex overflowed`。
 //
@@ -99,19 +99,21 @@ void main() {
   group('契约行（纯函数）', () {
     test('mobileReadyLine 逐字格式', () {
       expect(
-        mobileReadyLine(screens: 3, tabs: kMobileTabIds, dbOk: true),
-        'b58.mobile.ready=OK screens=3 tabs=today,records,capture db=ok',
+        mobileReadyLine(screens: 5, tabs: kMobileTabIds, dbOk: true),
+        'b58.mobile.ready=OK screens=5 '
+        'tabs=today,habits,learning,todo,more db=ok',
       );
       expect(
-        mobileReadyLine(screens: 3, tabs: kMobileTabIds, dbOk: false),
-        'b58.mobile.ready=OK screens=3 tabs=today,records,capture db=err',
+        mobileReadyLine(screens: 5, tabs: kMobileTabIds, dbOk: false),
+        'b58.mobile.ready=OK screens=5 '
+        'tabs=today,habits,learning,todo,more db=err',
       );
     });
 
     test('probeMobileReadyLine 有鉴别力：好样本 ok / 坏样本 err', () async {
       expect(
         await probeMobileReadyLine(
-          screens: 3,
+          screens: 5,
           tabs: kMobileTabIds,
           dbCheck: () async {},
         ),
@@ -119,7 +121,7 @@ void main() {
       );
       expect(
         await probeMobileReadyLine(
-          screens: 3,
+          screens: 5,
           tabs: kMobileTabIds,
           dbCheck: () async => throw StateError('db down'),
         ),
@@ -231,7 +233,7 @@ void main() {
   });
 
   group('移动首屏（W1）', () {
-    testWidgets('三个 tab 可见；今日数据来自真库；探针恰好一行 db=ok', (
+    testWidgets('五个 tab 可见；今日数据来自真库；探针恰好一行 db=ok', (
       WidgetTester tester,
     ) async {
       final _Harness harness = _Harness.create();
@@ -249,19 +251,30 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.byKey(const ValueKey<String>('mobile-tab-records')),
+        find.byKey(const ValueKey<String>('mobile-tab-habits')),
         findsOneWidget,
       );
       expect(
-        find.byKey(const ValueKey<String>('mobile-tab-capture')),
+        find.byKey(const ValueKey<String>('mobile-tab-learning')),
         findsOneWidget,
+      );
+      // B63 W3：记录页与快速记一条退出底栏（文件与路由仍在），
+      // 底栏不再有这两个键 —— 反向断言防止「只加不减」。
+      expect(
+        find.byKey(const ValueKey<String>('mobile-tab-records')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey<String>('mobile-tab-capture')),
+        findsNothing,
       );
       // seed 的标题 / 习惯名真出现在界面上 ⇒ 数据不是硬编码。
       expect(find.text('B58 真库条目'), findsWidgets);
       expect(find.text('B58 习惯'), findsWidgets);
       expect(tester.takeException(), isNull);
       expect(probes, <String>[
-        'b58.mobile.ready=OK screens=3 tabs=today,records,capture db=ok',
+        'b58.mobile.ready=OK screens=5 '
+        'tabs=today,habits,learning,todo,more db=ok',
       ]);
     });
 
@@ -270,10 +283,18 @@ void main() {
       await _pumpHome(tester, harness);
       await _settle(tester);
 
-      await tester.tap(
-        find.byKey(const ValueKey<String>('mobile-tab-capture')),
+      // B63 W3：`capture` 退出底栏，改为从真实路由进入 —— 断言不变弱，
+      // 仍是「进到快速记一条页 → 输入 → 写库 → 回读」整条链路。
+      final BuildContext navContext = tester.element(
+        find.byType(MobileTodayTab).first,
+      );
+      Navigator.of(navContext).push<void>(
+        MaterialPageRoute<void>(
+          builder: (BuildContext _) => const Scaffold(body: MobileCaptureTab()),
+        ),
       );
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
 
       await tester.enterText(
         find.byKey(const ValueKey<String>('mobile-capture-title')),
@@ -331,15 +352,16 @@ void main() {
       await _settle(tester);
       expect(tester.takeException(), isNull);
 
-      // IndexedStack 三个 tab 都已建好；逐个切过去再确认一次没有溢出。
+      // IndexedStack 五个 tab 都已建好；逐个切过去再确认一次没有溢出。
+      // B63 W3 换成新进底栏的两页（习惯 / 学习），仍是「切过去看有没有溢出」。
       await tester.tap(
-        find.byKey(const ValueKey<String>('mobile-tab-records')),
+        find.byKey(const ValueKey<String>('mobile-tab-habits')),
       );
       await tester.pump();
       expect(tester.takeException(), isNull);
 
       await tester.tap(
-        find.byKey(const ValueKey<String>('mobile-tab-capture')),
+        find.byKey(const ValueKey<String>('mobile-tab-learning')),
       );
       await tester.pump();
       expect(tester.takeException(), isNull);

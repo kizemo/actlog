@@ -5,8 +5,8 @@
 // 与桌面端同一份口径（`todayProvider`）。
 // =============================================================================
 
+import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart';
-import 'package:core_domain/core_domain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -16,6 +16,7 @@ import '../providers.dart';
 import 'mobile_data.dart';
 import 'mobile_home.dart';
 import 'mobile_strings.dart';
+import 'mobile_timeline.dart';
 
 /// 今日概览页（tab 1）。
 class MobileTodayTab extends ConsumerWidget {
@@ -38,10 +39,12 @@ class MobileTodayTab extends ConsumerWidget {
       ...?entriesAsync.asData?.value,
     ]..sort((PlanItemData a, PlanItemData b) => b.createdAt.compareTo(a.createdAt));
     final List<HabitData> habits = <HabitData>[...?habitsAsync.asData?.value];
+    // 「已打卡」的判据是**计数 > 0**（不是 `status == 'done'`）：取消打卡后仓储
+    // 保留那一行（`value = 0`、`status` 不变），按 status 判会永远算已打卡。
     final Set<String> checked = <String>{
       for (final HabitCheckinData row
           in checkinsAsync.asData?.value ?? const <HabitCheckinData>[])
-        if (row.status == 'done') row.habitId,
+        if (row.value > 0) row.habitId,
     };
     final int doneCount =
         entries.where((PlanItemData e) => e.status == 'done').length;
@@ -57,10 +60,15 @@ class MobileTodayTab extends ConsumerWidget {
           // 失败由下面的 error 分支展示，下拉动作本身不抛。
         }
       },
-      child: ListView(
+      // 非惰性滚动：今日页内容有界（≤3 条最近 + 全部习惯 + 时间轴），改成
+      // 一次性构建。否则 B63 W1 插入时间轴后，下面的小节被挤出视口再叠上
+      // cacheExtent 之外就不再被 build，`find.text` 与 `ensureVisible` 全部落空。
+      child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-        children: <Widget>[
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
           Text(t.mobileTodayTitle, style: theme.textTheme.titleLarge),
           const SizedBox(height: 2),
           Text('$date · ${t.mobilePullToRefresh}',
@@ -78,6 +86,10 @@ class MobileTodayTab extends ConsumerWidget {
               ),
             ],
           ),
+          const SizedBox(height: 24),
+          // 图形化时间轴（B63 W1）：与桌面 `today_page` 同口径的 15 分钟网格，
+          // 纯展示 + 手势都在移动侧自写，不 import 桌面平台件。
+          const MobileTimelineSection(),
           const SizedBox(height: 24),
           Text(t.mobileRecentTitle, style: theme.textTheme.titleMedium),
           const SizedBox(height: 4),
@@ -129,7 +141,8 @@ class MobileTodayTab extends ConsumerWidget {
                 onChanged: (bool value) =>
                     _toggleHabitCheckin(context, ref, habit, value),
               ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -206,11 +219,15 @@ class _HabitRow extends StatelessWidget {
   }
 }
 
-/// 勾选 / 取消勾选一次习惯打卡（真写库）。
+/// 勾选 / 取消勾选一次习惯打卡（真写库，与 PC 同事务）。
 ///
-/// 取消勾选写成 `CheckinStatus.skip`（合法中断出口）而不是删行：`core_data`
-/// 对外只暴露 `upsertCheckin`，`skip` 的语义是「今天不做、不断连击」，
-/// 与「取消勾选」最接近；统计口径只把 `done` 算作已打卡。
+/// 勾选 ⇒ `incrementCheckinAndBackfill`：计数 +1 **并且**在同事务里回填一条
+/// `plan_item`（`source_type='habit'`）—— 手机上打完卡，今日计划里立刻看得见
+/// 痕迹（这是 B63 W4b 诉求 2 的根因：原来只写打卡表，不回填计划）。
+/// 取消 ⇒ `decrementCheckinAndBackfill`：只把计数减一（PC 的取消口径）。
+///
+/// 不用 `upsertCheckin(status: skip)` 充当「取消」：`skip` 的语义是「今天不做、
+/// 不断连击」，与「取消勾选」是两件事。
 Future<void> _toggleHabitCheckin(
   BuildContext context,
   WidgetRef ref,
@@ -220,17 +237,31 @@ Future<void> _toggleHabitCheckin(
   final AppLocalizations t = L10nScope.of(context);
   final String date = ref.read(todayProvider);
   try {
-    await ref.read(repositoriesProvider).habit.upsertCheckin(
-          habitId: habit.id,
-          date: date,
-          status: checked ? CheckinStatus.done : CheckinStatus.skip,
-          value: checked ? 1 : 0,
-        );
-    ref.invalidate(mobileCheckinsProvider);
+    final ActLogRepositories repos = ref.read(repositoriesProvider);
+    if (checked) {
+      await repos.habit.incrementCheckinAndBackfill(
+        habitId: habit.id,
+        date: date,
+      );
+    } else {
+      await repos.habit.decrementCheckinAndBackfill(
+        habitId: habit.id,
+        date: date,
+      );
+    }
+    _invalidateHabitViews(ref);
   } on Object catch (error) {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(t.mobileCheckinFailed('$error'))),
     );
   }
+}
+
+/// 打卡 / 取消后要失效的 provider 清单（今日页与习惯页同口径）。
+void _invalidateHabitViews(WidgetRef ref) {
+  ref.invalidate(mobileCheckinsProvider);
+  ref.invalidate(mobileTodayEntriesProvider);
+  ref.invalidate(mobileHistoryEntriesProvider);
+  ref.invalidate(mobileHabitsProvider);
 }

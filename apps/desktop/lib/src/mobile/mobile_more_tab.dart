@@ -1,0 +1,79 @@
+// =============================================================================
+// 移动端「更多」tab（B63 W2 · B）
+// =============================================================================
+// 这一页只承载「不属于今日/记录/快记/待办主干」的模块。W2 先落循环任务，
+// 直接在页内渲染 `MobileRecurringSection`（真数据列表 + 新建入口），
+// 不做「点进去才看得到一个空占位页」的二级跳转。
+//
+// 后续模块（目标/项目/心情/日历/设置/关于）未在 W2 裁决范围内，
+// 这里不预留假入口。
+// =============================================================================
+
+import 'package:flutter/material.dart';
+
+import '../l10n/app_localizations.dart';
+import '../l10n/l10n_scope.dart';
+import 'mobile_recurring_tab.dart';
+import 'mobile_review_sheet.dart';
+import 'mobile_strings.dart';
+
+/// 「更多」tab。
+class MobileMoreTab extends StatelessWidget {
+  /// 构造。
+  const MobileMoreTab({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations t = L10nScope.of(context);
+    final ThemeData theme = Theme.of(context);
+    return ListView(
+      key: const ValueKey<String>('mobile-more-list'),
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      children: <Widget>[
+        Text(t.mobileMoreTitle, style: theme.textTheme.headlineSmall),
+        const SizedBox(height: 4),
+        Text(t.mobileMoreSubtitle, style: theme.textTheme.bodySmall),
+        const SizedBox(height: 20),
+        const _MobileReviewEntry(),
+        const SizedBox(height: 20),
+        const MobileRecurringSection(),
+      ],
+    );
+  }
+}
+
+/// 「更多」tab 里的复盘入口（B63 W5）。
+///
+/// 晨定计划（只读）+ 晚复盘（可写）都收在同一个底部弹层里，入口放在列表
+/// 顶部，这样设备脚本不需要滚动就能点到。
+class _MobileReviewEntry extends StatelessWidget {
+  const _MobileReviewEntry();
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations t = L10nScope.of(context);
+    final ThemeData theme = Theme.of(context);
+    return Column(
+      key: const ValueKey<String>('mobile-more-review-section'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Text(t.domainReviewLabel, style: theme.textTheme.titleMedium),
+        const SizedBox(height: 2),
+        Text(t.mobileReviewEntrySubtitle, style: theme.textTheme.bodySmall),
+        const SizedBox(height: 8),
+        FilledButton(
+          key: const ValueKey<String>('mobile-more-review-entry'),
+          onPressed: () {
+            showModalBottomSheet<void>(
+              context: context,
+              isScrollControlled: true,
+              builder: (BuildContext sheetContext) => const MobileReviewSheet(),
+            );
+          },
+          child: Text(t.mobileReviewOpen),
+        ),
+      ],
+    );
+  }
+}

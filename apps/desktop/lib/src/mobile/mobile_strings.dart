@@ -369,4 +369,613 @@ extension MobileStrings on AppLocalizations {
         'deferred' => _en ? 'Deferred' : '已顺延',
         _ => _en ? 'Pending' : '待办',
       };
+
+  // --- 今日时间轴（B63 W1） --------------------------------------------------
+
+  /// 时间轴小节标题。
+  String get mobileTimelineTitle => _en ? 'Day timeline' : '今日时间轴';
+
+  /// 时间轴副标题：手势说明。
+  String get mobileTimelineHint => _en
+      ? 'Tap a free slot to add · tap an entry for details · long-press to '
+          'complete or move'
+      : '点空时段新建 · 点条目看详情 · 长按回填完成或改时间';
+
+  /// 新建弹层标题（带时段）。
+  String mobileTimelineCreateTitle(String range) =>
+      _en ? 'New entry · $range' : '新建条目 · $range';
+
+  /// 过去时段（回填）提示。
+  String get mobileTimelineBackfillNote => _en
+      ? 'Past slot: written as a backfill and marked done'
+      : '过去时段：按回填写入并标记为已完成';
+
+  /// 未来时段（预排）提示。
+  String get mobileTimelinePlannedNote => _en
+      ? 'Future slot: scheduled only, stays pending until due'
+      : '未来时段：仅预排，未到点前保持待办';
+
+  /// 长按操作单：标记完成。
+  String get mobileTimelineActionComplete => _en ? 'Mark done' : '标记完成';
+
+  /// 长按操作单：改时间。
+  String get mobileTimelineActionMove => _en ? 'Move to…' : '调整时间…';
+
+  /// 长按操作单：打开详情。
+  String get mobileTimelineActionDetail => _en ? 'Details' : '打开详情';
+
+  /// 长按操作单：取消。
+  String get mobileTimelineActionCancel => _en ? 'Cancel' : '取消';
+
+  /// 标记完成失败（带原因）。
+  String mobileTimelineCompleteFailed(String error) =>
+      _en ? 'Mark done failed: $error' : '标记完成失败：$error';
+
+  /// 改时间成功（带新起点）。
+  String mobileTimelineMoved(String start) =>
+      _en ? 'Moved to $start' : '已改到 $start';
+
+  /// 改时间失败（带原因）。
+  String mobileTimelineMoveFailed(String error) =>
+      _en ? 'Move failed: $error' : '改时间失败：$error';
+
+  // --- 底栏新增项（B63 W2） -------------------------------------------------
+
+  /// 底栏第 4 项：待办池。
+  String get mobileNavTodo => _en ? 'To-do' : '待办';
+
+  /// 底栏第 5 项：更多。
+  String get mobileNavMore => _en ? 'More' : '更多';
+
+  // --- 待办池（B63 W2 · A） --------------------------------------------------
+
+  /// 待办页标题。
+  String get mobileTodoTitle => _en ? 'To-do pool' : '待办池';
+
+  /// 待办页副标题。
+  String get mobileTodoSubtitle => _en
+      ? 'Collect first, schedule later'
+      : '先收集，再安排';
+
+  /// 新建待办按钮。
+  String get mobileTodoNew => _en ? 'New to-do' : '新建待办';
+
+  /// 空态。
+  String get mobileTodoEmpty =>
+      _en ? 'Nothing here yet. Add your first to-do.' : '这里还空着，新建一条待办开始。';
+
+  /// 汇总行（未完成 / 已完成条数）。
+  String mobileTodoSummary(int open, int done) =>
+      _en ? '$open open · $done done' : '$open 条未完成 · $done 条已完成';
+
+  /// 「显示已完成」开关。
+  String get mobileTodoShowDone => _en ? 'Show completed' : '显示已完成';
+
+  /// 新建弹层标题。
+  String get mobileTodoCreateTitle => _en ? 'New to-do' : '新建待办';
+
+  /// 详情弹层标题。
+  String get mobileTodoDetailTitle => _en ? 'To-do details' : '待办详情';
+
+  /// 标题字段。
+  String get mobileTodoFieldTitle => _en ? 'Title' : '标题';
+
+  /// 预估分钟字段。
+  String get mobileTodoFieldEstimate =>
+      _en ? 'Estimate (minutes)' : '预估时长（分钟）';
+
+  /// 到期日字段。
+  String get mobileTodoFieldDue =>
+      _en ? 'Due (YYYY-MM-DD)' : '到期日（YYYY-MM-DD）';
+
+  /// 象限字段。
+  String get mobileTodoFieldQuadrant => _en ? 'Quadrant' : '四象限';
+
+  /// 「同时捞入今日」开关。
+  String get mobileTodoPullToday =>
+      _en ? 'Also pull into today' : '同时捞入今日';
+
+  /// 保存按钮。
+  String get mobileTodoSave => _en ? 'Save' : '保存';
+
+  /// 取消按钮。
+  String get mobileTodoCancel => _en ? 'Cancel' : '取消';
+
+  /// 标题为空。
+  String get mobileTodoTitleRequired => _en ? 'Title is required' : '标题不能为空';
+
+  /// 预估时长非法。
+  String get mobileTodoEstimateInvalid =>
+      _en ? 'Estimate must be 0-1440 minutes' : '预估时长必须是 0-1440 分钟';
+
+  /// 到期日非法。
+  String get mobileTodoDueInvalid =>
+      _en ? 'Due date must be YYYY-MM-DD' : '到期日必须是 YYYY-MM-DD 格式';
+
+  /// 保存失败（带原因）。
+  String mobileTodoSaveFailed(String error) =>
+      _en ? 'Save failed: $error' : '保存失败：$error';
+
+  /// 新建成功。
+  String get mobileTodoCreated => _en ? 'To-do added' : '已加入待办池';
+
+  /// 四象限文案（`Quadrant.code` → 文案；未知值原样回显）。
+  String mobileQuadrantLabel(String code) => switch (code) {
+        'Q1' => _en ? 'Q1 Urgent & important' : 'Q1 重要且紧急',
+        'Q2' => _en ? 'Q2 Important, not urgent' : 'Q2 重要不紧急',
+        'Q3' => _en ? 'Q3 Urgent, not important' : 'Q3 紧急不重要',
+        'Q4' => _en ? 'Q4 Neither' : 'Q4 不重要不紧急',
+        _ => code,
+      };
+
+  /// 待办状态文案（`TodoStatus.code` → 文案）。
+  String mobileTodoStatusLabel(String status) => switch (status) {
+        'done' => _en ? 'Done' : '已完成',
+        'cancelled' => _en ? 'Cancelled' : '已取消',
+        'archived' => _en ? 'Archived' : '已归档',
+        _ => _en ? 'Open' : '待办',
+      };
+
+  /// 详情行标签：状态。
+  String get mobileTodoLabelStatus => _en ? 'Status' : '状态';
+
+  /// 详情行标签：创建时间。
+  String get mobileTodoLabelCreated => _en ? 'Created' : '创建于';
+
+  /// 详情行标签：到期日。
+  String get mobileTodoLabelDue => _en ? 'Due' : '到期';
+
+  /// 详情行标签：预估时长。
+  String get mobileTodoLabelEstimate => _en ? 'Estimate' : '预估';
+
+  /// 详情行标签：四象限。
+  String get mobileTodoLabelQuadrant => _en ? 'Quadrant' : '四象限';
+
+  /// 未填占位。
+  String get mobileTodoNotSet => _en ? 'Not set' : '未设置';
+
+  /// 分钟数展示。
+  String mobileTodoMinutes(int minutes) =>
+      _en ? '$minutes min' : '$minutes 分钟';
+
+  /// 操作：标记完成。
+  String get mobileTodoActionDone => _en ? 'Mark done' : '标记完成';
+
+  /// 操作：撤销完成。
+  String get mobileTodoActionUndone => _en ? 'Mark not done' : '撤销完成';
+
+  /// 操作：捞入今日。
+  String get mobileTodoActionPlan => _en ? 'Pull into today' : '捞入今日';
+
+  /// 操作：删除。
+  String get mobileTodoActionDelete => _en ? 'Delete' : '删除';
+
+  /// 操作：打开详情。
+  String get mobileTodoActionDetail => _en ? 'Details' : '打开详情';
+
+  /// 删除确认标题。
+  String get mobileTodoDeleteTitle =>
+      _en ? 'Delete this to-do?' : '删除这条待办？';
+
+  /// 删除确认正文（带标题）。
+  String mobileTodoDeleteBody(String title) => _en
+      ? '"$title" will be removed from the pool (soft delete).'
+      : '「$title」将从待办池移除（软删除，可同步恢复）。';
+
+  /// 删除确认按钮。
+  String get mobileTodoDeleteConfirm => _en ? 'Delete' : '删除';
+
+  /// 勾选 / 撤销完成失败（带原因）。
+  String mobileTodoToggleFailed(String error) =>
+      _en ? 'Update failed: $error' : '更新失败：$error';
+
+  /// 捞入今日成功（带日期）。
+  String mobileTodoPlanned(String date) =>
+      _en ? 'Pulled into $date' : '已捞入 $date';
+
+  /// 捞入今日失败（带原因）。
+  String mobileTodoPlanFailed(String error) =>
+      _en ? 'Pull failed: $error' : '捞入失败：$error';
+
+  /// 删除成功。
+  String get mobileTodoDeleted => _en ? 'Deleted' : '已删除';
+
+  /// 删除失败（带原因）。
+  String mobileTodoDeleteFailed(String error) =>
+      _en ? 'Delete failed: $error' : '删除失败：$error';
+
+  // --- 循环任务 / 更多页（B63 W2 · B） ---------------------------------------
+
+  /// 更多页标题。
+  String get mobileMoreTitle => _en ? 'More' : '更多';
+
+  /// 更多页副标题。
+  String get mobileMoreSubtitle => _en
+      ? 'Recurring plans and secondary screens'
+      : '循环计划与其他次要入口';
+
+  /// 循环任务小节标题。
+  String get mobileRecurringTitle => _en ? 'Recurring plans' : '循环任务';
+
+  /// 循环任务小节副标题。
+  String get mobileRecurringSubtitle => _en
+      ? 'Rules materialize into the day plan automatically'
+      : '规则会按星期自动物化到当天计划';
+
+  /// 新建循环规则按钮。
+  String get mobileRecurringNew => _en ? 'New rule' : '新建循环规则';
+
+  /// 空态。
+  String get mobileRecurringEmpty =>
+      _en ? 'No recurring rules yet.' : '还没有循环规则。';
+
+  /// 新建弹层标题。
+  String get mobileRecurringCreateTitle =>
+      _en ? 'New recurring rule' : '新建循环规则';
+
+  /// 标题字段。
+  String get mobileRecurringFieldTitle => _en ? 'Title' : '标题';
+
+  /// 备注字段。
+  String get mobileRecurringFieldNote =>
+      _en ? 'Note (optional)' : '备注（可选）';
+
+  /// 起始时刻字段。
+  String get mobileRecurringFieldStart =>
+      _en ? 'Start (HH:mm)' : '起始时刻（HH:mm）';
+
+  /// 时长字段。
+  String get mobileRecurringFieldDuration =>
+      _en ? 'Duration (minutes)' : '时长（分钟）';
+
+  /// 重复星期字段。
+  String get mobileRecurringFieldWeekdays => _en ? 'Repeat on' : '重复星期';
+
+  /// 保存规则按钮。
+  String get mobileRecurringSave => _en ? 'Save rule' : '保存规则';
+
+  /// 取消按钮。
+  String get mobileRecurringCancel => _en ? 'Cancel' : '取消';
+
+  /// 标题为空。
+  String get mobileRecurringTitleRequired =>
+      _en ? 'Title is required' : '标题不能为空';
+
+  /// 起始时刻非法。
+  String get mobileRecurringStartInvalid => _en
+      ? 'Start must be HH:mm (00:00-23:59)'
+      : '起始时刻必须是 HH:mm（00:00-23:59）';
+
+  /// 时长非法。
+  String get mobileRecurringDurationInvalid =>
+      _en ? 'Duration must be 1-1440 minutes' : '时长必须是 1-1440 分钟';
+
+  /// 一个星期都没选。
+  String get mobileRecurringWeekdaysRequired =>
+      _en ? 'Pick at least one weekday' : '至少要选一个星期';
+
+  /// 保存失败（带原因）。
+  String mobileRecurringSaveFailed(String error) =>
+      _en ? 'Save failed: $error' : '保存失败：$error';
+
+  /// 保存成功。
+  String get mobileRecurringCreated => _en ? 'Rule saved' : '规则已保存';
+
+  /// 自动并入创建日星期（带星期名）。
+  String mobileRecurringMergedWeekday(String weekday) => _en
+      ? 'Added $weekday so the rule starts today'
+      : '已自动并入$weekday，保证今天就能生效';
+
+  /// 起始时刻被夹到最早可排时刻（带时刻）。
+  String mobileRecurringTimeClamped(String time) =>
+      _en ? 'Start clamped to $time' : '起始时刻已夹到 $time';
+
+  /// 规则启用中。
+  String get mobileRecurringActive => _en ? 'Active' : '启用中';
+
+  /// 规则已停用。
+  String get mobileRecurringPaused => _en ? 'Paused' : '已停用';
+
+  /// 启停失败（带原因）。
+  String mobileRecurringToggleFailed(String error) =>
+      _en ? 'Update failed: $error' : '更新失败：$error';
+
+  /// 每天。
+  String get mobileRecurringEveryday => _en ? 'Every day' : '每天';
+
+  /// 工作日。
+  String get mobileRecurringWorkdays => _en ? 'Weekdays' : '工作日';
+
+  /// 周末。
+  String get mobileRecurringWeekend => _en ? 'Weekends' : '周末';
+
+  /// 分钟数展示（循环规则时长）。
+  String mobileRecurringDurationSummary(int minutes) =>
+      _en ? '$minutes min' : '$minutes 分钟';
+
+  /// 星期名（ISO 1..7）。
+  String mobileWeekdayName(int isoWeekday) => switch (isoWeekday) {
+        1 => _en ? 'Monday' : '周一',
+        2 => _en ? 'Tuesday' : '周二',
+        3 => _en ? 'Wednesday' : '周三',
+        4 => _en ? 'Thursday' : '周四',
+        5 => _en ? 'Friday' : '周五',
+        6 => _en ? 'Saturday' : '周六',
+        _ => _en ? 'Sunday' : '周日',
+      };
+
+  /// 星期短名（星期 chip 用，ISO 1..7）。
+  String mobileWeekdayShort(int isoWeekday) => switch (isoWeekday) {
+        1 => _en ? 'M' : '一',
+        2 => _en ? 'T' : '二',
+        3 => _en ? 'W' : '三',
+        4 => _en ? 'Th' : '四',
+        5 => _en ? 'F' : '五',
+        6 => _en ? 'Sa' : '六',
+        _ => _en ? 'Su' : '日',
+      };
+
+  // --- 习惯页 / 学习页（B63 W3 · 底栏改版） ---------------------------------
+
+  /// 底栏：习惯。
+  String get mobileNavHabits => _en ? 'Habits' : '习惯';
+
+  /// 底栏：学习。
+  String get mobileNavLearning => _en ? 'Learning' : '学习';
+
+  /// 习惯页标题（刻意与今日页的「今日习惯」区分开，避免两页在
+  /// `IndexedStack` 里同时挂着时文案撞车）。
+  String get mobileHabitsTitle => _en ? 'Habit check-ins' : '习惯打卡';
+
+  /// 习惯页副标题。
+  String get mobileHabitsSubtitle =>
+      _en ? 'Tick a habit to write today\'s check-in' : '勾选即写入今天的打卡';
+
+  /// 习惯页统计（已打卡 / 今日排程）。
+  String mobileHabitsSummary(int done, int total) =>
+      _en ? '$done of $total checked in' : '已打卡 $done / $total';
+
+  /// 习惯行：计数型进度（当前 / 目标 + 单位）。
+  String mobileHabitsCountValue(String current, String target, String unit) =>
+      '$current/$target $unit';
+
+  /// 习惯行：今天已打卡。
+  String get mobileHabitsChecked => _en ? 'Checked in' : '已打卡';
+
+  /// 习惯行：今天未打卡。
+  String get mobileHabitsUnchecked => _en ? 'Not yet' : '未打卡';
+
+  /// 学习页标题。
+  String get mobileLearningTitle => _en ? 'Learning' : '学习';
+
+  /// 学习页副标题（v1 只读概览）。
+  String get mobileLearningSubtitle => _en
+      ? 'Read-only overview of active plans and this week'
+      : '生效中的计划与本周概览（只读）';
+
+  /// 学习页统计：本周学习。
+  String get mobileLearningWeekLabel => _en ? 'This week' : '本周学习';
+
+  /// 学习页统计：今日安排。
+  String get mobileLearningTodayLabel => _en ? 'Today' : '今日安排';
+
+  /// 分钟数值。
+  String mobileLearningMinutesValue(int minutes) =>
+      _en ? '$minutes min' : '$minutes 分钟';
+
+  /// 条数数值。
+  String mobileLearningCountValue(int count) => _en ? '$count' : '$count 条';
+
+  /// 学习计划小节标题。
+  String get mobileLearningPlansTitle => _en ? 'Active plans' : '学习计划';
+
+  /// 空态。
+  String get mobileLearningEmpty =>
+      _en ? 'No active learning plans yet.' : '还没有生效中的学习计划。';
+
+  /// 计划卡：材料份数。
+  String mobileLearningMaterialCount(int count) =>
+      _en ? '$count material(s)' : '材料 $count 份';
+
+  /// 计划卡：分节进度。
+  String mobileLearningProgress(int done, int total) =>
+      _en ? '$done/$total sections' : '已学 $done/$total 节';
+
+  /// 计划卡：本周学过。
+  String get mobileLearningDoneThisWeek =>
+      _en ? 'Studied this week' : '本周已学';
+
+  /// 计划卡：本周没学。
+  String get mobileLearningNotDoneThisWeek =>
+      _en ? 'Not studied this week' : '本周未学';
+
+  /// 明细弹层：小节标题。
+  String get mobileLearningSectionsTitle => _en ? 'Sections' : '分节进度';
+
+  /// 明细弹层：没有分节。
+  String get mobileLearningNoSections =>
+      _en ? 'This material has no sections yet.' : '这份材料还没有分节。';
+
+  /// 分节：已学。
+  String get mobileLearningSectionDone => _en ? 'Done' : '已学';
+
+  /// 分节：未学。
+  String get mobileLearningSectionTodo => _en ? 'To learn' : '未学';
+
+  /// 关闭按钮。
+  String get mobileLearningClose => _en ? 'Close' : '关闭';
+
+  // --- 学习页交互（W4 · A 段六项） -------------------------------------------
+
+  /// 学习页：新建资料入口。
+  String get mobileLearningNewMaterial => _en ? 'New material' : '新建资料';
+
+  /// 学习页：收藏小节标题。
+  String get mobileLearningFavoritesTitle => _en ? 'Favorites' : '收藏';
+
+  /// 学习页：已下载小节标题。
+  String get mobileLearningDownloadedTitle => _en ? 'Downloaded' : '已下载';
+
+  /// 学习页：收藏为空。
+  String get mobileLearningFavoritesEmpty =>
+      _en ? 'No favorites yet.' : '还没有收藏的资料。';
+
+  /// 学习页：已下载为空。
+  String get mobileLearningDownloadedEmpty =>
+      _en ? 'Nothing downloaded yet.' : '还没有下载的资料。';
+
+  /// 收藏按钮。
+  String get mobileLearningFavoriteAction => _en ? 'Favorite' : '收藏';
+
+  /// 取消收藏按钮。
+  String get mobileLearningUnfavoriteAction => _en ? 'Unfavorite' : '取消收藏';
+
+  /// 下载按钮。
+  String get mobileLearningDownloadAction => _en ? 'Download' : '下载';
+
+  /// 删除下载按钮。
+  String get mobileLearningDeleteDownloadAction =>
+      _en ? 'Delete download' : '删除下载';
+
+  /// 回填按钮。
+  String get mobileLearningBackfillAction => _en ? 'Backfill' : '回填';
+
+  /// 开始学习按钮。
+  String get mobileLearningStartAction => _en ? 'Start' : '开始学习';
+
+  /// 停止并记录按钮。
+  String get mobileLearningStopAction => _en ? 'Stop and save' : '停止并记录';
+
+  /// 阅读按钮。
+  String get mobileLearningReadAction => _en ? 'Read' : '读正文';
+
+  /// 阅读器标题。
+  String get mobileLearningReaderTitle => _en ? 'Reader' : '正文';
+
+  /// 阅读器：这份资料没有正文来源。
+  String get mobileLearningReaderNoBody =>
+      _en ? 'This material has no local text file yet.'
+          : '这份资料还没有本地正文文件。';
+
+  /// 阅读器：提示可以下载。
+  String get mobileLearningReaderDownloadHint =>
+      _en ? 'Download the material to read its text here.'
+          : '下载该资料后即可在此阅读正文。';
+
+  /// 阅读器：摘要标签。
+  String get mobileLearningReaderSummaryLabel => _en ? 'Summary' : '摘要';
+
+  /// 阅读器：来源标签。
+  String get mobileLearningReaderSourceLabel => _en ? 'Source' : '来源';
+
+  /// 阅读器：本节标题未在正文里找到。
+  String get mobileLearningReaderSectionMissing =>
+      _en ? 'Section title not found in the text; the whole document is shown below.'
+          : '正文里没有找到本节标题，下面显示全文。';
+
+  /// 下载中。
+  String get mobileLearningDownloading => _en ? 'Downloading...' : '下载中…';
+
+  /// 下载结果（含本地路径与字节数）。
+  String mobileLearningDownloadedInfo(String path, int bytes) =>
+      _en ? '$path ($bytes bytes)' : '$path（$bytes 字节）';
+
+  /// 下载失败。
+  String mobileLearningDownloadFailed(String reason) =>
+      _en ? 'Download failed: $reason' : '下载失败：$reason';
+
+  /// 新建资料：标题标签。
+  String get mobileLearningMaterialTitleLabel => _en ? 'Title' : '资料标题';
+
+  /// 新建资料：分类标签。
+  String get mobileLearningCategoryLabel => _en ? 'Category' : '分类';
+
+  /// 新建资料：来源 URL 标签。
+  String get mobileLearningSourceUrlLabel => _en ? 'Source URL' : '来源 URL';
+
+  /// 新建资料：分节标签。
+  String get mobileLearningSectionsLabel => _en ? 'Sections' : '分节';
+
+  /// 新建资料：分节标题标签。
+  String get mobileLearningSectionTitleLabel => _en ? 'Section title' : '分节标题';
+
+  /// 新建资料：分钟标签。
+  String get mobileLearningMinutesLabel => _en ? 'Minutes' : '分钟';
+
+  /// 新建资料：加一节。
+  String get mobileLearningAddSectionAction => _en ? 'Add section' : '加一节';
+
+  /// 新建资料：删掉这节。
+  String get mobileLearningRemoveSectionAction => _en ? 'Remove' : '删掉这节';
+
+  /// 新建资料：每天分钟。
+  String get mobileLearningDailyMinutesLabel =>
+      _en ? 'Minutes per day' : '每天学习分钟';
+
+  /// 新建资料：学习日。
+  String get mobileLearningWeekdaysLabel => _en ? 'Study days' : '学习日';
+
+  /// 新建资料：开始日期。
+  String get mobileLearningStartDateLabel => _en ? 'Start date' : '开始日期';
+
+  /// 保存按钮。
+  String get mobileLearningSaveAction => _en ? 'Save' : '保存';
+
+  /// 取消按钮。
+  String get mobileLearningCancelAction => _en ? 'Cancel' : '取消';
+
+  /// 新建资料成功。
+  String mobileLearningMaterialSaved(String title) =>
+      _en ? 'Saved: $title' : '已保存：$title';
+
+  /// 回填：日期标签。
+  String get mobileLearningDateLabel => _en ? 'Date' : '日期';
+
+  /// 回填：分节标签。
+  String get mobileLearningPickSectionLabel => _en ? 'Section' : '分节';
+
+  /// 回填完成。
+  String mobileLearningBackfillDone(String text) =>
+      _en ? 'Backfilled $text' : '已回填 $text';
+
+  /// 学习记录完成。
+  String mobileLearningStudySaved(String text) =>
+      _en ? 'Recorded $text' : '已记录 $text';
+
+  /// 已学秒数。
+  String mobileLearningElapsed(int seconds) =>
+      _en ? '$seconds s elapsed' : '已学 $seconds 秒';
+
+  /// 必填提示。
+  String get mobileLearningRequiredField => _en ? 'Required' : '必填';
+
+  /// 分钟非法提示。
+  String get mobileLearningInvalidMinutes =>
+      _en ? 'Minutes must be greater than 0' : '分钟必须大于 0';
+
+  /// URL 非法提示。
+  String get mobileLearningInvalidUrl =>
+      _en ? 'Source URL must be an http(s) link' : '来源 URL 必须是 http(s) 链接';
+
+  /// 没有生效中的计划。
+  String get mobileLearningNoPlan =>
+      _en ? 'This material has no active plan.'
+          : '这份材料还没有生效中的计划。';
+
+  // --- 复盘（B63 W5） --------------------------------------------------------
+
+  /// 「更多」tab 里的复盘入口按钮。
+  ///
+  /// 刻意与弹层标题 [mobileReviewSheetTitle] 用不同字面量：两者同字会让
+  /// 「弹层真的开了」在设备判据里无法分辨（弹层背后的「更多」页也在树里）。
+  String get mobileReviewOpen => _en ? 'Open review' : '打开复盘';
+
+  /// 复盘弹层标题（晨定计划 + 晚复盘两段）。
+  String get mobileReviewSheetTitle =>
+      _en ? 'Standup plan · Evening review' : '晨定计划 · 晚复盘';
+
+  /// 「更多」tab 里复盘入口的副标题（说明这段是只读 + 可写两段）。
+  String get mobileReviewEntrySubtitle => _en
+      ? 'Morning standup plan (read-only) and evening review (writable)'
+      : '晨定计划（只读）与晚复盘（可写）';
 }

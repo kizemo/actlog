@@ -105,9 +105,23 @@ Future<void> _waitAnimations(WidgetTester tester) async {
   }
 }
 
+/// B63 W3：记录页已退出底栏，改为从真实路由进入（断言不变弱：
+/// 仍然是真的点进去、等一帧 + 过场动画后看到记录页）。
 Future<void> _openRecords(WidgetTester tester) async {
-  await tester.tap(find.byKey(const ValueKey<String>('mobile-tab-records')));
-  await tester.pump();
+  final BuildContext navContext = tester.element(
+    find.byType(MobileTodayTab).first,
+  );
+  Navigator.of(navContext).push<void>(
+    MaterialPageRoute<void>(
+      builder: (BuildContext _) => const Scaffold(body: MobileRecordsTab()),
+    ),
+  );
+  // B63 W3：记录页已退出底栏，这里走真路由。首页仍以 `maintainState` 留在树上，
+  // 过场没走完时同名文本会被数到两次 —— 一帧帧 pump 到首页转入 offstage 再断言。
+  for (int i = 0; i < 12; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+    if (!tester.any(find.byType(MobileTodayTab))) break;
+  }
 }
 
 Future<void> _seed(

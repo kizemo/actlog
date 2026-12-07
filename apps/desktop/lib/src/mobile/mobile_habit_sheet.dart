@@ -200,12 +200,113 @@ String _frequencyText(AppLocalizations t, HabitData habit) {
   return '$unitLabel $times';
 }
 
+/// 打开「新增习惯」表单弹层（**不经过管理列表这一层**）。
+///
+/// B63 W4b 诉求 1：用户要「直接在习惯页、底栏上面点 + 就新建习惯」，所以这个
+/// 入口一步到位 —— 点一下就是表单，不是先看列表再点「新增习惯」。
+///
+/// 表单是 [_HabitForm] 的**同一份**实现（`habit == null` 即新增）：不复制第二份
+/// 表单逻辑，也不做「点了只弹个 toast」的假按钮。管理列表里的「新增习惯」入口
+/// 仍然保留，两者是并列的两个入口。
+Future<void> showMobileHabitCreateSheet(BuildContext context) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    builder: (BuildContext sheetContext) {
+      final AppLocalizations t = L10nScope.of(sheetContext);
+      final ThemeData theme = Theme.of(sheetContext);
+      return Padding(
+        key: const ValueKey<String>('mobile-habit-create-sheet'),
+        // 键盘顶起来时把弹层整体抬高，避免输入框被输入法盖住。
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
+        ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.outlineVariant,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(t.mobileHabitNew, style: theme.textTheme.titleLarge),
+              const SizedBox(height: 12),
+              _HabitForm(
+                key: const ValueKey<String>('mobile-habit-form-new'),
+                habit: null,
+                // 这个弹层没有「列表」可回，「返回列表」按钮在这里没有意义。
+                showBackAction: false,
+                onDone: () => Navigator.of(sheetContext).pop(),
+              ),
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  key: const ValueKey<String>('mobile-habit-create-cancel'),
+                  onPressed: () => Navigator.of(sheetContext).pop(),
+                  child: Text(t.mobileEntryCancel),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+/// 习惯页底栏上方的「+」按钮（外壳 Scaffold 的 `floatingActionButton`）。
+///
+/// B63 W4b 诉求 1：用户要「在习惯页、底栏上面点 + 就新建习惯」。落点是**外壳
+/// Scaffold** —— 全 mobile 目录只有这一处 `bottomNavigationBar`（底栏只此一处），
+/// FAB 挂在外壳层天然就落在底栏之上，不会给 tab 再套一层背景或内边距。
+///
+/// 显示口径：`kMobileTabIds` 的第二项是 `habits`，所以只有 `tabIndex == 1`
+/// （习惯 tab）显示这个按钮，其余四个 tab 必须没有它。
+///
+/// 点击直接打开**新建表单**（[showMobileHabitCreateSheet]），不再经过「管理
+/// 列表」这一层 —— 用户原话：「不用进入子菜单添加习惯」。
+///
+/// 实现放在本文件而不是 `mobile_home.dart`：壳文件有 ≤ 400 行的硬契约
+/// （`b60_mobile_records_test.dart` 的「五文件拆分契约」），FAB 连同它的注释
+/// 放不进壳文件里；本文件是「新建习惯」弹层所在处，归属更贴。
+Widget? mobileHabitsFab(BuildContext context, int tabIndex) {
+  if (tabIndex != 1) return null;
+  final AppLocalizations t = L10nScope.of(context);
+  return FloatingActionButton(
+    key: const ValueKey<String>('mobile-habits-fab-new'),
+    tooltip: t.mobileHabitNew,
+    onPressed: () => showMobileHabitCreateSheet(context),
+    child: const Icon(Icons.add),
+  );
+}
+
 /// 新增 / 编辑表单。`habit == null` 即新增。
 class _HabitForm extends ConsumerStatefulWidget {
-  const _HabitForm({super.key, this.habit, required this.onDone});
+  const _HabitForm({
+    super.key,
+    this.habit,
+    this.showBackAction = true,
+    required this.onDone,
+  });
 
   /// 要编辑的习惯；`null` = 新增。
   final HabitData? habit;
+
+  /// 是否显示「返回列表」按钮。
+  ///
+  /// 管理弹层里它有意义（回到未归档列表）；独立的新建弹层没有列表可回，
+  /// 由调用方自己提供取消出口。
+  final bool showBackAction;
 
   /// 保存成功 / 点「返回列表」后回到列表态。
   final VoidCallback onDone;
@@ -427,11 +528,12 @@ class _HabitFormState extends ConsumerState<_HabitForm> {
                 ),
                 child: Text(t.mobileHabitArchive),
               ),
-            TextButton(
-              key: const ValueKey<String>('mobile-habit-back'),
-              onPressed: _busy ? null : widget.onDone,
-              child: Text(t.mobileHabitBack),
-            ),
+            if (widget.showBackAction)
+              TextButton(
+                key: const ValueKey<String>('mobile-habit-back'),
+                onPressed: _busy ? null : widget.onDone,
+                child: Text(t.mobileHabitBack),
+              ),
           ],
         ),
       ],
