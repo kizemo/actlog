@@ -263,3 +263,18 @@ apps\desktop\build\windows  →  apps\desktop\build\windows_b65_stale_20261208
 | 历史记录 | `docs\` 下历史阶段报告、`.superpowers` 旧探针脚本里的旧根字面量**保留不改**（属当时事实记录，不是活体指针） |
 | 回执 | 新根内 `reports\b65-app\rename_receipt.txt`（改名后回读：新根存在、旧根消失、关键文件可读） |
 | 新会话 | 工作区必须指向 `F:\soft\00selfmade\fluxlog`（旧路径已不存在） |
+
+## 13. 目录改名被外部句柄阻塞（2026-12-08）
+
+改名目标：`F:\soft\00selfmade\practilog` → `F:\soft\00selfmade\fluxlog`。**本轮未完成**，根因已坐实，处置方案已就绪。
+
+| 项 | 事实 |
+|---|---|
+| 现象 | `Move-Item` / `[System.IO.Directory]::Move` / POSIX `SetFileInformationByHandle` 三条路径均报 `The process cannot access the file because it is being used by another process.` |
+| 对照 | 仓库**子目录**改名成功（`reports\b65-app\_lockprobe` → `_lockprobe2`）⇒ 权限 / ACL / 沙箱策略均无问题，问题在**目录句柄被占** |
+| 探针 | `reports\b65-app\b65_rename_dir.cs`：`OPEN_WITH_DELETE_FAIL ERR=32` ＋ `OPEN_WITHOUT_DELETE_OK` ⇒ 外部进程以**不含 `FILE_SHARE_DELETE`** 的句柄持有仓库根目录 |
+| 排除 | 仓内无进程可执行路径命中；无进程命令行含 `00selfmade\practilog`；无并发 dart/flutter 进程 ⇒ 持有者在会话之外（最可能是 MiniMax Code 工作区目录监听句柄） |
+| 证据 | `reports\b65-app\rename_blocker_20261208.txt` |
+| 用户处置 | 关闭本工作区后，在普通终端执行 `Rename-Item -LiteralPath 'F:\soft\00selfmade\practilog' -NewName 'fluxlog'`（或资源管理器改名） |
+| 改名后回读 | 新根下 `release\` 顶层 exe 仍为 1 个（`fluxlog-Setup-1.2.15_20261208-111919.exe`）；`AGENTS.md` / `docs\handoff-b65-20261208.md` / `docs\relay.json` 可读；新会话以 `F:\soft\00selfmade\fluxlog` 为工作区 |
+| 其它状态 | 旧安装包按 R4 保留在 `release\_archive\actlog-Setup-1.2.15_20261204-124550.exe`；git 与门禁不受改名影响（HEAD `0822d88`，门禁第 3 轮 PASS） |
