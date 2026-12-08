@@ -107,10 +107,45 @@ void main() {
         in <String>['01', '02', '03', '04', '05', '06', '07', '08', '09']) {
       expect(find.text(index), findsNothing, reason: '不应出现序号 $index');
     }
+    // B66：中文态品牌块 = 主标题「知行日志」+ 副标题 `FluxLog`（正方形图标在其上）。
+    expect(find.text('知行日志'), findsOneWidget);
     expect(find.text('FluxLog'), findsOneWidget);
-    expect(find.text('fluxlog'), findsOneWidget);
     // Task 72 / D-72-a：左栏底部常驻的快捷键底注已删除，竖排也不再出现。
     expect(find.text('页面切换'), findsNothing);
+  });
+
+  testWidgets('B66 品牌块：20×20 方形图标、左缘 20、与主标题左缘对齐', (
+    WidgetTester tester,
+  ) async {
+    await _pumpNav(tester);
+
+    // 竖排品牌块用的是浅色主题的方形资产（米底深褐标）。
+    final Finder tile = find.byWidgetPredicate(
+      (Widget w) =>
+          w is Image &&
+          w.image is AssetImage &&
+          (w.image as AssetImage).assetName == 'assets/brand_tile.png',
+    );
+    expect(tile, findsOneWidget, reason: '竖排品牌块应渲染 128×128 方形资产');
+
+    final Rect rail = tester.getRect(find.byType(NavRail));
+    final Rect icon = tester.getRect(tile);
+    expect(icon.width, 20, reason: '图标必须是正方形边长 20');
+    expect(icon.height, 20, reason: '图标必须是正方形边长 20');
+    // 左缘 20 = nav_rail 容器 padding 14 + 品牌块 padding 6（与顶栏同一基准线）。
+    expect(icon.left - rail.left, closeTo(20, 0.01));
+
+    final Rect title = tester.getRect(find.text('知行日志'));
+    expect(
+      title.left - icon.left,
+      closeTo(0, 0.01),
+      reason: '图标与下方主标题必须左对齐（同一个 X）',
+    );
+    expect(
+      icon.bottom,
+      lessThanOrEqualTo(title.top),
+      reason: '图标在文本上方',
+    );
   });
 
   testWidgets('九项都可点：「学习」「心态」也有真实落点', (WidgetTester tester) async {
@@ -216,7 +251,8 @@ void main() {
 
     expect(tester.getSize(find.byType(NavRail)).width, 1200);
     expect(find.text('页面切换'), findsNothing);
-    expect(find.text('fluxlog'), findsNothing);
+    expect(find.text('FluxLog'), findsNothing, reason: '横排隐藏品牌副标题');
+    expect(find.text('知行日志'), findsOneWidget, reason: '横排保留品牌主标题');
     expect(find.text('日志'), findsOneWidget);
   });
 

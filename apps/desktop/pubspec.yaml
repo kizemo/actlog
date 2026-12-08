@@ -8,7 +8,7 @@
 name: fluxlog
 description: "FluxLog：面向高绩效人士的每日知行闭环桌面应用。"
 publish_to: 'none'
-version: 1.2.15+12
+version: 1.2.16+13
 
 environment:
   sdk: ^3.13.0
@@ -50,6 +50,10 @@ flutter:
     # 顶栏左上角品牌标记（tools/build/icons/make_fluxlog_icons.py 生成，母版 fLog_dark.png，136×76 透明底深褐字标）。
     - assets/brand_mark.png
     - assets/brand_mark_dark.png  # 顶栏品牌标记 · 暗色主题奶白字标（与上一行同几何，仅 RGB 换亮色）
+    # 正方形品牌方块（tools/build/icons/make_fluxlog_icons.py 生成，128×128）：
+    # 桌面顶栏 / 左导航品牌块 / 手机 AppBar 里贴在应用名左侧的图标。
+    - assets/brand_tile.png
+    - assets/brand_tile_dark.png
     # 托盘图标 · 浅色主题（浅米底方块 + 深褐字标，64×64）。
     - assets/tray_icon_light.png
     # 托盘图标 · 深色主题（深褐底方块 + 奶白字标，64×64）。

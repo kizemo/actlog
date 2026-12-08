@@ -6,6 +6,7 @@
 //   * mobile_home.dart  —— 本文件：壳 / 兜底页 / 底栏 / 共用行组件
 //   * mobile_today_tab.dart / mobile_habits_tab.dart / mobile_learning_tab.dart
 //     / mobile_todo_tab.dart / mobile_more_tab.dart —— 五个 tab，顺序即底栏顺序
+//   * mobile_brand_head.dart —— 手机端 AppBar 品牌头（图标 + 知行日志 / FluxLog）
 //   * mobile_records_tab.dart / mobile_capture_tab.dart —— 记录、快速记一条（不在底栏）
 //   * mobile_entry_detail_sheet.dart —— 条目详情弹层
 //
@@ -32,6 +33,7 @@ import 'package:path/path.dart' as p;
 import '../l10n/app_localizations.dart';
 import '../l10n/l10n_scope.dart';
 import '../providers.dart';
+import 'mobile_brand_head.dart';
 import 'mobile_data.dart';
 import 'mobile_habit_sheet.dart';
 import 'mobile_habits_tab.dart';
@@ -128,9 +130,8 @@ class _MobileShellHomeState extends ConsumerState<MobileShellHome> {
 
   @override
   Widget build(BuildContext context) {
-    final AppLocalizations t = L10nScope.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(t.appName)),
+      appBar: AppBar(title: const MobileBrandHead()),
       body: SafeArea(
         top: false,
         child: IndexedStack(
@@ -174,7 +175,7 @@ class MobileShellOffline extends StatelessWidget {
     final AppLocalizations t = L10nScope.of(context);
     final ThemeData theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(t.appName)),
+      appBar: AppBar(title: const MobileBrandHead()),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(24),

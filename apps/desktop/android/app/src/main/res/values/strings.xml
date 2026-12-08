@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 启动器 / 应用信息里的应用名（默认 = 英文态，与 t.appName 一致）。 -->
+<resources>
+    <string name="app_name">FluxLog</string>
+</resources>

@@ -294,11 +294,18 @@ class NavRail extends StatelessWidget {
   }
 }
 
-/// 品牌块（`div.brand`）：FluxLog / fluxlog。
+/// 品牌块（`div.brand`）：正方形图标 + 知行日志 / FluxLog。
 ///
-/// 主标题走 `t.appName`（zh `FluxLog` / en `fluxlog`）；副标题 `fluxlog` **只在
-/// 中文态显示** —— 英文态主标题本身就是 `fluxlog`，两行同字就是重复（Task 61
-/// 已登记的取舍，不为它新增 getter）。
+/// 图标是**正方形**资产（128×128，与顶栏同一个方块），与下面的文字同左缘
+/// （`CrossAxisAlignment.start` 且图标无额外缩进）。
+///
+/// 文案口径（用户 2026-12 真机反馈）：
+/// * 中文态 —— 主标题「知行日志」，副标题「FluxLog」（大小写按产品名）；
+/// * 英文态 —— 主标题 `t.appName`（`fluxlog`），**不显示**副标题：英文态主标题本身
+///   就是 `fluxlog`，两行同字就是重复（Task 61 已登记的取舍，不为它新增 getter）。
+///
+/// `t.appName` 本身**不动**：窗口标题、任务栏、`MaterialApp.title` 仍在用它，
+/// 中文品牌名只落在这一处界面文案上。
 class _Brand extends StatelessWidget {
   const _Brand({
     required this.t,
@@ -315,12 +322,32 @@ class _Brand extends StatelessWidget {
   /// 是否带品牌块的边框与内边距。
   final bool padded;
 
+  /// 品牌图标边长（正方形）。
+  ///
+  /// 20 而不是与顶栏相同的 16：品牌块是左栏的视觉锚点，且下方主标题 19px，
+  /// 图标略大于字高才不会读成「缩略图」。
+  static const double _iconSize = 20;
+
+  /// 图标与主标题之间的竖直间距。
+  static const double _iconGap = 8;
+
+  /// 浅色主题的方块资产（米底深褐标）。
+  static const String _tileLightAsset = 'assets/brand_tile.png';
+
+  /// 暗色主题的方块资产（深褐底奶白标）。
+  static const String _tileDarkAsset = 'assets/brand_tile_dark.png';
+
   @override
   Widget build(BuildContext context) {
     final ThemeTokens tokens = context.tokens;
     final double labelSize =
         Theme.of(context).textTheme.labelSmall?.fontSize ??
         DensityProfile.comfortable.labelSize;
+    // 中文品牌名与英文主标题都在这里定：不新增 l10n key，也不改 t.appName。
+    final String title = t.language == AppLanguage.zh ? '知行日志' : t.appName;
+    final String asset = Theme.of(context).brightness == Brightness.dark
+        ? _tileDarkAsset
+        : _tileLightAsset;
     return Container(
       padding: padded
           ? const EdgeInsets.only(left: 6, right: 6, bottom: 14)
@@ -334,8 +361,17 @@ class _Brand extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
+          // 图标在上、文字在下，两者左缘对齐（顶栏方块与主标题同一条基准线）。
+          Image.asset(
+            asset,
+            width: _iconSize,
+            height: _iconSize,
+            filterQuality: FilterQuality.medium,
+            excludeFromSemantics: true,
+          ),
+          const SizedBox(height: _iconGap),
           Text(
-            t.appName,
+            title,
             style: TextStyle(
               fontFamily: AppFonts.display,
               fontFamilyFallback: AppFonts.displayFallback,
@@ -349,7 +385,7 @@ class _Brand extends StatelessWidget {
           if (showSubtitle && t.language == AppLanguage.zh) ...<Widget>[
             const SizedBox(height: 3),
             Text(
-              'fluxlog',
+              'FluxLog',
               style: TextStyle(
                 fontFamily: AppFonts.mono,
                 fontFamilyFallback: AppFonts.monoFallback,

@@ -69,6 +69,9 @@ SRC_DARK_ENV = "fLog_dark.png"  # light beige background, brown mark
 
 ICO_SIZES = (16, 24, 32, 48, 64, 128, 256)
 BRAND_SIZE = (136, 76)
+# Square brand tile shown beside the app name (desktop top bar, nav rail brand
+# block, mobile app bar).  128px keeps it crisp at 32 DIP on 3x displays.
+BRAND_TILE_SIZE = 128
 TRAY_SIZE = 64
 APP_ICON_SIZE = 256
 ANDROID_DENSITIES = (
@@ -349,6 +352,18 @@ def build() -> list:
         master_cream.resize(BRAND_SIZE, Image.LANCZOS),
     )
 
+    # 2b. square brand tiles (the icon that sits left of the app name)
+    # Light theme: brown mark on the beige tile; dark theme: cream mark on the
+    # deep-brown tile - same pairing as tray_icon_light / tray_icon_dark.
+    emit(
+        os.path.join(ASSETS_DIR, "brand_tile.png"),
+        make_tile(master_brown, dark_env["bg"], BRAND_TILE_SIZE),
+    )
+    emit(
+        os.path.join(ASSETS_DIR, "brand_tile_dark.png"),
+        make_tile(master_cream, light_env["bg"], BRAND_TILE_SIZE),
+    )
+
     # 3. tiles
     tile_light = make_tile(master_brown, dark_env["bg"], APP_ICON_SIZE)
     tile_dark = make_tile(master_cream, light_env["bg"], APP_ICON_SIZE)
@@ -363,18 +378,24 @@ def build() -> list:
     app_asset = emit(os.path.join(ASSETS_DIR, "icon.png"), tile_dark)
 
     # 4. ICOs
-    ico_light_path = os.path.join(ICO_DIR, "fluxlog_icon.ico")
-    ico_dark_path = os.path.join(ICO_DIR, "fluxlog_icon_dark.ico")
-    write_ico(ico_light_path, tile_light, ICO_SIZES)
-    write_ico(ico_dark_path, tile_dark, ICO_SIZES)
-    products.extend([ico_light_path, ico_dark_path])
-    win_light = os.path.join(WIN_RES_DIR, "app_icon.ico")
-    win_dark = os.path.join(WIN_RES_DIR, "app_icon_dark.ico")
-    with open(ico_light_path, "rb") as src, open(win_light, "wb") as dst:
+    # The PRIMARY product icon must look like fLog_light.png: the cream wordmark
+    # on the dark-brown tile, which is `tile_dark`.  `tile_light` (brown ink on
+    # the cream tile) is the secondary variant.  Before B66 the pair was the
+    # other way round, so the exe/taskbar icon and the installer icon showed the
+    # inverse of the master artwork while assets\icon.png (tile_dark) already
+    # matched it - the same product shipped two opposite looks.
+    ico_main_path = os.path.join(ICO_DIR, "fluxlog_icon.ico")
+    ico_alt_path = os.path.join(ICO_DIR, "fluxlog_icon_dark.ico")
+    write_ico(ico_main_path, tile_dark, ICO_SIZES)
+    write_ico(ico_alt_path, tile_light, ICO_SIZES)
+    products.extend([ico_main_path, ico_alt_path])
+    win_main = os.path.join(WIN_RES_DIR, "app_icon.ico")
+    win_alt = os.path.join(WIN_RES_DIR, "app_icon_dark.ico")
+    with open(ico_main_path, "rb") as src, open(win_main, "wb") as dst:
         dst.write(src.read())
-    with open(ico_dark_path, "rb") as src, open(win_dark, "wb") as dst:
+    with open(ico_alt_path, "rb") as src, open(win_alt, "wb") as dst:
         dst.write(src.read())
-    products.extend([win_light, win_dark])
+    products.extend([win_main, win_alt])
 
     # 5. Android
     for density, legacy_px, adaptive_px in ANDROID_DENSITIES:

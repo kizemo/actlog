@@ -10,18 +10,18 @@ import 'package:flutter_test/flutter_test.dart';
 ///
 /// 纪律（契约 §3.1 / §4）：
 /// * 亮 / 暗各锁定一个 `AssetImage.assetName` —— 分支删掉或资产名写反必红；
-/// * 两份 PNG 都是 8 位 RGBA（颜色类型 6）、IHDR 宽高逐字相同、**alpha 逐像素一致**
-///   （真解 IDAT，不退化成「透明像素比例相同」的弱判据）；
-/// * 暗色主题下渲染不抛异常，品牌位仍有非零尺寸，且没有挤坏顶栏布局。
+/// * 两份 PNG 都是 8 位 RGBA（颜色类型 6）、IHDR 宽高逐字相同且为正方形、
+///   **alpha 逐像素一致**（真解 IDAT，不退化成「透明像素比例相同」的弱判据）；
+/// * 暗色主题下渲染不抛异常，品牌位仍是 16×16 正方形，且没有挤坏顶栏布局。
 ///
 /// 为什么不解码成 `ui.Image`：widget 测试里走真实 asset 通道会挂住；
 /// 这里一律读字节做纯几何校验（`flutter test` 的工作目录就是 package 根）。
 
-/// 浅色主题品牌资产（深褐字标）。
-const String _lightAssetName = 'assets/brand_mark.png';
+/// 浅色主题品牌资产（米底深褐标的 128×128 方块）。
+const String _lightAssetName = 'assets/brand_tile.png';
 
-/// 暗色主题品牌资产（奶白字标，与浅色同几何，仅 RGB 换亮色）。
-const String _darkAssetName = 'assets/brand_mark_dark.png';
+/// 暗色主题品牌资产（深褐底奶白标，与浅色同几何，仅 RGB 换亮色）。
+const String _darkAssetName = 'assets/brand_tile_dark.png';
 
 /// 挂一个只含顶栏的最小宿主（`window_manager` 完全不参与：顶栏只吃注入的回调）。
 Future<void> _pumpBar(WidgetTester tester, {required ThemeData theme}) async {
@@ -136,7 +136,7 @@ List<int> _alphaChannel(List<int> png) {
 }
 
 void main() {
-  testWidgets('浅色主题：品牌位用深褐字标 assets/brand_mark.png', (WidgetTester tester) async {
+  testWidgets('浅色主题：品牌位用米底方块 assets/brand_tile.png', (WidgetTester tester) async {
     await _pumpBar(tester, theme: AppTheme.light(DensityProfile.comfortable));
 
     final Finder mark = find.byKey(AppTopBar.brandMarkKey);
@@ -145,10 +145,11 @@ void main() {
     final Image image = tester.widget<Image>(mark);
     expect(image.image, isA<AssetImage>());
     expect((image.image as AssetImage).assetName, _lightAssetName);
+    expect(image.width, 16);
     expect(image.height, 16);
   });
 
-  testWidgets('暗色主题：品牌位用奶白字标 assets/brand_mark_dark.png', (WidgetTester tester) async {
+  testWidgets('暗色主题：品牌位用深褐底奶白方块 assets/brand_tile_dark.png', (WidgetTester tester) async {
     await _pumpBar(tester, theme: AppTheme.dark(DensityProfile.comfortable));
 
     final Finder mark = find.byKey(AppTopBar.brandMarkKey);
@@ -159,18 +160,19 @@ void main() {
     expect(
       (image.image as AssetImage).assetName,
       _darkAssetName,
-      reason: '暗色主题必须换成白字标；分支丢失或资产名写反都会落回黑字标',
+      reason: '暗色主题必须换成深褐底方块；分支丢失或资产名写反都会落回米底方块',
     );
+    expect(image.width, 16);
     expect(image.height, 16);
   });
 
-  testWidgets('暗色主题渲染不抛异常：品牌位 16 高、宽度按 136:76 等比、顶栏布局不挤', (
+  testWidgets('暗色主题渲染不抛异常：方块 16×16、左缘 20、顶栏布局不挤', (
     WidgetTester tester,
   ) async {
     await _pumpBar(tester, theme: AppTheme.dark(DensityProfile.comfortable));
 
-    // widget 测试默认跑假异步，`Image.asset` 的图不会被解码 ⇒ 品牌位宽度恒为 0。
-    // 这里显式把资产解出来，才能量到**真实**的等比宽度（≈48.63）。
+    // widget 测试默认跑假异步，`Image.asset` 的图不会被解码 ⇒ 品牌位尺寸会失真。
+    // 这里显式把资产解出来，才能量到**真实**的盒子（16×16 正方形）。
     await tester.runAsync(() async {
       await precacheImage(
         const AssetImage(_darkAssetName),
@@ -187,22 +189,19 @@ void main() {
     final Rect drag = tester.getRect(find.byKey(AppTopBar.dragAreaKey));
     final Rect close = tester.getRect(find.byKey(AppTopBar.closeButtonKey));
 
+    // 正方形：宽高相等且都是 16（不再是 136:76 的横向字标 ≈28.63 宽）。
+    expect(mark.width, 16, reason: '实测宽 ${mark.width}（正方形必须等于高）');
     expect(mark.height, 16);
-    expect(mark.width, greaterThan(0));
-    // 新字标 136×76（≈1.79:1）⇒ 16 高时宽 ≈28.63（fLog 字标比上一代更方正）。
-    // 精确到浮点：Image 按 intrinsic 比例算宽，没有像素吸附 ⇒ 2176/76 = 28.63157894736842。
-    expect(
-      mark.width,
-      moreOrLessEquals(136 / 76 * 16, epsilon: 1e-9),
-      reason: '实测宽度 ${mark.width}',
-    );
+    expect(mark.width, mark.height);
 
-    // 字符串装配没被挤坏：左内边距 16、字标 → 拖拽区 → 关闭钮 依次不重叠。
-    expect(mark.left - bar.left, closeTo(16, 0.01));
+    // 左缘 20 = nav_rail 容器 padding 14 + 品牌块 padding 6
+    // ⇒ 与左导航下方「知行日志」同一条竖直基准线（用户要求的左对齐）。
+    expect(kBrandMarkLeftInset, 20);
+    expect(mark.left - bar.left, closeTo(kBrandMarkLeftInset, 0.01));
     expect(mark.right, lessThanOrEqualTo(drag.left));
     expect(drag.right, lessThanOrEqualTo(close.left));
     expect(drag.width, greaterThan(400), reason: '拖拽区实测宽 ${drag.width}');
-    // 三钮仍贴顶栏右端（宽度变宽没把右侧挤出去）。
+    // 三钮仍贴顶栏右端（图标换成方块没把右侧挤出去）。
     expect(bar.right - close.right, lessThan(0.01));
     expect(bar.width, 800);
   });
@@ -224,9 +223,9 @@ void main() {
       // 颜色类型 6 = RGBA（透明底纯形）；位深 8。
       expect(png[25], 6, reason: '$name 颜色类型应为 6（RGBA）');
       expect(png[24], 8, reason: '$name 位深应为 8');
-      // 已知几何：两份都是 136×76（B65 换用 fLog 字标，宽高比 1.79）。
-      expect(_beUint32(png, 16), 136, reason: '$name 宽');
-      expect(_beUint32(png, 20), 76, reason: '$name 高');
+      // 已知几何：两份都是 128×128 的正方形（脚本 BRAND_TILE_SIZE）。
+      expect(_beUint32(png, 16), 128, reason: '$name 宽');
+      expect(_beUint32(png, 20), 128, reason: '$name 高');
     }
   });
 
@@ -234,12 +233,12 @@ void main() {
     final List<int> light = _alphaChannel(_readAsset(_lightAssetName));
     final List<int> dark = _alphaChannel(_readAsset(_darkAssetName));
 
-    expect(light.length, 136 * 76);
+    expect(light.length, 128 * 128);
     expect(dark.length, light.length);
 
-    // 判据不能被「两张都全透明」骗过：字标必须有实际墨迹。
+    // 判据不能被「两张都全透明」骗过：方块必须有实际墨迹（圆角外才是透明的）。
     final int inked = light.where((int a) => a > 0).length;
-    expect(inked, greaterThan(1000), reason: '浅色字标非透明像素仅 $inked 个');
+    expect(inked, greaterThan(1000), reason: '浅色方块非透明像素仅 $inked 个');
 
     int differing = 0;
     int firstDiffering = -1;
@@ -259,15 +258,15 @@ void main() {
     );
   });
 
-  test('pubspec.yaml 的 assets 段确实声明了 brand_mark_dark.png', () {
+  test('pubspec.yaml 的 assets 段确实声明了 brand_tile_dark.png', () {
     final List<String> lines = File('pubspec.yaml').readAsLinesSync();
     final bool declared = lines.any(
-      (String line) => line.trimLeft().startsWith('- assets/brand_mark_dark.png'),
+      (String line) => line.trimLeft().startsWith('- assets/brand_tile_dark.png'),
     );
-    expect(declared, isTrue, reason: 'pubspec.yaml 缺 assets/brand_mark_dark.png 条目');
-    // 黑字标那条也必须在（两份资产都在 assets 段里，不是只剩一份）。
+    expect(declared, isTrue, reason: 'pubspec.yaml 缺 assets/brand_tile_dark.png 条目');
+    // 浅色方块那条也必须在（两份资产都在 assets 段里，不是只剩一份）。
     expect(
-      lines.any((String line) => line.trimLeft() == '- assets/brand_mark.png'),
+      lines.any((String line) => line.trimLeft() == '- assets/brand_tile.png'),
       isTrue,
     );
   });

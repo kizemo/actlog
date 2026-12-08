@@ -9,6 +9,17 @@
 # ---------------------------------------------------------------- 构建产物
 build/
 **/build/
+# 例外：tools/build/ 放的是安装器与打包脚本的**源码**（installer.nsi、
+# make_installer.ps1、icons/apply_windows_icon.ps1），不是构建产物。
+# 上面那条 **/build/ 会连它一起吞掉，导致安装器修复长期进不了版本库
+# （见 docs/handoff-b66-20261208.md），故在此显式放行该目录本身。
+# 目录内的 *.exe / *.dll 等仍由下方通用规则排除。
+!tools/build/
+# 目录内的 ico/png 由 tools/icons/make_fluxlog_icons.py 重新生成，
+# _tmp_* 是历史验证用的临时沙箱，两者仍按「不进库」处理。
+tools/build/icons/*.ico
+tools/build/icons/*.png
+tools/build/_tmp_*/
 .dart_tool/
 **/.dart_tool/
 .flutter-plugins

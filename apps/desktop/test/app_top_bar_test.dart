@@ -94,7 +94,7 @@ void main() {
     );
   });
 
-  testWidgets('品牌位渲染字标 asset，顶栏不再有旧账页自绘', (WidgetTester tester) async {
+  testWidgets('品牌位渲染正方形方块 asset，顶栏不再有旧账页自绘', (WidgetTester tester) async {
     await _pumpTopBar(tester);
 
     final Finder mark = find.byKey(AppTopBar.brandMarkKey);
@@ -102,9 +102,19 @@ void main() {
 
     final Image image = tester.widget<Image>(mark);
     expect(image.image, isA<AssetImage>());
-    expect((image.image as AssetImage).assetName, 'assets/brand_mark.png');
-    // 16 高（像素盒，不随字号缩放）。
+    expect((image.image as AssetImage).assetName, 'assets/brand_tile.png');
+    // 正方形 16×16（像素盒，不随字号缩放）：用户要求顶栏放**正方形**图标。
+    expect(image.width, 16);
     expect(image.height, 16);
+    final Size painted = tester.getSize(mark);
+    expect(painted, const Size(16, 16));
+
+    // 左缘 = 20（nav_rail 容器 padding 14 + 品牌块 padding 6）⇒ 与下方
+    // 「知行日志」同一条竖直基准线。判别性：旧的 16 会让本断言红。
+    final Rect bar = tester.getRect(find.byType(AppTopBar));
+    final Rect rect = tester.getRect(mark);
+    expect(kBrandMarkLeftInset, 20);
+    expect(rect.left - bar.left, closeTo(kBrandMarkLeftInset, 0.01));
 
     // 旧实现是第 4 个 `CustomPaint`（品牌位自绘）；现在顶栏里只剩三钮的 3 个。
     expect(
@@ -121,7 +131,7 @@ void main() {
 
   // 品牌位按主题亮暗选资产（Task 48）：浅色一支已被上一条用例锁死，
   // 这里补暗色一支 —— 分支被删掉或两个资产名写反，本用例必红。
-  testWidgets('暗色主题下品牌位换成白字标资产，几何与顶边距不变', (WidgetTester tester) async {
+  testWidgets('暗色主题下品牌位换成奶白方块资产，几何与顶边距不变', (WidgetTester tester) async {
     await _pumpTopBar(tester, brightness: Brightness.dark);
 
     final Finder mark = find.byKey(AppTopBar.brandMarkKey);
@@ -131,9 +141,10 @@ void main() {
     expect(image.image, isA<AssetImage>());
     expect(
       (image.image as AssetImage).assetName,
-      'assets/brand_mark_dark.png',
-      reason: '暗色主题必须用白字标；写反 / 丢分支都会落回黑字标',
+      'assets/brand_tile_dark.png',
+      reason: '暗色主题必须用奶白方块；写反 / 丢分支都会落回米底方块',
     );
+    expect(image.width, 16);
     expect(image.height, 16);
 
     // 换资产只换 RGB：几何（高 16、顶边距 12、底边距 4）必须与浅色一致。
@@ -179,26 +190,36 @@ void main() {
     expect(mark.top - bar.top, inInclusiveRange(11, 13));
   });
 
-  testWidgets('brand_mark.png 是合法 PNG（签名 + IHDR 宽高 > 0）', (WidgetTester tester) async {
+  testWidgets('brand_tile.png 是合法正方形 PNG（128×128 RGBA，亮暗各一份）', (WidgetTester tester) async {
     // 刻意**不解码**：widget 测试里真去解码 PNG 会挂住等待真实 asset 通道。
     // 这里只读字节校验 PNG 结构（`flutter test` 的工作目录就是 package 根）。
-    final File file = File('assets/brand_mark.png');
-    expect(file.existsSync(), isTrue);
+    for (final String name in <String>[
+      'assets/brand_tile.png',
+      'assets/brand_tile_dark.png',
+    ]) {
+      final File file = File(name);
+      expect(file.existsSync(), isTrue, reason: name);
 
-    final List<int> bytes = file.readAsBytesSync();
-    expect(bytes.length, greaterThan(24));
-    // PNG 签名 89 50 4E 47 0D 0A 1A 0A。
-    expect(bytes.sublist(0, 8), <int>[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
-    // IHDR 块：长度(4) + 类型(4) + 宽(4) + 高(4) + 位深(1) + 颜色型(1) …
-    expect(bytes.sublist(12, 16), <int>[0x49, 0x48, 0x44, 0x52]);
-    final int width =
-        (bytes[16] << 24) | (bytes[17] << 16) | (bytes[18] << 8) | bytes[19];
-    final int height =
-        (bytes[20] << 24) | (bytes[21] << 16) | (bytes[22] << 8) | bytes[23];
-    expect(width, greaterThan(0));
-    expect(height, greaterThan(0));
-    // 颜色类型 6 = RGBA（透明底纯形）。
-    expect(bytes[25], 6);
+      final List<int> bytes = file.readAsBytesSync();
+      expect(bytes.length, greaterThan(24), reason: name);
+      // PNG 签名 89 50 4E 47 0D 0A 1A 0A。
+      expect(
+        bytes.sublist(0, 8),
+        <int>[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A],
+        reason: name,
+      );
+      // IHDR 块：长度(4) + 类型(4) + 宽(4) + 高(4) + 位深(1) + 颜色型(1) …
+      expect(bytes.sublist(12, 16), <int>[0x49, 0x48, 0x44, 0x52], reason: name);
+      final int width =
+          (bytes[16] << 24) | (bytes[17] << 16) | (bytes[18] << 8) | bytes[19];
+      final int height =
+          (bytes[20] << 24) | (bytes[21] << 16) | (bytes[22] << 8) | bytes[23];
+      // 正方形 128×128：宽高必须相等，且等于脚本的 BRAND_TILE_SIZE。
+      expect(width, 128, reason: '$name 宽 $width');
+      expect(height, 128, reason: '$name 高 $height');
+      // 颜色类型 6 = RGBA（透明底纯形）。
+      expect(bytes[25], 6, reason: name);
+    }
   });
 
   testWidgets('app_top_bar.dart 里不再有旧账页自绘、也不再有英文品牌字', (WidgetTester tester) async {
@@ -209,7 +230,9 @@ void main() {
     // 否则「旧账页自绘已消失」这条 grep 判据会被本用例自己污染。
     const String oldPainter = 'BrandMark' 'Painter';
     expect(text.contains(oldPainter), isFalse);
-    expect(text.contains('brand_mark.png'), isTrue);
+    // 顶栏已换正方形方块资产：旧的 136×76 横向字标不得再被引用。
+    expect(text.contains('brand_tile.png'), isTrue);
+    expect(text.contains('brand_mark.png'), isFalse);
 
     // 品牌字常量与那行 `Text('fluxlog')` 已删（同样拼接，避免判据被本用例污染）。
     expect(text.contains('_brand' 'Style'), isFalse);
