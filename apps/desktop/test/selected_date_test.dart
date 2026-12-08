@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:actlog/src/providers.dart';
+import 'package:fluxlog/src/providers.dart';
 
 void main() {
   test('selectedDateProvider 初值跟随 todayProvider（测试可 override）', () {

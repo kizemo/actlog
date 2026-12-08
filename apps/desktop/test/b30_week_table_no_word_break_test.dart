@@ -37,15 +37,15 @@
 import 'dart:io';
 import 'dart:math' as math;
 
-import 'package:actlog/src/data/goal_store.dart';
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/theme/app_fonts.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/density_profile.dart';
-import 'package:actlog/src/widgets/goal_week_table.dart';
-import 'package:actlog/src/widgets/shell/ledger_paper.dart';
-import 'package:actlog/src/widgets/shell/ledger_shell.dart';
-import 'package:actlog/src/widgets/shell/tool_rail.dart';
+import 'package:fluxlog/src/data/goal_store.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/theme/app_fonts.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/widgets/goal_week_table.dart';
+import 'package:fluxlog/src/widgets/shell/ledger_paper.dart';
+import 'package:fluxlog/src/widgets/shell/ledger_shell.dart';
+import 'package:fluxlog/src/widgets/shell/tool_rail.dart';
 import 'package:core_domain/core_domain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';

@@ -19,7 +19,7 @@
 //   G6：可视区间的推导 —— 任务目标日比项目区间更远时，区间跟着任务走；
 //   G7：块宽 = 跨度天数 × 天宽 - 4；`startDate` 为空 ⇒ 单日块（B22 核心判据）；
 //   G8：任务的 `startDate` 也参与可视区间推导（比项目起点更早时不被裁掉）。
-import 'package:actlog/src/widgets/gantt_chart.dart';
+import 'package:fluxlog/src/widgets/gantt_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

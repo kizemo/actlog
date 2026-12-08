@@ -15,7 +15,7 @@
 //   T7：所有写操作都落 oplog（同步侧看得到，不是裸 SQL 写进去的孤儿行）。
 //
 // 判据全是**库里的真实行**，不是 UI 像素。
-import 'package:actlog/src/data/project_store.dart';
+import 'package:fluxlog/src/data/project_store.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart' hide Todo;
 import 'package:core_domain/core_domain.dart'
@@ -23,13 +23,13 @@ import 'package:core_domain/core_domain.dart'
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  late ActLogDatabase db;
-  late ActLogRepositories repos;
+  late FluxLogDatabase db;
+  late FluxLogRepositories repos;
   late ProjectStore store;
 
   setUp(() {
-    db = openInMemoryActLogDatabase();
-    repos = ActLogRepositories(db, deviceId: 'task56-projects-test');
+    db = openInMemoryFluxLogDatabase();
+    repos = FluxLogRepositories(db, deviceId: 'task56-projects-test');
     store = ProjectStore(repos);
   });
 

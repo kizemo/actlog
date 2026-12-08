@@ -16,12 +16,12 @@
 // 判据一律回读 SQLite（原生 SQL `customSelect`），不看像素、不做字形断言。
 // =============================================================================
 
-import 'package:actlog/src/data/goal_store.dart';
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/pages/goals_blueprint_page.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/data/goal_store.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/pages/goals_blueprint_page.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart' hide Goal, GoalLink;
 import 'package:core_domain/core_domain.dart' show GoalFacet, GoalKind;
@@ -40,7 +40,7 @@ import 'l10n_harness.dart';
 const List<String> _codes = <String>['values', 'strengths', 'value', 'proof'];
 
 /// 回读 `goal` 表里所有品牌行（原生列名，按 id 升序 ⇒ 顺序稳定）。
-Future<List<QueryRow>> _brandRows(ActLogDatabase db) => db
+Future<List<QueryRow>> _brandRows(FluxLogDatabase db) => db
     .customSelect(
       'SELECT title, kind, note, facet, rev, deleted_at FROM goal '
       "WHERE kind = 'brand' ORDER BY id",
@@ -50,7 +50,7 @@ Future<List<QueryRow>> _brandRows(ActLogDatabase db) => db
 /// 挂起人生蓝图页（形状抄 `task73_b8_w1_blueprint_edit_test.dart:156-191`）。
 Future<void> _pumpBlueprint(
   WidgetTester tester, {
-  required ActLogRepositories repos,
+  required FluxLogRepositories repos,
 }) async {
   tester.view.physicalSize = const Size(1400, 2600);
   tester.view.devicePixelRatio = 1;
@@ -100,13 +100,13 @@ String _inputText(WidgetTester tester, String code) {
 }
 
 void main() {
-  late ActLogDatabase db;
-  late ActLogRepositories repos;
+  late FluxLogDatabase db;
+  late FluxLogRepositories repos;
   late GoalStore store;
 
   setUp(() {
-    db = openInMemoryActLogDatabase();
-    repos = ActLogRepositories(db, deviceId: 'task78-position-panel-test');
+    db = openInMemoryFluxLogDatabase();
+    repos = FluxLogRepositories(db, deviceId: 'task78-position-panel-test');
     store = GoalStore(repos);
   });
 

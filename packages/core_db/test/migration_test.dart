@@ -22,7 +22,7 @@ void main() {
     });
 
     test('空库建完后 user_version = currentSchemaVersion 且完整性检查通过', () async {
-      final db = openInMemoryActLogDatabase();
+      final db = openInMemoryFluxLogDatabase();
       expect(db.schemaVersion, currentSchemaVersion);
 
       final userVersion = await db
@@ -39,18 +39,18 @@ void main() {
     });
 
     test('外键开关在连接级生效', () async {
-      final db = openInMemoryActLogDatabase();
+      final db = openInMemoryFluxLogDatabase();
       final row = await db.customSelect('PRAGMA foreign_keys').getSingle();
       expect(row.data['foreign_keys'], 1);
       await db.close();
     });
 
     test('重开已有的文件库：不重复建表、数据还在', () async {
-      final dir = Directory.systemTemp.createTempSync('actlog_migration');
+      final dir = Directory.systemTemp.createTempSync('fluxlog_migration');
       addTearDown(() => dir.deleteSync(recursive: true));
-      final file = File('${dir.path}${Platform.pathSeparator}actlog.db');
+      final file = File('${dir.path}${Platform.pathSeparator}fluxlog.db');
 
-      final first = openActLogDatabase(file);
+      final first = openFluxLogDatabase(file);
       await first
           .into(first.todo)
           .insert(
@@ -64,7 +64,7 @@ void main() {
           );
       await first.close();
 
-      final second = openActLogDatabase(file);
+      final second = openFluxLogDatabase(file);
       final tables = await second
           .customSelect(
             "SELECT name FROM sqlite_master WHERE type = 'table' "
@@ -83,9 +83,9 @@ void main() {
     });
 
     test('v1 库升级到最新版（v6）：补齐循环任务 / 目标 / 学习五表，旧数据原样保留', () async {
-      final dir = Directory.systemTemp.createTempSync('actlog_migration_v2');
+      final dir = Directory.systemTemp.createTempSync('fluxlog_migration_v2');
       addTearDown(() => dir.deleteSync(recursive: true));
-      final file = File('${dir.path}${Platform.pathSeparator}actlog.db');
+      final file = File('${dir.path}${Platform.pathSeparator}fluxlog.db');
 
       // 造一个**真正的 v1 库**：直接执行 docs/schema_v1.sql，再把 user_version
       // 写成 1。这样打开时走的是 onUpgrade 的 `from < 2` 分支，而不是 onCreate。
@@ -100,7 +100,7 @@ void main() {
       raw.execute('PRAGMA user_version = 1');
       raw.close();
 
-      final upgraded = openActLogDatabase(file);
+      final upgraded = openFluxLogDatabase(file);
       final tables = await upgraded
           .customSelect(
             "SELECT name FROM sqlite_master WHERE type = 'table' "
@@ -168,13 +168,13 @@ void main() {
     });
 
     test('v2 库升级到最新版（v6）：新增目标两表、start_date 列与学习五表，循环任务两表原样保留', () async {
-      final dir = Directory.systemTemp.createTempSync('actlog_migration_v3');
+      final dir = Directory.systemTemp.createTempSync('fluxlog_migration_v3');
       addTearDown(() => dir.deleteSync(recursive: true));
-      final file = File('${dir.path}${Platform.pathSeparator}actlog.db');
+      final file = File('${dir.path}${Platform.pathSeparator}fluxlog.db');
 
       // v2 那两张表与四个索引的 CREATE 语句，从一个 drift 建出来的库里抄 ——
       // v2 与 v3 里它们逐字相同，所以抄过来不会漂移（不手抄 DDL 文本）。
-      final source = openInMemoryActLogDatabase();
+      final source = openInMemoryFluxLogDatabase();
       await source.customSelect('SELECT 1').get();
       final v2Sql = await _entitySql(source, <String>[
         'recurring_task',
@@ -198,7 +198,7 @@ void main() {
       raw.execute('PRAGMA user_version = 2');
       raw.close();
 
-      final upgraded = openActLogDatabase(file);
+      final upgraded = openFluxLogDatabase(file);
       final tables = await upgraded
           .customSelect(
             "SELECT name FROM sqlite_master WHERE type = 'table' "
@@ -247,12 +247,12 @@ void main() {
     });
 
     test('v3 库升级到 v4：补出 project_milestone.start_date，旧行原样保留', () async {
-      final dir = Directory.systemTemp.createTempSync('actlog_migration_v4');
+      final dir = Directory.systemTemp.createTempSync('fluxlog_migration_v4');
       addTearDown(() => dir.deleteSync(recursive: true));
-      final file = File('${dir.path}${Platform.pathSeparator}actlog.db');
+      final file = File('${dir.path}${Platform.pathSeparator}fluxlog.db');
 
       // 先让 drift 建出一个**当前版本**的库，写一条带 start_date 的里程碑。
-      final seeded = openActLogDatabase(file);
+      final seeded = openFluxLogDatabase(file);
       await seeded
           .into(seeded.project)
           .insert(
@@ -312,7 +312,7 @@ void main() {
       raw.close();
 
       // 重开 ⇒ 走 onUpgrade 的 `from < 4 && to >= 4` 分支。
-      final upgraded = openActLogDatabase(file);
+      final upgraded = openFluxLogDatabase(file);
       final columns = await upgraded
           .customSelect('PRAGMA table_info(project_milestone)')
           .get();
@@ -344,7 +344,7 @@ void main() {
 }
 
 /// 从一个已建好的 drift 库里取出若干实体的 CREATE 语句（表 / 索引）。
-Future<List<String>> _entitySql(ActLogDatabase db, List<String> names) async {
+Future<List<String>> _entitySql(FluxLogDatabase db, List<String> names) async {
   final result = <String>[];
   for (final String name in names) {
     final row = await db

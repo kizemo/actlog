@@ -172,16 +172,16 @@ mixin SettingsZhL10n implements SettingsL10n {
 
   @override
   String get launchOnBootHint =>
-      r'写入 HKCU\Software\Microsoft\Windows\CurrentVersion\Run 的 ActLog 值';
+      r'写入 HKCU\Software\Microsoft\Windows\CurrentVersion\Run 的 FluxLog 值';
 
   @override
   String get desktopShortcut => '创建桌面快捷方式';
 
   @override
-  String get desktopShortcutHint => '在桌面生成 actlog.lnk，指向当前程序';
+  String get desktopShortcutHint => '在桌面生成 fluxlog.lnk，指向当前程序';
 
   @override
-  String get shortcutCreated => '已在桌面创建 actlog.lnk';
+  String get shortcutCreated => '已在桌面创建 fluxlog.lnk';
 
   @override
   String get sectionPlanWindow => '每天计划起止时间';
@@ -284,17 +284,17 @@ mixin SettingsEnL10n implements SettingsL10n {
 
   @override
   String get launchOnBootHint =>
-      r'Writes the ActLog value under HKCU\Software\Microsoft\Windows\CurrentVersion\Run';
+      r'Writes the FluxLog value under HKCU\Software\Microsoft\Windows\CurrentVersion\Run';
 
   @override
   String get desktopShortcut => 'Create desktop shortcut';
 
   @override
   String get desktopShortcutHint =>
-      'Creates actlog.lnk on your desktop pointing at this executable';
+      'Creates fluxlog.lnk on your desktop pointing at this executable';
 
   @override
-  String get shortcutCreated => 'Created actlog.lnk on your desktop';
+  String get shortcutCreated => 'Created fluxlog.lnk on your desktop';
 
   @override
   String get sectionPlanWindow => 'Daily plan hours';

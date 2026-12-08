@@ -23,11 +23,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 // `Override` 只在 misc.dart 导出（3.5.0 起 flutter_riverpod.dart 不再带它）。
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/density_profile.dart';
-import 'package:actlog/src/widgets/timeline/todo_rail_panel.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/widgets/timeline/todo_rail_panel.dart';
 
 import 'l10n_harness.dart';
 
@@ -47,11 +47,11 @@ final class _Harness {
   _Harness._(this.container, this.repos);
 
   final ProviderContainer container;
-  final ActLogRepositories repos;
+  final FluxLogRepositories repos;
 
   static _Harness create() {
-    final db = openInMemoryActLogDatabase();
-    final repos = ActLogRepositories(db, deviceId: 'b24-rail-grouping-test');
+    final db = openInMemoryFluxLogDatabase();
+    final repos = FluxLogRepositories(db, deviceId: 'b24-rail-grouping-test');
     final container = ProviderContainer(
       overrides: <Override>[
         databaseProvider.overrideWithValue(db),

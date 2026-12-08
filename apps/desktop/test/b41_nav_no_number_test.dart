@@ -13,9 +13,9 @@
 // `b16_nav_learning_test.dart` / `b17_nav_seven_test.dart`）由后续棒次同步。
 // =============================================================================
 
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/density_profile.dart';
-import 'package:actlog/src/widgets/shell/nav_rail.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/widgets/shell/nav_rail.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

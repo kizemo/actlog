@@ -1,4 +1,4 @@
-package com.practilog.actlog
+package com.fluxlog.app
 
 import android.Manifest
 import android.app.Notification
@@ -11,9 +11,9 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
-    private val channelName = "com.practilog.actlog/notify"
+    private val channelName = "com.fluxlog.app/notify"
     private val permissionRequestCode = 5801
-    private val notificationChannelId = "actlog_default"
+    private val notificationChannelId = "fluxlog_default"
     private val notificationId = 5801
     private var pendingPermissionResult: MethodChannel.Result? = null
 
@@ -72,7 +72,7 @@ class MainActivity : FlutterActivity() {
         val manager = getSystemService(NotificationManager::class.java) ?: return
         val channel = NotificationChannel(
             notificationChannelId,
-            "知行日志提醒",
+            "FluxLog提醒",
             NotificationManager.IMPORTANCE_DEFAULT,
         )
         channel.description = "记录与习惯打卡提醒"
@@ -87,7 +87,7 @@ class MainActivity : FlutterActivity() {
         val notification: Notification =
             Notification.Builder(this, notificationChannelId)
                 .setSmallIcon(icon)
-                .setContentTitle("知行日志")
+                .setContentTitle("FluxLog")
                 .setContentText("应用已启动，今日记录等你填写。")
                 .setAutoCancel(true)
                 .build()

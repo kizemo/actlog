@@ -18,12 +18,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 // `Override` 只在 misc.dart 导出（3.5.0 起 flutter_riverpod.dart 不再带它）。
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:actlog/src/pages/learning_page.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/density_profile.dart';
-import 'package:actlog/src/widgets/learning/learning_rail_panels.dart';
-import 'package:actlog/src/widgets/shell/tool_rail.dart';
+import 'package:fluxlog/src/pages/learning_page.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/widgets/learning/learning_rail_panels.dart';
+import 'package:fluxlog/src/widgets/shell/tool_rail.dart';
 
 import 'l10n_harness.dart';
 
@@ -33,13 +33,13 @@ const String _materialId = 'lmat-seed-100words';
 final class _Harness {
   _Harness._(this.db, this.repos, this.container);
 
-  final ActLogDatabase db;
-  final ActLogRepositories repos;
+  final FluxLogDatabase db;
+  final FluxLogRepositories repos;
   final ProviderContainer container;
 
   static _Harness create() {
-    final ActLogDatabase db = openInMemoryActLogDatabase();
-    final ActLogRepositories repos = ActLogRepositories(
+    final FluxLogDatabase db = openInMemoryFluxLogDatabase();
+    final FluxLogRepositories repos = FluxLogRepositories(
       db,
       deviceId: 'b19-learning-plan-dialog-test',
     );
@@ -176,11 +176,11 @@ void main() {
       _useTallSurface(tester);
       final _Harness harness = _Harness.create();
       await tester.runAsync(() => seedLearningModule(harness.db));
-      // B43 起种子自带一条生效计划（`learningSeedActlogPlanId`）⇒ 先收尾，
+      // B43 起种子自带一条生效计划（`learningSeedFluxLogPlanId`）⇒ 先收尾，
       // 本用例的「新建 1 条计划」才对应库里的唯一一条（不删数据）。
       await tester.runAsync(
         () => harness.repos.learning.setPlanStatus(
-          learningSeedActlogPlanId,
+          learningSeedFluxLogPlanId,
           LearningPlanStatus.done,
         ),
       );
@@ -259,7 +259,7 @@ void main() {
       // 同上：种子计划先收尾，否则「取消」后 `learning-plan-empty` 被它占掉。
       await tester.runAsync(
         () => harness.repos.learning.setPlanStatus(
-          learningSeedActlogPlanId,
+          learningSeedFluxLogPlanId,
           LearningPlanStatus.done,
         ),
       );

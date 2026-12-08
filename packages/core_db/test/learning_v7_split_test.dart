@@ -119,12 +119,12 @@ void main() {
     });
 
     test('空库开三次：100 小词 100 片 / 必读 5 片、全表 105、user_version = 9', () async {
-      final dir = Directory.systemTemp.createTempSync('actlog_b35_v7_fresh');
+      final dir = Directory.systemTemp.createTempSync('fluxlog_b35_v7_fresh');
       addTearDown(() => _deleteTempDir(dir));
-      final file = File('${dir.path}${Platform.pathSeparator}actlog.db');
+      final file = File('${dir.path}${Platform.pathSeparator}fluxlog.db');
 
       for (var i = 0; i < 3; i++) {
-        final db = openActLogDatabase(file);
+        final db = openFluxLogDatabase(file);
         await db.customSelect('SELECT 1').get();
 
         final total = await db
@@ -159,19 +159,19 @@ void main() {
               'SELECT id, minutes FROM learning_section '
               'WHERE material_id = ? ORDER BY sort_order, id',
               variables: <Variable<Object>>[
-                const Variable<String>(learningSeedMaterialActlogGuideId),
+                const Variable<String>(learningSeedMaterialFluxLogGuideId),
               ],
             )
             .get();
         expect(guide, hasLength(5), reason: '第 ${i + 1} 次打开后必读分片数漂移');
         expect(
           guide.map((r) => r.data['minutes']).toSet(),
-          <Object?>{learningSeedActlogGuideSectionMinutes},
+          <Object?>{learningSeedFluxLogGuideSectionMinutes},
           reason: '第 ${i + 1} 次打开后必读分节不是 12 分钟',
         );
         expect(
           guide.fold<int>(0, (sum, r) => sum + (r.data['minutes']! as int)),
-          learningSeedActlogGuideTotalMinutes,
+          learningSeedFluxLogGuideTotalMinutes,
           reason: '第 ${i + 1} 次打开后必读总分钟漂移',
         );
 
@@ -185,7 +185,7 @@ void main() {
     });
 
     test('片 id / 标题逐字正确（`lsec-seed-NN#i` + `Day N｜…（i/2）`）', () async {
-      final db = openInMemoryActLogDatabase();
+      final db = openInMemoryFluxLogDatabase();
       addTearDown(db.close);
       await db.customSelect('SELECT 1').get();
       await seedLearningModule(db);
@@ -233,7 +233,7 @@ void main() {
     });
 
     test('表数仍是 23；learning_section 列数不变（v7 不加表不加列）', () async {
-      final db = openInMemoryActLogDatabase();
+      final db = openInMemoryFluxLogDatabase();
       addTearDown(db.close);
       await db.customSelect('SELECT 1').get();
 
@@ -280,7 +280,7 @@ void main() {
     test('升级后：片行齐（全部 ≤ 15 分钟）、片 id / 标题逐字正确、总分钟 = 1500', () async {
       final file = await _buildV6Fixture();
 
-      final db = ActLogDatabase(NativeDatabase(file));
+      final db = FluxLogDatabase(NativeDatabase(file));
       addTearDown(db.close);
       await db.customSelect('SELECT 1').get();
 
@@ -345,7 +345,7 @@ void main() {
           .where((r) => r['status'] == 'done')
           .fold<int>(0, (sum, r) => sum + (r['minutes']! as int));
 
-      final db = ActLogDatabase(NativeDatabase(file));
+      final db = FluxLogDatabase(NativeDatabase(file));
       addTearDown(db.close);
       await db.customSelect('SELECT 1').get();
 
@@ -405,7 +405,7 @@ void main() {
     test('升级后：受影响的 (plan_id, day) 组 sort_order 重排为 0,1,2…', () async {
       final file = await _buildV6Fixture();
 
-      final db = ActLogDatabase(NativeDatabase(file));
+      final db = FluxLogDatabase(NativeDatabase(file));
       addTearDown(db.close);
       await db.customSelect('SELECT 1').get();
 
@@ -442,7 +442,7 @@ void main() {
     test('升级后：user_version = 9；表数仍是 23', () async {
       final file = await _buildV6Fixture();
 
-      final db = ActLogDatabase(NativeDatabase(file));
+      final db = FluxLogDatabase(NativeDatabase(file));
       addTearDown(db.close);
       await db.customSelect('SELECT 1').get();
 
@@ -467,11 +467,11 @@ void main() {
 
     test('升级后：新建库与升级库的种子分节行**逐字一致**', () async {
       // 新建库（onCreate + 种子）。
-      final freshDir = Directory.systemTemp.createTempSync('actlog_b35_v7_cmp');
+      final freshDir = Directory.systemTemp.createTempSync('fluxlog_b35_v7_cmp');
       addTearDown(() => _deleteTempDir(freshDir));
       final freshFile =
-          File('${freshDir.path}${Platform.pathSeparator}actlog.db');
-      final freshDb = openActLogDatabase(freshFile);
+          File('${freshDir.path}${Platform.pathSeparator}fluxlog.db');
+      final freshDb = openFluxLogDatabase(freshFile);
       await freshDb.customSelect('SELECT 1').get();
       final freshRows = await freshDb
           .customSelect(
@@ -487,7 +487,7 @@ void main() {
 
       // 升级库（v6 → v7）。
       final upgradedFile = await _buildV6Fixture();
-      final upgradedDb = ActLogDatabase(NativeDatabase(upgradedFile));
+      final upgradedDb = FluxLogDatabase(NativeDatabase(upgradedFile));
       await upgradedDb.customSelect('SELECT 1').get();
       final upgradedRows = await upgradedDb
           .customSelect(
@@ -551,7 +551,7 @@ class _Counts {
 
 /// 用**生产开库路径**打开一次并读计数（走迁移 + 种子）。
 Future<_Counts> _openAndCount(File file) async {
-  final db = openActLogDatabase(file);
+  final db = openFluxLogDatabase(file);
   try {
     await db.customSelect('SELECT 1').get();
     final sections = await db
@@ -629,11 +629,11 @@ List<List<Object?>> _rowTuples(Iterable<Map<String, Object?>> rows) => rows
 ///      + 第二个资料的两个分节：20 分钟 / 45 分钟）；
 ///   3. `PRAGMA user_version = 6`。
 Future<File> _buildV6Fixture() async {
-  final dir = Directory.systemTemp.createTempSync('actlog_b35_v6');
+  final dir = Directory.systemTemp.createTempSync('fluxlog_b35_v6');
   addTearDown(() => _deleteTempDir(dir));
-  final file = File('${dir.path}${Platform.pathSeparator}actlog.db');
+  final file = File('${dir.path}${Platform.pathSeparator}fluxlog.db');
 
-  final creator = ActLogDatabase(NativeDatabase(file));
+  final creator = FluxLogDatabase(NativeDatabase(file));
   await creator.customSelect('SELECT 1').get();
   await creator.close();
 
@@ -654,7 +654,7 @@ Future<File> _buildV6Fixture() async {
     'total_minutes, archived, sort_order, created_at, updated_at, source_url) '
     "VALUES ('$seedMaterialId', 'lcat-seed-language', '100小词走天下', "
     "'G:/study/100小词走天下·学习文档.md', NULL, 1500, 0, 0, $seedTs, $seedTs, "
-    "'https://www.aiec.fun/actlog/study/语言/100小词走天下·学习文档.md')",
+    "'https://www.aiec.fun/fluxlog/study/语言/100小词走天下·学习文档.md')",
   );
   raw.execute(
     'INSERT INTO learning_material (id, category_id, title, source, summary, '

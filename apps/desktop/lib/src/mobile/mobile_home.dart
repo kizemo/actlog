@@ -9,7 +9,7 @@
 //   * mobile_records_tab.dart / mobile_capture_tab.dart —— 记录、快速记一条（不在底栏）
 //   * mobile_entry_detail_sheet.dart —— 条目详情弹层
 //
-// 本文件继续 `export` 拆出去的文件：`package:actlog/src/mobile/mobile_home.dart`
+// 本文件继续 `export` 拆出去的文件：`package:fluxlog/src/mobile/mobile_home.dart`
 // 这条 import 路径仍然能拿到全部公开符号，既有测试（b58 / b59）一行不用改。
 //
 // tab 顺序必须与 `kMobileTabIds`、`IndexedStack` children、底栏 `tabs` 完全一致，
@@ -58,10 +58,10 @@ export 'mobile_todo_tab.dart';
 /// 移动端启动日志文件名。
 ///
 /// 与 `desktop_shell.dart` 的 `kStartupLogName` 必须同名：设备取证只看
-/// `<数据目录>/actlog_startup.log` 这一个文件。这里不能直接 import 那个常量
+/// `<数据目录>/fluxlog_startup.log` 这一个文件。这里不能直接 import 那个常量
 /// —— 那个文件 import 了桌面插件（派工书 §2.4 明令禁止），只能在移动侧
 /// 复写同一字面量。改名时两处必须一起改。
-const String kMobileStartupLogName = 'actlog_startup.log';
+const String kMobileStartupLogName = 'fluxlog_startup.log';
 
 /// 移动壳首屏（有 `ProviderScope` 时才挂这个）。
 class MobileShellHome extends ConsumerStatefulWidget {
@@ -93,7 +93,7 @@ class _MobileShellHomeState extends ConsumerState<MobileShellHome> {
   Future<void> _emitProbe() async {
     if (_probeSent || !mounted) return;
     _probeSent = true;
-    final ActLogRepositories repos = ref.read(repositoriesProvider);
+    final FluxLogRepositories repos = ref.read(repositoriesProvider);
     final String date = ref.read(todayProvider);
     final String line = await probeMobileReadyLine(
       screens: kMobileTabIds.length,

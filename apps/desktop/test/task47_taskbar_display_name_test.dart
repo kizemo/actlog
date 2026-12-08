@@ -6,13 +6,13 @@
 // Dart 侧的契约，真正的写入由真机启动日志断言：
 //   1. 方法名就是 `setTaskbarDisplayName`，且只发一次 —— runner 那边是 if/else
 //      分支，名字写错就是 NotImplemented，静默无效果。
-//   2. 参数就是本地化标题本身（zh `知行日志 actlog` / en `actlog`）。这里从
+//   2. 参数就是本地化标题本身（zh `FluxLog` / en `fluxlog`）。这里从
 //      `kAppTitle` 取期望值而不是写死字面量，锚的是「同一个真源」。
 //   3. 通道抛异常不冒泡 —— 任务栏名字写不进去不能拖垮启动链路或语言切换。
 //
 // 全程 `supportDir` 传 null：`_logStartup` 在没有目录时直接丢弃，测试不碰磁盘。
-import 'package:actlog/src/desktop_shell.dart';
-import 'package:actlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/desktop_shell.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -52,8 +52,8 @@ void main() {
 
     expect(calls, hasLength(1));
     expect(calls.single.method, 'setTaskbarDisplayName');
-    expect(calls.single.arguments, '知行日志 actlog');
-    expect(kAppTitle(), '知行日志 actlog');
+    expect(calls.single.arguments, 'FluxLog');
+    expect(kAppTitle(), 'FluxLog');
   });
 
   test('en 态送的是 en 标题（与 zh 不同，否则测试抓不到语言串线）', () async {
@@ -63,7 +63,7 @@ void main() {
 
     expect(calls, hasLength(1));
     expect(calls.single.method, 'setTaskbarDisplayName');
-    expect(calls.single.arguments, 'actlog');
+    expect(calls.single.arguments, 'fluxlog');
     expect(
       kAppTitle(AppLanguage.en),
       isNot(kAppTitle(AppLanguage.zh)),
@@ -77,7 +77,7 @@ void main() {
       throw PlatformException(code: 'no-runner', message: 'channel closed');
     });
 
-    await expectLater(applyTaskbarDisplayName('actlog'), completes);
+    await expectLater(applyTaskbarDisplayName('fluxlog'), completes);
     expect(calls.single.method, 'setTaskbarDisplayName');
   });
 

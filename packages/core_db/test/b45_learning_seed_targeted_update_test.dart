@@ -27,7 +27,7 @@ import 'package:test/test.dart';
 const String _guideRelPath = '../../docs/learning/actlog_guide.md';
 
 void main() {
-  late ActLogDatabase db;
+  late FluxLogDatabase db;
   late String guideText;
 
   setUpAll(() {
@@ -35,7 +35,7 @@ void main() {
   });
 
   setUp(() async {
-    db = openInMemoryActLogDatabase();
+    db = openInMemoryFluxLogDatabase();
     // drift 懒建表：先戳一次，seed 才有表可写。
     await db.customSelect('SELECT 1').get();
   });
@@ -44,13 +44,13 @@ void main() {
     await db.close();
   });
 
-  Future<List<QueryRow>> sections(ActLogDatabase db) {
+  Future<List<QueryRow>> sections(FluxLogDatabase db) {
     return db
         .customSelect(
           'SELECT id, title, minutes, sort_order FROM learning_section '
           'WHERE material_id = ? ORDER BY sort_order',
           variables: <Variable<Object>>[
-            const Variable<String>(learningSeedMaterialActlogGuideId),
+            const Variable<String>(learningSeedMaterialFluxLogGuideId),
           ],
         )
         .get();
@@ -66,47 +66,66 @@ void main() {
   Future<int> materialTotal() => intOf(
     'SELECT total_minutes AS v FROM learning_material WHERE id = ?',
     <Variable<Object>>[
-      const Variable<String>(learningSeedMaterialActlogGuideId),
+      const Variable<String>(learningSeedMaterialFluxLogGuideId),
     ],
   );
 
   Future<int> planDaily() => intOf(
     'SELECT daily_minutes AS v FROM learning_plan WHERE id = ?',
-    <Variable<Object>>[const Variable<String>(learningSeedActlogPlanId)],
+    <Variable<Object>>[const Variable<String>(learningSeedFluxLogPlanId)],
   );
 
-  /// 把 actlog 那套种子**回退成 B43 那版**（标题 / 分节时长 / 汇总 / 计划日分钟），
+  Future<String> materialTitle() async {
+    final QueryRow row = await db
+        .customSelect(
+          'SELECT title AS v FROM learning_material WHERE id = ?',
+          variables: <Variable<Object>>[
+            const Variable<String>(learningSeedMaterialFluxLogGuideId),
+          ],
+        )
+        .getSingle();
+    return row.read<String>('v');
+  }
+
+  /// 把 fluxlog 那套种子**回退成 B43 那版**（标题 / 分节时长 / 汇总 / 计划日分钟），
   /// 用来在内存里复刻「用户机器上那个已经存在的旧库」。
-  Future<void> downgradeToB43(ActLogDatabase db) async {
+  Future<void> downgradeToB43(FluxLogDatabase db) async {
     for (final MapEntry<String, String> entry
-        in learningSeedActlogGuideLegacySectionTitles.entries) {
+        in learningSeedFluxLogGuideLegacySectionTitles.entries) {
       await db.customStatement(
         'UPDATE learning_section SET title = ? WHERE id = ?',
         <Object?>[entry.value, entry.key],
       );
     }
-    for (var no = 1; no <= learningSeedActlogGuideSections.length; no++) {
+    for (var no = 1; no <= learningSeedFluxLogGuideSections.length; no++) {
       await db.customStatement(
         'UPDATE learning_section SET minutes = ? WHERE id = ?',
         <Object?>[
-          learningSeedActlogGuideLegacySectionMinutes,
-          '$learningSeedActlogSectionIdPrefix$no',
+          learningSeedFluxLogGuideLegacySectionMinutes,
+          '$learningSeedFluxLogSectionIdPrefix$no',
         ],
       );
     }
     await db.customStatement(
       'UPDATE learning_material SET total_minutes = ? WHERE id = ?',
       <Object?>[
-        learningSeedActlogGuideLegacySectionMinutes *
-            learningSeedActlogGuideSections.length,
-        learningSeedMaterialActlogGuideId,
+        learningSeedFluxLogGuideLegacySectionMinutes *
+            learningSeedFluxLogGuideSections.length,
+        learningSeedMaterialFluxLogGuideId,
       ],
     );
     await db.customStatement(
       'UPDATE learning_plan SET daily_minutes = ? WHERE id = ?',
       <Object?>[
-        learningSeedActlogGuideLegacySectionMinutes,
-        learningSeedActlogPlanId,
+        learningSeedFluxLogGuideLegacySectionMinutes,
+        learningSeedFluxLogPlanId,
+      ],
+    );
+    await db.customStatement(
+      'UPDATE learning_material SET title = ? WHERE id = ?',
+      <Object?>[
+        learningSeedFluxLogGuideLegacyMaterialTitle,
+        learningSeedMaterialFluxLogGuideId,
       ],
     );
   }
@@ -118,14 +137,14 @@ void main() {
       final List<QueryRow> rows = await sections(db);
       expect(rows, hasLength(5));
       for (var i = 0; i < rows.length; i++) {
-        expect(rows[i].read<String>('title'), learningSeedActlogGuideSections[i]);
+        expect(rows[i].read<String>('title'), learningSeedFluxLogGuideSections[i]);
         expect(rows[i].read<int>('minutes'), 15);
         expect(rows[i].read<int>('sort_order'), i + 1);
       }
       expect(await materialTotal(), 75);
       expect(await planDaily(), 15);
-      expect(learningSeedActlogGuideTotalMinutes, 75);
-      for (final String title in learningSeedActlogGuideSections) {
+      expect(learningSeedFluxLogGuideTotalMinutes, 75);
+      for (final String title in learningSeedFluxLogGuideSections) {
         expect(guideText, contains('## $title'));
       }
     });
@@ -151,7 +170,7 @@ void main() {
       expect(after, hasLength(5));
       for (var i = 0; i < after.length; i++) {
         final String title = after[i].read<String>('title');
-        expect(title, learningSeedActlogGuideSections[i]);
+        expect(title, learningSeedFluxLogGuideSections[i]);
         expect(
           guideText,
           contains('## $title'),
@@ -171,6 +190,21 @@ void main() {
 
       expect(await materialTotal(), 75);
       expect(await planDaily(), 15);
+    });
+
+    test('资料标题：旧 actlog 标题 → 新 FluxLog 标题', () async {
+      await seedLearningModule(db);
+      await downgradeToB43(db);
+      expect(
+        await materialTitle(),
+        learningSeedFluxLogGuideLegacyMaterialTitle,
+        reason: '回退夹具失效：库里不是旧标题',
+      );
+
+      await seedLearningModule(db);
+
+      expect(await materialTitle(), learningSeedMaterialFluxLogGuideTitle);
+      expect(await materialTitle(), '用日志帮助精进 —— FluxLog必读');
     });
 
     test('幂等：连跑三次口径不变，行数不变', () async {
@@ -196,8 +230,8 @@ void main() {
       await seedLearningModule(db);
       await downgradeToB43(db);
 
-      const String sec2 = '${learningSeedActlogSectionIdPrefix}2';
-      const String sec3 = '${learningSeedActlogSectionIdPrefix}3';
+      const String sec2 = '${learningSeedFluxLogSectionIdPrefix}2';
+      const String sec3 = '${learningSeedFluxLogSectionIdPrefix}3';
       await db.customStatement(
         'UPDATE learning_section SET title = ? WHERE id = ?',
         <Object?>['我的第二节', sec2],
@@ -208,11 +242,15 @@ void main() {
       );
       await db.customStatement(
         'UPDATE learning_material SET total_minutes = 90 WHERE id = ?',
-        <Object?>[learningSeedMaterialActlogGuideId],
+        <Object?>[learningSeedMaterialFluxLogGuideId],
       );
       await db.customStatement(
         'UPDATE learning_plan SET daily_minutes = 9 WHERE id = ?',
-        <Object?>[learningSeedActlogPlanId],
+        <Object?>[learningSeedFluxLogPlanId],
+      );
+      await db.customStatement(
+        'UPDATE learning_material SET title = ? WHERE id = ?',
+        <Object?>['我的资料标题', learningSeedMaterialFluxLogGuideId],
       );
 
       await seedLearningModule(db);
@@ -229,12 +267,17 @@ void main() {
         reason: '用户改过的时长被 seed 覆盖了',
       );
       // 没被用户改过的行仍然按旧值守卫补写。
-      expect(rows[2].read<String>('title'), learningSeedActlogGuideSections[2]);
-      expect(rows[3].read<String>('title'), learningSeedActlogGuideSections[3]);
-      expect(rows[4].read<String>('title'), learningSeedActlogGuideSections[4]);
+      expect(rows[2].read<String>('title'), learningSeedFluxLogGuideSections[2]);
+      expect(rows[3].read<String>('title'), learningSeedFluxLogGuideSections[3]);
+      expect(rows[4].read<String>('title'), learningSeedFluxLogGuideSections[4]);
       expect(rows[0].read<int>('minutes'), 15);
       expect(await materialTotal(), 90, reason: '用户改过的资料总时长被覆盖了');
       expect(await planDaily(), 9, reason: '用户改过的计划日投入被覆盖了');
+      expect(
+        await materialTitle(),
+        '我的资料标题',
+        reason: '用户改过的资料标题被覆盖了',
+      );
     });
   });
 
@@ -248,8 +291,8 @@ void main() {
         "VALUES ('sess-legacy-b45', ?, '2026-12-03', ?, 12, 1, 'done', "
         '1796274665007, 1764288000000, 1764288000000)',
         <Object?>[
-          learningSeedActlogPlanId,
-          '${learningSeedActlogSectionIdPrefix}1',
+          learningSeedFluxLogPlanId,
+          '${learningSeedFluxLogSectionIdPrefix}1',
         ],
       );
       await downgradeToB43(db);

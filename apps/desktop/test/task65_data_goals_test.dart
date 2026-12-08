@@ -14,7 +14,7 @@
 //   T9：新表写操作都落 oplog（证明确实登记进 `syncedTables`）。
 //
 // 判据全是**库里的真实行**，不是 UI 像素。
-import 'package:actlog/src/data/goal_store.dart';
+import 'package:fluxlog/src/data/goal_store.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart' hide Goal, GoalLink;
 import 'package:core_domain/core_domain.dart'
@@ -30,13 +30,13 @@ import 'package:core_domain/core_domain.dart'
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  late ActLogDatabase db;
-  late ActLogRepositories repos;
+  late FluxLogDatabase db;
+  late FluxLogRepositories repos;
   late GoalStore store;
 
   setUp(() {
-    db = openInMemoryActLogDatabase();
-    repos = ActLogRepositories(db, deviceId: 'task65-goals-test');
+    db = openInMemoryFluxLogDatabase();
+    repos = FluxLogRepositories(db, deviceId: 'task65-goals-test');
     store = GoalStore(repos);
   });
 
@@ -503,7 +503,7 @@ void main() {
 
 /// 造一条 `plan_item`（用原生 SQL 插入，避免依赖 drift 生成的 insert 构造）。
 Future<void> _insertPlanItem(
-  ActLogDatabase db,
+  FluxLogDatabase db,
   String id,
   String date,
   String status,

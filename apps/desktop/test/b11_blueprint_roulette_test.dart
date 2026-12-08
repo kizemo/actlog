@@ -16,17 +16,17 @@
 //      浮窗暂停 / 恢复语义不变（浮窗细粒度用例在 `b10_position_panel_test`）。
 // =============================================================================
 
-import 'package:actlog/src/data/goal_store.dart';
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/pages/goals_blueprint_page.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/app_tokens.dart';
-import 'package:actlog/src/theme/density_profile.dart';
-import 'package:actlog/src/widgets/goal_blueprint_matrix.dart';
-import 'package:actlog/src/widgets/goal_brand_panel.dart';
-import 'package:actlog/src/widgets/goal_year_matrix.dart';
-import 'package:actlog/src/widgets/goals/goal_blueprint_band.dart';
+import 'package:fluxlog/src/data/goal_store.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/pages/goals_blueprint_page.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/app_tokens.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/widgets/goal_blueprint_matrix.dart';
+import 'package:fluxlog/src/widgets/goal_brand_panel.dart';
+import 'package:fluxlog/src/widgets/goal_year_matrix.dart';
+import 'package:fluxlog/src/widgets/goals/goal_blueprint_band.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart' hide Goal, GoalLink;
 import 'package:core_domain/core_domain.dart'
@@ -95,7 +95,7 @@ Widget _railHost() => MaterialApp(
 /// 挂蓝图页（验证 rail 的断点显隐）。
 Future<void> _pumpBlueprintPage(
   WidgetTester tester, {
-  required ActLogRepositories repos,
+  required FluxLogRepositories repos,
   required double width,
 }) async {
   _size(tester, width: width, height: 2600);
@@ -149,7 +149,7 @@ GoalBlueprintRow _careerRow(List<GoalRow> goals) => GoalBlueprintRow(
 /// 挂面板（`width` 决定 1×4 还是纵向）。
 Future<void> _pumpPanel(
   WidgetTester tester, {
-  required ActLogRepositories repos,
+  required FluxLogRepositories repos,
   required double width,
 }) async {
   _size(tester, width: width, height: 1600);
@@ -191,13 +191,13 @@ Future<TestGesture> _hover(WidgetTester tester, Finder target) async {
 
 
 void main() {
-  late ActLogDatabase db;
-  late ActLogRepositories repos;
+  late FluxLogDatabase db;
+  late FluxLogRepositories repos;
   late GoalStore store;
 
   setUp(() {
-    db = openInMemoryActLogDatabase();
-    repos = ActLogRepositories(db, deviceId: 'b11-blueprint-roulette-test');
+    db = openInMemoryFluxLogDatabase();
+    repos = FluxLogRepositories(db, deviceId: 'b11-blueprint-roulette-test');
     store = GoalStore(repos);
   });
 

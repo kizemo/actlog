@@ -1,8 +1,8 @@
 import 'dart:io';
 
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/density_profile.dart';
-import 'package:actlog/src/widgets/shell/app_top_bar.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/widgets/shell/app_top_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -17,10 +17,10 @@ import 'package:flutter_test/flutter_test.dart';
 /// 为什么不解码成 `ui.Image`：widget 测试里走真实 asset 通道会挂住；
 /// 这里一律读字节做纯几何校验（`flutter test` 的工作目录就是 package 根）。
 
-/// 浅色主题品牌资产（黑字标）。
+/// 浅色主题品牌资产（深褐字标）。
 const String _lightAssetName = 'assets/brand_mark.png';
 
-/// 暗色主题品牌资产（白字标，与浅色同几何，仅 RGB 换白）。
+/// 暗色主题品牌资产（奶白字标，与浅色同几何，仅 RGB 换亮色）。
 const String _darkAssetName = 'assets/brand_mark_dark.png';
 
 /// 挂一个只含顶栏的最小宿主（`window_manager` 完全不参与：顶栏只吃注入的回调）。
@@ -136,7 +136,7 @@ List<int> _alphaChannel(List<int> png) {
 }
 
 void main() {
-  testWidgets('浅色主题：品牌位用黑字标 assets/brand_mark.png', (WidgetTester tester) async {
+  testWidgets('浅色主题：品牌位用深褐字标 assets/brand_mark.png', (WidgetTester tester) async {
     await _pumpBar(tester, theme: AppTheme.light(DensityProfile.comfortable));
 
     final Finder mark = find.byKey(AppTopBar.brandMarkKey);
@@ -148,7 +148,7 @@ void main() {
     expect(image.height, 16);
   });
 
-  testWidgets('暗色主题：品牌位用白字标 assets/brand_mark_dark.png', (WidgetTester tester) async {
+  testWidgets('暗色主题：品牌位用奶白字标 assets/brand_mark_dark.png', (WidgetTester tester) async {
     await _pumpBar(tester, theme: AppTheme.dark(DensityProfile.comfortable));
 
     final Finder mark = find.byKey(AppTopBar.brandMarkKey);
@@ -164,7 +164,7 @@ void main() {
     expect(image.height, 16);
   });
 
-  testWidgets('暗色主题渲染不抛异常：品牌位 16 高、宽度按 231:76 等比、顶栏布局不挤', (
+  testWidgets('暗色主题渲染不抛异常：品牌位 16 高、宽度按 136:76 等比、顶栏布局不挤', (
     WidgetTester tester,
   ) async {
     await _pumpBar(tester, theme: AppTheme.dark(DensityProfile.comfortable));
@@ -189,11 +189,11 @@ void main() {
 
     expect(mark.height, 16);
     expect(mark.width, greaterThan(0));
-    // 新字标 231×76（≈3.04:1）⇒ 16 高时宽 ≈48.63（旧素材 64×32 只有 32 宽）。
-    // 精确到浮点：Image 按 intrinsic 比例算宽，没有像素吸附 ⇒ 3696/76 = 48.63157894736842。
+    // 新字标 136×76（≈1.79:1）⇒ 16 高时宽 ≈28.63（fLog 字标比上一代更方正）。
+    // 精确到浮点：Image 按 intrinsic 比例算宽，没有像素吸附 ⇒ 2176/76 = 28.63157894736842。
     expect(
       mark.width,
-      moreOrLessEquals(231 / 76 * 16, epsilon: 1e-9),
+      moreOrLessEquals(136 / 76 * 16, epsilon: 1e-9),
       reason: '实测宽度 ${mark.width}',
     );
 
@@ -224,8 +224,8 @@ void main() {
       // 颜色类型 6 = RGBA（透明底纯形）；位深 8。
       expect(png[25], 6, reason: '$name 颜色类型应为 6（RGBA）');
       expect(png[24], 8, reason: '$name 位深应为 8');
-      // 已知几何：两份都是 231×76。
-      expect(_beUint32(png, 16), 231, reason: '$name 宽');
+      // 已知几何：两份都是 136×76（B65 换用 fLog 字标，宽高比 1.79）。
+      expect(_beUint32(png, 16), 136, reason: '$name 宽');
       expect(_beUint32(png, 20), 76, reason: '$name 高');
     }
   });
@@ -234,7 +234,7 @@ void main() {
     final List<int> light = _alphaChannel(_readAsset(_lightAssetName));
     final List<int> dark = _alphaChannel(_readAsset(_darkAssetName));
 
-    expect(light.length, 231 * 76);
+    expect(light.length, 136 * 76);
     expect(dark.length, light.length);
 
     // 判据不能被「两张都全透明」骗过：字标必须有实际墨迹。

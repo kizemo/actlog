@@ -1049,7 +1049,7 @@ mixin GoalsZhL10n implements GoalsL10n {
       '先回答「我为什么做」，再排下一步。';
 
   @override
-  String get goalBlueprintBandBrand => '知行日志 ACTLOG';
+  String get goalBlueprintBandBrand => 'FluxLog';
 
   @override
   String get goalBrandGuideTitle => '个人品牌建设全解';
@@ -1716,7 +1716,7 @@ mixin GoalsEnL10n implements GoalsL10n {
       'drafting sheet. Answer "why I do this" first, then lay out the next step.';
 
   @override
-  String get goalBlueprintBandBrand => 'ACTLOG · ZhiXing Journal';
+  String get goalBlueprintBandBrand => 'fluxlog';
 
   @override
   String get goalBrandGuideTitle => 'Personal brand, end to end';

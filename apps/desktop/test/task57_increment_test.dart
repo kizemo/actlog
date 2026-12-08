@@ -7,20 +7,20 @@
 //       —— 这是「不可编辑」的判别性用例（任何 update 式实现都会挂在这条）；
 //   B2：当日有指向本项目的计划行 ⇒ 新行自动挂 `plan_item_id`，没有就 `NULL`；
 //   B3：三列都可以留空（只写「卡在哪」也算一条增量），列表按日期倒序。
-import 'package:actlog/src/data/project_store.dart';
+import 'package:fluxlog/src/data/project_store.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart';
 import 'package:core_domain/core_domain.dart' show PlanSourceType;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  late ActLogDatabase db;
-  late ActLogRepositories repos;
+  late FluxLogDatabase db;
+  late FluxLogRepositories repos;
   late ProjectStore store;
 
   setUp(() {
-    db = openInMemoryActLogDatabase();
-    repos = ActLogRepositories(db, deviceId: 'task57-increment-test');
+    db = openInMemoryFluxLogDatabase();
+    repos = FluxLogRepositories(db, deviceId: 'task57-increment-test');
     store = ProjectStore(repos);
   });
 

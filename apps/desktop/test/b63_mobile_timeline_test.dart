@@ -16,9 +16,9 @@
 // 判别性说明：把 `mobileDefaultEndMinute` 的 `intent == backfill` 分支改成
 // 恒用 `kSlotMinutes`，第 5 组里 00:00 那条立刻红（期望 1 实得 15）；
 // 把 `_segments` 的 key 改成不带行号，第 1 组 `-r1` / `-r0` 同时红。
-import 'package:actlog/src/mobile/mobile_timeline.dart';
-import 'package:actlog/src/mobile/mobile_timeline_rules.dart';
-import 'package:actlog/src/widgets/timeline/slot_state.dart';
+import 'package:fluxlog/src/mobile/mobile_timeline.dart';
+import 'package:fluxlog/src/mobile/mobile_timeline_rules.dart';
+import 'package:fluxlog/src/widgets/timeline/slot_state.dart';
 import 'package:core_data/core_data.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';

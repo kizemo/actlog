@@ -28,12 +28,12 @@ const String _monday = '2026-11-09';
 const String _wednesday = '2026-11-11';
 
 void main() {
-  late ActLogDatabase db;
-  late ActLogRepositories repos;
+  late FluxLogDatabase db;
+  late FluxLogRepositories repos;
 
   setUp(() {
-    db = openInMemoryActLogDatabase();
-    repos = ActLogRepositories(db, deviceId: _device);
+    db = openInMemoryFluxLogDatabase();
+    repos = FluxLogRepositories(db, deviceId: _device);
   });
 
   tearDown(() async {
@@ -707,7 +707,7 @@ void main() {
   test('markDownloaded 记录路径：listDownloaded 命中，路径与时刻都落库', () async {
     final List<String> ids = await makeMaterials(<String>['唐诗三百首', '音标精讲']);
     final String target = ids.first;
-    const String path = r'C:\actlog\downloads\语言\唐诗三百首.md';
+    const String path = r'C:\fluxlog\downloads\语言\唐诗三百首.md';
 
     final LearningMaterialData row = await repos.learning.markDownloaded(
       target,
@@ -731,7 +731,7 @@ void main() {
 
     final LearningMaterialData row = await repos.learning.markDownloaded(
       target,
-      localPath: r'C:\actlog\downloads\a.md',
+      localPath: r'C:\fluxlog\downloads\a.md',
     );
 
     expect(row.downloadedAt, isNotNull);
@@ -743,7 +743,7 @@ void main() {
     final String target = ids.first;
     await repos.learning.markDownloaded(
       target,
-      localPath: r'C:\actlog\downloads\a.md',
+      localPath: r'C:\fluxlog\downloads\a.md',
     );
     expect(await repos.learning.listDownloaded(), hasLength(1));
 
@@ -768,7 +768,7 @@ void main() {
     await repos.learning.setFavorite(marked, value: true);
     await repos.learning.markDownloaded(
       marked,
-      localPath: r'C:\actlog\downloads\a.md',
+      localPath: r'C:\fluxlog\downloads\a.md',
     );
 
     // 负样本确实是**真实存在**的资料行（否则「不在结果里」是废话）。
@@ -801,7 +801,7 @@ void main() {
     await repos.learning.setFavorite(target, value: true);
     await repos.learning.markDownloaded(
       target,
-      localPath: r'C:\actlog\downloads\a.md',
+      localPath: r'C:\fluxlog\downloads\a.md',
     );
     final LearningMaterialData before =
         (await repos.learning.findMaterial(target))!;
@@ -859,7 +859,7 @@ void main() {
     await expectLater(
       repos.learning.markDownloaded(
         'lmat-不存在',
-        localPath: r'C:\actlog\downloads\a.md',
+        localPath: r'C:\fluxlog\downloads\a.md',
       ),
       throwsA(isA<ArgumentError>()),
     );

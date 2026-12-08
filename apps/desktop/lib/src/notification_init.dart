@@ -27,7 +27,7 @@ enum NotificationPermission {
 }
 
 /// 通知桥的通道名，必须与 `MainActivity.kt` 里的常量逐字一致。
-const String kNotificationChannelName = 'com.practilog.actlog/notify';
+const String kNotificationChannelName = 'com.fluxlog.app/notify';
 
 /// 原生通知桥。
 const MethodChannel kNotificationMethodChannel = MethodChannel(

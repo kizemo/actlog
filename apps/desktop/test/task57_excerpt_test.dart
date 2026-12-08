@@ -10,12 +10,12 @@
 //
 // 负控最容易假绿（页面根本没渲染也算「零命中」），所以每个用例都先自证
 // 页面**真渲染**（项目名 + 甘特图都在），再做零断言。
-import 'package:actlog/src/data/project_store.dart';
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/l10n/l10n_scope.dart';
-import 'package:actlog/src/pages/projects_page.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/widgets/gantt_chart.dart';
+import 'package:fluxlog/src/data/project_store.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/l10n/l10n_scope.dart';
+import 'package:fluxlog/src/pages/projects_page.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/widgets/gantt_chart.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart';
 import 'package:flutter/material.dart';
@@ -32,7 +32,7 @@ final class _Harness {
   _Harness._(this.container, this.repos, this.store);
 
   final ProviderContainer container;
-  final ActLogRepositories repos;
+  final FluxLogRepositories repos;
   final ProjectStore store;
 
   /// 种一条项目 + 一条 11-05 的增量（增量正文 = 「把导入跑通」）。
@@ -49,8 +49,8 @@ final class _Harness {
   String? incrementId;
 
   static _Harness create() {
-    final ActLogDatabase db = openInMemoryActLogDatabase();
-    final ActLogRepositories repos = ActLogRepositories(
+    final FluxLogDatabase db = openInMemoryFluxLogDatabase();
+    final FluxLogRepositories repos = FluxLogRepositories(
       db,
       deviceId: 'task57-excerpt-test',
     );

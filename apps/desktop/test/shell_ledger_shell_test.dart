@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/density_profile.dart';
-import 'package:actlog/src/widgets/shell/key_bar.dart';
-import 'package:actlog/src/widgets/shell/ledger_paper.dart';
-import 'package:actlog/src/widgets/shell/ledger_shell.dart';
-import 'package:actlog/src/widgets/shell/nav_rail.dart';
-import 'package:actlog/src/widgets/shell/tool_rail.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/widgets/shell/key_bar.dart';
+import 'package:fluxlog/src/widgets/shell/ledger_paper.dart';
+import 'package:fluxlog/src/widgets/shell/ledger_shell.dart';
+import 'package:fluxlog/src/widgets/shell/nav_rail.dart';
+import 'package:fluxlog/src/widgets/shell/tool_rail.dart';
 
 /// 基准视口 1440×900（裁定 F）；测试里逐个用例改尺寸。
 Future<void> _pumpShell(

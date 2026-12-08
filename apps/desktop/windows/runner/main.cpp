@@ -32,12 +32,12 @@ std::wstring g_taskbar_display_name;
 // Identity of the taskbar button. The shell groups buttons by AppUserModelID:
 // without an explicit one the identity falls back to the executable path, and
 // the shell then prefers the title of any shortcut that targets that path -
-// which is exactly how the installer's static "actlog" shortcut hides the
+// which is exactly how the installer's static "fluxlog" shortcut hides the
 // localized name (measured: Task 47 W1c-2c A/B, same exe, only the .lnk moved).
 // An explicit AUMID changes the identity, so the shortcut title stops winning.
 // Both literals are ASCII on purpose: this file is compiled without /utf-8.
-constexpr wchar_t kAppUserModelId[] = L"com.actlog.actlog";
-constexpr char kAppUserModelIdUtf8[] = "com.actlog.actlog";
+constexpr wchar_t kAppUserModelId[] = L"com.fluxlog.app";
+constexpr char kAppUserModelIdUtf8[] = "com.fluxlog.app";
 
 // Result of SetCurrentProcessExplicitAppUserModelID, captured in wWinMain
 // before the first window exists. The call can only be made once per process,
@@ -255,7 +255,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   FlutterWindow window(project);
   Win32Window::Point origin(10, 10);
   Win32Window::Size size(1280, 720);
-  if (!window.Create(L"actlog", origin, size)) {
+  if (!window.Create(L"fluxlog", origin, size)) {
     return EXIT_FAILURE;
   }
   window.SetQuitOnClose(true);
@@ -269,7 +269,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   // happen for the user. The runner therefore takes the WM_CLOSE itself and
   // hides the window instead, once Dart says the tray is ready.
   flutter::MethodChannel<flutter::EncodableValue> window_channel(
-      window.GetBinaryMessenger(), "actlog/window",
+      window.GetBinaryMessenger(), "fluxlog/window",
       &flutter::StandardMethodCodec::GetInstance());
   window_channel.SetMethodCallHandler(
       [&window](const flutter::MethodCall<flutter::EncodableValue>& call,

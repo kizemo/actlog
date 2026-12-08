@@ -19,14 +19,14 @@
 // 走真库（内存 drift）+ 真页面：判据是布局几何，必须在真实列宽 / flex 下量。
 // =============================================================================
 
-import 'package:actlog/src/data/goal_store.dart';
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/pages/goals_week_page.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/data/goal_store.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/pages/goals_week_page.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
 import 'package:core_data/core_data.dart';
-import 'package:core_db/core_db.dart' show ActLogDatabase, openInMemoryActLogDatabase;
+import 'package:core_db/core_db.dart' show FluxLogDatabase, openInMemoryFluxLogDatabase;
 import 'package:core_domain/core_domain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -40,17 +40,17 @@ import 'l10n_harness.dart';
 const String _today = '2026-11-25';
 
 /// 一内存库 + 仓库 + 目标仓。
-(ActLogRepositories, GoalStore) _open(String deviceId) {
-  final ActLogDatabase db = openInMemoryActLogDatabase();
+(FluxLogRepositories, GoalStore) _open(String deviceId) {
+  final FluxLogDatabase db = openInMemoryFluxLogDatabase();
   addTearDown(db.close);
-  final ActLogRepositories repos = ActLogRepositories(db, deviceId: deviceId);
+  final FluxLogRepositories repos = FluxLogRepositories(db, deviceId: deviceId);
   return (repos, GoalStore(repos));
 }
 
 /// 挂起周目标页（真库 + 固定今天 + 舒适档）。
 Future<void> _pumpWeek(
   WidgetTester tester,
-  ActLogRepositories repos,
+  FluxLogRepositories repos,
   GoalStore store,
 ) async {
   tester.view.physicalSize = const Size(1400, 2600);
@@ -90,7 +90,7 @@ Finder _key(String key) => find.byKey(ValueKey<String>(key));
 void main() {
   testWidgets('数据行：顺序号与行尾完成单选的垂直中心线一致（≤ 1px）',
       (WidgetTester tester) async {
-    final (ActLogRepositories repos, GoalStore store) = _open('b18-w1-center');
+    final (FluxLogRepositories repos, GoalStore store) = _open('b18-w1-center');
     // 长标题：贴用户报的症状（标题多行 ⇒ 标题格比其它格高得多）。
     final String id = await store.createGoal(
       kind: GoalKind.weekly,
@@ -125,7 +125,7 @@ void main() {
 
   testWidgets('表头行：对齐口径是垂直居中（crossAxisAlignment = center）',
       (WidgetTester tester) async {
-    final (ActLogRepositories repos, GoalStore store) = _open('b18-w1-header');
+    final (FluxLogRepositories repos, GoalStore store) = _open('b18-w1-header');
     await store.createGoal(
       kind: GoalKind.weekly,
       title: '写周报',

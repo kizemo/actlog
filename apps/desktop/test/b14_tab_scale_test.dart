@@ -55,17 +55,17 @@
 //  T6  真页面 760 窗口英文态：**余量 ≥ 1.00px 的验收判据**（A1 的落点）。
 // =============================================================================
 
-import 'package:actlog/src/data/goal_store.dart';
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/pages/goals_blueprint_page.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/density_profile.dart';
-import 'package:actlog/src/widgets/goal_blueprint_matrix.dart';
-import 'package:actlog/src/widgets/goal_year_matrix.dart' show GoalServesIndex;
+import 'package:fluxlog/src/data/goal_store.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/pages/goals_blueprint_page.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/widgets/goal_blueprint_matrix.dart';
+import 'package:fluxlog/src/widgets/goal_year_matrix.dart' show GoalServesIndex;
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart'
-    show ActLogDatabase, openInMemoryActLogDatabase;
+    show FluxLogDatabase, openInMemoryFluxLogDatabase;
 import 'package:core_domain/core_domain.dart' show GoalHorizon;
 import 'package:flutter/material.dart';
 // `RenderFittedBox` 不在 `widgets.dart` 的 show 列表里，必须直接引 rendering。
@@ -342,7 +342,7 @@ Future<void> _pumpMatrix(
 /// 挂起人生蓝图**真页面** + 真库（形状抄 `b13_polish_test.dart:158-193`）。
 Future<void> _pumpPage(
   WidgetTester tester, {
-  required ActLogRepositories repos,
+  required FluxLogRepositories repos,
   required double width,
   AppLanguage language = AppLanguage.zh,
 }) async {
@@ -496,11 +496,11 @@ void main() {
 
   testWidgets('T5 真页面 760 窗口：卡片内边距吃掉宽度后仍不触红线',
       (WidgetTester tester) async {
-    final ActLogDatabase db = openInMemoryActLogDatabase();
+    final FluxLogDatabase db = openInMemoryFluxLogDatabase();
     addTearDown(db.close);
     await _pumpPage(
       tester,
-      repos: ActLogRepositories(db, deviceId: 'b14-tab-scale-test'),
+      repos: FluxLogRepositories(db, deviceId: 'b14-tab-scale-test'),
       width: 760,
     );
 
@@ -528,11 +528,11 @@ void main() {
 
   testWidgets('T6 真页面 760 窗口英文态：最薄余量也取自实测（不许推算）',
       (WidgetTester tester) async {
-    final ActLogDatabase db = openInMemoryActLogDatabase();
+    final FluxLogDatabase db = openInMemoryFluxLogDatabase();
     addTearDown(db.close);
     await _pumpPage(
       tester,
-      repos: ActLogRepositories(db, deviceId: 'b14-tab-scale-test-en'),
+      repos: FluxLogRepositories(db, deviceId: 'b14-tab-scale-test-en'),
       width: 760,
       language: AppLanguage.en,
     );

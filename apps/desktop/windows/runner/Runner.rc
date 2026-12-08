@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "com.actlog.actlog" "\0"
-            VALUE "FileDescription", "actlog" "\0"
+            VALUE "CompanyName", "com.fluxlog.app" "\0"
+            VALUE "FileDescription", "fluxlog" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "actlog" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 actlog. All rights reserved." "\0"
-            VALUE "OriginalFilename", "actlog.exe" "\0"
-            VALUE "ProductName", "actlog" "\0"
+            VALUE "InternalName", "fluxlog" "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 fluxlog. All rights reserved." "\0"
+            VALUE "OriginalFilename", "fluxlog.exe" "\0"
+            VALUE "ProductName", "fluxlog" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

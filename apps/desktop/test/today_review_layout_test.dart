@@ -22,11 +22,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 // `Override` 只在 misc.dart 导出（3.5.0 起 flutter_riverpod.dart 不再带它）。
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:actlog/src/pages/today_page.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/widgets/day_timeline.dart';
-import 'package:actlog/src/widgets/section_card.dart';
-import 'package:actlog/src/widgets/shell/ledger_shell.dart';
+import 'package:fluxlog/src/pages/today_page.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/widgets/day_timeline.dart';
+import 'package:fluxlog/src/widgets/section_card.dart';
+import 'package:fluxlog/src/widgets/shell/ledger_shell.dart';
 
 import 'l10n_harness.dart';
 
@@ -57,11 +57,11 @@ final class _Harness {
   _Harness._(this.container, this.repos);
 
   final ProviderContainer container;
-  final ActLogRepositories repos;
+  final FluxLogRepositories repos;
 
   static _Harness create() {
-    final db = openInMemoryActLogDatabase();
-    final repos = ActLogRepositories(db, deviceId: 'task40-review-layout-test');
+    final db = openInMemoryFluxLogDatabase();
+    final repos = FluxLogRepositories(db, deviceId: 'task40-review-layout-test');
     final container = ProviderContainer(
       overrides: <Override>[
         databaseProvider.overrideWithValue(db),

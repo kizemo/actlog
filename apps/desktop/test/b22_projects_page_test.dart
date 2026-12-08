@@ -21,14 +21,14 @@
 //   B5：改期 ⇒ 两列都更新，且日历盘回填既有区间；
 //   B6：领域面板 / 增量区零渲染（页面级负控）；
 //   B7：第 5 个错误码 `project.date_range.invalid` 的中英对照。
-import 'package:actlog/src/data/project_store.dart';
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/l10n/l10n_scope.dart';
-import 'package:actlog/src/pages/projects_page.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/widgets/chip_row.dart';
-import 'package:actlog/src/widgets/gantt_chart.dart';
-import 'package:actlog/src/widgets/project_domain_stats_panel.dart';
+import 'package:fluxlog/src/data/project_store.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/l10n/l10n_scope.dart';
+import 'package:fluxlog/src/pages/projects_page.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/widgets/chip_row.dart';
+import 'package:fluxlog/src/widgets/gantt_chart.dart';
+import 'package:fluxlog/src/widgets/project_domain_stats_panel.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart' hide Todo;
 import 'package:flutter/material.dart';
@@ -48,13 +48,13 @@ final class _Harness {
   _Harness._(this.container, this.db, this.repos, this.store);
 
   final ProviderContainer container;
-  final ActLogDatabase db;
-  final ActLogRepositories repos;
+  final FluxLogDatabase db;
+  final FluxLogRepositories repos;
   final ProjectStore store;
 
   static _Harness create() {
-    final ActLogDatabase db = openInMemoryActLogDatabase();
-    final ActLogRepositories repos = ActLogRepositories(
+    final FluxLogDatabase db = openInMemoryFluxLogDatabase();
+    final FluxLogRepositories repos = FluxLogRepositories(
       db,
       deviceId: 'b22-projects-page-test',
     );

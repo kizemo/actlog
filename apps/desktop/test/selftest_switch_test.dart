@@ -5,7 +5,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:actlog/src/selftest.dart';
+import 'package:fluxlog/src/selftest.dart';
 
 void main() {
   group('selftestRequested', () {

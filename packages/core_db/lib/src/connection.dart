@@ -22,7 +22,7 @@ import 'tables.dart';
 
 part 'connection.g.dart';
 
-/// ActLog 数据库。
+/// FluxLog 数据库。
 ///
 /// 23 张表（schema v1 的 14 张 + v2 新增 2 张循环任务表 + v3 新增 2 张目标表
 /// + v5 新增 5 张学习表；v4 只给 project_milestone 加了一列、v6 只给
@@ -55,7 +55,7 @@ part 'connection.g.dart';
     LearningSession,
   ],
 )
-class ActLogDatabase extends _$ActLogDatabase {
+class FluxLogDatabase extends _$FluxLogDatabase {
   /// 用给定的执行器打开数据库。
   ///
   /// 参数名沿用 drift 生成代码的 `e`（executor）。
@@ -65,7 +65,7 @@ class ActLogDatabase extends _$ActLogDatabase {
   /// 新建空库、v4 → v5 升级、以及「已是 v5 但学习表为空」的老库都会补齐
   /// 3 分类 / 1 资料 / 50 分节。默认 false —— 内存库（测试）保持不种，
   /// 以便继续断言学习模块的空态。
-  ActLogDatabase(
+  FluxLogDatabase(
     super.e, {
     this.seedLearningOnOpen = false,
   });
@@ -86,20 +86,20 @@ class ActLogDatabase extends _$ActLogDatabase {
 }
 
 /// 数据库文件名（放在用户数据目录下）。
-const String defaultDatabaseFileName = 'actlog.db';
+const String defaultDatabaseFileName = 'fluxlog.db';
 
 /// 打开磁盘上的数据库。
 ///
 /// [file] 不存在时会被创建；父目录需已存在。
 ///
 /// 磁盘库是**用户真实数据**：这里开启开库即种入学习种子（幂等），
-/// 保证装机件首次打开后学习模块不是空的。内存库（[openInMemoryActLogDatabase]）
+/// 保证装机件首次打开后学习模块不是空的。内存库（[openInMemoryFluxLogDatabase]）
 /// 不开这个开关，测试可继续断言空态。
-ActLogDatabase openActLogDatabase(
+FluxLogDatabase openFluxLogDatabase(
   File file, {
   bool logStatements = false,
 }) {
-  return ActLogDatabase(
+  return FluxLogDatabase(
     NativeDatabase(
       file,
       logStatements: logStatements,
@@ -110,8 +110,8 @@ ActLogDatabase openActLogDatabase(
 }
 
 /// 打开内存中的数据库（测试用；进程结束即销毁）。
-ActLogDatabase openInMemoryActLogDatabase({bool logStatements = false}) {
-  return ActLogDatabase(
+FluxLogDatabase openInMemoryFluxLogDatabase({bool logStatements = false}) {
+  return FluxLogDatabase(
     NativeDatabase.memory(
       logStatements: logStatements,
       setup: (db) => applyConnectionPragmas(db, wal: false),

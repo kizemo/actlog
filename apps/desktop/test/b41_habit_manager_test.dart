@@ -20,15 +20,15 @@
 // 判别性：任意一项写错都会真红 —— 断言读的是**仓储回读值**、`LedgerCheckbox.value`、
 // `HabitCompletionChart` 的公开字段（`startDate` / `series`），不是「控件存在即通过」。
 // =============================================================================
-import 'package:actlog/src/app.dart';
-import 'package:actlog/src/pages/habit_manager_page.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/density_profile.dart';
-import 'package:actlog/src/widgets/habits/habit_completion_chart.dart';
-import 'package:actlog/src/widgets/ledger_checkbox.dart';
-import 'package:actlog/src/widgets/shell/ledger_shell.dart';
-import 'package:actlog/src/widgets/shell/nav_rail.dart';
+import 'package:fluxlog/src/app.dart';
+import 'package:fluxlog/src/pages/habit_manager_page.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/widgets/habits/habit_completion_chart.dart';
+import 'package:fluxlog/src/widgets/ledger_checkbox.dart';
+import 'package:fluxlog/src/widgets/shell/ledger_shell.dart';
+import 'package:fluxlog/src/widgets/shell/nav_rail.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart';
 import 'package:core_domain/core_domain.dart';
@@ -49,12 +49,12 @@ final class _Harness {
   _Harness._(this.container, this.repos, this.db);
 
   final ProviderContainer container;
-  final ActLogRepositories repos;
-  final ActLogDatabase db;
+  final FluxLogRepositories repos;
+  final FluxLogDatabase db;
 
   static _Harness create() {
-    final db = openInMemoryActLogDatabase();
-    final repos = ActLogRepositories(db, deviceId: 'b41-habit-manager-test');
+    final db = openInMemoryFluxLogDatabase();
+    final repos = FluxLogRepositories(db, deviceId: 'b41-habit-manager-test');
     final container = ProviderContainer(
       overrides: <Override>[
         databaseProvider.overrideWithValue(db),

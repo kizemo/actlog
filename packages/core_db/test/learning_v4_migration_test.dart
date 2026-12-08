@@ -98,10 +98,10 @@ const Map<String, List<String>> expectedLearningIndexes =
 
 void main() {
   group('空库 · 学习五表结构', () {
-    late ActLogDatabase db;
+    late FluxLogDatabase db;
 
     setUp(() async {
-      db = openInMemoryActLogDatabase();
+      db = openInMemoryFluxLogDatabase();
       // 触发 onCreate。
       await db.customSelect('SELECT 1').get();
     });
@@ -263,9 +263,9 @@ void main() {
 
   group('v4 老库 → v6', () {
     test('五张学习表与六个索引补出，既有 18 张表的行与内容一行不动', () async {
-      final dir = Directory.systemTemp.createTempSync('actlog_learning_v5');
+      final dir = Directory.systemTemp.createTempSync('fluxlog_learning_v5');
       addTearDown(() => dir.deleteSync(recursive: true));
-      final file = File('${dir.path}${Platform.pathSeparator}actlog.db');
+      final file = File('${dir.path}${Platform.pathSeparator}fluxlog.db');
 
       // 造一个**真正的 v4 库**：v1 的 14 张 + v2/v3 的四张 + start_date 列。
       await _buildV4Database(file);
@@ -291,7 +291,7 @@ void main() {
       raw.close();
 
       // 打开 ⇒ 走 onUpgrade 的 `from < 5 && to >= 5` 分支。
-      final upgraded = openActLogDatabase(file);
+      final upgraded = openFluxLogDatabase(file);
       addTearDown(upgraded.close);
 
       // 1) 五张表与六个索引补出。
@@ -353,12 +353,12 @@ void main() {
 
   group('重复打开与种子幂等', () {
     test('同一文件库打开三次：表数不变、种子不重复', () async {
-      final dir = Directory.systemTemp.createTempSync('actlog_learning_seed');
+      final dir = Directory.systemTemp.createTempSync('fluxlog_learning_seed');
       addTearDown(() => dir.deleteSync(recursive: true));
-      final file = File('${dir.path}${Platform.pathSeparator}actlog.db');
+      final file = File('${dir.path}${Platform.pathSeparator}fluxlog.db');
 
       Future<(int, int, int, int)> openAndSeed() async {
-        final db = openActLogDatabase(file);
+        final db = openFluxLogDatabase(file);
         await seedLearningModule(db);
         final tables = await db
             .customSelect(
@@ -389,7 +389,7 @@ void main() {
       expect(
         first,
         (23, 4, 2, 105),
-        reason: '首次打开：23 表 + 4 分类 + 2 资料（100小词 + actlog必读）+ 105 分片',
+        reason: '首次打开：23 表 + 4 分类 + 2 资料（100小词 + fluxlog必读）+ 105 分片',
       );
       expect(second, first, reason: '第二次打开不应该任何东西翻倍');
       expect(third, first, reason: '第三次打开同理（幂等）');
@@ -397,10 +397,10 @@ void main() {
   });
 
   group('种子内容', () {
-    late ActLogDatabase db;
+    late FluxLogDatabase db;
 
     setUp(() async {
-      db = openInMemoryActLogDatabase();
+      db = openInMemoryFluxLogDatabase();
       await seedLearningModule(db);
     });
 
@@ -493,34 +493,34 @@ void main() {
       // 注意这 5 片的 sort_order 也是 1..5，与 100 小词的前 5 片同值，
       // 所以只能按 material_id 过滤后再断言（全局 ORDER BY sort_order
       // 会把两组交错插在一起）。
-      final actlog = await db
+      final fluxlog = await db
           .customSelect(
             'SELECT id, minutes, sort_order FROM learning_section '
             'WHERE material_id = ? ORDER BY sort_order, id',
             variables: <Variable<Object>>[
-              const Variable<String>(learningSeedMaterialActlogGuideId),
+              const Variable<String>(learningSeedMaterialFluxLogGuideId),
             ],
           )
           .get();
-      expect(actlog, hasLength(5), reason: 'B43 必读资料必须恰好切成 5 片');
+      expect(fluxlog, hasLength(5), reason: 'B43 必读资料必须恰好切成 5 片');
       expect(
-        actlog.map((r) => r.data['id']).toList(),
+        fluxlog.map((r) => r.data['id']).toList(),
         <String>[
-          for (var i = 1; i <= 5; i++) '$learningSeedActlogSectionIdPrefix$i',
+          for (var i = 1; i <= 5; i++) '$learningSeedFluxLogSectionIdPrefix$i',
         ],
-        reason: '必读分片 id 必须是 lsec-seed-actlog-1..5',
+        reason: '必读分片 id 必须是 lsec-seed-fluxlog-1..5',
       );
-      for (var i = 0; i < actlog.length; i++) {
-        expect(actlog[i].data['sort_order'], i + 1, reason: '必读第 ${i + 1} 片 sort_order');
+      for (var i = 0; i < fluxlog.length; i++) {
+        expect(fluxlog[i].data['sort_order'], i + 1, reason: '必读第 ${i + 1} 片 sort_order');
         expect(
-          actlog[i].data['minutes'],
-          learningSeedActlogGuideSectionMinutes,
+          fluxlog[i].data['minutes'],
+          learningSeedFluxLogGuideSectionMinutes,
           reason: '必读第 ${i + 1} 片必须 12 分钟',
         );
       }
       expect(
-        actlog.fold<int>(0, (sum, r) => sum + (r.data['minutes']! as int)),
-        learningSeedActlogGuideTotalMinutes,
+        fluxlog.fold<int>(0, (sum, r) => sum + (r.data['minutes']! as int)),
+        learningSeedFluxLogGuideTotalMinutes,
         reason: '必读 5 片合计必须 60 分钟',
       );
     });
@@ -531,14 +531,14 @@ void main() {
   // ---------------------------------------------------------------------------
   // 缺陷现场：装机件首次打开用户库后，learning_* 三张表是空的 ——
   // 因为 `seedLearningModule` 只在测试里被显式调用，生产开库路径没接。
-  // 下面三条用例**不显式调用** seedLearningModule，只走 `openActLogDatabase`：
+  // 下面三条用例**不显式调用** seedLearningModule，只走 `openFluxLogDatabase`：
   // 依次覆盖「新建空库」「已是 v5 但没有种子的旧库」「v4 升级上来」。
   // 未接线时三者的行数都是 0 ⇒ 必红。
   group('开库路径自动种入学习种子', () {
     test('新建空库：打开即 4 分类 / 2 资料 / 105 分片，其它表一行未写', () async {
-      final dir = Directory.systemTemp.createTempSync('actlog_seed_fresh');
+      final dir = Directory.systemTemp.createTempSync('fluxlog_seed_fresh');
       addTearDown(() => dir.deleteSync(recursive: true));
-      final file = File('${dir.path}${Platform.pathSeparator}actlog.db');
+      final file = File('${dir.path}${Platform.pathSeparator}fluxlog.db');
 
       final counts = await _openPathLearningCounts(file);
       expect(counts['learning_category'], 4, reason: '首次打开就该有 4 个分类');
@@ -547,7 +547,7 @@ void main() {
       expect(counts['learning_plan'], 1, reason: '种子含 B43 的「21 天行动日志」计划');
       expect(counts['learning_session'], 0, reason: '种子不含学习会话');
 
-      final db = openActLogDatabase(file);
+      final db = openFluxLogDatabase(file);
       addTearDown(db.close);
       await db.customSelect('SELECT 1').get();
 
@@ -608,13 +608,13 @@ void main() {
     });
 
     test('已是 v5 但学习表为空的旧库：再打开会补种，且不碰其它表', () async {
-      final dir = Directory.systemTemp.createTempSync('actlog_seed_v5empty');
+      final dir = Directory.systemTemp.createTempSync('fluxlog_seed_v5empty');
       addTearDown(() => dir.deleteSync(recursive: true));
-      final file = File('${dir.path}${Platform.pathSeparator}actlog.db');
+      final file = File('${dir.path}${Platform.pathSeparator}fluxlog.db');
 
       // 造出「schema 已是 v5、学习表存在但空」的库（等价于装机件首次打开
       // 之后没种子的现场），并塞一行非学习表数据当对照组。
-      final maker = openActLogDatabase(file);
+      final maker = openFluxLogDatabase(file);
       await maker.customSelect('SELECT 1').get();
       await maker.customStatement('DELETE FROM learning_section');
       await maker.customStatement('DELETE FROM learning_material');
@@ -639,13 +639,13 @@ void main() {
       expect(counts['learning_material'], 2);
       expect(counts['learning_section'], 105);
 
-      final db = openActLogDatabase(file);
+      final db = openFluxLogDatabase(file);
       addTearDown(db.close);
       final todos = await db.select(db.todo).get();
       expect(todos, hasLength(1), reason: '补种不该动既有待办');
       expect(todos.single.title, 'v5 老待办');
       expect((await db.select(db.learningMaterial).get()), hasLength(2),
-          reason: '补种后恰好 2 份资料（100小词 + actlog必读）');
+          reason: '补种后恰好 2 份资料（100小词 + fluxlog必读）');
       expect(
         (await db.select(db.learningMaterial).get())
             .singleWhere((m) => m.id == learningSeedMaterial100WordsId)
@@ -655,13 +655,13 @@ void main() {
     });
 
     test('v4 升级到 v5：升级那次打开就完成种入，旧表行与内容原样', () async {
-      final dir = Directory.systemTemp.createTempSync('actlog_seed_v4up');
+      final dir = Directory.systemTemp.createTempSync('fluxlog_seed_v4up');
       addTearDown(() => dir.deleteSync(recursive: true));
-      final file = File('${dir.path}${Platform.pathSeparator}actlog.db');
+      final file = File('${dir.path}${Platform.pathSeparator}fluxlog.db');
 
       await _buildV4Database(file);
 
-      final db = openActLogDatabase(file);
+      final db = openFluxLogDatabase(file);
       addTearDown(db.close);
       // 第一次查询触发 onUpgrade(from < 5) + beforeOpen。
       await db.customSelect('SELECT 1').get();
@@ -685,7 +685,7 @@ void main() {
 
 /// 列签名：`名|类型|notnull=N|default=X|pk=N`（按 cid 物理顺序）。
 Future<List<String>> _columnSignatures(
-  ActLogDatabase db,
+  FluxLogDatabase db,
   String table,
 ) async {
   final rows = await db.customSelect('PRAGMA table_info("$table")').get();
@@ -700,12 +700,12 @@ Future<List<String>> _columnSignatures(
       .toList();
 }
 
-Future<List<String>> _columnNames(ActLogDatabase db, String table) async {
+Future<List<String>> _columnNames(FluxLogDatabase db, String table) async {
   final rows = await db.customSelect('PRAGMA table_info("$table")').get();
   return rows.map((r) => r.data['name']! as String).toList();
 }
 
-Future<String> _tableSql(ActLogDatabase db, String table) async {
+Future<String> _tableSql(FluxLogDatabase db, String table) async {
   final row = await db
       .customSelect(
         "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?",
@@ -715,16 +715,16 @@ Future<String> _tableSql(ActLogDatabase db, String table) async {
   return row.data['sql']! as String;
 }
 
-Future<List<String>> _indexColumns(ActLogDatabase db, String name) async {
+Future<List<String>> _indexColumns(FluxLogDatabase db, String name) async {
   final rows = await db.customSelect('PRAGMA index_info("$name")').get();
   return rows.map((r) => r.data['name']! as String).toList();
 }
 
-/// 只用**生产开库路径**（[openActLogDatabase]）打开文件库，读学习五表行数后关闭。
+/// 只用**生产开库路径**（[openFluxLogDatabase]）打开文件库，读学习五表行数后关闭。
 ///
 /// 不显式调用 `seedLearningModule` —— 这正是判别「种子是否已接进开库路径」的关键。
 Future<Map<String, int>> _openPathLearningCounts(File file) async {
-  final db = openActLogDatabase(file);
+  final db = openFluxLogDatabase(file);
   try {
     // 第一次查询触发 onCreate / onUpgrade 与 beforeOpen。
     await db.customSelect('SELECT 1').get();
@@ -753,7 +753,7 @@ int _count(sqlite.Database db, String table) =>
 /// 造一个真正的 v4 库：schema_v1.sql + v2/v3 实体 + start_date 列，user_version = 4。
 Future<void> _buildV4Database(File file) async {
   // v2 / v3 实体的 CREATE 语句从 drift 建出来的库里抄（不手抄 DDL 文本）。
-  final source = openInMemoryActLogDatabase();
+  final source = openInMemoryFluxLogDatabase();
   await source.customSelect('SELECT 1').get();
   final extraSql = <String>[];
   for (final name in <String>[

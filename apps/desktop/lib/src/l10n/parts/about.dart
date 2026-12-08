@@ -142,7 +142,7 @@ mixin AboutZhL10n implements AboutL10n {
 
   @override
   String get aboutIntro =>
-      '知行日志是一款本地优先的日常计划与复盘工具：以方格时间轴排一天的计划，'
+      'FluxLog 是一款本地优先的日常计划与复盘工具：以方格时间轴排一天的计划，'
       '用待办池收住零散念头，用习惯打卡沉淀长期节奏，再用当日复盘把做过的事写下来。'
       '数据存在本机的 SQLite 文件里，不联网、不上传。';
 
@@ -259,10 +259,10 @@ mixin AboutZhL10n implements AboutL10n {
   // --- 外壳 -----------------------------------------------------------------
 
   @override
-  String get appTitle => '知行日志 actlog';
+  String get appTitle => 'FluxLog';
 
   @override
-  String get appName => '知行日志';
+  String get appName => 'FluxLog';
 
   @override
   String get windowMinimize => '最小化';
@@ -293,7 +293,7 @@ mixin AboutEnL10n implements AboutL10n {
 
   @override
   String get aboutIntro =>
-      'ActLog is a local-first planner and review tool: lay out the day on a '
+      'FluxLog is a local-first planner and review tool: lay out the day on a '
       'grid timeline, park loose thoughts in the todo pool, build long-term '
       'rhythm with habit check-ins, then write down what happened in the '
       'daily review. Everything lives in a local SQLite file - no network, '
@@ -414,10 +414,10 @@ mixin AboutEnL10n implements AboutL10n {
   // --- 外壳 -----------------------------------------------------------------
 
   @override
-  String get appTitle => 'actlog';
+  String get appTitle => 'fluxlog';
 
   @override
-  String get appName => 'actlog';
+  String get appName => 'fluxlog';
 
   @override
   String get windowMinimize => 'Minimize';

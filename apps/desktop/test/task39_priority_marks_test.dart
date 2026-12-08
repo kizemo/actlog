@@ -16,9 +16,9 @@
 //
 // 本文件是**纯控件级**回归，不碰数据库；落库链路仍由
 // `priority_marks_test.dart` / `priority_hover_bubble_test.dart` 用真库把守。
-import 'package:actlog/src/theme/app_tokens.dart';
-import 'package:actlog/src/widgets/priority_hover_bubble.dart';
-import 'package:actlog/src/widgets/priority_marks.dart';
+import 'package:fluxlog/src/theme/app_tokens.dart';
+import 'package:fluxlog/src/widgets/priority_hover_bubble.dart';
+import 'package:fluxlog/src/widgets/priority_marks.dart';
 import 'package:core_domain/core_domain.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';

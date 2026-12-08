@@ -6,7 +6,7 @@
 // 否则改错 zh 也照样绿。
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:actlog/src/widgets/outcome_composer.dart';
+import 'package:fluxlog/src/widgets/outcome_composer.dart';
 
 import 'l10n_harness.dart';
 

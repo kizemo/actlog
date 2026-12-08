@@ -1,4 +1,4 @@
-# actlog P1 section 16.5 verification suite.
+# FluxLog P1 section 16.5 verification suite.
 #
 # Runs, in one shot:
 #   1. toast probe            (release exe --toast-probe)
@@ -13,7 +13,7 @@
 #
 # ASCII only.
 param(
-  [string]$ReleaseDir = 'F:\soft\00selfmade\practilog\apps\desktop\build\windows\x64\runner\Release'
+  [string]$ReleaseDir = ''
 )
 
 $ErrorActionPreference = 'Continue'
@@ -33,7 +33,10 @@ function Add-Block([string]$title, [string]$body) {
 }
 
 # current exe name first, legacy exe name second
-$exe = Join-Path $ReleaseDir 'actlog.exe'
+$verifyRepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+if (-not $ReleaseDir) { $ReleaseDir = Join-Path $verifyRepoRoot 'apps\desktop\build\windows\x64\runner\Release' }
+$exe = Join-Path $ReleaseDir 'fluxlog.exe'
+if (-not (Test-Path $exe)) { $exe = Join-Path $ReleaseDir 'actlog.exe' }
 if (-not (Test-Path $exe)) { $exe = Join-Path $ReleaseDir 'practilog.exe' }
 $python = (Get-Command python -ErrorAction SilentlyContinue).Source
 $sevenZip = 'C:\Program Files\7-Zip\7z.exe'
@@ -65,7 +68,7 @@ Add-Line ("toast_check_exit = " + $checkExit)
 
 # ------------------------------------------------- 2. tray interaction
 Add-Line '=== STEP 2: tray interaction ==='
-Get-Process -Name 'actlog', 'practilog' -ErrorAction SilentlyContinue | Stop-Process -Force
+Get-Process -Name 'fluxlog', 'actlog', 'practilog' -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep -Seconds 1
 $app = Start-Process -FilePath $exe -WorkingDirectory $ReleaseDir -PassThru
 Add-Line ("app_pid = " + $app.Id)

@@ -23,12 +23,12 @@ const double kTopBarButtonWidth = 44;
 /// 改它会破坏三钮的命中区与 Win11 snap 的手感。
 const double kBrandMarkTopGap = 12;
 
-/// 浅色主题的品牌标记资产：黑字标（透明底，231×76 RGBA）。
+/// 浅色主题的品牌标记资产：深褐字标（透明底，136×76 RGBA）。
 const String _kBrandMarkLightAsset = 'assets/brand_mark.png';
 
-/// 暗色主题的品牌标记资产：白字标（透明底，231×76 RGBA）。
+/// 暗色主题的品牌标记资产：奶白字标（透明底，136×76 RGBA）。
 ///
-/// 与 [_kBrandMarkLightAsset]**同几何、alpha 逐像素一致**，只有 RGB 换白 ——
+/// 与 [_kBrandMarkLightAsset]**同几何、alpha 逐像素一致**，只有 RGB 换亮色 ——
 /// 所以两份是同一字标的亮/暗两版，不是两个不同的标。
 const String _kBrandMarkDarkAsset = 'assets/brand_mark_dark.png';
 
@@ -120,7 +120,7 @@ class AppTopBar extends StatelessWidget {
   /// 顶栏空白拖拽区。
   static const Key dragAreaKey = ValueKey<String>('app-top-bar-drag');
 
-  /// 品牌标记位（顶栏左上角「aag」字标 PNG，随主题亮暗切换黑 / 白两份资产）。
+  /// 品牌标记位（顶栏左上角「FLog」字标 PNG，随主题亮暗切换深褐 / 奶白两份资产）。
   static const Key brandMarkKey = ValueKey<String>('app-top-bar-brand-mark');
 
   @override
@@ -147,7 +147,7 @@ class AppTopBar extends StatelessWidget {
               child: _BrandMark(),
             ),
             // 左标识与拖拽区之间的呼吸位（原来这里还跟着一段英文品牌字，
-            // 中文名「知行日志」已在左导航品牌块里，顶栏不再重复）。
+            // 中文名「FluxLog」已在左导航品牌块里，顶栏不再重复）。
             const SizedBox(width: 8),
             // 空白区是拖拽把手：左侧标识与右侧三钮之外的整段都算「标题栏」。
             //
@@ -270,25 +270,26 @@ class _TopBarButtonState extends State<TopBarButton> {
   }
 }
 
-/// 品牌标识：顶栏左上角「aag」字标（透明底 PNG，按主题亮暗选两份资产之一）。
+/// 品牌标识：顶栏左上角「FLog」字标（透明底 PNG，按主题亮暗选两份资产之一）。
 ///
-/// 母版是用户提供的 `log_design_*.png`（浅色底 / 深色底各一），由
-/// `tools/icons/make_aag_icon.py` 产出两份**真实资产**：
-/// * [_kBrandMarkLightAsset] —— 黑字标，浅色主题用；
-/// * [_kBrandMarkDarkAsset] —— 白字标，暗色主题用；与前者同几何（231×76 RGBA、
-///   alpha 逐像素一致），仅 RGB 换白。
+/// 母版是用户提供的 `fLog_浅.png` / `fLog_深色.png`（改名后为 `fLog_light.png` /
+/// `fLog_dark.png`），由 `tools/build/icons/make_fluxlog_icons.py` 产出两份
+/// **真实资产**：
+/// * [_kBrandMarkLightAsset] —— 深褐字标，浅色主题用；
+/// * [_kBrandMarkDarkAsset] —— 奶白字标，暗色主题用；与前者同几何（136×76 RGBA、
+///   alpha 逐像素一致），仅 RGB 换亮色。
 ///
 /// 上一代素材是深色调图形，落在暖墨深褐的暗色顶栏上几乎不可见 —— 按主题切换资产
 /// 就是为了闭合这个缺陷。颜色由 PNG 自带，**不硬编码色值**；也**不**给同一张图加
 /// `color` 再配混合模式染色（那会让抗锯齿边缘二次相乘发虚）。
 ///
-/// 16 高，宽度按原始比例自适应（231:76 ≈ 3.04 ⇒ ≈49px）；顶边距见 [kBrandMarkTopGap]。
+/// 16 高，宽度按原始比例自适应（136:76 ≈ 1.79 ⇒ ≈29px）；顶边距见 [kBrandMarkTopGap]。
 class _BrandMark extends StatelessWidget {
   const _BrandMark();
 
   @override
   Widget build(BuildContext context) {
-    // 亮暗主题换的是**资产本身**（黑字标 / 白字标），不是给同一张图染色。
+    // 亮暗主题换的是**资产本身**（深褐字标 / 奶白字标），不是给同一张图染色。
     final String asset = Theme.of(context).brightness == Brightness.dark
         ? _kBrandMarkDarkAsset
         : _kBrandMarkLightAsset;
@@ -297,7 +298,7 @@ class _BrandMark extends StatelessWidget {
       key: AppTopBar.brandMarkKey,
       height: 16,
       filterQuality: FilterQuality.medium,
-      // 纯装饰：中文名「知行日志」在左导航品牌块里，顶栏不必再念一遍。
+      // 纯装饰：中文名「FluxLog」在左导航品牌块里，顶栏不必再念一遍。
       excludeFromSemantics: true,
     );
   }

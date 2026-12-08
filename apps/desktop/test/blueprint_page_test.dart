@@ -10,12 +10,12 @@
 // `task66_goals_blueprint_page_test.dart` 守。
 // =============================================================================
 
-import 'package:actlog/src/data/goal_store.dart';
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/pages/goals_blueprint_page.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/data/goal_store.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/pages/goals_blueprint_page.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart';
 import 'package:core_domain/core_domain.dart' show GoalPeriod;
@@ -33,7 +33,7 @@ const ValueKey<String> _titleKey = ValueKey<String>('blueprint-title');
 /// 挂起人生蓝图页：注入固定周期，避免依赖「今天」。
 Future<void> _pumpBlueprint(
   WidgetTester tester, {
-  required ActLogRepositories repos,
+  required FluxLogRepositories repos,
   AppLanguage language = AppLanguage.zh,
 }) async {
   tester.view.physicalSize = const Size(1400, 2600);
@@ -68,12 +68,12 @@ Future<void> _pumpBlueprint(
 }
 
 void main() {
-  late ActLogDatabase db;
-  late ActLogRepositories repos;
+  late FluxLogDatabase db;
+  late FluxLogRepositories repos;
 
   setUp(() {
-    db = openInMemoryActLogDatabase();
-    repos = ActLogRepositories(db, deviceId: 'b7-blueprint-page-test');
+    db = openInMemoryFluxLogDatabase();
+    repos = FluxLogRepositories(db, deviceId: 'b7-blueprint-page-test');
   });
 
   tearDown(() async {

@@ -19,12 +19,12 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/theme/app_tokens.dart';
-import 'package:actlog/src/widgets/timeline/day_grid.dart';
-import 'package:actlog/src/widgets/timeline/slot_layout.dart';
-import 'package:actlog/src/widgets/timeline/slot_state.dart';
-import 'package:actlog/src/widgets/timeline/timeline_store.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/theme/app_tokens.dart';
+import 'package:fluxlog/src/widgets/timeline/day_grid.dart';
+import 'package:fluxlog/src/widgets/timeline/slot_layout.dart';
+import 'package:fluxlog/src/widgets/timeline/slot_state.dart';
+import 'package:fluxlog/src/widgets/timeline/timeline_store.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart';
 import 'package:flutter/material.dart';
@@ -53,11 +53,11 @@ final class _Harness {
   _Harness._(this.container, this.repos);
 
   final ProviderContainer container;
-  final ActLogRepositories repos;
+  final FluxLogRepositories repos;
 
   static _Harness create({required String selected}) {
-    final db = openInMemoryActLogDatabase();
-    final repos = ActLogRepositories(db, deviceId: 'task51-blank-cell-test');
+    final db = openInMemoryFluxLogDatabase();
+    final repos = FluxLogRepositories(db, deviceId: 'task51-blank-cell-test');
     final container = ProviderContainer(
       overrides: <Override>[
         databaseProvider.overrideWithValue(db),

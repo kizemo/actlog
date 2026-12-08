@@ -3,7 +3,7 @@
 // core_db · 学习种子第二批（B43 · Worker A）
 // =============================================================================
 // `seedLearningModule` 在既有「3 分类 / 1 资料 / 100 片」之外，再补一套
-// 「行动日志」栏目 + actlog 必读讲义 + 5 分节 + 1 条学习计划。
+// 「行动日志」栏目 + fluxlog 必读讲义 + 5 分节 + 1 条学习计划。
 //
 // 钉住的口径：
 //   * 分类「行动日志」sort_order = 3、未归档；
@@ -24,10 +24,10 @@ import 'package:drift/drift.dart' show QueryRow, Variable;
 import 'package:test/test.dart';
 
 void main() {
-  late ActLogDatabase db;
+  late FluxLogDatabase db;
 
   setUp(() async {
-    db = openInMemoryActLogDatabase();
+    db = openInMemoryFluxLogDatabase();
     // 第一次查询才真正建表（drift 懒建），必须先戳一下再 seed。
     await db.customSelect('SELECT 1').get();
     await seedLearningModule(db);
@@ -52,7 +52,7 @@ void main() {
     test('固定 id / 名称 / sort_order = 3 / 未归档', () async {
       final QueryRow row = await one(
         'SELECT name, sort_order, archived FROM learning_category WHERE id = ?',
-        <Variable<Object>>[const Variable<String>(learningSeedCategoryActlogId)],
+        <Variable<Object>>[const Variable<String>(learningSeedCategoryFluxLogId)],
       );
       expect(row.read<String>('name'), '行动日志');
       expect(row.read<int>('sort_order'), 3);
@@ -60,17 +60,17 @@ void main() {
     });
   });
 
-  group('资料「用日志帮助精进 —— actlog必读」', () {
+  group('资料「用日志帮助精进 —— FluxLog必读」', () {
     test('标题逐字、挂在行动日志下、source 是 asset: 路径、不联网', () async {
       final QueryRow row = await one(
         'SELECT category_id, title, source, total_minutes, archived, '
         'sort_order, source_url FROM learning_material WHERE id = ?',
         <Variable<Object>>[
-          const Variable<String>(learningSeedMaterialActlogGuideId),
+          const Variable<String>(learningSeedMaterialFluxLogGuideId),
         ],
       );
-      expect(row.read<String>('category_id'), learningSeedCategoryActlogId);
-      expect(row.read<String>('title'), '用日志帮助精进 —— actlog必读');
+      expect(row.read<String>('category_id'), learningSeedCategoryFluxLogId);
+      expect(row.read<String>('title'), '用日志帮助精进 —— FluxLog必读');
       expect(
         row.read<String>('source'),
         'asset:assets/learning/actlog_guide.md',
@@ -89,7 +89,7 @@ void main() {
             'SELECT id, title, minutes, sort_order FROM learning_section '
             'WHERE material_id = ? ORDER BY sort_order',
             variables: <Variable<Object>>[
-              const Variable<String>(learningSeedMaterialActlogGuideId),
+              const Variable<String>(learningSeedMaterialFluxLogGuideId),
             ],
           )
           .get();
@@ -98,9 +98,9 @@ void main() {
       for (var i = 0; i < rows.length; i++) {
         expect(
           rows[i].read<String>('id'),
-          '$learningSeedActlogSectionIdPrefix${i + 1}',
+          '$learningSeedFluxLogSectionIdPrefix${i + 1}',
         );
-        expect(rows[i].read<String>('title'), learningSeedActlogGuideSections[i]);
+        expect(rows[i].read<String>('title'), learningSeedFluxLogGuideSections[i]);
         expect(rows[i].read<int>('minutes'), 15);
         expect(rows[i].read<int>('sort_order'), i + 1);
       }
@@ -119,9 +119,9 @@ void main() {
       final QueryRow row = await one(
         'SELECT material_id, weekday_mask, daily_minutes, start_day, status '
         'FROM learning_plan WHERE id = ?',
-        <Variable<Object>>[const Variable<String>(learningSeedActlogPlanId)],
+        <Variable<Object>>[const Variable<String>(learningSeedFluxLogPlanId)],
       );
-      expect(row.read<String>('material_id'), learningSeedMaterialActlogGuideId);
+      expect(row.read<String>('material_id'), learningSeedMaterialFluxLogGuideId);
       expect(row.read<int>('weekday_mask'), 21);
       expect(row.read<int>('daily_minutes'), 15);
       expect(row.read<String>('start_day'), '2026-01-05');
@@ -145,7 +145,7 @@ void main() {
     });
 
     test('用户改过的分节标题不会被 seed 覆盖', () async {
-      const String sectionId = '${learningSeedActlogSectionIdPrefix}1';
+      const String sectionId = '${learningSeedFluxLogSectionIdPrefix}1';
       await db.customStatement(
         'UPDATE learning_section SET title = ? WHERE id = ?',
         <Object?>['用户改过的标题', sectionId],

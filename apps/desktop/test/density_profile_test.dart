@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:actlog/src/theme/app_fonts.dart';
-import 'package:actlog/src/theme/app_tokens.dart';
-import 'package:actlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/theme/app_fonts.dart';
+import 'package:fluxlog/src/theme/app_tokens.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
 
 void main() {
   test('三档字号满足硬底线：正文 >= 14、标签 >= 12', () {

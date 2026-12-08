@@ -19,13 +19,16 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:path/path.dart' as p;
 
 /// 探针开关的环境变量名。
-const String kToastProbeEnvVar = 'ACTLOG_TOAST_PROBE';
+const String kToastProbeEnvVar = 'FLUXLOG_TOAST_PROBE';
 
 /// Legacy toast-probe env var name (still honored; the new name wins).
-const String kLegacyToastProbeEnvVar = 'PRACTILOG_TOAST_PROBE';
+const String kLegacyToastProbeEnvVar = 'ACTLOG_TOAST_PROBE';
+
+/// Third-generation toast-probe env var name (still honored).
+const String kLegacyToastProbeEnvVarV1 = 'PRACTILOG_TOAST_PROBE';
 
 /// 探针报告文件名（写在应用支持目录）。
-const String kToastProbeReportName = 'actlog_toast_probe.log';
+const String kToastProbeReportName = 'fluxlog_toast_probe.log';
 
 /// 通知正文里的唯一标记：验证脚本据此在通知数据库里精确定位本探针的通知。
 const String kToastProbeMarker = 'P1-TOAST-PROBE-20261107';
@@ -34,7 +37,7 @@ const String kToastProbeMarker = 'P1-TOAST-PROBE-20261107';
 const int kToastProbeNotificationId = 20261107;
 
 /// AppUserModelId：插件会把它注册进 `HKCU\Software\Classes\AppUserModelId`。
-const String kToastProbeAppUserModelId = 'com.actlog.actlog';
+const String kToastProbeAppUserModelId = 'com.fluxlog.app';
 
 /// 通知激活回调用的 GUID（插件会校验格式，必须是合法 GUID）。
 const String kToastProbeGuid = '9F1E2D3C-4B5A-6C7D-8E9F-0A1B2C3D4E5F';
@@ -48,7 +51,11 @@ bool toastProbeRequested(List<String> args, {Map<String, String>? environment}) 
     if (arg == '--toast-probe' || arg.startsWith('--toast-probe=')) return true;
   }
   final env = environment ?? Platform.environment;
-  for (final name in <String>[kToastProbeEnvVar, kLegacyToastProbeEnvVar]) {
+  for (final name in <String>[
+    kToastProbeEnvVar,
+    kLegacyToastProbeEnvVar,
+    kLegacyToastProbeEnvVarV1,
+  ]) {
     final raw = env[name];
     if (raw == null) continue;
     final value = raw.trim().toLowerCase();
@@ -70,7 +77,7 @@ Future<int> runToastProbe({required Directory supportDir}) async {
   /// 增量落盘报告（失败时也能留下「跑到哪一步」的现场）。
   Future<void> flush(String result) async {
     final buffer = StringBuffer()
-      ..writeln('actlog toast probe ${DateTime.now().toIso8601String()}')
+      ..writeln('fluxlog toast probe ${DateTime.now().toIso8601String()}')
       ..writeln('result = $result')
       ..writeln('marker = $kToastProbeMarker')
       ..writeln('aumid  = $kToastProbeAppUserModelId');
@@ -92,7 +99,7 @@ Future<int> runToastProbe({required Directory supportDir}) async {
     final initialized = await plugin.initialize(
       InitializationSettings(
         windows: WindowsInitializationSettings(
-          appName: 'actlog',
+          appName: 'FluxLog',
           appUserModelId: kToastProbeAppUserModelId,
           guid: kToastProbeGuid,
           iconPath: iconPath,
@@ -107,7 +114,7 @@ Future<int> runToastProbe({required Directory supportDir}) async {
 
     await plugin.show(
       kToastProbeNotificationId,
-      'actlog toast probe',
+      'FluxLog toast probe',
       '$kToastProbeMarker 通知中心可见性探针',
       const NotificationDetails(
         windows: WindowsNotificationDetails(subtitle: 'P1 section 16.5'),
@@ -128,7 +135,7 @@ Future<int> runToastProbe({required Directory supportDir}) async {
 String? _resolveIconPath() {
   try {
     final dir = p.dirname(Platform.resolvedExecutable);
-    for (final name in <String>['app_icon.ico', 'actlog.ico']) {
+    for (final name in <String>['app_icon.ico', 'fluxlog.ico']) {
       final candidate = File(p.join(dir, name));
       if (candidate.existsSync()) return candidate.path;
     }

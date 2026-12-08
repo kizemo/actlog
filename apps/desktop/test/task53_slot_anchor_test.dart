@@ -18,8 +18,8 @@
 // =============================================================================
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:actlog/src/widgets/timeline/slot_layout.dart';
-import 'package:actlog/src/widgets/timeline/slot_state.dart';
+import 'package:fluxlog/src/widgets/timeline/slot_layout.dart';
+import 'package:fluxlog/src/widgets/timeline/slot_state.dart';
 
 /// 造一条投影条目（绝对分钟，与真实数据同构）。
 GridEntry _entry(

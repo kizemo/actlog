@@ -61,12 +61,12 @@ void main() {
   });
 
   group('day_log 行聚合', () {
-    late ActLogDatabase db;
-    late ActLogRepositories repos;
+    late FluxLogDatabase db;
+    late FluxLogRepositories repos;
 
     setUp(() {
-      db = openInMemoryActLogDatabase();
-      repos = ActLogRepositories(db, deviceId: 'b44-agg-test');
+      db = openInMemoryFluxLogDatabase();
+      repos = FluxLogRepositories(db, deviceId: 'b44-agg-test');
     });
 
     tearDown(() async {

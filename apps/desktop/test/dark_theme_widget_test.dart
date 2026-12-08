@@ -10,15 +10,15 @@
 //     是最容易漏接的一条路径（painter 类私有，用 `dynamic` 读公有字段 `tokens`）。
 //
 // 期望值一律 hex 字面量：不引 `ThemeTokens.dark.*`。
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/app_tokens.dart';
-import 'package:actlog/src/theme/density_profile.dart';
-import 'package:actlog/src/widgets/chip_row.dart';
-import 'package:actlog/src/widgets/ledger_checkbox.dart';
-import 'package:actlog/src/widgets/section_card.dart';
-import 'package:actlog/src/widgets/section_header.dart';
-import 'package:actlog/src/widgets/timeline/day_grid.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/app_tokens.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/widgets/chip_row.dart';
+import 'package:fluxlog/src/widgets/ledger_checkbox.dart';
+import 'package:fluxlog/src/widgets/section_card.dart';
+import 'package:fluxlog/src/widgets/section_header.dart';
+import 'package:fluxlog/src/widgets/timeline/day_grid.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart';
 import 'package:flutter/material.dart';
@@ -267,8 +267,8 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    final db = openInMemoryActLogDatabase();
-    final repos = ActLogRepositories(db, deviceId: 'dark-widget-test');
+    final db = openInMemoryFluxLogDatabase();
+    final repos = FluxLogRepositories(db, deviceId: 'dark-widget-test');
     final container = ProviderContainer(
       overrides: <Override>[
         databaseProvider.overrideWithValue(db),

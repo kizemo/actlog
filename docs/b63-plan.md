@@ -422,3 +422,11 @@
   ⑥ **P5 台账**：报告 `docs\b63-w5-report.md`（23,408 B/`17BF2E96D1DD5690`）＋handoff `docs\handoff-b63-20261207.md`（14718 B/`04C8C6F3A9E612FB`）＋AGENTS.md §7 收口 bullet＋本日志＋勾 P3/W4b/P5 三复选框；progress ㉘ 于 commit/push 后追加。
   ⑦ **commit/push**：52 文件（排除 fLog*4＋b64-sync-*2，均 ??），sha 见 progress ㉘ 与 git log；reports/ 与 .superpowers/ gitignored 不入库。
   ⑧ **下棒 B65**：FluxLog 改名盘点已吸收（`reports\b65-fluxlog-inventory.md` 44,341 B/`03BE4ECAE5E02A5F`/373 行），待四问问卷→brief→实现；目录 practilog→fluxlog 改名必须是全批最后一个工具动作。
+
+- **2026-12-08 12:12:34 · B65 FluxLog 改名批收口（控制器 · 门禁 PASS 1610）**：
+  ① **改名范围**：软件内所有 actlog／知行日志 → FluxLog（zh `FluxLog`、en `fluxlog`）；GitHub 仓库 `kizemo/actlog` → `kizemo/fluxlog`（旧页 301，remote 已改，自动更新通道改指新仓库）；图标换 `fLog` 素材（Windows 托盘双态＋左上角 brand_mark 双态＋安卓五密度＋adaptive icon）；站点 `aiec.fun` 上传目录改名 `/actlog` → `/fluxlog` 且旧路径自动跳转；最后把项目目录 `practilog` 改名 `fluxlog`。
+  ② **门禁**：`reports\task51-gate.ps1 -ExpectDesktopTests 1610` → `GATE_VERDICT=PASS / GATE_FAILURES=0 / DESKTOP_TESTS=1610`（`ATTEMPTS=2 / RETRY=ATTEMPT2`；B63 1589 → 本轮真实新增 **21** 例）/ `CORE_DATA=363 / CORE_DB=178 / CORE_DOMAIN=94` / 四包 `*_ANALYZE=VERBATIM` / `VIOLATIONS=0 / OUT_OF_SET=0 / PS1_ASCII_VIOLATIONS=0` / `SITE_VERSION_CHECK=PASS`，`RUN_AT=2026-12-08 12:12:34`；第 1 轮 FAIL 仅 `OUT_OF_SET=3`（写集白名单缺 `.gitignore`／`pubspec.lock`／`docs/handoff-b65-*.md`）⇒ 只补登记不放松阈值后原样重跑转绿。
+  ③ **分发**：新包 `release\fluxlog-Setup-1.2.15_20261208-111919.exe`（23,221,406 B／sha16 `9D8409CEC038E0DD`，`release\` 顶层 exe ＝ 1），旧包改名归档 `release\_archive\`（23,077,075 B，未删）；站内已替换（version/bytes/sha256/url 四项逐字一致，公网 302 ＋ `X-Latest-Version: 1.2.15`）；取证 APK `reports\b65-android\app-arm64-v8a-release-b65-20261208-112005.apk`（41,218,125 B／`9DC754B0A72EE554`）不进 release、不上传、不抬版本。
+  ④ **台账**：报告 `docs\b65-fluxlog-report.md`＋handoff `docs\handoff-b65-20261208.md`＋站点报告 `docs\b65-site-rename-report.md`＋AGENTS.md §7 收口 bullet＋R3 真源行＋本日志＋progress ㉙（commit 后追加）。
+  ⑤ **未结**：真机界面验收与新包装机验收未做（用户侧）；nginx 301 需 root 手工执行；服务器根分区 87%（旧路径 actlog 目录 1.04 GB 按 R4 保留待裁决）；安卓 launcher label 与两处非用户可见旧串待决。
+  ⑥ **下棒**：目录改名 `practilog` → `fluxlog` 是全批最后一个工具动作 —— 收口内容全部落盘并 push 后执行，改名后新会话以 `F:\soft\00selfmade\fluxlog` 为工作区。

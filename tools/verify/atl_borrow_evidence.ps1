@@ -1,11 +1,11 @@
-# --- actlog: ATL borrow evidence -------------------------------------------
+# --- FluxLog: ATL borrow evidence -------------------------------------------
 #
 # Verifies that the ATL borrow patch (apps/desktop/windows/cmake/atl_borrow.cmake)
 # really took effect. Four checks, all evidence-based:
 #
-#   1. stamp      the configure step wrote actlog_atl_borrow.txt into the
+#   1. stamp      the configure step wrote fluxlog_atl_borrow.txt into the
 #                 build dir, naming the borrowed ATL root / header / lib.
-#                 (the legacy practilog_atl_borrow.txt is accepted as a
+#                 (the legacy actlog_atl_borrow.txt / practilog_atl_borrow.txt are accepted as
 #                 fallback, so a build configured before the rename still
 #                 produces evidence)
 #   2. files      the borrowed header and library really exist on disk.
@@ -60,8 +60,8 @@ function Assert-True {
 }
 
 # --- 1. stamp ---------------------------------------------------------------
-$stampPath = Join-Path $BuildDir 'actlog_atl_borrow.txt'
-$legacyStampPath = Join-Path $BuildDir 'practilog_atl_borrow.txt'
+$stampPath = Join-Path $BuildDir 'fluxlog_atl_borrow.txt'
+$legacyStampPath = Join-Path $BuildDir 'actlog_atl_borrow.txt'
 if (-not (Test-Path $stampPath) -and (Test-Path $legacyStampPath)) {
     Write-Host "[INFO] legacy stamp file used: $legacyStampPath"
     $stampPath = $legacyStampPath
@@ -141,8 +141,8 @@ if ($Teeth) {
         $env:PUB_HOSTED_URL = 'https://pub.flutter-io.cn'
         $env:FLUTTER_STORAGE_BASE_URL = 'https://storage.flutter-io.cn'
         $env:PLOG_ATL_BORROW_OFF = '1'
-        $log = Join-Path $env:TEMP 'actlog_atl_teeth.log'
-        $err = Join-Path $env:TEMP 'actlog_atl_teeth.err.log'
+        $log = Join-Path $env:TEMP 'fluxlog_atl_teeth.log'
+        $err = Join-Path $env:TEMP 'fluxlog_atl_teeth.err.log'
         $desktop = Join-Path (Join-Path $RepoRoot 'apps') 'desktop'
         $code = -1
         try {

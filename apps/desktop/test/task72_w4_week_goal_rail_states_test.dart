@@ -24,11 +24,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:actlog/src/data/goal_store.dart';
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/widgets/goal_upstream_panel.dart';
-import 'package:actlog/src/widgets/week_goal_rail_panel.dart';
+import 'package:fluxlog/src/data/goal_store.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/widgets/goal_upstream_panel.dart';
+import 'package:fluxlog/src/widgets/week_goal_rail_panel.dart';
 
 import 'l10n_harness.dart';
 
@@ -46,12 +46,12 @@ final class _Harness {
   _Harness._(this.container, this.repos, this.goals);
 
   final ProviderContainer container;
-  final ActLogRepositories repos;
+  final FluxLogRepositories repos;
   final GoalStore goals;
 
   static _Harness create({List<Override> extra = const <Override>[]}) {
-    final ActLogDatabase db = openInMemoryActLogDatabase();
-    final ActLogRepositories repos = ActLogRepositories(db, deviceId: 'w4-states');
+    final FluxLogDatabase db = openInMemoryFluxLogDatabase();
+    final FluxLogRepositories repos = FluxLogRepositories(db, deviceId: 'w4-states');
     final ProviderContainer container = ProviderContainer(
       overrides: <Override>[
         databaseProvider.overrideWithValue(db),

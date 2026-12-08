@@ -43,11 +43,11 @@ const Map<String, List<String>> _schemaV4AllowedColumnAdditions =
 
 void main() {
   group('drift 生成的 schema ↔ docs/schema_v1.sql', () {
-    late ActLogDatabase driftDb;
+    late FluxLogDatabase driftDb;
     late sqlite.Database referenceDb;
 
     setUpAll(() async {
-      driftDb = openInMemoryActLogDatabase();
+      driftDb = openInMemoryFluxLogDatabase();
       // 触发打开与建库。
       await driftDb.customSelect('SELECT 1').get();
 
@@ -306,7 +306,7 @@ Future<List<Map<String, Object?>>> _query(
   String sql, [
   List<Object?> params = const <Object?>[],
 ]) async {
-  if (db is ActLogDatabase) {
+  if (db is FluxLogDatabase) {
     final rows = await db
         .customSelect(
           sql,

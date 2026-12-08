@@ -15,16 +15,19 @@ import 'desktop_shell.dart';
 import 'l10n/app_localizations.dart';
 
 /// 自检开关用的环境变量名。
-const String kSelfTestEnvVar = 'ACTLOG_SELFTEST';
+const String kSelfTestEnvVar = 'FLUXLOG_SELFTEST';
 
 /// Legacy self-test env var name (still honored; the new name wins).
-const String kLegacySelfTestEnvVar = 'PRACTILOG_SELFTEST';
+const String kLegacySelfTestEnvVar = 'ACTLOG_SELFTEST';
+
+/// Third-generation self-test env var name (still honored).
+const String kLegacySelfTestEnvVarV1 = 'PRACTILOG_SELFTEST';
 
 /// 自检报告文件名（写在应用支持目录）。
-const String kSelfTestReportName = 'actlog_selftest.log';
+const String kSelfTestReportName = 'fluxlog_selftest.log';
 
 /// 临时自检库文件名（跑完即删，绝不碰用户的真实库）。
-const String kSelfTestScratchDbName = 'actlog_selftest.db';
+const String kSelfTestScratchDbName = 'fluxlog_selftest.db';
 
 /// 是否要跑自检。
 ///
@@ -36,7 +39,11 @@ bool selftestRequested(List<String> args, {Map<String, String>? environment}) {
     if (arg == '--selftest' || arg.startsWith('--selftest=')) return true;
   }
   final env = environment ?? Platform.environment;
-  for (final name in <String>[kSelfTestEnvVar, kLegacySelfTestEnvVar]) {
+  for (final name in <String>[
+    kSelfTestEnvVar,
+    kLegacySelfTestEnvVar,
+    kLegacySelfTestEnvVarV1,
+  ]) {
     final raw = env[name];
     if (raw == null) continue;
     final value = raw.trim().toLowerCase();
@@ -87,7 +94,7 @@ Future<int> runSelfTest({
   final scratch = File(p.join(supportDir.path, kSelfTestScratchDbName));
   final reportFile = File(p.join(supportDir.path, kSelfTestReportName));
   final header = StringBuffer()
-    ..writeln('actlog selftest ${DateTime.now().toIso8601String()}')
+    ..writeln('FluxLog selftest ${DateTime.now().toIso8601String()}')
     ..writeln('db=${dbFile.path}')
     ..writeln('scratch=${scratch.path}');
 
@@ -117,9 +124,9 @@ Future<int> runSelfTest({
 
   // 1) 真实库能打开（并完成迁移）。
   try {
-    final db = openActLogDatabase(dbFile);
+    final db = openFluxLogDatabase(dbFile);
     try {
-      final repos = ActLogRepositories(db, deviceId: 'selftest');
+      final repos = FluxLogRepositories(db, deviceId: 'selftest');
       final rows = await repos.planItem.listByDate(_today());
       add(_Check('real_db_open', true, 'rows=${rows.length}'));
     } finally {
@@ -132,9 +139,9 @@ Future<int> runSelfTest({
   // 2) 临时库：迁移 + 仓储读写 + 软删除隔离 + 设置往返。
   try {
     _deleteDbFiles(scratch);
-    final db = openActLogDatabase(scratch);
+    final db = openFluxLogDatabase(scratch);
     try {
-      final repos = ActLogRepositories(db, deviceId: 'selftest');
+      final repos = FluxLogRepositories(db, deviceId: 'selftest');
       final date = _today();
 
       await repos.dayLog.ensureByDate(date);

@@ -4,11 +4,11 @@
 //
 // 全程不联网、不碰系统：`releaseCheckerProvider` / `systemIntegrationProvider`
 // 注入假实现；设置页入口用例使用内存真库（跑完随 `db.close` 消失）。
-import 'package:actlog/src/app_version.dart';
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/pages/about_page.dart';
-import 'package:actlog/src/pages/settings_page.dart';
-import 'package:actlog/src/providers.dart';
+import 'package:fluxlog/src/app_version.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/pages/about_page.dart';
+import 'package:fluxlog/src/pages/settings_page.dart';
+import 'package:fluxlog/src/providers.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart';
 import 'package:flutter/gestures.dart';
@@ -38,7 +38,7 @@ final class _FakeSystem implements SystemIntegration {
   final List<String> opened = <String>[];
 
   @override
-  String executablePath() => r'C:\fake\actlog.exe';
+  String executablePath() => r'C:\fake\fluxlog.exe';
 
   @override
   Future<bool> setLaunchOnBoot(bool enabled) async => true;
@@ -445,8 +445,8 @@ void main() {
 
   testWidgets('设置页有「关于」入口，点击进入关于页', (WidgetTester tester) async {
     _useTallSurface(tester);
-    final db = openInMemoryActLogDatabase();
-    final repos = ActLogRepositories(db, deviceId: 'task45-about-entry');
+    final db = openInMemoryFluxLogDatabase();
+    final repos = FluxLogRepositories(db, deviceId: 'task45-about-entry');
     final system = _FakeSystem();
     final container = ProviderContainer(
       overrides: <Override>[

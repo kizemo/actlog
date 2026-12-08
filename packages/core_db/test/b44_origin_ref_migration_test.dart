@@ -30,7 +30,7 @@ void main() {
   });
 
   test('空库：user_version = 9，plan_item 末列是 origin_ref（可空 TEXT）', () async {
-    final ActLogDatabase db = openInMemoryActLogDatabase();
+    final FluxLogDatabase db = openInMemoryFluxLogDatabase();
     addTearDown(db.close);
     await db.customSelect('SELECT 1').get();
 
@@ -53,7 +53,7 @@ void main() {
   test('v8 库升级到 v9：补齐 origin_ref，老行原样保留且新列为 NULL', () async {
     final File file = await _buildV8Fixture();
 
-    final ActLogDatabase upgraded = ActLogDatabase(NativeDatabase(file));
+    final FluxLogDatabase upgraded = FluxLogDatabase(NativeDatabase(file));
     addTearDown(() async {
       await upgraded.close();
       _deleteTempDir(file.parent);
@@ -98,7 +98,7 @@ void main() {
 
     // 幂等：再开一次连接，结构不变、不重复加列。
     final int columnsBefore = info.length;
-    final ActLogDatabase again = ActLogDatabase(NativeDatabase(file));
+    final FluxLogDatabase again = FluxLogDatabase(NativeDatabase(file));
     addTearDown(again.close);
     await again.customSelect('SELECT 1').get();
     final List<Map<String, Object?>> infoAgain = await again
@@ -122,11 +122,11 @@ void main() {
 ///   3. `PRAGMA user_version = 8`；
 ///   4. 塞一行 v8 时代的排程。
 Future<File> _buildV8Fixture() async {
-  final Directory dir = Directory.systemTemp.createTempSync('actlog_b44_v8');
+  final Directory dir = Directory.systemTemp.createTempSync('fluxlog_b44_v8');
   addTearDown(() => _deleteTempDir(dir));
-  final File file = File('${dir.path}${Platform.pathSeparator}actlog.db');
+  final File file = File('${dir.path}${Platform.pathSeparator}fluxlog.db');
 
-  final ActLogDatabase creator = ActLogDatabase(NativeDatabase(file));
+  final FluxLogDatabase creator = FluxLogDatabase(NativeDatabase(file));
   await creator.customSelect('SELECT 1').get();
   await creator.close();
 

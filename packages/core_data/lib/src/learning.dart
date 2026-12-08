@@ -196,7 +196,7 @@ final class LearningRepository {
   /// 创建仓储。
   LearningRepository(this._db);
 
-  final ActLogDatabase _db;
+  final FluxLogDatabase _db;
 
   // ---------------------------------------------------------------------------
   // 分类

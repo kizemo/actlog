@@ -15,11 +15,11 @@
 // 断言只走 ValueKey / find.text（坑 51：桌面测试不预载图标字形）。
 // =============================================================================
 
-import 'package:actlog/src/data/goal_store.dart';
-import 'package:actlog/src/pages/goals_blueprint_page.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/data/goal_store.dart';
+import 'package:fluxlog/src/pages/goals_blueprint_page.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart' hide Goal, GoalLink, Todo;
 import 'package:core_domain/core_domain.dart'
@@ -34,7 +34,7 @@ import 'l10n_harness.dart';
 /// 挂起人生蓝图页（与 task66 同装置：今日固定 2026-11-25 ⇒ 本年 = 2026）。
 Future<void> _pumpPage(
   WidgetTester tester, {
-  required ActLogRepositories repos,
+  required FluxLogRepositories repos,
   String instance = 'split-1',
 }) async {
   tester.view.physicalSize = const Size(1400, 2600);
@@ -148,13 +148,13 @@ Future<void> _expectServes(
 }
 
 void main() {
-  late ActLogDatabase db;
-  late ActLogRepositories repos;
+  late FluxLogDatabase db;
+  late FluxLogRepositories repos;
   late GoalStore store;
 
   setUp(() {
-    db = openInMemoryActLogDatabase();
-    repos = ActLogRepositories(db, deviceId: 'task79-split-test');
+    db = openInMemoryFluxLogDatabase();
+    repos = FluxLogRepositories(db, deviceId: 'task79-split-test');
     store = GoalStore(repos);
   });
 

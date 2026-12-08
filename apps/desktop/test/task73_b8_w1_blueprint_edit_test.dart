@@ -18,14 +18,14 @@
 // 判据一律**回读 SQLite**（原生 SQL `customSelect`），不看像素。
 // =============================================================================
 
-import 'package:actlog/src/data/goal_store.dart';
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/pages/goals_blueprint_page.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/density_profile.dart';
-import 'package:actlog/src/widgets/goal_blueprint_matrix.dart';
-import 'package:actlog/src/widgets/goal_year_matrix.dart';
+import 'package:fluxlog/src/data/goal_store.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/pages/goals_blueprint_page.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/widgets/goal_blueprint_matrix.dart';
+import 'package:fluxlog/src/widgets/goal_year_matrix.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart' hide Goal, GoalLink;
 import 'package:core_domain/core_domain.dart'
@@ -81,7 +81,7 @@ const String _goalColumns =
     'period_start, period_end, priority_abc, quadrant, deleted_at';
 
 /// 按 id 回读一条目标（行不存在返回 null）。
-Future<_RawGoal?> _goalById(ActLogDatabase db, String id) async {
+Future<_RawGoal?> _goalById(FluxLogDatabase db, String id) async {
   final List<QueryRow> rows = await db
       .customSelect('SELECT $_goalColumns FROM goal WHERE id = \'$id\'')
       .get();
@@ -92,7 +92,7 @@ Future<_RawGoal?> _goalById(ActLogDatabase db, String id) async {
 }
 
 /// 按标题回读目标（用于断言「恰好新增了一条」）。
-Future<List<_RawGoal>> _goalsByTitle(ActLogDatabase db, String title) async {
+Future<List<_RawGoal>> _goalsByTitle(FluxLogDatabase db, String title) async {
   final List<QueryRow> rows = await db
       .customSelect('SELECT $_goalColumns FROM goal WHERE title = \'$title\'')
       .get();
@@ -152,7 +152,7 @@ Future<_Seed> _seed(GoalStore store) async {
 /// 挂起人生蓝图页（抄 `task66_goals_blueprint_page_test.dart:114-150`）。
 Future<void> _pumpBlueprint(
   WidgetTester tester, {
-  required ActLogRepositories repos,
+  required FluxLogRepositories repos,
   AppLanguage language = AppLanguage.zh,
   String instance = 'bp-1',
 }) async {
@@ -196,13 +196,13 @@ Future<void> _tapKey(WidgetTester tester, Key key) async {
 }
 
 void main() {
-  late ActLogDatabase db;
-  late ActLogRepositories repos;
+  late FluxLogDatabase db;
+  late FluxLogRepositories repos;
   late GoalStore store;
 
   setUp(() {
-    db = openInMemoryActLogDatabase();
-    repos = ActLogRepositories(db, deviceId: 'task73-blueprint-edit-test');
+    db = openInMemoryFluxLogDatabase();
+    repos = FluxLogRepositories(db, deviceId: 'task73-blueprint-edit-test');
     store = GoalStore(repos);
   });
 

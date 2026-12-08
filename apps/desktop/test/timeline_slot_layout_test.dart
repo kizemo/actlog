@@ -16,8 +16,8 @@
 import 'dart:ui' show Rect;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:actlog/src/widgets/timeline/slot_layout.dart';
-import 'package:actlog/src/widgets/timeline/slot_state.dart';
+import 'package:fluxlog/src/widgets/timeline/slot_layout.dart';
+import 'package:fluxlog/src/widgets/timeline/slot_state.dart';
 
 /// 造一条投影条目。
 ///

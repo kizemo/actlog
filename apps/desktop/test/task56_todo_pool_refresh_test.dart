@@ -18,12 +18,12 @@
 //
 // 口径是**provider 的真值**：先读一次把「空池」缓存下来，再走真界面写库，
 // 最后读同一个 provider —— 没失效就读到旧缓存（这正是修复前的行为）。
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/l10n/l10n_scope.dart';
-import 'package:actlog/src/pages/projects_page.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/providers_p1.dart';
-import 'package:actlog/src/widgets/gantt_chart.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/l10n/l10n_scope.dart';
+import 'package:fluxlog/src/pages/projects_page.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/providers_p1.dart';
+import 'package:fluxlog/src/widgets/gantt_chart.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart' hide Todo;
 import 'package:core_domain/core_domain.dart';
@@ -42,12 +42,12 @@ final class _Harness {
   _Harness._(this.container, this.db, this.repos);
 
   final ProviderContainer container;
-  final ActLogDatabase db;
-  final ActLogRepositories repos;
+  final FluxLogDatabase db;
+  final FluxLogRepositories repos;
 
   static _Harness create() {
-    final ActLogDatabase db = openInMemoryActLogDatabase();
-    final ActLogRepositories repos = ActLogRepositories(
+    final FluxLogDatabase db = openInMemoryFluxLogDatabase();
+    final FluxLogRepositories repos = FluxLogRepositories(
       db,
       deviceId: 'task56-todo-pool-refresh-test',
     );

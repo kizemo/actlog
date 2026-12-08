@@ -22,7 +22,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:actlog/src/widgets/shell/key_bar.dart';
+import 'package:fluxlog/src/widgets/shell/key_bar.dart';
 
 /// 键条源文件（纯文本断言用；测试的工作目录是包根目录）。
 File _sourceFile() => File('lib/src/widgets/shell/key_bar.dart');

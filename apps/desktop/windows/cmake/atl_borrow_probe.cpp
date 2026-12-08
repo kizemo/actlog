@@ -1,4 +1,4 @@
-// --- ActLog: ATL borrow "direct evidence" probe --------------------------
+// --- FluxLog: ATL borrow "direct evidence" probe --------------------------
 //
 // ASCII-only on purpose: this file is compiled by MSVC with codepage 936,
 // and non-ASCII bytes here raise warning C4819.
@@ -28,10 +28,10 @@
 namespace {
 
 // A real ATL type: proves the header content is usable, not merely present.
-using ActLogAtlProbePtr = ATL::CComPtr<IUnknown>;
+using FluxLogAtlProbePtr = ATL::CComPtr<IUnknown>;
 
 }  // namespace
 
-extern "C" __declspec(dllexport) const char* actlog_atl_borrow_root() {
+extern "C" __declspec(dllexport) const char* fluxlog_atl_borrow_root() {
   return PLOG_ATL_BORROW_ROOT;
 }

@@ -13,12 +13,12 @@
 //
 // 判别性：去掉 `progressLabel` 的传参 ⇒ 用例 1 红；把守卫写成「所有行都拼进度」
 // ⇒ 用例 2 红；把 null 当空串也渲染一行 ⇒ 用例 3 红。
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/density_profile.dart';
-import 'package:actlog/src/widgets/timeline/day_grid.dart';
-import 'package:actlog/src/widgets/timeline/slot_hover_card.dart';
-import 'package:actlog/src/widgets/timeline/timeline_store.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/widgets/timeline/day_grid.dart';
+import 'package:fluxlog/src/widgets/timeline/slot_hover_card.dart';
+import 'package:fluxlog/src/widgets/timeline/timeline_store.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart';
 import 'package:drift/drift.dart' show QueryRow, Variable;
@@ -32,8 +32,8 @@ import 'l10n_harness.dart';
 
 const String _today = '2026-11-09';
 const String _materialId = 'lmat-seed-actlog-guide';
-const String _sectionId = 'lsec-seed-actlog-2';
-const String _title = '用日志帮助精进 —— actlog必读';
+const String _sectionId = 'lsec-seed-fluxlog-2';
+const String _title = '用日志帮助精进 —— FluxLog必读';
 const String _progressText = '第2节 / 共5节 · 已完成1节';
 
 const ValueKey<String> _progressKey = ValueKey<String>(
@@ -46,12 +46,12 @@ const String _detail = '详情一行';
 final class _Harness {
   _Harness._(this.db, this.container);
 
-  final ActLogDatabase db;
+  final FluxLogDatabase db;
   final ProviderContainer container;
 
   static _Harness create() {
-    final ActLogDatabase db = openInMemoryActLogDatabase();
-    final ActLogRepositories repos = ActLogRepositories(
+    final FluxLogDatabase db = openInMemoryFluxLogDatabase();
+    final FluxLogRepositories repos = FluxLogRepositories(
       db,
       deviceId: 'b45-hover-progress-test',
     );
@@ -191,7 +191,7 @@ void main() {
   ) async {
     _useTallSurface(tester);
     final _Harness harness = _Harness.create();
-    final ActLogRepositories repos = harness.container.read(
+    final FluxLogRepositories repos = harness.container.read(
       repositoriesProvider,
     );
 

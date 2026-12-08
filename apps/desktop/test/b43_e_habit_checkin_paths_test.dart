@@ -13,14 +13,14 @@
 //
 // 判别性：三条用例都用**未排程的在册习惯**或**回填行数量**当判据，
 // 断言读仓储回读结果，不靠「控件存在即通过」。
-import 'package:actlog/src/pages/today_page.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/density_profile.dart';
-import 'package:actlog/src/widgets/habit_checkin_strip.dart';
-import 'package:actlog/src/widgets/timeline/day_grid.dart';
-import 'package:actlog/src/widgets/timeline/slot_state.dart';
-import 'package:actlog/src/widgets/timeline/todo_rail_panel.dart';
+import 'package:fluxlog/src/pages/today_page.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/widgets/habit_checkin_strip.dart';
+import 'package:fluxlog/src/widgets/timeline/day_grid.dart';
+import 'package:fluxlog/src/widgets/timeline/slot_state.dart';
+import 'package:fluxlog/src/widgets/timeline/todo_rail_panel.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart';
 import 'package:flutter/material.dart';
@@ -44,13 +44,13 @@ final class _Harness {
   _Harness._(this.container, this.repos);
 
   final ProviderContainer container;
-  final ActLogRepositories repos;
+  final FluxLogRepositories repos;
 
   /// [selected] 必须与 `DayGrid` 的 `date` 相同：`planItemsProvider` 跟着选中日
   /// 走，两者错开的话网格拿到的会是另一天的行。
   static _Harness create({String selected = _today}) {
-    final db = openInMemoryActLogDatabase();
-    final repos = ActLogRepositories(db, deviceId: 'b43-e-checkin-paths-test');
+    final db = openInMemoryFluxLogDatabase();
+    final repos = FluxLogRepositories(db, deviceId: 'b43-e-checkin-paths-test');
     final container = ProviderContainer(
       overrides: <Override>[
         databaseProvider.overrideWithValue(db),

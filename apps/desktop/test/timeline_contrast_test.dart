@@ -8,10 +8,10 @@
 // 一起钉死：任何一方改色、或有人把实测值改回估计值，都会红。
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:actlog/src/theme/app_tokens.dart';
-import 'package:actlog/src/theme/contrast.dart';
-import 'package:actlog/src/widgets/timeline/day_grid.dart';
-import 'package:actlog/src/widgets/timeline/slot_state.dart';
+import 'package:fluxlog/src/theme/app_tokens.dart';
+import 'package:fluxlog/src/theme/contrast.dart';
+import 'package:fluxlog/src/widgets/timeline/day_grid.dart';
+import 'package:fluxlog/src/widgets/timeline/slot_state.dart';
 
 /// 单个视觉态的验收样本：格底 token + 契约规定的前景色 + 实测对比度。
 final class _SlotCase {

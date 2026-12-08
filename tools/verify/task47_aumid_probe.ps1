@@ -34,15 +34,15 @@
 #
 # Usage:
 #   pwsh -NoProfile -File tools/verify/task47_aumid_probe.ps1
-#   pwsh -NoProfile -File tools/verify/task47_aumid_probe.ps1 -ExePath 'D:\Program Files\actlog\actlog.exe'
+#   pwsh -NoProfile -File tools/verify/task47_aumid_probe.ps1 -ExePath 'D:\Program Files\fluxlog\fluxlog.exe'
 
 [CmdletBinding()]
 param(
     [string]$ExePath = '',
-    [string]$ReportDir = 'F:\soft\00selfmade\practilog\reports\task47-W1b-evidence',
+    [string]$ReportDir = (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'reports\task47-W1b-evidence'),
     [string]$Report = '',
     [int]$StartupWaitSec = 20,
-    # Read an already running actlog instead of starting one.
+    # Read an already running FluxLog instead of starting one.
     [switch]$SkipStart,
     # SELF-TEST ONLY: point the reader at an unrelated window with a known
     # handle, given in hex. Empty means "use the real target".
@@ -327,7 +327,7 @@ function Start-Fixture {
     return [pscustomobject]@{ Proc = $pr; Log = $logPath }
 }
 
-Say '=== actlog AUMID probe (path C: window property store + process id) ==='
+Say '=== FluxLog AUMID probe (path C: window property store + process id) ==='
 Say ("time      : " + (Get-Date).ToString('s'))
 Say ("powershell: " + $PSVersionTable.PSVersion.ToString())
 Say ("FMTID     : " + $FMTID_AUM)
@@ -365,7 +365,7 @@ if (-not (Test-Path -LiteralPath $fixture)) {
     Say '  a negative control for process identity.)'
 
     # gate 1 -- the window property store, which is what path C reads
-    $winId = 'com.actlog.actlog.win-control'
+    $winId = 'com.fluxlog.app.win-control'
     $f1 = Start-Fixture -Tag 'poswin' -HostPath $winFixtureHost `
         -Extra @('-WindowTitle', 'aumid-win-control', '-SetWindowAumid', $winId)
     $h1 = Wait-MainWindow -TargetPid $f1.Proc.Id -TimeoutSec 20
@@ -404,7 +404,7 @@ if (-not (Test-Path -LiteralPath $fixture)) {
     }
 
     # gate 2 -- process identity, the only path that can see a process AUMID
-    $procId = 'com.actlog.actlog.proc-control'
+    $procId = 'com.fluxlog.app.proc-control'
     $f2 = Start-Fixture -Tag 'posproc' -Extra @('-WindowTitle', 'aumid-proc-control', '-SetProcessAumid', $procId)
     $h2 = Wait-MainWindow -TargetPid $f2.Proc.Id -TimeoutSec 20
     $pk = Read-ProcAumid -ProcId $f2.Proc.Id
@@ -520,9 +520,9 @@ if (-not [string]::IsNullOrWhiteSpace($explicitArg)) {
     $targetKind = 'explicit-hwnd'
     $targetTitle = [PLAumid]::TitleOf($targetHwnd)
 } else {
-    if ([string]::IsNullOrWhiteSpace($ExePath)) { $ExePath = Resolve-ActLogExePath }
+    if ([string]::IsNullOrWhiteSpace($ExePath)) { $ExePath = Resolve-FluxLogExePath }
     if ($SkipStart) {
-        $procs = @(Get-Process -Name (Get-ActLogProcessNames) -ErrorAction SilentlyContinue)
+        $procs = @(Get-Process -Name (Get-FluxLogProcessNames) -ErrorAction SilentlyContinue)
         if ($procs.Count -gt 0) {
             $targetKind = 'already-running'
             $targetPid = $procs[0].Id
@@ -619,7 +619,7 @@ if (-not $controlsOk) {
     Say '  relaunch/display identity for the shell to group or relaunch by.'
     Say '  Cross-check (report section L): apps\desktop has no call to'
     Say '  SetCurrentProcessExplicitAppUserModelID; the only AUMID string there is'
-    Say '  the toast registration com.actlog.actlog, which does not reach the window.'
+    Say '  the toast registration com.fluxlog.app, which does not reach the window.'
 } else {
     $p2 = 'UNDECIDED'
     Say ('  unclassified states: window=' + $idState + ' process=' + $procState)
@@ -653,7 +653,7 @@ foreach ($id in $started) {
 }
 Say ''
 Say ("cleanup: stopped " + $started.Count + " process(es) started by this probe")
-$left = @(Get-Process -Name (Get-ActLogProcessNames) -ErrorAction SilentlyContinue)
+$left = @(Get-Process -Name (Get-FluxLogProcessNames) -ErrorAction SilentlyContinue)
 Say ("actlog processes remaining: " + $left.Count)
 
 $utf8 = New-Object System.Text.UTF8Encoding($false)

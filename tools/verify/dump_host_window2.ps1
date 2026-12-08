@@ -6,7 +6,8 @@
 # ASCII only.
 
 $ErrorActionPreference = 'Stop'
-$ReleaseDir = 'F:\soft\00selfmade\practilog\apps\desktop\build\windows\x64\runner\Release'
+$verifyRepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+$ReleaseDir = Join-Path $verifyRepoRoot 'apps\desktop\build\windows\x64\runner\Release'
 . (Join-Path $PSScriptRoot 'data_location.ps1')
 $out = New-Object System.Collections.Generic.List[string]
 function Say([string]$s) { $script:out.Add($s); Write-Output $s }
@@ -65,8 +66,8 @@ foreach ($f in $files) {
 Say '  (files scanned: ' + $files.Count + ')'
 
 Say '--- 2. message-only enumeration attempts ---'
-$proc = Get-Process -Name (Get-ActLogProcessNames) -ErrorAction SilentlyContinue | Select-Object -First 1
-if (-not $proc) { Say '  actlog is not running' } else {
+$proc = Get-Process -Name (Get-FluxLogProcessNames) -ErrorAction SilentlyContinue | Select-Object -First 1
+if (-not $proc) { Say '  FluxLog is not running' } else {
     Say "  target pid = $($proc.Id)"
 
     $script:mo = New-Object System.Collections.Generic.List[string]
@@ -102,6 +103,6 @@ if (-not $proc) { Say '  actlog is not running' } else {
     foreach ($o in $script:orphans) { Say "    $o" }
 }
 
-$rep = 'F:\soft\00selfmade\practilog\.superpowers\dump_host_window2.txt'
+$rep = Join-Path $verifyRepoRoot '.superpowers\dump_host_window2.txt'
 $out | Set-Content -Path $rep -Encoding UTF8
 Say "report = $rep"

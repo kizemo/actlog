@@ -11,10 +11,10 @@ import 'package:drift/drift.dart' show Value;
 import 'package:test/test.dart';
 
 void main() {
-  late ActLogDatabase db;
+  late FluxLogDatabase db;
 
   setUp(() async {
-    db = openInMemoryActLogDatabase();
+    db = openInMemoryFluxLogDatabase();
   });
 
   tearDown(() async {

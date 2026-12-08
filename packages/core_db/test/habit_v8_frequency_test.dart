@@ -46,7 +46,7 @@ void main() {
     });
 
     test('空库：habit 在既有列之后追加两列频率（可空）', () async {
-      final db = openInMemoryActLogDatabase();
+      final db = openInMemoryFluxLogDatabase();
       addTearDown(db.close);
       await db.customSelect('SELECT 1').get();
 
@@ -64,7 +64,7 @@ void main() {
     });
 
     test('空库：表数仍是 23（v8 只加列，不加表）', () async {
-      final db = openInMemoryActLogDatabase();
+      final db = openInMemoryFluxLogDatabase();
       addTearDown(db.close);
       await db.customSelect('SELECT 1').get();
 
@@ -85,7 +85,7 @@ void main() {
       expect(before.userVersion, 7, reason: '夹具必须是真 v7 库');
       expect(before.signatures, hasLength(19), reason: 'v7 的 habit 应有 19 列');
 
-      final db = ActLogDatabase(NativeDatabase(file));
+      final db = FluxLogDatabase(NativeDatabase(file));
       addTearDown(db.close);
       await db.customSelect('SELECT 1').get();
 
@@ -149,7 +149,7 @@ void main() {
       final file = await _buildV7Fixture();
       final beforeSql = _rawTableSql(file, 'habit');
 
-      final db = ActLogDatabase(NativeDatabase(file));
+      final db = FluxLogDatabase(NativeDatabase(file));
       addTearDown(db.close);
       await db.customSelect('SELECT 1').get();
 
@@ -186,12 +186,12 @@ void main() {
 
   group('空库（v8 新建）', () {
     test('同一文件库开两次：列数恒 21', () async {
-      final dir = Directory.systemTemp.createTempSync('actlog_b41_v8_fresh');
+      final dir = Directory.systemTemp.createTempSync('fluxlog_b41_v8_fresh');
       addTearDown(() => _deleteTempDir(dir));
-      final file = File('${dir.path}${Platform.pathSeparator}actlog.db');
+      final file = File('${dir.path}${Platform.pathSeparator}fluxlog.db');
 
       for (var i = 0; i < 2; i++) {
-        final db = openActLogDatabase(file);
+        final db = openFluxLogDatabase(file);
         await db.customSelect('SELECT 1').get();
         final signatures = await _signatures(db, 'habit');
         expect(signatures, hasLength(21), reason: '第 ${i + 1} 次打开后列数漂移');
@@ -223,11 +223,11 @@ class _HabitSnapshot {
 ///   3. `PRAGMA user_version = 7`；
 ///   4. 塞一行 v7 时代的老习惯。
 Future<File> _buildV7Fixture() async {
-  final dir = Directory.systemTemp.createTempSync('actlog_b41_v7');
+  final dir = Directory.systemTemp.createTempSync('fluxlog_b41_v7');
   addTearDown(() => _deleteTempDir(dir));
-  final file = File('${dir.path}${Platform.pathSeparator}actlog.db');
+  final file = File('${dir.path}${Platform.pathSeparator}fluxlog.db');
 
-  final creator = ActLogDatabase(NativeDatabase(file));
+  final creator = FluxLogDatabase(NativeDatabase(file));
   await creator.customSelect('SELECT 1').get();
   await creator.close();
 
@@ -304,7 +304,7 @@ String _rawTableSql(File file, String table) {
 
 /// 用**生产开库路径**打开一次并读快照（走迁移）。
 Future<_HabitSnapshot> _openAndSnapshot(File file) async {
-  final db = openActLogDatabase(file);
+  final db = openFluxLogDatabase(file);
   try {
     await db.customSelect('SELECT 1').get();
   } finally {
@@ -314,7 +314,7 @@ Future<_HabitSnapshot> _openAndSnapshot(File file) async {
 }
 
 /// drift 库里的列签名（名 | 类型 | 可空 | 默认值 | 主键）。
-Future<List<String>> _signatures(ActLogDatabase db, String table) async {
+Future<List<String>> _signatures(FluxLogDatabase db, String table) async {
   final rows = await db.customSelect('PRAGMA table_info("$table")').get();
   return rows
       .map(

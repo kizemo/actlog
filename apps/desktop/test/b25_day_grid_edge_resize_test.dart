@@ -30,13 +30,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/density_profile.dart';
-import 'package:actlog/src/widgets/timeline/day_grid.dart';
-import 'package:actlog/src/widgets/timeline/slot_layout.dart';
-import 'package:actlog/src/widgets/timeline/slot_state.dart';
-import 'package:actlog/src/widgets/timeline/timeline_store.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/widgets/timeline/day_grid.dart';
+import 'package:fluxlog/src/widgets/timeline/slot_layout.dart';
+import 'package:fluxlog/src/widgets/timeline/slot_state.dart';
+import 'package:fluxlog/src/widgets/timeline/timeline_store.dart';
 
 import 'l10n_harness.dart';
 
@@ -55,13 +55,13 @@ const int _kEndMinute = 10 * 60 + 30;
 final class _Harness {
   _Harness._(this.db, this.container, this.repos);
 
-  final ActLogDatabase db;
+  final FluxLogDatabase db;
   final ProviderContainer container;
-  final ActLogRepositories repos;
+  final FluxLogRepositories repos;
 
   static _Harness create() {
-    final db = openInMemoryActLogDatabase();
-    final repos = ActLogRepositories(db, deviceId: 'b25-edge-resize-test');
+    final db = openInMemoryFluxLogDatabase();
+    final repos = FluxLogRepositories(db, deviceId: 'b25-edge-resize-test');
     final container = ProviderContainer(
       overrides: <Override>[
         databaseProvider.overrideWithValue(db),
@@ -214,7 +214,7 @@ Future<PlanItemData> _rowOf(
 
 /// `reschedule` 落库次数（oplog 里该 plan_item 的行数）。
 ///
-/// `ActLogRepositories` 是 `final class`、字段 `late final`，无法子类化打桩，
+/// `FluxLogRepositories` 是 `final class`、字段 `late final`，无法子类化打桩，
 /// 因此用「写入副作用」当计数器：一次 upsert 一行 oplog（`task39` 先例）。
 Future<int> _oplogCountOf(
   WidgetTester tester,

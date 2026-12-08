@@ -10,7 +10,7 @@
 // 失败一律不冒泡，这一层同时钉住「hr_aumid≠0 / hr_reg≠0 也不抛」。
 import 'dart:io';
 
-import 'package:actlog/src/desktop_shell.dart';
+import 'package:fluxlog/src/desktop_shell.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -30,7 +30,7 @@ void main() {
         'hr_read': 0,
         'hr_reg': 0,
         'hr_aumid': 0,
-        'aumid': 'com.actlog.actlog',
+        'aumid': 'com.fluxlog.app',
         'readback_ok': true,
       };
 
@@ -44,7 +44,7 @@ void main() {
 
   setUp(() {
     calls.clear();
-    tmp = Directory.systemTemp.createTempSync('actlog_w1c3_');
+    tmp = Directory.systemTemp.createTempSync('fluxlog_w1c3_');
   });
 
   tearDown(() {
@@ -66,7 +66,7 @@ void main() {
     await applyTaskbarDisplayName(kAppTitle(), supportDir: tmp);
 
     final String log = logText();
-    expect(log, contains('taskbar.aumid ok hr_aumid=0 id=com.actlog.actlog'));
+    expect(log, contains('taskbar.aumid ok hr_aumid=0 id=com.fluxlog.app'));
     expect(log, contains('hr_reg=0'));
     expect(log, contains('hr_aumid=0'));
     expect(log, contains('readback_ok=true'));
@@ -94,7 +94,7 @@ void main() {
     );
 
     await expectLater(
-      applyTaskbarDisplayName('actlog', supportDir: tmp),
+      applyTaskbarDisplayName('fluxlog', supportDir: tmp),
       completes,
     );
     expect(logText(), contains('taskbar.aumid FAIL hr_aumid=-2147467259'));

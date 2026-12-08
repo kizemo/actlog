@@ -18,12 +18,12 @@
 // 本用例只挂矩阵本体（无 drift），仍沿用「不 settle」范式以防回流。
 // =============================================================================
 
-import 'package:actlog/src/data/goal_store.dart';
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/density_profile.dart';
-import 'package:actlog/src/widgets/goal_blueprint_matrix.dart';
-import 'package:actlog/src/widgets/goal_year_matrix.dart';
+import 'package:fluxlog/src/data/goal_store.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/widgets/goal_blueprint_matrix.dart';
+import 'package:fluxlog/src/widgets/goal_year_matrix.dart';
 import 'package:core_domain/core_domain.dart'
     show GoalHorizon, GoalKind, GoalStatus;
 import 'package:flutter/material.dart';

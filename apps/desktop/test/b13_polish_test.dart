@@ -19,16 +19,16 @@
 // 不看截图、不做字形断言 —— 桌面测试不预载字体，字形断言必然是假信号。
 // =============================================================================
 
-import 'package:actlog/src/data/goal_store.dart';
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/pages/goals_blueprint_page.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/theme/app_fonts.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/density_profile.dart';
-import 'package:actlog/src/widgets/goal_blueprint_matrix.dart';
-import 'package:actlog/src/widgets/goal_brand_panel.dart';
-import 'package:actlog/src/widgets/goal_year_matrix.dart';
+import 'package:fluxlog/src/data/goal_store.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/pages/goals_blueprint_page.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/theme/app_fonts.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/widgets/goal_blueprint_matrix.dart';
+import 'package:fluxlog/src/widgets/goal_brand_panel.dart';
+import 'package:fluxlog/src/widgets/goal_year_matrix.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart' hide Goal, GoalLink;
 import 'package:core_domain/core_domain.dart' show GoalHorizon, GoalKind;
@@ -75,7 +75,7 @@ void _expectAllEqual(Iterable<double> values, String reason) {
 /// 600 = 窄视口（< `_inlineBreakpoint` 720 ⇒ 纵向堆叠）。
 Future<void> _pumpPanel(
   WidgetTester tester, {
-  required ActLogRepositories repos,
+  required FluxLogRepositories repos,
   Size size = const Size(1200, 1600),
 }) async {
   tester.view.physicalSize = size;
@@ -158,7 +158,7 @@ void _noop(GoalRow _) {}
 /// 挂起人生蓝图页（真页面 + 真库；抄 `b12_matrix_tabs_date_test.dart:125-160`）。
 Future<void> _pumpPage(
   WidgetTester tester, {
-  required ActLogRepositories repos,
+  required FluxLogRepositories repos,
   String instance = 'b13-polish',
 }) async {
   tester.view.physicalSize = const Size(1400, 2600);
@@ -207,7 +207,7 @@ Future<void> _submit(WidgetTester tester) async {
 }
 
 /// 回读一条目标的起止（原生列名；毫秒口径 = 本地午夜）。
-Future<Map<String, int?>> _periodRow(ActLogDatabase db, String id) async {
+Future<Map<String, int?>> _periodRow(FluxLogDatabase db, String id) async {
   final List<QueryRow> rows = await db
       .customSelect(
         'SELECT period_start, period_end FROM goal WHERE id = \'$id\'',
@@ -221,13 +221,13 @@ Future<Map<String, int?>> _periodRow(ActLogDatabase db, String id) async {
 }
 
 void main() {
-  late ActLogDatabase db;
-  late ActLogRepositories repos;
+  late FluxLogDatabase db;
+  late FluxLogRepositories repos;
   late GoalStore store;
 
   setUp(() {
-    db = openInMemoryActLogDatabase();
-    repos = ActLogRepositories(db, deviceId: 'b13-polish-test');
+    db = openInMemoryFluxLogDatabase();
+    repos = FluxLogRepositories(db, deviceId: 'b13-polish-test');
     store = GoalStore(repos);
   });
 

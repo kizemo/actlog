@@ -2,8 +2,8 @@ import 'package:core_data/core_data.dart';
 import 'package:core_domain/core_domain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:actlog/src/theme/app_tokens.dart';
-import 'package:actlog/src/widgets/priority_chips.dart';
+import 'package:fluxlog/src/theme/app_tokens.dart';
+import 'package:fluxlog/src/widgets/priority_chips.dart';
 
 /// 旧绿：Task 3 换掉主题层后仍残留在象限色板里，本任务要求它不再上屏。
 const Color kOldGreen = Color(0xFF2E8B57);

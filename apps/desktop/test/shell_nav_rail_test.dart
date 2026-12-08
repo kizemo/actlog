@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/app_tokens.dart';
-import 'package:actlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/app_tokens.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
 
-import 'package:actlog/src/widgets/shell/nav_rail.dart';
+import 'package:fluxlog/src/widgets/shell/nav_rail.dart';
 
 /// 包一层最小宿主：只有真实高度，导航区的滚动视口才有界。
 Future<void> _pumpNav(
@@ -107,8 +107,8 @@ void main() {
         in <String>['01', '02', '03', '04', '05', '06', '07', '08', '09']) {
       expect(find.text(index), findsNothing, reason: '不应出现序号 $index');
     }
-    expect(find.text('知行日志'), findsOneWidget);
-    expect(find.text('actlog'), findsOneWidget);
+    expect(find.text('FluxLog'), findsOneWidget);
+    expect(find.text('fluxlog'), findsOneWidget);
     // Task 72 / D-72-a：左栏底部常驻的快捷键底注已删除，竖排也不再出现。
     expect(find.text('页面切换'), findsNothing);
   });
@@ -216,7 +216,7 @@ void main() {
 
     expect(tester.getSize(find.byType(NavRail)).width, 1200);
     expect(find.text('页面切换'), findsNothing);
-    expect(find.text('actlog'), findsNothing);
+    expect(find.text('fluxlog'), findsNothing);
     expect(find.text('日志'), findsOneWidget);
   });
 

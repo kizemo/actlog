@@ -6,7 +6,7 @@
 // 判重键 = `project_id` + `title` + `status='open'` + 未删除，**不含 `due_date`**。
 // 旧实现的键里塞了旧的 `due_date`，于是「待办被单独勾完成」或「日期被别处改过」
 // 时命中不到 ⇒ 再 INSERT 一条 ⇒ 同一条任务在右栏出现两条。真机活库
-// `D:\Program Files\actlog\userdata\actlog.db` 的项目 `filemanager开发` 里
+// `D:\Program Files\fluxlog\userdata\fluxlog.db` 的项目 `filemanager开发` 里
 // 里程碑 `第一部分` 就是 `done 2026-12-12` + `open 2026-11-28` 两条。
 //
 // 本文件钉六条：
@@ -20,7 +20,7 @@
 //   T6：只剩 done 行时取消排期 ⇒ 不新建 open、不把 done 行改活。
 //
 // 判据全是库里的真实行，不看 UI。
-import 'package:actlog/src/data/project_store.dart';
+import 'package:fluxlog/src/data/project_store.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart' hide Todo;
 import 'package:core_domain/core_domain.dart' show TodoStatus;
@@ -28,13 +28,13 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  late ActLogDatabase db;
-  late ActLogRepositories repos;
+  late FluxLogDatabase db;
+  late FluxLogRepositories repos;
   late ProjectStore store;
 
   setUp(() {
-    db = openInMemoryActLogDatabase();
-    repos = ActLogRepositories(db, deviceId: 'b24-reschedule-dedupe-test');
+    db = openInMemoryFluxLogDatabase();
+    repos = FluxLogRepositories(db, deviceId: 'b24-reschedule-dedupe-test');
     store = ProjectStore(repos);
   });
 

@@ -17,15 +17,15 @@
 // 「立刻学习」只切标签不定位 ⇒ 用例 3 红；两态同色 ⇒ 用例 4 红；
 // 首末不禁用 ⇒ 用例 5 红；悬停不露按钮 / 目录不可跳转 ⇒ 用例 6 红；
 // 标记已学不写库 ⇒ 用例 7 红；空态文案接错 ⇒ 用例 8、9 红。
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/pages/learning_page.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/density_profile.dart';
-import 'package:actlog/src/widgets/learning/learning_rail_panels.dart';
-import 'package:actlog/src/widgets/learning/learning_study_body.dart';
-import 'package:actlog/src/widgets/learning/learning_study_body_markdown.dart';
-import 'package:actlog/src/widgets/shell/tool_rail.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/pages/learning_page.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/widgets/learning/learning_rail_panels.dart';
+import 'package:fluxlog/src/widgets/learning/learning_study_body.dart';
+import 'package:fluxlog/src/widgets/learning/learning_study_body_markdown.dart';
+import 'package:fluxlog/src/widgets/shell/tool_rail.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart';
 import 'package:core_domain/core_domain.dart';
@@ -65,13 +65,13 @@ Future<LearningStudyBodyResult> _stubBodyLoader(
 final class _Harness {
   _Harness._(this.db, this.repos, this.container);
 
-  final ActLogDatabase db;
-  final ActLogRepositories repos;
+  final FluxLogDatabase db;
+  final FluxLogRepositories repos;
   final ProviderContainer container;
 
   static _Harness create() {
-    final ActLogDatabase db = openInMemoryActLogDatabase();
-    final ActLogRepositories repos = ActLogRepositories(
+    final FluxLogDatabase db = openInMemoryFluxLogDatabase();
+    final FluxLogRepositories repos = FluxLogRepositories(
       db,
       deviceId: 'b35-learning-study-test',
     );
@@ -151,11 +151,11 @@ Future<void> _pumpApp(WidgetTester tester, _Harness harness) async {
 /// 种子分类 / 资料 + 四节分节 + 一条工作计划；[doneCount] 指定前 N 节已学。
 Future<String> _seedPlan(_Harness harness, {int doneCount = 0}) async {
   await seedLearningModule(harness.db);
-  // B43 起种子自带一条生效计划（`learningSeedActlogPlanId`，随包资料 5 节），
+  // B43 起种子自带一条生效计划（`learningSeedFluxLogPlanId`，随包资料 5 节），
   // 会抢在 `learning_study_view.dart:193` 的 `plans.first` 前面 ⇒ 夹具先把它
   // 置为 done，保证断言对象就是 `_materialId` 这条计划（不删任何数据）。
   await harness.repos.learning.setPlanStatus(
-    learningSeedActlogPlanId,
+    learningSeedFluxLogPlanId,
     LearningPlanStatus.done,
   );
   await harness.repos.learning.replaceSections(_materialId, _drafts);
@@ -517,7 +517,7 @@ void main() {
         await seedLearningModule(harness.db);
         // 「无生效中计划」的前提：B43 种子自带一条 ⇒ 先收尾（不删）。
         await harness.repos.learning.setPlanStatus(
-          learningSeedActlogPlanId,
+          learningSeedFluxLogPlanId,
           LearningPlanStatus.done,
         );
         await harness.repos.learning.replaceSections(_materialId, _drafts);
@@ -573,7 +573,7 @@ void main() {
         // 同理：种子计划先收尾，否则 `plans.first` 是随包资料（有 5 节），
         // 看到的就不是本用例新建的「无分节」计划。
         await harness.repos.learning.setPlanStatus(
-          learningSeedActlogPlanId,
+          learningSeedFluxLogPlanId,
           LearningPlanStatus.done,
         );
         final LearningMaterialData seeded =

@@ -3,8 +3,8 @@ import 'dart:io';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:actlog/src/theme/app_tokens.dart';
-import 'package:actlog/src/widgets/shell/app_top_bar.dart';
+import 'package:fluxlog/src/theme/app_tokens.dart';
+import 'package:fluxlog/src/widgets/shell/app_top_bar.dart';
 
 /// 挂一个只含顶栏的最小宿主。
 ///
@@ -60,10 +60,10 @@ void main() {
   testWidgets('顶栏高 32、底色是纸色、渲染三钮且**无**英文品牌字', (WidgetTester tester) async {
     await _pumpTopBar(tester);
 
-    // 英文 `actlog` 已从顶栏移除（中文名「知行日志」在左导航品牌块里，
+    // 英文 `fluxlog` 已从顶栏移除（中文名「FluxLog」在左导航品牌块里，
     // 那是 `nav_rail.dart` 的另一棵树，不在本文件断言范围内）。
-    expect(find.text('actlog'), findsNothing);
-    expect(find.text('actlog').evaluate().length, 0);
+    expect(find.text('fluxlog'), findsNothing);
+    expect(find.text('fluxlog').evaluate().length, 0);
     expect(find.byKey(AppTopBar.minimizeButtonKey), findsOneWidget);
     expect(find.byKey(AppTopBar.maximizeButtonKey), findsOneWidget);
     expect(find.byKey(AppTopBar.closeButtonKey), findsOneWidget);
@@ -211,7 +211,7 @@ void main() {
     expect(text.contains(oldPainter), isFalse);
     expect(text.contains('brand_mark.png'), isTrue);
 
-    // 品牌字常量与那行 `Text('actlog')` 已删（同样拼接，避免判据被本用例污染）。
+    // 品牌字常量与那行 `Text('fluxlog')` 已删（同样拼接，避免判据被本用例污染）。
     expect(text.contains('_brand' 'Style'), isFalse);
     expect(text.contains("Text('act" "log')"), isFalse);
     // 品牌字连带删掉后 `app_fonts.dart` 不该再被这个文件引用（否则 analyze 报 unused import）。

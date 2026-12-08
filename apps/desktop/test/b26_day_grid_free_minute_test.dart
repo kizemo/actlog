@@ -20,13 +20,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/density_profile.dart';
-import 'package:actlog/src/widgets/timeline/day_grid.dart';
-import 'package:actlog/src/widgets/timeline/slot_layout.dart';
-import 'package:actlog/src/widgets/timeline/slot_state.dart';
-import 'package:actlog/src/widgets/timeline/timeline_store.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/widgets/timeline/day_grid.dart';
+import 'package:fluxlog/src/widgets/timeline/slot_layout.dart';
+import 'package:fluxlog/src/widgets/timeline/slot_state.dart';
+import 'package:fluxlog/src/widgets/timeline/timeline_store.dart';
 
 import 'l10n_harness.dart';
 
@@ -46,13 +46,13 @@ double _yOf(int minute) => minute / 60 * _hourHeight;
 final class _Harness {
   _Harness._(this.db, this.container, this.repos);
 
-  final ActLogDatabase db;
+  final FluxLogDatabase db;
   final ProviderContainer container;
-  final ActLogRepositories repos;
+  final FluxLogRepositories repos;
 
   static _Harness create({DayWindow? window}) {
-    final ActLogDatabase db = openInMemoryActLogDatabase();
-    final ActLogRepositories repos = ActLogRepositories(
+    final FluxLogDatabase db = openInMemoryFluxLogDatabase();
+    final FluxLogRepositories repos = FluxLogRepositories(
       db,
       deviceId: 'b26-free-minute',
     );

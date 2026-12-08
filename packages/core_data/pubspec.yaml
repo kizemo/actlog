@@ -1,5 +1,5 @@
 name: core_data
-description: ActLog 仓储层与 P1 业务规则（纯 Dart，不依赖 Flutter）。
+description: FluxLog 仓储层与 P1 业务规则（纯 Dart，不依赖 Flutter）。
 publish_to: none
 version: 0.1.0
 resolution: workspace

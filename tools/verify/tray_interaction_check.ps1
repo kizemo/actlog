@@ -8,7 +8,7 @@
 # Flow:
 #   1. start the app, wait for "tray ready" in the startup log
 #   2. open the notification-area overflow flyout (the chevron is a UIA button)
-#   3. find the actlog icon in the flyout by its tooltip
+#   3. find the FluxLog icon in the flyout by its tooltip
 #   4. LEFT click it   -> the window must hide
 #   5. RIGHT click it  -> the context menu (#32768) must appear with
 #                         "show window" / "hide to tray" / "quit"
@@ -26,7 +26,7 @@ param(
     # D6 (Task 47 W1b): the report used to land in the planning folder
     # (.superpowers). Callers pass the evidence directory instead; the old
     # location stays the default so existing invocations keep working.
-    [string]$ReportDir = 'F:\soft\00selfmade\practilog\.superpowers'
+    [string]$ReportDir = (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) '.superpowers')
 )
 
 $ErrorActionPreference = 'Stop'
@@ -34,9 +34,9 @@ $ErrorActionPreference = 'Stop'
 $Report = Join-Path $ReportDir 'tray_interaction_report.txt'
 . (Join-Path $PSScriptRoot 'data_location.ps1')   # new userdata first, legacy %APPDATA% fallback
 if ([string]::IsNullOrWhiteSpace($ExePath)) {
-    $ExePath = Resolve-ActLogExePath
+    $ExePath = Resolve-FluxLogExePath
 }
-$LogFile = Resolve-ActLogLogFile -FileName 'actlog_startup.log' -ExePath $ExePath
+$LogFile = Resolve-FluxLogLogFile -FileName 'actlog_startup.log' -ExePath $ExePath
 New-Item -ItemType Directory -Force -Path $ReportDir | Out-Null
 
 $lines = New-Object System.Collections.Generic.List[string]
@@ -61,16 +61,16 @@ $TIP = [string]([char]0x77E5) + [char]0x884C + [char]0x65E5 + [char]0x5FD7      
 # "hide" constant even used a wrong code point, U+76D5 instead of U+76D8), so
 # an English run could never pass. The labels now come from the shared layer
 # and follow -Language. The chevron regex already covers both languages.
-$EXPECTED_LABELS = @(Get-ActLogExpectedTrayMenuLabels -Language $Language)
+$EXPECTED_LABELS = @(Get-FluxLogExpectedTrayMenuLabels -Language $Language)
 if ($EXPECTED_LABELS.Count -eq 0) {
     Write-Host "WARN unknown -Language '$Language': falling back to the 'zh' labels"
-    $EXPECTED_LABELS = @(Get-ActLogExpectedTrayMenuLabels -Language 'zh')
+    $EXPECTED_LABELS = @(Get-FluxLogExpectedTrayMenuLabels -Language 'zh')
 }
 $LABEL_SHOW = [string]$EXPECTED_LABELS[0]
 $LABEL_HIDE = [string]$EXPECTED_LABELS[1]
 $LABEL_QUIT = [string]$EXPECTED_LABELS[2]
 $CHEVRON_RE = '(\u663E\u793A\u9690\u85CF)|(hidden)|(\u5D4C\u85CF)'
-$TITLE_RE = Get-ActLogTitleRegex
+$TITLE_RE = Get-FluxLogTitleRegex
 Say "tray_menu_language = $Language"
 Say "tray_menu_labels_expected = '$LABEL_SHOW' / '$LABEL_HIDE' / '$LABEL_QUIT'"
 
@@ -179,9 +179,9 @@ function Find-TrayIcon([string]$name, [IntPtr]$appWin) {
             foreach ($k in $kids) {
                 $n = $k.Current.Name
                 if (-not $n) { continue }
-                # Accepted tooltip spellings: Chinese product title / actlog /
-                # legacy practilog (see Get-ActLogTitleCandidates).
-                if (-not (Test-ActLogTitle $n)) { continue }
+                # Accepted tooltip spellings: FluxLog / legacy actlog /
+                # legacy practilog (see Get-FluxLogTitleCandidates).
+                if (-not (Test-FluxLogTitle $n)) { continue }
                 $aid = $k.Current.AutomationId
                 $rc = $k.Current.BoundingRectangle
                 $l = [double]$rc.X; $ty = [double]$rc.Y
@@ -282,7 +282,7 @@ if (-not (Test-Path $ExePath)) {
 
 # ---- 1. deterministic start ----
 try {
-    Get-Process -Name (Get-ActLogProcessNames) -ErrorAction SilentlyContinue | Stop-Process -Force
+    Get-Process -Name (Get-FluxLogProcessNames) -ErrorAction SilentlyContinue | Stop-Process -Force
     Start-Sleep -Milliseconds 900
 } catch {
     Say "cleanup WARN: $_"
@@ -375,7 +375,7 @@ if ($null -eq $iconEl) {
             }
         } catch { }
     }
-    Say "VERDICT = FAIL (the actlog icon was not found in the notification area)"
+    Say "VERDICT = FAIL (the FluxLog icon was not found in the notification area)"
     $lines | Set-Content -Path $Report -Encoding UTF8
     return
 }

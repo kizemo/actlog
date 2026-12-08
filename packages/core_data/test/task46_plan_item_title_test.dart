@@ -28,12 +28,12 @@ const String _device = 'dev-title-test';
 final String _today = today();
 
 void main() {
-  late ActLogDatabase db;
-  late ActLogRepositories repos;
+  late FluxLogDatabase db;
+  late FluxLogRepositories repos;
 
   setUp(() {
-    db = openInMemoryActLogDatabase();
-    repos = ActLogRepositories(db, deviceId: _device);
+    db = openInMemoryFluxLogDatabase();
+    repos = FluxLogRepositories(db, deviceId: _device);
   });
 
   tearDown(() async {

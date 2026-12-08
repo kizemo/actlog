@@ -1,4 +1,4 @@
-# --- actlog: release exe smoke test (real machine) --------------------------
+# --- FluxLog: release exe smoke test (real machine) --------------------------
 #
 # ASCII-only on purpose (this repo keeps tools/*.ps1 ASCII + UTF-8 no BOM).
 #
@@ -17,7 +17,7 @@
 #
 # Usage:
 #   pwsh -File tools/verify/exe_smoke.ps1
-#   pwsh -File tools/verify/exe_smoke.ps1 -ExePath <path to actlog.exe>
+#   pwsh -File tools/verify/exe_smoke.ps1 -ExePath <path to fluxlog.exe>
 #   pwsh -File tools/verify/exe_smoke.ps1 -Language zh
 #
 # Exit code:
@@ -49,12 +49,12 @@ param(
 $ErrorActionPreference = 'Stop'
 
 # The data dir is not hard-coded here any more: it moved to <exe dir>\userdata
-# and %APPDATA%\com.actlog\actlog is only a legacy fallback. All the
+# and %APPDATA%\com.fluxlog.app\fluxlog is only a legacy fallback. All the
 # resolution lives in data_location.ps1, dot-sourced from this script's folder.
 . (Join-Path $PSScriptRoot 'data_location.ps1')
 
 if ([string]::IsNullOrWhiteSpace($ExePath)) {
-    $ExePath = Resolve-ActLogExePath
+    $ExePath = Resolve-FluxLogExePath
 }
 if (-not [System.IO.File]::Exists($ExePath)) {
     Write-Host "[FAIL] exe not found: $ExePath"
@@ -64,7 +64,7 @@ if (-not [System.IO.File]::Exists($ExePath)) {
 Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
-public static class ActLogWin32 {
+public static class FluxLogWin32 {
     [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     public static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
     [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
@@ -171,11 +171,11 @@ Write-Host "[INFO] exe: $ExePath"
 
 # Expected title for the requested language. Empty -Language keeps the old
 # behaviour (any known spelling), which is what a human run without arguments
-# gets. Get-ActLogExpectedTitle / Test-ActLogTitleStrict live in
+# gets. Get-FluxLogExpectedTitle / Test-FluxLogTitleStrict live in
 # data_location.ps1 and use exact matching only - no regex fallback.
 $expectedTitle = ''
 if (-not [string]::IsNullOrWhiteSpace($Language)) {
-    $expectedTitle = Get-ActLogExpectedTitle -Language $Language
+    $expectedTitle = Get-FluxLogExpectedTitle -Language $Language
     if ([string]::IsNullOrEmpty($expectedTitle)) {
         Write-Host "[WARN] unknown -Language '$Language'; falling back to the exact-candidate match"
     }
@@ -184,14 +184,14 @@ Write-Host "[INFO] language = '$Language' expected_title = '$expectedTitle'"
 
 # Capture the self-test report state BEFORE the launch: a normal start must
 # not touch it (default startup runs no self-test at all).
-$reportPath = Resolve-ActLogLogFile -FileName 'actlog_selftest.log' -ExePath $ExePath
+$reportPath = Resolve-FluxLogLogFile -FileName 'fluxlog_selftest.log' -ExePath $ExePath
 $reportBefore = if (Test-Path $reportPath) { (Get-Item $reportPath).LastWriteTimeUtc } else { [datetime]::MinValue }
 Write-Host "[INFO] selftest report timestamp before launch: $reportBefore"
 
-$startupLog = Resolve-ActLogLogFile -FileName 'actlog_startup.log' -ExePath $ExePath
+$startupLog = Resolve-FluxLogLogFile -FileName 'fluxlog_startup.log' -ExePath $ExePath
 $startupLogBefore = if (Test-Path $startupLog) { (Get-Item $startupLog).Length } else { 0 }
 
-$dataDir = Resolve-ActLogDataDir -ExePath $ExePath
+$dataDir = Resolve-FluxLogDataDir -ExePath $ExePath
 Write-Host "[INFO] data dir: $($dataDir.Kind) -> $($dataDir.Path)"
 
 $proc = Start-Process -FilePath $ExePath -PassThru
@@ -206,7 +206,7 @@ try {
     $deadline = (Get-Date).AddSeconds($StartupWaitSec)
     while ((Get-Date) -lt $deadline) {
         if ($proc.HasExited) { break }
-        $h = [ActLogWin32]::FindTitledWindow([uint32]$proc.Id)
+        $h = [FluxLogWin32]::FindTitledWindow([uint32]$proc.Id)
         if ($h -ne [IntPtr]::Zero) {
             $handle = $h
             break
@@ -218,7 +218,7 @@ try {
     # window, fall back to the old area-only search so the report still names a
     # handle rather than reporting "none".
     if (($handle -eq [IntPtr]::Zero) -and (-not $proc.HasExited)) {
-        $handle = [ActLogWin32]::FindMainWindow([uint32]$proc.Id)
+        $handle = [FluxLogWin32]::FindMainWindow([uint32]$proc.Id)
         if ($handle -ne [IntPtr]::Zero) {
             Write-Host "[WARN] no titled top-level window within ${StartupWaitSec}s; fell back to the largest visible window"
         }
@@ -241,25 +241,25 @@ try {
     }
     if ($handle -ne [IntPtr]::Zero) {
         $sb = New-Object System.Text.StringBuilder 512
-        [void][ActLogWin32]::GetWindowTextW($handle, $sb, 512)
+        [void][FluxLogWin32]::GetWindowTextW($handle, $sb, 512)
         $title = $sb.ToString()
         $cb = New-Object System.Text.StringBuilder 256
-        [void][ActLogWin32]::GetClassNameW($handle, $cb, 256)
+        [void][FluxLogWin32]::GetClassNameW($handle, $cb, 256)
         $winClass = $cb.ToString()
     } elseif (-not $SimulateNoWindow) {
         # No *visible* window: dump what the process does own, then try the
         # no-visibility search so a device defect can be told from a product
         # defect instead of being reported as an empty-title product FAIL.
         Write-Host "[WARN] no visible top-level window found for pid=$($proc.Id); windows seen:"
-        Write-Host ([ActLogWin32]::DumpWindows([uint32]$proc.Id))
-        $any = [ActLogWin32]::FindAnyWindow([uint32]$proc.Id)
+        Write-Host ([FluxLogWin32]::DumpWindows([uint32]$proc.Id))
+        $any = [FluxLogWin32]::FindAnyWindow([uint32]$proc.Id)
         if ($any -ne [IntPtr]::Zero) {
             $invisibleFallback = $true
             $sb = New-Object System.Text.StringBuilder 512
-            [void][ActLogWin32]::GetWindowTextW($any, $sb, 512)
+            [void][FluxLogWin32]::GetWindowTextW($any, $sb, 512)
             $title = $sb.ToString()
             $cb = New-Object System.Text.StringBuilder 256
-            [void][ActLogWin32]::GetClassNameW($any, $cb, 256)
+            [void][FluxLogWin32]::GetClassNameW($any, $cb, 256)
             $winClass = $cb.ToString()
             Write-Host "[INFO] fallback to a non-visible top-level window hwnd=$any (judgement will be marked as such)"
         }
@@ -278,8 +278,8 @@ try {
         $label = if ($expectedTitle -ne '') { $expectedTitle } else { 'any known app title spelling' }
         $TestTitle = {
             param([string]$t)
-            if ($expectedTitle -ne '') { return (Test-ActLogTitleStrict -Text $t -Language $Language) }
-            return (Test-ActLogTitleStrict -Text $t)
+            if ($expectedTitle -ne '') { return (Test-FluxLogTitleStrict -Text $t -Language $Language) }
+            return (Test-FluxLogTitleStrict -Text $t)
         }
         $titleOk = (& $TestTitle $title)
         $settleMs = 0
@@ -308,7 +308,7 @@ try {
                 Start-Sleep -Milliseconds $TitleSampleMs
                 $samples++
                 $sb2 = New-Object System.Text.StringBuilder 512
-                [void][ActLogWin32]::GetWindowTextW($handle, $sb2, 512)
+                [void][FluxLogWin32]::GetWindowTextW($handle, $sb2, 512)
                 $now = $sb2.ToString()
                 $el = [int]$sw.ElapsedMilliseconds
                 if ($now -ne $lastText) {
@@ -357,12 +357,12 @@ try {
     Start-Sleep -Seconds $PreCloseWaitSec
     $proc.Refresh()
     Assert-True (-not $proc.HasExited) "app is still alive after the startup settle time"
-    $visibleBefore = [ActLogWin32]::IsWindowVisible($handle)
-    [void][ActLogWin32]::PostMessage($handle, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)  # WM_CLOSE
+    $visibleBefore = [FluxLogWin32]::IsWindowVisible($handle)
+    [void][FluxLogWin32]::PostMessage($handle, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)  # WM_CLOSE
     Start-Sleep -Seconds $CloseWaitSec
     $proc.Refresh()
     $stillAlive = -not $proc.HasExited
-    $visibleAfter = if ($handle -ne [IntPtr]::Zero) { [ActLogWin32]::IsWindowVisible($handle) } else { $false }
+    $visibleAfter = if ($handle -ne [IntPtr]::Zero) { [FluxLogWin32]::IsWindowVisible($handle) } else { $false }
     Write-Host "[INFO] visible before close=$visibleBefore, after close=$visibleAfter, alive=$stillAlive"
     Assert-True $stillAlive "app survives the window close (hidden to tray instead of quitting)"
     Assert-True (-not $visibleAfter) "window is hidden after close"

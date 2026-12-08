@@ -12,8 +12,8 @@
 // 这个文件整片变红。
 // =============================================================================
 
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/widgets/goals/goal_category.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/widgets/goals/goal_category.dart';
 import 'package:core_domain/core_domain.dart';
 import 'package:flutter_test/flutter_test.dart';
 

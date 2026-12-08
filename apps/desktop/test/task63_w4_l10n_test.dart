@@ -20,8 +20,8 @@
 // 闭环环补两个 widget 级用例：它是本波唯一能不依赖 DB / Provider 直接 pump
 //   的组件（`LoopProgressRing(l10n: ...)`），用来证明「getter 真的接到了
 //   画面上」，而不只是取值正确。
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/widgets/loop_progress_ring.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/widgets/loop_progress_ring.dart';
 import 'package:core_data/core_data.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

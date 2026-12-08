@@ -2,7 +2,7 @@
 # Creates a Desktop + Start Menu shortcut and launches the app.
 # ASCII only: the Chinese shortcut description is built from char codes.
 #
-# Called with the working directory = the extraction folder (actlog.exe sits next to this file).
+# Called with the working directory = the extraction folder (fluxlog.exe sits next to this file).
 #   -NoShortcut : verification mode, do not touch the user's Desktop / Start Menu
 #   -NoLaunch   : do not start the app
 
@@ -14,26 +14,26 @@ param(
 
 $ErrorActionPreference = 'Stop'
 if (-not $AppDir) { $AppDir = $PSScriptRoot }
-$exe = Join-Path $AppDir 'actlog.exe'
-# kAppTitle = zhi-xing-ri-zhi (U+77E5 U+884C U+65E5 U+5FD7)
-$name = [string]([char]0x77E5) + [char]0x884C + [char]0x65E5 + [char]0x5FD7
-# Shortcut file name: the product was renamed PractiLog -> actlog, so the
-# shortcut the user sees on the Desktop / Start Menu is "actlog".
-$brand = 'actlog'
+$exe = Join-Path $AppDir 'fluxlog.exe'
+# kAppTitle = FluxLog (the product name after the actlog -> FluxLog rename)
+$name = 'FluxLog'
+# Shortcut file name: the product was renamed PractiLog -> actlog -> FluxLog, so the
+# shortcut the user sees on the Desktop / Start Menu is "FluxLog".
+$brand = 'FluxLog'
 $ico = Join-Path $AppDir 'app_icon.ico'
 if (-not (Test-Path $ico)) {
     $cand = Join-Path $AppDir 'data\flutter_assets\assets\icon.png'
     $ico = ''   # PNG cannot be a .lnk icon source; fall back to the exe itself
 }
-$report = Join-Path $env:TEMP 'actlog_install_post.txt'
+$report = Join-Path $env:TEMP 'fluxlog_install_post.txt'
 $out = @()
 $out += "appdir   = $AppDir"
 $out += "exe      = $exe  exists=$(Test-Path $exe)"
 
 if (-not (Test-Path $exe)) {
-    $out += 'VERDICT = FAIL (actlog.exe missing next to install_post.ps1)'
+    $out += 'VERDICT = FAIL (fluxlog.exe missing next to install_post.ps1)'
     $out | Set-Content -Path $report -Encoding UTF8
-    throw "actlog.exe not found in $AppDir"
+    throw "fluxlog.exe not found in $AppDir"
 }
 
 if (-not $NoShortcut) {
@@ -45,7 +45,7 @@ if (-not $NoShortcut) {
     $l1.Description = $name; $l1.Save()
     $out += "desktop-shortcut = $(Join-Path $desk "$brand.lnk") exists=$(Test-Path (Join-Path $desk "$brand.lnk"))"
 
-    $sm = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\actlog'
+    $sm = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\fluxlog'
     New-Item -ItemType Directory -Force -Path $sm | Out-Null
     $l2 = $sh.CreateShortcut((Join-Path $sm "$brand.lnk"))
     $l2.TargetPath = $exe; $l2.WorkingDirectory = $AppDir; $l2.IconLocation = $iconLoc
@@ -59,7 +59,7 @@ if (-not $NoShortcut) {
 if (-not $NoLaunch) {
     Start-Process -FilePath $exe -WorkingDirectory $AppDir | Out-Null
     Start-Sleep -Seconds 2
-    $p = Get-Process actlog -ErrorAction SilentlyContinue
+    $p = Get-Process fluxlog -ErrorAction SilentlyContinue
     $out += "launched = pid $(if ($p) { ($p | Select-Object -First 1).Id } else { 'NONE' })"
 } else {
     $out += 'launch = SKIPPED (-NoLaunch)'

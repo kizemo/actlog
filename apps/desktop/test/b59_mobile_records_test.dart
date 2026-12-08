@@ -12,14 +12,14 @@
 // 判别性：把窗口天数改回 7 ⇒ 用例「30 天窗口」红；搜索改成区分大小写 ⇒ 红；
 // chip 过滤写错状态 ⇒ 红；两个空态共用一句文案 ⇒ 红；保存只 setState 不写库 ⇒ 红；
 // 空标题也写库 ⇒ 红；删除不弹确认直接删 ⇒ 「取消不写库」红。
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/l10n/l10n_scope.dart';
-import 'package:actlog/src/mobile/mobile_data.dart';
-import 'package:actlog/src/mobile/mobile_home.dart';
-import 'package:actlog/src/mobile/mobile_strings.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/l10n/l10n_scope.dart';
+import 'package:fluxlog/src/mobile/mobile_data.dart';
+import 'package:fluxlog/src/mobile/mobile_home.dart';
+import 'package:fluxlog/src/mobile/mobile_strings.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart';
 import 'package:core_domain/core_domain.dart';
@@ -39,13 +39,13 @@ const String _windowOutside = '2026-11-05';
 class _Harness {
   _Harness(this.db, this.repos, this.container);
 
-  final ActLogDatabase db;
-  final ActLogRepositories repos;
+  final FluxLogDatabase db;
+  final FluxLogRepositories repos;
   final ProviderContainer container;
 
   static _Harness create() {
-    final ActLogDatabase db = openInMemoryActLogDatabase();
-    final ActLogRepositories repos = ActLogRepositories(
+    final FluxLogDatabase db = openInMemoryFluxLogDatabase();
+    final FluxLogRepositories repos = FluxLogRepositories(
       db,
       deviceId: 'b59-mobile-records-test',
     );
@@ -166,9 +166,9 @@ void main() {
 
   group('记录页筛选口径（纯函数）', () {
     test('filterMobileRecords：空查询不过滤、trim、大小写不敏感、状态可叠加', () async {
-      final ActLogDatabase db = openInMemoryActLogDatabase();
+      final FluxLogDatabase db = openInMemoryFluxLogDatabase();
       addTearDown(db.close);
-      final ActLogRepositories repos = ActLogRepositories(
+      final FluxLogRepositories repos = FluxLogRepositories(
         db,
         deviceId: 'b59-filter-test',
       );

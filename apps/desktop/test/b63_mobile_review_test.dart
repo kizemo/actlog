@@ -24,14 +24,14 @@
 //  * 写库时把没填的段清空 ⇒ 用例 6 红；
 //  * 写死高度（不滚）⇒ 用例 7 红；
 //  * `dispose()` 不冲一次 ⇒ 用例 8 红。
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/l10n/l10n_scope.dart';
-import 'package:actlog/src/mobile/mobile_data.dart';
-import 'package:actlog/src/mobile/mobile_more_tab.dart';
-import 'package:actlog/src/mobile/mobile_strings.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/l10n/l10n_scope.dart';
+import 'package:fluxlog/src/mobile/mobile_data.dart';
+import 'package:fluxlog/src/mobile/mobile_more_tab.dart';
+import 'package:fluxlog/src/mobile/mobile_strings.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart' hide Todo;
 import 'package:core_domain/core_domain.dart';
@@ -48,13 +48,13 @@ const String _yesterday = '2026-12-06';
 class _Harness {
   _Harness(this.db, this.repos, this.container);
 
-  final ActLogDatabase db;
-  final ActLogRepositories repos;
+  final FluxLogDatabase db;
+  final FluxLogRepositories repos;
   final ProviderContainer container;
 
   static _Harness create() {
-    final ActLogDatabase db = openInMemoryActLogDatabase();
-    final ActLogRepositories repos = ActLogRepositories(
+    final FluxLogDatabase db = openInMemoryFluxLogDatabase();
+    final FluxLogRepositories repos = FluxLogRepositories(
       db,
       deviceId: 'b63-w5-review-test',
     );
@@ -404,9 +404,9 @@ void main() {
   });
 
   test('计划行映射保号：象限与 ABC 原样带过', () async {
-    final ActLogDatabase db = openInMemoryActLogDatabase();
+    final FluxLogDatabase db = openInMemoryFluxLogDatabase();
     addTearDown(db.close);
-    final ActLogRepositories repos = ActLogRepositories(
+    final FluxLogRepositories repos = FluxLogRepositories(
       db,
       deviceId: 'b63-w5-map-test',
     );

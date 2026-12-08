@@ -9,7 +9,7 @@
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'data_location.ps1')
-$ExePath = Resolve-ActLogExePath
+$ExePath = Resolve-FluxLogExePath
 $out = New-Object System.Collections.Generic.List[string]
 function Say([string]$s) { $script:out.Add($s); Write-Output $s }
 
@@ -44,8 +44,8 @@ function Get-Pid([IntPtr]$h) {
     return [int]$p
 }
 
-$proc = Get-Process -Name (Get-ActLogProcessNames) -ErrorAction SilentlyContinue | Select-Object -First 1
-if (-not $proc) { Say 'actlog is not running'; exit 1 }
+$proc = Get-Process -Name (Get-FluxLogProcessNames) -ErrorAction SilentlyContinue | Select-Object -First 1
+if (-not $proc) { Say 'FluxLog is not running'; exit 1 }
 Say "pid = $($proc.Id)"
 
 Say '--- 1. EnumThreadWindows over every thread of the process ---'
@@ -91,6 +91,7 @@ $cb2 = [TW.Win32+EnumProc] {
 Say "  top-level count = $($tops.Count)"
 foreach ($t in $tops) { Say "    hwnd=$t class='$(Get-Class $t)' title='$(Get-Title $t)'" }
 
-$rep = 'F:\soft\00selfmade\practilog\.superpowers\dump_host_window.txt'
+$verifyRepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+$rep = Join-Path $verifyRepoRoot '.superpowers\dump_host_window.txt'
 $out | Set-Content -Path $rep -Encoding UTF8
 Say "report = $rep"

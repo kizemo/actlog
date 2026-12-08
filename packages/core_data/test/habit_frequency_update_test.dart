@@ -22,12 +22,12 @@ const String _device = 'dev-habit-frequency';
 const String _date = '2026-11-09';
 
 void main() {
-  late ActLogDatabase db;
-  late ActLogRepositories repos;
+  late FluxLogDatabase db;
+  late FluxLogRepositories repos;
 
   setUp(() {
-    db = openInMemoryActLogDatabase();
-    repos = ActLogRepositories(db, deviceId: _device);
+    db = openInMemoryFluxLogDatabase();
+    repos = FluxLogRepositories(db, deviceId: _device);
   });
 
   tearDown(() async {

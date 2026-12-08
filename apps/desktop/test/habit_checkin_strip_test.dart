@@ -7,9 +7,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 // `Override` 只在 misc.dart 导出（3.5.0 起 flutter_riverpod.dart 不再带它）。
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/providers_p1.dart';
-import 'package:actlog/src/widgets/habit_checkin_strip.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/providers_p1.dart';
+import 'package:fluxlog/src/widgets/habit_checkin_strip.dart';
 
 const String _today = '2026-11-09';
 /// 比今天早一天。用来验证「切日跟随」时**不能**取未来日：
@@ -20,8 +20,8 @@ const String _yesterday = '2026-11-08';
 final class _Harness {
   _Harness._(this.db, this.repos, this.container);
 
-  final ActLogDatabase db;
-  final ActLogRepositories repos;
+  final FluxLogDatabase db;
+  final FluxLogRepositories repos;
   final ProviderContainer container;
 
   /// 建夹具；`extra` 用来把 provider 钉成 loading 等特定状态。
@@ -29,8 +29,8 @@ final class _Harness {
   /// `selectedDateProvider` 是 StateProvider，用 `overrideWith` 定初值，
   /// 用例内再改 state 即可切日（写法同 `date_bar_test.dart` / `selected_date_test.dart`）。
   static _Harness create({List<Override> extra = const <Override>[]}) {
-    final db = openInMemoryActLogDatabase();
-    final repos = ActLogRepositories(db, deviceId: 'strip-test');
+    final db = openInMemoryFluxLogDatabase();
+    final repos = FluxLogRepositories(db, deviceId: 'strip-test');
     final container = ProviderContainer(
       overrides: <Override>[
         databaseProvider.overrideWithValue(db),

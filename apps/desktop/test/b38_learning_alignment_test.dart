@@ -18,12 +18,12 @@
 // ⇒ 默认全量计数稳定在 1301 + 9。
 import 'dart:io';
 
-import 'package:actlog/src/app_version.dart';
-import 'package:actlog/src/theme/app_fonts.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/app_tokens.dart';
-import 'package:actlog/src/theme/density_profile.dart';
-import 'package:actlog/src/widgets/learning/learning_study_body_markdown.dart';
+import 'package:fluxlog/src/app_version.dart';
+import 'package:fluxlog/src/theme/app_fonts.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/app_tokens.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/widgets/learning/learning_study_body_markdown.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -133,7 +133,7 @@ final bool _manuscriptProbe =
 
 /// 本机真实讲义路径（只有本机能命中，故不进默认跑）。
 const String _manuscriptPath =
-    r'D:\Program Files\actlog\userdata\downloads\语言\100小词走天下·学习文档.md';
+    r'D:\Program Files\fluxlog\userdata\downloads\语言\100小词走天下·学习文档.md';
 
 ThemeData _theme() => AppTheme.light(DensityProfile.comfortable);
 

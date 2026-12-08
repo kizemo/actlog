@@ -6,10 +6,14 @@
 //
 // 用法：node tools/codemod/fix_domain_lint2.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 const FILES = [
-  'F:/soft/00selfmade/practilog/packages/core_domain/lib/src/entities.dart',
-  'F:/soft/00selfmade/practilog/packages/core_domain/lib/src/enums.dart',
+  path.join(ROOT, 'packages/core_domain/lib/src/entities.dart'),
+  path.join(ROOT, 'packages/core_domain/lib/src/enums.dart'),
 ];
 
 const CODE_DOC = '  /// 存储到数据库的取值，与 schema 的 CHECK 约束一致。\n';

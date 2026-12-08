@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:actlog/src/theme/app_fonts.dart';
+import 'package:fluxlog/src/theme/app_fonts.dart';
 
 /// 一条 `pubspec.yaml` 里 `flutter.fonts` 的声明：族名 + 字重 + 资源路径。
 class _FontDecl {
@@ -16,18 +16,18 @@ class _FontDecl {
   final String asset;
 }
 
-/// 包的根目录（`apps/desktop`）：从当前目录向上找 `name: actlog` 的 pubspec。
+/// 包的根目录（`apps/desktop`）：从当前目录向上找 `name: fluxlog` 的 pubspec。
 Directory _packageRoot() {
   Directory dir = Directory.current;
   while (true) {
     final File pubspec = File('${dir.path}/pubspec.yaml');
     if (pubspec.existsSync() &&
-        pubspec.readAsStringSync().contains('name: actlog')) {
+        pubspec.readAsStringSync().contains('name: fluxlog')) {
       return dir;
     }
     final Directory parent = dir.parent;
     if (parent.path == dir.path) {
-      throw StateError('找不到 actlog 包根（cwd=${Directory.current.path}）');
+      throw StateError('找不到 fluxlog 包根（cwd=${Directory.current.path}）');
     }
     dir = parent;
   }

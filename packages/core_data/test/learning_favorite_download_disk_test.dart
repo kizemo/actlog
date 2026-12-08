@@ -24,16 +24,16 @@ import 'package:test/test.dart';
 const String _device = 'dev-test';
 
 void main() {
-  late ActLogDatabase db;
-  late ActLogRepositories repos;
+  late FluxLogDatabase db;
+  late FluxLogRepositories repos;
   late Directory dir;
 
   setUp(() {
-    dir = Directory.systemTemp.createTempSync('actlog_b34_learning');
+    dir = Directory.systemTemp.createTempSync('fluxlog_b34_learning');
     final File file =
-        File('${dir.path}${Platform.pathSeparator}actlog.db');
-    db = openActLogDatabase(file);
-    repos = ActLogRepositories(db, deviceId: _device);
+        File('${dir.path}${Platform.pathSeparator}fluxlog.db');
+    db = openFluxLogDatabase(file);
+    repos = FluxLogRepositories(db, deviceId: _device);
   });
 
   tearDown(() async {
@@ -69,7 +69,7 @@ void main() {
     await repos.learning.setFavorite(target, value: true);
     await repos.learning.markDownloaded(
       target,
-      localPath: r'C:\actlog\downloads\disk.md',
+      localPath: r'C:\fluxlog\downloads\disk.md',
     );
 
     List<LearningMaterialData> favorites = await repos.learning.listFavorites();
@@ -90,7 +90,7 @@ void main() {
       isNot(contains(learningSeedMaterial100WordsId)),
       reason: '种子资料未下载，不得出现在已下载列表里',
     );
-    expect(downloaded.single.downloadedPath, r'C:\actlog\downloads\disk.md');
+    expect(downloaded.single.downloadedPath, r'C:\fluxlog\downloads\disk.md');
 
     // 取消收藏 ⇒ 收藏列表不再命中（已下载列表不受影响）。
     await repos.learning.setFavorite(target, value: false);
@@ -116,14 +116,14 @@ void main() {
     await repos.learning.setFavorite(target, value: true);
     await repos.learning.markDownloaded(
       target,
-      localPath: r'C:\actlog\downloads\persist.md',
+      localPath: r'C:\fluxlog\downloads\persist.md',
     );
 
     final File file =
-        File('${dir.path}${Platform.pathSeparator}actlog.db');
+        File('${dir.path}${Platform.pathSeparator}fluxlog.db');
     await db.close();
-    db = openActLogDatabase(file);
-    repos = ActLogRepositories(db, deviceId: _device);
+    db = openFluxLogDatabase(file);
+    repos = FluxLogRepositories(db, deviceId: _device);
 
     final List<LearningMaterialData> favorites =
         await repos.learning.listFavorites();
@@ -131,6 +131,6 @@ void main() {
     final List<LearningMaterialData> downloaded =
         await repos.learning.listDownloaded();
     expect(downloaded.map((r) => r.id), contains(target));
-    expect(downloaded.single.downloadedPath, r'C:\actlog\downloads\persist.md');
+    expect(downloaded.single.downloadedPath, r'C:\fluxlog\downloads\persist.md');
   });
 }

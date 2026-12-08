@@ -1,4 +1,4 @@
-/// ActLog 数据访问层。
+/// FluxLog 数据访问层。
 ///
 /// 本包是**纯 Dart**包（不依赖 Flutter），因此与 `core_domain` / `core_db`
 /// 一起进入 Dart pub workspace，受 G1（静态分析）与 G2（单元测试）两道门禁

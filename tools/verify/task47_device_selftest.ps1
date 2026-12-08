@@ -8,7 +8,7 @@
 #   C1  CONTROL_TITLE_STRICT_POS        strict title match accepts the zh title
 #   C2  CONTROL_TITLE_STRICT_NEG        strict title match rejects a non-title
 #   C3  CONTROL_EXPECTED_TITLE_ZH       expected title for zh is the zh title
-#   C4  CONTROL_EXPECTED_TITLE_EN       expected title for en is 'actlog'
+#   C4  CONTROL_EXPECTED_TITLE_EN       expected title for en is 'FluxLog'
 #   C5  CONTROL_TITLE_DISCRIMINATES     zh title accepted for zh, rejected for en
 #   C6  CONTROL_EXE_SMOKE_TITLE_POS     real launch: title == expected title
 #   C7  CONTROL_EXE_SMOKE_PRECOND       no window obtainable => FAIL_PRECONDITION
@@ -34,8 +34,8 @@
 
 [CmdletBinding()]
 param(
-    [string]$InstalledExe = 'D:\Program Files\actlog\actlog.exe',
-    [string]$EvidenceDir = 'F:\soft\00selfmade\practilog\reports\task47-W1b-evidence',
+    [string]$InstalledExe = 'D:\Program Files\fluxlog\fluxlog.exe',
+    [string]$EvidenceDir = (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'reports\task47-W1b-evidence'),
     [switch]$SkipDevice
 )
 
@@ -92,29 +92,29 @@ Write-Host "child pwsh   : $script:pwshExe"
 
 # The zh product title, built from code points so this file stays ASCII.
 $zh = [string]([char]0x77E5) + [char]0x884C + [char]0x65E5 + [char]0x5FD7
-$zhTitle = "$zh actlog"
+$zhTitle = "$zh FluxLog"
 $zhCodes = ($zhTitle.ToCharArray() | ForEach-Object { 'U+{0:X4}' -f [int]$_ }) -join ' '
 Write-Host "zh title     : $zhTitle  ($zhCodes)"
 
 # ---------------------------------------------------------------- C1..C5 (pure)
-$c1 = Test-ActLogTitleStrict -Text $zhTitle
+$c1 = Test-FluxLogTitleStrict -Text $zhTitle
 Record 'TITLE_STRICT_POS' $c1 "strict match on '$zhTitle' returned $c1 (expected True)"
 
 $neg = 'zzz-not-the-app-title'
-$c2 = Test-ActLogTitleStrict -Text $neg
+$c2 = Test-FluxLogTitleStrict -Text $neg
 Record 'TITLE_STRICT_NEG' (-not $c2) "strict match on '$neg' returned $c2 (expected False; sample contains no actlog/practilog substring)"
 
-$expZh = Get-ActLogExpectedTitle -Language zh
+$expZh = Get-FluxLogExpectedTitle -Language zh
 $c3 = ($expZh -eq $zhTitle)
 $expZhCodes = ($expZh.ToCharArray() | ForEach-Object { 'U+{0:X4}' -f [int]$_ }) -join ' '
-Record 'EXPECTED_TITLE_ZH' $c3 "Get-ActLogExpectedTitle -Language zh = '$expZh' ($expZhCodes); expected '$zhTitle' ($zhCodes)"
+Record 'EXPECTED_TITLE_ZH' $c3 "Get-FluxLogExpectedTitle -Language zh = '$expZh' ($expZhCodes); expected '$zhTitle' ($zhCodes)"
 
-$expEn = Get-ActLogExpectedTitle -Language en
-$c4 = ($expEn -eq 'actlog')
-Record 'EXPECTED_TITLE_EN' $c4 "Get-ActLogExpectedTitle -Language en = '$expEn' (expected 'actlog')"
+$expEn = Get-FluxLogExpectedTitle -Language en
+$c4 = ($expEn -eq 'FluxLog')
+Record 'EXPECTED_TITLE_EN' $c4 "Get-FluxLogExpectedTitle -Language en = '$expEn' (expected 'FluxLog')"
 
-$okZh = Test-ActLogTitleStrict -Text $zhTitle -Language zh
-$okEn = Test-ActLogTitleStrict -Text $zhTitle -Language en
+$okZh = Test-FluxLogTitleStrict -Text $zhTitle -Language zh
+$okEn = Test-FluxLogTitleStrict -Text $zhTitle -Language en
 $c5 = ($okZh -eq $true -and $okEn -eq $false)
 Record 'TITLE_DISCRIMINATES' $c5 "-Language zh => $okZh (expected True), -Language en => $okEn (expected False)"
 
@@ -149,7 +149,7 @@ if (-not $SkipDevice) {
     $src8 = if ($r8.Out -match '(?m)^\s*TARGET_SOURCE = (\S+)') { $matches[1] } else { '(missing)' }
     $kind8 = if ($r8.Out -match '(?m)^\s*TARGET_KIND\s+= (\S+)') { $matches[1] } else { '(missing)' }
     $dir8 = if ($r8.Out -match '(?m)^\s*DATA_DIR\s+= (.+)$') { $matches[1].Trim() } else { '(missing)' }
-    $c8 = ($src8 -eq 'explicit') -and ($kind8 -eq 'installed') -and ($dir8 -eq 'D:\Program Files\actlog\userdata')
+    $c8 = ($src8 -eq 'explicit') -and ($kind8 -eq 'installed') -and ($dir8 -eq 'D:\Program Files\fluxlog\userdata')
     Record 'TARGET_RESOLVE_EXPLICIT' $c8 "TARGET_SOURCE=$src8 TARGET_KIND=$kind8 DATA_DIR=$dir8"
 
     $r9 = Run-Device 'C9_target_default' (Join-Path $Verify 'installed_app_check.ps1') @(
@@ -239,9 +239,9 @@ $scratchPath = Join-Path $Verify 'task47_scratch_window.ps1'
 # tray). installed_app_check refuses to close a session it did not start, so
 # the close probe would be SKIPPED -- and a skipped probe cannot serve as a
 # positive control. Clear those self-test processes first. (Seen in the first
-# C13 run: "CLOSE_PROBE = SKIPPED (actlog is already running)".)
+# C13 run: "CLOSE_PROBE = SKIPPED (FluxLog is already running)".)
 if (-not $SkipDevice) {
-    $leftover = @(Get-Process -Name (Get-ActLogProcessNames) -ErrorAction SilentlyContinue)
+    $leftover = @(Get-Process -Name (Get-FluxLogProcessNames) -ErrorAction SilentlyContinue)
     if ($leftover.Count -gt 0) {
         Write-Host "  clearing $($leftover.Count) app process(es) left over from C10/C11 before the close probe"
         $leftover | Stop-Process -Force -ErrorAction SilentlyContinue
@@ -304,7 +304,7 @@ Record 'TRAY_A3_INCONCLUSIVE' $c15 $c15Detail
 
 # ---------------------------------------------------------------- cleanup + summary
 # The device scripts start the app; leave no stray process behind.
-Get-Process -Name (Get-ActLogProcessNames) -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+Get-Process -Name (Get-FluxLogProcessNames) -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 
 Write-Host ''
 Write-Host '=== summary ==='

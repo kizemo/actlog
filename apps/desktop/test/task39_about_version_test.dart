@@ -7,7 +7,7 @@
 // `pubspec.yaml` 读进来比对：只改一处，本测试立刻红。
 import 'dart:io';
 
-import 'package:actlog/src/app_version.dart';
+import 'package:fluxlog/src/app_version.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

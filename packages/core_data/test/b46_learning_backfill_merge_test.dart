@@ -43,12 +43,12 @@ const String _otherMaterialId = 'lmat-seed-grammar';
 const String _title = '100 个常用词';
 
 void main() {
-  late ActLogDatabase db;
-  late ActLogRepositories repos;
+  late FluxLogDatabase db;
+  late FluxLogRepositories repos;
 
   setUp(() {
-    db = openInMemoryActLogDatabase();
-    repos = ActLogRepositories(db, deviceId: _device);
+    db = openInMemoryFluxLogDatabase();
+    repos = FluxLogRepositories(db, deviceId: _device);
   });
 
   tearDown(() async {

@@ -11,11 +11,11 @@ import 'package:core_db/core_db.dart';
 import 'package:test/test.dart';
 
 void main() {
-  late ActLogDatabase db;
+  late FluxLogDatabase db;
   late OplogWriter writer;
 
   setUp(() async {
-    db = openInMemoryActLogDatabase();
+    db = openInMemoryFluxLogDatabase();
     writer = OplogWriter(db, deviceId: 'dev-test');
   });
 

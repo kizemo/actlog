@@ -16,14 +16,14 @@
 // `domain` / `periodEnd`，用记录器替身无法证明「确实落库」。
 // =============================================================================
 
-import 'package:actlog/src/data/goal_store.dart';
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/pages/goals_week_page.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/data/goal_store.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/pages/goals_week_page.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
 import 'package:core_data/core_data.dart';
-import 'package:core_db/core_db.dart' show ActLogDatabase, openInMemoryActLogDatabase;
+import 'package:core_db/core_db.dart' show FluxLogDatabase, openInMemoryFluxLogDatabase;
 import 'package:core_domain/core_domain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -37,17 +37,17 @@ import 'l10n_harness.dart';
 const String _today = '2026-11-25';
 
 /// 一内存库 + 仓库 + 目标仓（页面与断言共用同一个 `GoalStore`）。
-(ActLogRepositories, GoalStore) _open(String deviceId) {
-  final ActLogDatabase db = openInMemoryActLogDatabase();
+(FluxLogRepositories, GoalStore) _open(String deviceId) {
+  final FluxLogDatabase db = openInMemoryFluxLogDatabase();
   addTearDown(db.close);
-  final ActLogRepositories repos = ActLogRepositories(db, deviceId: deviceId);
+  final FluxLogRepositories repos = FluxLogRepositories(db, deviceId: deviceId);
   return (repos, GoalStore(repos));
 }
 
 /// 挂起周目标页（真库 + 固定今天）。
 Future<GoalStore> _pumpWeek(
   WidgetTester tester,
-  ActLogRepositories repos,
+  FluxLogRepositories repos,
   GoalStore store,
 ) async {
   tester.view.physicalSize = const Size(1400, 2600);
@@ -88,7 +88,7 @@ Finder _key(String key) => find.byKey(ValueKey<String>(key));
 void main() {
   testWidgets('F-①：行按类别分区，出小标题，未知值并入「未分类」',
       (WidgetTester tester) async {
-    final (ActLogRepositories repos, GoalStore store) = _open('b17-w6-sections');
+    final (FluxLogRepositories repos, GoalStore store) = _open('b17-w6-sections');
     final int start = _week().startMillis;
     // 三条已知类别 + 一条未知 domain（历史脏值 ⇒ 未分类）。
     await store.createGoal(
@@ -167,7 +167,7 @@ void main() {
 
   testWidgets('F-②：行内完成单选点了就落库，再点回到进行中',
       (WidgetTester tester) async {
-    final (ActLogRepositories repos, GoalStore store) = _open('b17-w6-toggle');
+    final (FluxLogRepositories repos, GoalStore store) = _open('b17-w6-toggle');
     final String id = await store.createGoal(
       kind: GoalKind.weekly,
       title: '把周报写完',
@@ -201,7 +201,7 @@ void main() {
 
   testWidgets('F-③：表单类别与起止日期透传（category 优先、periodEnd 可清空）',
       (WidgetTester tester) async {
-    final (ActLogRepositories repos, GoalStore store) = _open('b17-w6-form');
+    final (FluxLogRepositories repos, GoalStore store) = _open('b17-w6-form');
     final GoalPeriod week = _week();
     final String id = await store.createGoal(
       kind: GoalKind.weekly,
@@ -263,7 +263,7 @@ void main() {
 
   testWidgets('B16 不回退：录入行仍可点可加，拖放目标仍在',
       (WidgetTester tester) async {
-    final (ActLogRepositories repos, GoalStore store) = _open('b17-w6-input');
+    final (FluxLogRepositories repos, GoalStore store) = _open('b17-w6-input');
     await _pumpWeek(tester, repos, store);
 
     // 空库 ⇒ 左侧空态，但录入行与放置目标都要在。

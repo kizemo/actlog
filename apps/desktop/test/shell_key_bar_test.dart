@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:actlog/src/theme/app_fonts.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/app_tokens.dart';
-import 'package:actlog/src/theme/density_profile.dart';
-import 'package:actlog/src/widgets/shell/key_bar.dart';
+import 'package:fluxlog/src/theme/app_fonts.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/app_tokens.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/widgets/shell/key_bar.dart';
 
 /// 取出快捷键条的底板容器（靠 keybg 底色定位，避免依赖容器嵌套顺序）。
 Finder _barBox() => find.byWidgetPredicate(

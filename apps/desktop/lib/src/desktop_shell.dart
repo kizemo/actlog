@@ -23,19 +23,32 @@ import 'widgets/shell/app_top_bar.dart';
 ///
 /// 标识符 `kAppTitle` **保留**（`selftest.dart` 的 `window_title_utf8` 自检按它
 /// 断言），但值不再是常量：从 l10n 派生。无参调用 = 中文态，逐字仍是
-/// `'知行日志 actlog'`。
+/// `'FluxLog'`。
 String kAppTitle([AppLanguage language = AppLanguage.zh]) =>
     AppLocalizations.forLanguage(language).appTitle;
 
-/// 托盘图标资源路径（必须在 pubspec.yaml 的 `assets` 中声明）。
-const String kTrayIconAsset = 'assets/icon.png';
+/// 托盘图标资源 · 浅色主题（浅米底方块 + 深褐字标）。
+///
+/// 必须在 pubspec.yaml 的 `assets` 中声明。托盘图标**随主题切换**：浅色主题
+/// 用深色标，深色主题用浅色标（与顶栏 brand_mark 同一口径）。两份资产同几何
+/// （64×64 RGBA），只换底色与字标颜色。
+const String kTrayIconAssetLight = 'assets/tray_icon_light.png';
+
+/// 托盘图标资源 · 深色主题（深褐底方块 + 奶白字标）。
+const String kTrayIconAssetDark = 'assets/tray_icon_dark.png';
+
+/// 托盘图标资源的默认档（浅色主题）。
+///
+/// 保留这个名字是因为自检（`selftest.dart`）也要设一次托盘图标，而自检没有
+/// 偏好上下文 —— 用默认档即可。
+const String kTrayIconAsset = kTrayIconAssetLight;
 
 /// 启动日志文件名（追加写，写在应用支持目录）。
 ///
 /// 启动链路（标题 → 窗口选项 → 显示 → 托盘 → 拦截关窗）里任何一步失败，
 /// 在 GUI 程序里都是**看不见**的（没有控制台、异常也不会弹窗）。
 /// 这个日志是唯一的现场证据，也是冒烟脚本断言的对象。
-const String kStartupLogName = 'actlog_startup.log';
+const String kStartupLogName = 'fluxlog_startup.log';
 
 /// 托盘菜单项：显示窗口。
 const String kTrayKeyShow = 'show';
@@ -48,17 +61,17 @@ const String kTrayKeyQuit = 'quit';
 
 /// 与 runner（C++）通信的通道：让 runner 把 WM_CLOSE 变成「隐藏到托盘」，
 /// 并把本地化标题写进任务栏按钮名。
-const MethodChannel kWindowChannel = MethodChannel('actlog/window');
+const MethodChannel kWindowChannel = MethodChannel('fluxlog/window');
 
 /// 把任务栏按钮名里「应用可控的那一半」写进窗口属性（产品决策 D-47-b）。
 ///
-/// Windows 任务栏按钮默认显示 exe 名（`actlog`）；要让它随界面语言变成
-/// `知行日志 actlog`，必须写窗口属性
+/// Windows 任务栏按钮默认显示 exe 名（`fluxlog`）；要让它随界面语言变成
+/// `FluxLog`，必须写窗口属性
 /// `PKEY_AppUserModel_RelaunchDisplayNameResource`。这件事只能 runner 做
-/// （`windows/runner/main.cpp`，那里已经连着 `actlog/window` 通道）。
+/// （`windows/runner/main.cpp`，那里已经连着 `fluxlog/window` 通道）。
 ///
-/// 身份由 runner 在开窗之前设成显式 AUMID（`com.actlog.actlog`），并在同一次调用里
-/// 写 `HKCU\Software\Classes\AppUserModelId\com.actlog.actlog\DisplayName`。
+/// 身份由 runner 在开窗之前设成显式 AUMID（`com.fluxlog.app`），并在同一次调用里
+/// 写 `HKCU\Software\Classes\AppUserModelId\com.fluxlog.app\DisplayName`。
 /// 只送标签不换身份不够：Task 47 W1c-2c 的 A/B 实测证明，身份还是 exe 路径回退时，
 /// shell 永远优先用安装器快捷方式的静态标题。
 ///
@@ -169,6 +182,7 @@ Future<void> logStartupLine(Directory? dir, String line) => _logStartup(dir, lin
 Future<void> setupDesktopShell({
   Directory? supportDir,
   AppLanguage language = AppLanguage.zh,
+  bool darkTheme = false,
 }) async {
   await _logStartup(supportDir, 'shell.start');
   final AppLocalizations t = AppLocalizations.forLanguage(language);
@@ -228,6 +242,7 @@ Future<void> setupDesktopShell({
   final trayError = await setupTray(
     log: (line) => _logStartup(supportDir, line),
     language: language,
+    darkTheme: darkTheme,
   );
   _trayReady = trayError == null;
   if (_trayReady) {
@@ -317,15 +332,17 @@ Future<void> _applyTitleBarStyle(Directory? supportDir) async {
 Future<Object?> setupTray({
   void Function(String line)? log,
   AppLanguage language = AppLanguage.zh,
+  bool darkTheme = false,
 }) async {
   void write(String line) => log?.call(line);
   final AppLocalizations t = AppLocalizations.forLanguage(language);
+  final String trayAsset = darkTheme ? kTrayIconAssetDark : kTrayIconAssetLight;
   try {
-    await trayManager.setIcon(kTrayIconAsset);
+    await trayManager.setIcon(trayAsset);
     await trayManager.setToolTip(t.appTitle);
     await trayManager.setContextMenu(_trayMenu(t, write));
     trayManager.addListener(_ShellTrayListener(write));
-    write('tray ready');
+    write('tray ready icon=$trayAsset');
     return null;
   } catch (error) {
     write('tray FAIL $error');

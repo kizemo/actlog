@@ -3,15 +3,15 @@
 // 四维优先级「悬停气泡」的行为契约。三个渲染点（`day_grid` /
 // `unscheduled_strip` / `todo_rail_panel`）共用同一个组件，落库路径也共用
 // `planItem.setQuadrant`，所以这里用「真库 + 真仓储 + 真 ProviderContainer」
-// 的可写夹具来验，而不是造假仓库 —— `ActLogRepositories` 是 `final class`，
+// 的可写夹具来验，而不是造假仓库 —— `FluxLogRepositories` 是 `final class`，
 // 本来也无法继承。
 //
 // 本文件的 `_Slot` 逐行照抄 `day_grid._chipBody` 的 `if (quadrant != null)`
 // 分支与 `_setQuadrant` 的调用形态，用来证明「点了气泡 ⇒ 真落库 ⇒ 流回流 ⇒
 // 字形回写」这条链路在真实调用点成立。
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/widgets/priority_hover_bubble.dart';
-import 'package:actlog/src/widgets/priority_marks.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/widgets/priority_hover_bubble.dart';
+import 'package:fluxlog/src/widgets/priority_marks.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart';
 import 'package:core_domain/core_domain.dart';
@@ -36,13 +36,13 @@ Finder get _bubble =>
 final class _Harness {
   _Harness._(this.db, this.repos, this.container);
 
-  final ActLogDatabase db;
-  final ActLogRepositories repos;
+  final FluxLogDatabase db;
+  final FluxLogRepositories repos;
   final ProviderContainer container;
 
   static _Harness create() {
-    final db = openInMemoryActLogDatabase();
-    final repos = ActLogRepositories(db, deviceId: 'bubble-test');
+    final db = openInMemoryFluxLogDatabase();
+    final repos = FluxLogRepositories(db, deviceId: 'bubble-test');
     final container = ProviderContainer(
       overrides: <Override>[
         databaseProvider.overrideWithValue(db),

@@ -77,7 +77,7 @@ final class DayLogRepository {
   /// 创建仓储。
   DayLogRepository(this._db, this._oplog);
 
-  final ActLogDatabase _db;
+  final FluxLogDatabase _db;
   final OplogWriter _oplog;
 
   /// 读取指定日期的日志；不存在或已墓碑时返回 null。
@@ -308,7 +308,7 @@ final class PlanItemRepository {
   /// 创建仓储。
   PlanItemRepository(this._db, this._oplog);
 
-  final ActLogDatabase _db;
+  final FluxLogDatabase _db;
   final OplogWriter _oplog;
 
   /// 列出某天未删除的计划条目（按创建顺序）。
@@ -1103,7 +1103,7 @@ final class TodoRepository {
   /// 创建仓储。
   TodoRepository(this._db, this._oplog);
 
-  final ActLogDatabase _db;
+  final FluxLogDatabase _db;
   final OplogWriter _oplog;
 
   /// 列出待办池里**未完成**的待办（`deleted_at IS NULL` 且 `status='open'`）。
@@ -1479,7 +1479,7 @@ final class HabitRepository {
   /// 创建仓储。
   HabitRepository(this._db, this._oplog);
 
-  final ActLogDatabase _db;
+  final FluxLogDatabase _db;
   final OplogWriter _oplog;
 
   /// 列出未归档的习惯。
@@ -2441,7 +2441,7 @@ final class SettingsRepository {
   /// 创建仓储。
   SettingsRepository(this._db, this._oplog);
 
-  final ActLogDatabase _db;
+  final FluxLogDatabase _db;
   final OplogWriter _oplog;
 
   /// 读一个配置值；不存在返回 null。
@@ -2567,9 +2567,9 @@ List<PlanItemData> sortPlanItemsForDisplay(
 }
 
 /// 一个数据库句柄上的全部仓储。
-final class ActLogRepositories {
+final class FluxLogRepositories {
   /// 创建仓储集合。
-  ActLogRepositories(this.db, {String? deviceId, this.clock})
+  FluxLogRepositories(this.db, {String? deviceId, this.clock})
       : oplog = OplogWriter(db, deviceId: deviceId) {
     dayLog = DayLogRepository(db, oplog);
     planItem = PlanItemRepository(db, oplog);
@@ -2581,7 +2581,7 @@ final class ActLogRepositories {
   }
 
   /// 数据库句柄。
-  final ActLogDatabase db;
+  final FluxLogDatabase db;
 
   /// 账本写入器。
   final OplogWriter oplog;

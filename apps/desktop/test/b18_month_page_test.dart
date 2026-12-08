@@ -16,12 +16,12 @@
 // 测试接**真库**（内存 drift）：判据是「页面上还有什么」+「库里的真实状态」。
 // =============================================================================
 
-import 'package:actlog/src/data/goal_store.dart';
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/pages/goals_month_page.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/data/goal_store.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/pages/goals_month_page.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart' hide Goal, GoalLink;
 import 'package:core_domain/core_domain.dart'
@@ -116,7 +116,7 @@ Future<_Seed> _seed(GoalStore store) async {
 /// 挂起月目标页（自带 MaterialApp + ProviderScope，只补一层 l10n）。
 Future<void> _pumpMonth(
   WidgetTester tester, {
-  required ActLogRepositories repos,
+  required FluxLogRepositories repos,
   AppLanguage language = AppLanguage.zh,
 }) async {
   tester.view.physicalSize = const Size(1400, 2600);
@@ -169,13 +169,13 @@ int _cellCount(WidgetTester tester, Finder target) => tester
     .length;
 
 void main() {
-  late ActLogDatabase db;
-  late ActLogRepositories repos;
+  late FluxLogDatabase db;
+  late FluxLogRepositories repos;
   late GoalStore store;
 
   setUp(() {
-    db = openInMemoryActLogDatabase();
-    repos = ActLogRepositories(db, deviceId: 'b18-month-page-test');
+    db = openInMemoryFluxLogDatabase();
+    repos = FluxLogRepositories(db, deviceId: 'b18-month-page-test');
     store = GoalStore(repos);
   });
 

@@ -21,7 +21,7 @@
 //
 // 组件级接线由本波其余门禁覆盖（W5-11 芯片视觉、W5-12 200% 溢出含 en 态、
 //   W5-13 吸底条、W5-14 习惯区/习惯页），本文件只负责字表本身。
-import 'package:actlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 与 `AppLocalizations.forLanguage` 同源，避免测试里硬编码 mixin 类型。

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/density_profile.dart';
-import 'package:actlog/src/widgets/shell/nav_rail.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/widgets/shell/nav_rail.dart';
 
 /// B42 · B1（导航外壳）：判据是「9 项导航每项文本左侧加一枚语义对应、
 /// 彼此不重复的 Material 图标」。

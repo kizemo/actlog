@@ -24,12 +24,12 @@
 // `planned_end` 非空（`slot_state.dart:375-382`），四态只影响取色，不影响 key
 // 与标题。所以本轮照真实场景跑「今天」（`todayProvider` / `selectedDateProvider`
 // / 被测日三者同一天），只钉出现 + 标题 + key。
-import 'package:actlog/src/data/project_store.dart';
-import 'package:actlog/src/pages/today_page.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/density_profile.dart';
-import 'package:actlog/src/widgets/timeline/timeline_store.dart';
+import 'package:fluxlog/src/data/project_store.dart';
+import 'package:fluxlog/src/pages/today_page.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/widgets/timeline/timeline_store.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart';
 import 'package:core_domain/core_domain.dart' show PlanSourceType;
@@ -60,11 +60,11 @@ final class _Harness {
   _Harness._(this.container, this.repos);
 
   final ProviderContainer container;
-  final ActLogRepositories repos;
+  final FluxLogRepositories repos;
 
   static _Harness create() {
-    final db = openInMemoryActLogDatabase();
-    final repos = ActLogRepositories(db, deviceId: 'task57-daygrid-render-test');
+    final db = openInMemoryFluxLogDatabase();
+    final repos = FluxLogRepositories(db, deviceId: 'task57-daygrid-render-test');
     final container = ProviderContainer(
       overrides: <Override>[
         databaseProvider.overrideWithValue(db),

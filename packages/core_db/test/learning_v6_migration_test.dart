@@ -56,7 +56,7 @@ const List<String> v6MaterialColumnNames = <String>[
 
 /// 种子资料的下载地址（逐字；中文路径**不预编码** —— 客户端用 `Uri.parse` 自己编码）。
 const String expectedSeedSourceUrl =
-    'https://www.aiec.fun/actlog/study/语言/100小词走天下·学习文档.md';
+    'https://www.aiec.fun/fluxlog/study/语言/100小词走天下·学习文档.md';
 
 /// v5 夹具里的**种子**资料 id。
 const String seedMaterialId = 'lmat-seed-100words';
@@ -74,7 +74,7 @@ void main() {
     });
 
     test('空库：learning_material = v5 的 10 列 + v6 新增的 4 列（逐列签名）', () async {
-      final db = openInMemoryActLogDatabase();
+      final db = openInMemoryFluxLogDatabase();
       addTearDown(db.close);
       await db.customSelect('SELECT 1').get();
 
@@ -97,7 +97,7 @@ void main() {
     });
 
     test('空库：表数仍是 23（v6 只加列，不加表）', () async {
-      final db = openInMemoryActLogDatabase();
+      final db = openInMemoryFluxLogDatabase();
       addTearDown(db.close);
       await db.customSelect('SELECT 1').get();
 
@@ -111,7 +111,7 @@ void main() {
     });
 
     test('坏样本：favorite 真的是 NOT NULL（显式写 NULL 必须被拒）', () async {
-      final db = openInMemoryActLogDatabase();
+      final db = openInMemoryFluxLogDatabase();
       addTearDown(db.close);
       await db.customSelect('SELECT 1').get();
 
@@ -127,7 +127,7 @@ void main() {
     });
 
     test('默认列：favorite = 0，其余三列 = NULL', () async {
-      final db = openInMemoryActLogDatabase();
+      final db = openInMemoryFluxLogDatabase();
       addTearDown(db.close);
       await db.customSelect('SELECT 1').get();
 
@@ -164,7 +164,7 @@ void main() {
       expect(before.rows, hasLength(2));
 
       // 打开（不种种子）⇒ 只走 onUpgrade 的 `from < 6 && to >= 6` 分支。
-      final db = ActLogDatabase(NativeDatabase(file));
+      final db = FluxLogDatabase(NativeDatabase(file));
       addTearDown(db.close);
       await db.customSelect('SELECT 1').get();
 
@@ -213,7 +213,7 @@ void main() {
           .getSingle();
       expect(integrity.data['integrity_check'], 'ok');
 
-      // 证据导出（可选）：设了 `ACTLOG_B34_DUMP` 才写文件，默认零副作用。
+      // 证据导出（可选）：设了 `FLUXLOG_B34_DUMP` 才写文件，默认零副作用。
       await _dumpTableInfo(db, 'learning_material');
     });
 
@@ -221,7 +221,7 @@ void main() {
       final file = await _buildV5Fixture();
       final beforeSql = _rawTableSql(file, 'learning_material');
 
-      final db = ActLogDatabase(NativeDatabase(file));
+      final db = FluxLogDatabase(NativeDatabase(file));
       addTearDown(db.close);
       await db.customSelect('SELECT 1').get();
 
@@ -257,7 +257,7 @@ void main() {
     test('种子 source_url 逐字正确；其余资料不给 source_url', () async {
       final file = await _buildV5Fixture();
 
-      final db = openActLogDatabase(file);
+      final db = openFluxLogDatabase(file);
       addTearDown(db.close);
       await db.customSelect('SELECT 1').get();
 
@@ -292,7 +292,7 @@ void main() {
       final file = await _buildV5Fixture();
       final before = _rawSnapshot(file);
 
-      final db = openActLogDatabase(file);
+      final db = openFluxLogDatabase(file);
       addTearDown(db.close);
       await db.customSelect('SELECT 1').get();
 
@@ -328,12 +328,12 @@ void main() {
     });
 
     test('空库开三次：列数恒 14，资料恒 2 行', () async {
-      final dir = Directory.systemTemp.createTempSync('actlog_b34_v6_fresh');
+      final dir = Directory.systemTemp.createTempSync('fluxlog_b34_v6_fresh');
       addTearDown(() => _deleteTempDir(dir));
-      final file = File('${dir.path}${Platform.pathSeparator}actlog.db');
+      final file = File('${dir.path}${Platform.pathSeparator}fluxlog.db');
 
       for (var i = 0; i < 3; i++) {
-        final db = openActLogDatabase(file);
+        final db = openFluxLogDatabase(file);
         await db.customSelect('SELECT 1').get();
         final signatures = await _signatures(db, 'learning_material');
         expect(signatures.length, 14, reason: '第 ${i + 1} 次打开后列数漂移');
@@ -368,12 +368,12 @@ class _MaterialSnapshot {
 ///   3. `PRAGMA user_version = 5`；
 ///   4. 塞两行 v5 时代的资料（种子行 + 一行用户自建行）与 3 个分类。
 Future<File> _buildV5Fixture() async {
-  final dir = Directory.systemTemp.createTempSync('actlog_b34_v5');
+  final dir = Directory.systemTemp.createTempSync('fluxlog_b34_v5');
   addTearDown(() => _deleteTempDir(dir));
-  final file = File('${dir.path}${Platform.pathSeparator}actlog.db');
+  final file = File('${dir.path}${Platform.pathSeparator}fluxlog.db');
 
   // 1. drift 建库（当前 schema）。
-  final creator = ActLogDatabase(NativeDatabase(file));
+  final creator = FluxLogDatabase(NativeDatabase(file));
   await creator.customSelect('SELECT 1').get();
   await creator.close();
 
@@ -428,13 +428,13 @@ void _deleteTempDir(Directory dir) {
   }
 }
 
-/// 证据导出：把一张表的 `PRAGMA table_info` **原文**写到 `ACTLOG_B34_DUMP`
+/// 证据导出：把一张表的 `PRAGMA table_info` **原文**写到 `FLUXLOG_B34_DUMP`
 /// 指向的路径。
 ///
 /// 默认**不做任何事**（环境变量没设就直接返回）⇒ 常态跑测试零副作用。
 /// 判据本身不依赖这个文件 —— 它只是把盘上的实测值原样留一份给人核对。
-Future<void> _dumpTableInfo(ActLogDatabase db, String table) async {
-  final path = Platform.environment['ACTLOG_B34_DUMP'];
+Future<void> _dumpTableInfo(FluxLogDatabase db, String table) async {
+  final path = Platform.environment['FLUXLOG_B34_DUMP'];
   if (path == null || path.isEmpty) {
     return;
   }
@@ -494,7 +494,7 @@ String _rawTableSql(File file, String table) {
 
 /// 用**生产开库路径**打开一次并读快照（走迁移 + 种子）。
 Future<_MaterialSnapshot> _openAndSnapshot(File file) async {
-  final db = openActLogDatabase(file);
+  final db = openFluxLogDatabase(file);
   try {
     await db.customSelect('SELECT 1').get();
   } finally {
@@ -504,7 +504,7 @@ Future<_MaterialSnapshot> _openAndSnapshot(File file) async {
 }
 
 /// drift 库里的列签名（名 | 类型 | 可空 | 默认值 | 主键）。
-Future<List<String>> _signatures(ActLogDatabase db, String table) async {
+Future<List<String>> _signatures(FluxLogDatabase db, String table) async {
   final rows = await db.customSelect('PRAGMA table_info("$table")').get();
   return rows
       .map(

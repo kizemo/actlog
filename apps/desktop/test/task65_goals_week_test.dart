@@ -12,15 +12,15 @@
 // override 成记录器，于是「点了会发生什么」可以被逐字断言。
 // =============================================================================
 
-import 'package:actlog/src/data/goal_store.dart';
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/pages/goals_page.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/density_profile.dart';
-import 'package:actlog/src/widgets/goal_week_table.dart';
+import 'package:fluxlog/src/data/goal_store.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/pages/goals_page.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/widgets/goal_week_table.dart';
 import 'package:core_data/core_data.dart';
-import 'package:core_db/core_db.dart' show ActLogDatabase, openInMemoryActLogDatabase;
+import 'package:core_db/core_db.dart' show FluxLogDatabase, openInMemoryFluxLogDatabase;
 import 'package:core_domain/core_domain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -180,9 +180,9 @@ void main() {
   testWidgets('切页签只换内容区，不 push 路由', (WidgetTester tester) async {
     final _PushRecorder recorder = _PushRecorder();
     // B2 起月页是**真实实现**：给它一个空库（内存 drift），月页正文落真实空态。
-    final ActLogDatabase db = openInMemoryActLogDatabase();
+    final FluxLogDatabase db = openInMemoryFluxLogDatabase();
     addTearDown(db.close);
-    final ActLogRepositories repos = ActLogRepositories(
+    final FluxLogRepositories repos = FluxLogRepositories(
       db,
       deviceId: 'task65-goals-test',
     );

@@ -10,8 +10,8 @@ import '../../app_paths.dart';
 /// 下载根目录在应用数据目录下的**目录名**。
 ///
 /// 应用数据目录本身**不另造常量**：沿用 [resolveDataDirectory]（与
-/// `main.dart` 打开 `actlog.db` 同一套解析：安装目录 `userdata` →
-/// `%PROGRAMDATA%\actlog` → `%LOCALAPPDATA%` 兜底）。
+/// `main.dart` 打开 `fluxlog.db` 同一套解析：安装目录 `userdata` →
+/// `%PROGRAMDATA%\fluxlog` → `%LOCALAPPDATA%` 兜底）。
 const String kLearningDownloadsDirName = 'downloads';
 
 /// 下载根目录 = 应用数据目录 / `downloads`。

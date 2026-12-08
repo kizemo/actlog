@@ -20,13 +20,13 @@ import 'widgets/timeline/timeline_store.dart';
 ///
 /// 不给默认实现，是因为「哪一天的数据」必须由启动时解析出的库路径决定，
 /// 静默回落到临时库会让用户以为数据丢了。
-final databaseProvider = Provider<ActLogDatabase>(
+final databaseProvider = Provider<FluxLogDatabase>(
   (ref) => throw UnimplementedError('databaseProvider 必须在 main() 中被覆盖'),
 );
 
 /// P1 全部仓储的入口（dayLog / planItem / habit / settings）。
-final repositoriesProvider = Provider<ActLogRepositories>(
-  (ref) => ActLogRepositories(ref.watch(databaseProvider)),
+final repositoriesProvider = Provider<FluxLogRepositories>(
+  (ref) => FluxLogRepositories(ref.watch(databaseProvider)),
 );
 
 /// 今天（本地时区的日历日，`yyyy-MM-dd`）。
@@ -649,13 +649,13 @@ abstract class SystemIntegration {
   /// 当前可执行文件绝对路径。
   String executablePath();
 
-  /// 写/删注册表 `HKCU\...\Run\ActLog`；返回是否成功。
+  /// 写/删注册表 `HKCU\...\Run\FluxLog`；返回是否成功。
   Future<bool> setLaunchOnBoot(bool enabled);
 
-  /// 读注册表里 `ActLog` 的当前值；不存在返回 null。
+  /// 读注册表里 `FluxLog` 的当前值；不存在返回 null。
   Future<String?> readLaunchOnBoot();
 
-  /// 在桌面创建 `actlog.lnk`；返回是否成功。
+  /// 在桌面创建 `fluxlog.lnk`；返回是否成功。
   Future<bool> createDesktopShortcut();
 
   /// 用系统默认程序打开链接。
@@ -672,7 +672,7 @@ class WindowsSystemIntegration implements SystemIntegration {
       r'HKCU\Software\Microsoft\Windows\CurrentVersion\Run';
 
   /// 注册表值名。
-  static const String runValueName = 'ActLog';
+  static const String runValueName = 'FluxLog';
 
   @override
   String executablePath() => Platform.resolvedExecutable;
@@ -731,7 +731,7 @@ class WindowsSystemIntegration implements SystemIntegration {
       "\$exe = '$exe'",
       r"$desktop = [Environment]::GetFolderPath('Desktop')",
       r"if ([string]::IsNullOrWhiteSpace($desktop)) { throw 'desktop not found' }",
-      r"$lnk = Join-Path $desktop 'actlog.lnk'",
+      r"$lnk = Join-Path $desktop 'fluxlog.lnk'",
       r'$shell = New-Object -ComObject WScript.Shell',
       r'$shortcut = $shell.CreateShortcut($lnk)',
       r'$shortcut.TargetPath = $exe',
@@ -788,7 +788,7 @@ final systemIntegrationProvider = Provider<SystemIntegration>(
 
 /// GitHub 最新发布 API。
 final Uri kLatestReleaseUrl = Uri.parse(
-  'https://api.github.com/repos/kizemo/actlog/releases/latest',
+  'https://api.github.com/repos/kizemo/fluxlog/releases/latest',
 );
 
 /// 检查结果状态。
@@ -860,7 +860,7 @@ class GitHubReleaseChecker implements ReleaseChecker {
           .getUrl(endpoint)
           .timeout(timeout);
       request.headers
-        ..set(HttpHeaders.userAgentHeader, 'actlog/$currentVersion')
+        ..set(HttpHeaders.userAgentHeader, 'fluxlog/$currentVersion')
         ..set(HttpHeaders.acceptHeader, 'application/vnd.github+json');
       final HttpClientResponse response = await request.close().timeout(
         timeout,

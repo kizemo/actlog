@@ -1,5 +1,5 @@
 name: core_db
-description: 知行日志 ActLog 的数据库层（drift + SQLite）。纯 Dart，无 Flutter 依赖。
+description: FluxLog 的数据库层（drift + SQLite）。纯 Dart，无 Flutter 依赖。
 version: 0.1.0
 publish_to: none
 

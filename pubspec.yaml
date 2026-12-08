@@ -1,4 +1,4 @@
-# actlog 工作区根配置
+# FluxLog 工作区根配置
 #
 # 这是 Dart pub workspace 的根。成员包用 path 依赖挂进来，
 # `dart pub get` 在根目录一次性解析全部依赖。
@@ -7,8 +7,8 @@
 # 这样它们可以只跑 `dart test` 而不需要 Flutter 引擎。
 # 只有 core_ui / apps/* 依赖 flutter。
 
-name: actlog_workspace
-description: 知行日志 actlog 的 monorepo 工作区根。
+name: fluxlog_workspace
+description: FluxLog 的 monorepo 工作区根。
 version: 0.1.0
 publish_to: none
 

@@ -237,7 +237,7 @@ Future<void> _toggleHabitCheckin(
   final AppLocalizations t = L10nScope.of(context);
   final String date = ref.read(todayProvider);
   try {
-    final ActLogRepositories repos = ref.read(repositoriesProvider);
+    final FluxLogRepositories repos = ref.read(repositoriesProvider);
     if (checked) {
       await repos.habit.incrementCheckinAndBackfill(
         habitId: habit.id,

@@ -1,4 +1,4 @@
-// B43 C6 —— 随包分发的学习资料「用日志帮助精进 —— actlog必读」的资产侧判据。
+// B43 C6 —— 随包分发的学习资料「用日志帮助精进 —— FluxLog必读」的资产侧判据。
 //
 // 这条测试守的是「**发出去的包里的正文，逐字节等于仓库里的源文章**」：
 //   * 资产副本 vs `docs/learning/actlog_guide.md` 逐字节比对（不引 crypto，零新依赖）；
@@ -11,7 +11,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:actlog/src/app_version.dart';
+import 'package:fluxlog/src/app_version.dart';
 import 'package:core_db/core_db.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -61,8 +61,8 @@ void main() {
   });
 
   test('字节数与 core_db 种子常量一致', () {
-    expect(assetBytes.length, learningSeedActlogGuideBytes);
-    expect(sourceBytes.length, learningSeedActlogGuideBytes);
+    expect(assetBytes.length, learningSeedFluxLogGuideBytes);
+    expect(sourceBytes.length, learningSeedFluxLogGuideBytes);
   });
 
   test('正文无 BOM、无 CRLF（LF 单换行）', () {
@@ -86,8 +86,8 @@ void main() {
         if (line.startsWith('## ')) line,
     };
 
-    expect(learningSeedActlogGuideSections, hasLength(5));
-    for (final String title in learningSeedActlogGuideSections) {
+    expect(learningSeedFluxLogGuideSections, hasLength(5));
+    for (final String title in learningSeedFluxLogGuideSections) {
       expect(
         headingLines,
         contains('## $title'),
@@ -100,11 +100,11 @@ void main() {
     // source 形如 `asset:assets/learning/actlog_guide.md`，去掉前缀即资源键。
     const String prefix = 'asset:';
     expect(
-      learningSeedMaterialActlogGuideSource.startsWith(prefix),
+      learningSeedMaterialFluxLogGuideSource.startsWith(prefix),
       isTrue,
       reason: '种子的 source 必须是 asset: 前缀，否则桌面端不会走 rootBundle 分支',
     );
-    final String assetKey = learningSeedMaterialActlogGuideSource.substring(
+    final String assetKey = learningSeedMaterialFluxLogGuideSource.substring(
       prefix.length,
     );
     expect(assetKey, _assetRelPath);

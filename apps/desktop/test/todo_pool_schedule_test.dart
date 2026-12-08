@@ -20,9 +20,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 // `Override` 只在 misc.dart 导出。
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:actlog/src/pages/todo_pool_page.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/widgets/shell/ledger_shell.dart';
+import 'package:fluxlog/src/pages/todo_pool_page.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/widgets/shell/ledger_shell.dart';
 
 import 'l10n_harness.dart';
 
@@ -38,11 +38,11 @@ final class _Harness {
   _Harness._(this.container, this.repos);
 
   final ProviderContainer container;
-  final ActLogRepositories repos;
+  final FluxLogRepositories repos;
 
   static _Harness create() {
-    final db = openInMemoryActLogDatabase();
-    final repos = ActLogRepositories(db, deviceId: 'todo-schedule-test');
+    final db = openInMemoryFluxLogDatabase();
+    final repos = FluxLogRepositories(db, deviceId: 'todo-schedule-test');
     final container = ProviderContainer(
       overrides: <Override>[
         databaseProvider.overrideWithValue(db),

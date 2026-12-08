@@ -19,23 +19,23 @@ param(
     # D6 (Task 47 W1b): the report used to land in the planning folder
     # (.superpowers). Callers pass the evidence directory instead; the old
     # location stays the default so existing invocations keep working.
-    [string]$ReportDir = 'F:\soft\00selfmade\practilog\.superpowers'
+    [string]$ReportDir = (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) '.superpowers')
 )
 
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot 'data_location.ps1')      # new userdata first, legacy %APPDATA% fallback
 
-# The tooltip / app title candidates (Chinese product title, actlog, practilog).
+# The tooltip / app title candidates (FluxLog, legacy actlog, legacy practilog).
 $Target = [string]([char]0x77E5) + [char]0x884C + [char]0x65E5 + [char]0x5FD7   # zhi-xing-ri-zhi
 $HiddenBtnRegex = '([char]0x663E)|([char]0x9690)|hidden'
 $HiddenBtnRegex = "(?i)$([char]0x663E)|$([char]0x9690)|hidden"   # xian / yin / hidden
 
 if ([string]::IsNullOrWhiteSpace($ExePath)) {
-    $ExePath = Resolve-ActLogExePath
+    $ExePath = Resolve-FluxLogExePath
 }
-$LogDir = (Resolve-ActLogDataDir -ExePath $ExePath).Path
-$LogFile = Resolve-ActLogLogFile -FileName 'actlog_startup.log' -ExePath $ExePath
+$LogDir = (Resolve-FluxLogDataDir -ExePath $ExePath).Path
+$LogFile = Resolve-FluxLogLogFile -FileName 'actlog_startup.log' -ExePath $ExePath
 $Shot = Join-Path $env:TEMP 'tray_alive_shot.png'
 $Report = Join-Path $ReportDir 'tray_alive_check.txt'
 New-Item -ItemType Directory -Force -Path $ReportDir | Out-Null
@@ -146,9 +146,9 @@ Start-Sleep -Milliseconds 1200
 # 'Windows.UI.Core.CoreWindow' on newer shell builds). Scanning only
 # Shell_TrayWnd descendants therefore reported NOT FOUND for an icon that was
 # in fact present. The scan now covers the flyout windows too, and the name
-# test is a CONTAINS match (the real button name is "actlog - 1 running
+# test is a CONTAINS match (the real button name is "FluxLog - 1 running
 # window(s)" / the zh equivalent), because UIA has no Name-contains condition.
-$titleNames = @(Get-ActLogTitleCandidates)
+$titleNames = @(Get-FluxLogTitleCandidates)
 function Test-NameContains([string]$n) {
     if ([string]::IsNullOrWhiteSpace($n)) { return $false }
     $nn = $n.Trim()
@@ -206,7 +206,7 @@ function Get-A3Verdict {
     if ($FlyoutCount -eq 0) {
         return 'INCONCLUSIVE_TRAY_IN_OVERFLOW (overflow flyout did not open: no NotifyIconOverflowWindow / TopLevelWindow / Windows.UI.Core.CoreWindow on screen)'
     }
-    return 'NOT FOUND (overflow flyout open, items enumerated above, but no name contains actlog)'
+    return 'NOT FOUND (overflow flyout open, items enumerated above, but no name contains FluxLog)'
 }
 Say "A3 = $(Get-A3Verdict -FoundCount $found.Count -FlyoutCount $flyoutHandles.Count)"
 if ($found.Count -gt 0) { $found | ForEach-Object { Say "   hit: $_" } }

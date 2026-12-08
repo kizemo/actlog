@@ -13,10 +13,10 @@
 // 否则用户勾完就再也分不出这行是从哪来的。
 // =============================================================================
 
-import 'package:actlog/src/theme/theme_tokens.dart';
-import 'package:actlog/src/widgets/ledger_checkbox.dart';
-import 'package:actlog/src/widgets/timeline/day_grid.dart';
-import 'package:actlog/src/widgets/timeline/slot_state.dart';
+import 'package:fluxlog/src/theme/theme_tokens.dart';
+import 'package:fluxlog/src/widgets/ledger_checkbox.dart';
+import 'package:fluxlog/src/widgets/timeline/day_grid.dart';
+import 'package:fluxlog/src/widgets/timeline/slot_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -11,15 +11,15 @@
 // 测试接**真库**（内存 drift）：判据是「库里的真实行」，不是 UI 像素。
 // =============================================================================
 
-import 'package:actlog/src/data/goal_store.dart';
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/pages/goals_month_page.dart';
-import 'package:actlog/src/pages/goals_week_page.dart';
-import 'package:actlog/src/pages/goals_year_page.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/density_profile.dart';
-import 'package:actlog/src/widgets/goal_upstream_panel.dart';
+import 'package:fluxlog/src/data/goal_store.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/pages/goals_month_page.dart';
+import 'package:fluxlog/src/pages/goals_week_page.dart';
+import 'package:fluxlog/src/pages/goals_year_page.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/widgets/goal_upstream_panel.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart' hide Goal, GoalLink;
 import 'package:core_domain/core_domain.dart';
@@ -44,7 +44,7 @@ final GoalPeriod _year = GoalPeriod.year(2026);
 Future<void> _pump(
   WidgetTester tester,
   Widget page, {
-  required ActLogRepositories repos,
+  required FluxLogRepositories repos,
   Size size = const Size(1400, 2600),
 }) async {
   tester.view.physicalSize = size;
@@ -94,13 +94,13 @@ Future<bool> _dragOnto(
 }
 
 void main() {
-  late ActLogDatabase db;
-  late ActLogRepositories repos;
+  late FluxLogDatabase db;
+  late FluxLogRepositories repos;
   late GoalStore store;
 
   setUp(() {
-    db = openInMemoryActLogDatabase();
-    repos = ActLogRepositories(db, deviceId: 'b16-goal-input-drag-test');
+    db = openInMemoryFluxLogDatabase();
+    repos = FluxLogRepositories(db, deviceId: 'b16-goal-input-drag-test');
     store = GoalStore(repos);
   });
 

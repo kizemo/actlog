@@ -18,13 +18,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 // `Override` 只在 misc.dart 导出（3.5.0 起 flutter_riverpod.dart 不再带它）。
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:actlog/src/pages/learning_page.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/density_profile.dart';
-import 'package:actlog/src/theme/theme_tokens.dart';
-import 'package:actlog/src/widgets/learning/learning_rail_panels.dart';
-import 'package:actlog/src/widgets/shell/tool_rail.dart';
+import 'package:fluxlog/src/pages/learning_page.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/theme/theme_tokens.dart';
+import 'package:fluxlog/src/widgets/learning/learning_rail_panels.dart';
+import 'package:fluxlog/src/widgets/shell/tool_rail.dart';
 
 import 'l10n_harness.dart';
 
@@ -34,13 +34,13 @@ const String _today = '2026-11-09';
 final class _Harness {
   _Harness._(this.db, this.repos, this.container);
 
-  final ActLogDatabase db;
-  final ActLogRepositories repos;
+  final FluxLogDatabase db;
+  final FluxLogRepositories repos;
   final ProviderContainer container;
 
   static _Harness create() {
-    final ActLogDatabase db = openInMemoryActLogDatabase();
-    final ActLogRepositories repos = ActLogRepositories(
+    final FluxLogDatabase db = openInMemoryFluxLogDatabase();
+    final FluxLogRepositories repos = FluxLogRepositories(
       db,
       deviceId: 'b19-learning-page-test',
     );
@@ -140,11 +140,11 @@ void main() {
       _useTallSurface(tester);
       final _Harness harness = _Harness.create();
       await tester.runAsync(() => seedLearningModule(harness.db));
-      // B43 起种子自带一条生效计划（`learningSeedActlogPlanId`，随包资料）⇒
+      // B43 起种子自带一条生效计划（`learningSeedFluxLogPlanId`，随包资料）⇒
       // 先把它收尾，本用例断言的是「还没有计划」时上部给的弱化空态（不删数据）。
       await tester.runAsync(
         () => harness.repos.learning.setPlanStatus(
-          learningSeedActlogPlanId,
+          learningSeedFluxLogPlanId,
           LearningPlanStatus.done,
         ),
       );

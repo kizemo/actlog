@@ -12,9 +12,9 @@
 // 这里只守结构与不变式，文案本身由人看。
 // =============================================================================
 
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/l10n/l10n_keys.dart';
-import 'package:actlog/src/l10n/l10n_scope.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/l10n/l10n_keys.dart';
+import 'package:fluxlog/src/l10n/l10n_scope.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_domain/core_domain.dart';
 import 'package:flutter/material.dart';

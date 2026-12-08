@@ -16,8 +16,8 @@
 // 头就必须真的不滚。
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:actlog/src/widgets/shell/ledger_paper.dart';
-import 'package:actlog/src/widgets/shell/ledger_shell.dart';
+import 'package:fluxlog/src/widgets/shell/ledger_paper.dart';
+import 'package:fluxlog/src/widgets/shell/ledger_shell.dart';
 
 const ValueKey<String> _kHeader = ValueKey<String>('pinned-probe');
 

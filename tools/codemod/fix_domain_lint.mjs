@@ -6,10 +6,14 @@
 //
 // 用法：node tools/codemod/fix_domain_lint.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 const FILES = [
-  'F:/soft/00selfmade/practilog/packages/core_domain/lib/src/entities.dart',
-  'F:/soft/00selfmade/practilog/packages/core_domain/lib/src/enums.dart',
+  path.join(ROOT, 'packages/core_domain/lib/src/entities.dart'),
+  path.join(ROOT, 'packages/core_domain/lib/src/enums.dart'),
 ];
 
 let totalChanged = 0;

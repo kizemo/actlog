@@ -57,21 +57,26 @@ double resolveTextScale(String? raw) {
 }
 
 /// New text-scale env var name.
-const String kTextScaleEnvVar = 'ACTLOG_TEXT_SCALE';
+const String kTextScaleEnvVar = 'FLUXLOG_TEXT_SCALE';
 
 /// Legacy text-scale env var name (still honored; the new name wins).
-const String kLegacyTextScaleEnvVar = 'PRACTILOG_TEXT_SCALE';
+const String kLegacyTextScaleEnvVar = 'ACTLOG_TEXT_SCALE';
 
-/// Resolve the text scale from the environment: new name first, legacy fallback.
+/// Third-generation text-scale env var name (still honored).
+const String kLegacyTextScaleEnvVarV1 = 'PRACTILOG_TEXT_SCALE';
+
+/// Resolve the text scale from the environment: new name first, legacy fallbacks.
 double resolveTextScaleFromEnvironment(Map<String, String> environment) =>
     resolveTextScale(
-      environment[kTextScaleEnvVar] ?? environment[kLegacyTextScaleEnvVar],
+      environment[kTextScaleEnvVar] ??
+          environment[kLegacyTextScaleEnvVar] ??
+          environment[kLegacyTextScaleEnvVarV1],
     );
 
 /// 应用根组件。
-class ActLogApp extends StatefulWidget {
+class FluxLogApp extends StatefulWidget {
   /// 创建应用根组件。
-  const ActLogApp({
+  const FluxLogApp({
     super.key,
     this.textScale = 1.0,
     this.home,
@@ -92,10 +97,10 @@ class ActLogApp extends StatefulWidget {
   final double textScale;
 
   @override
-  State<ActLogApp> createState() => _ActLogAppState();
+  State<FluxLogApp> createState() => _FluxLogAppState();
 }
 
-class _ActLogAppState extends State<ActLogApp> {
+class _FluxLogAppState extends State<FluxLogApp> {
   /// 兜底值：非有限 / 非正数一律按 100% 处理，避免把整棵树缩没了。
   double get _scale => widget.textScale.isFinite && widget.textScale > 0
       ? widget.textScale
@@ -116,7 +121,7 @@ class _ActLogAppState extends State<ActLogApp> {
 
   @override
   Widget build(BuildContext context) {
-    // 没有 `ProviderScope` 祖先时（部分既有测试直接 pump `ActLogApp`），
+    // 没有 `ProviderScope` 祖先时（部分既有测试直接 pump `FluxLogApp`），
     // 不能 `ref.watch`，否则整棵测试树崩在 `ProviderScope` 查找上。
     // 此时按出厂默认偏好渲染：接线照旧成立，只是读不到用户设置。
     ProviderContainer? container;

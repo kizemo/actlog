@@ -17,11 +17,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 // `Override` 只在 misc.dart 导出（3.5.0 起 flutter_riverpod.dart 不再带它）。
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:actlog/src/app.dart';
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/pages/today_page.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/widgets/section_card.dart';
+import 'package:fluxlog/src/app.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/pages/today_page.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/widgets/section_card.dart';
 
 import 'l10n_harness.dart';
 
@@ -59,18 +59,18 @@ Future<void> _flushTimers(WidgetTester tester) async {
   await tester.pump();
 }
 
-/// 挂 200% 字号的整棵树（缩放只由 `ActLogApp.textScale` 施加）。
+/// 挂 200% 字号的整棵树（缩放只由 `FluxLogApp.textScale` 施加）。
 ///
 /// [language] 走偏好覆盖（`appLocalizationsProvider` 读的是
-/// `currentPreferencesProvider`）：`ActLogApp` 自己就挂着 `L10nScope`
+/// `currentPreferencesProvider`）：`FluxLogApp` 自己就挂着 `L10nScope`
 /// （`app.dart:147`），所以这棵树**能**取到文案表；外层再包一层同语言的
 /// `L10nScope` 只是给脱离内层的子树兜底，内层取值优先。
 Future<void> _mountAt200(
   WidgetTester tester, {
   AppLanguage language = AppLanguage.zh,
 }) async {
-  final db = openInMemoryActLogDatabase();
-  final repos = ActLogRepositories(db, deviceId: 'scale200-test');
+  final db = openInMemoryFluxLogDatabase();
+  final repos = FluxLogRepositories(db, deviceId: 'scale200-test');
   final container = ProviderContainer(
     overrides: <Override>[
       databaseProvider.overrideWithValue(db),
@@ -89,10 +89,10 @@ Future<void> _mountAt200(
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
-      // `ActLogApp` 自身已挂 `L10nScope`（`app.dart:147`）；外层这份是给
+      // `FluxLogApp` 自身已挂 `L10nScope`（`app.dart:147`）；外层这份是给
       // 「脱离内层 scope 的子树」兜底的同语言文案表，内层取值优先。
       child: l10nScope(
-        const ActLogApp(textScale: 2.0),
+        const FluxLogApp(textScale: 2.0),
         language: language,
       ),
     ),

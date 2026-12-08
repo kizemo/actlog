@@ -159,7 +159,7 @@ else {
 # file is added to the repository.
 # ---------------------------------------------------------------------------
 $helperSource = @'
-// ActLog G3 helper - generated at run time by tools/gates/g3_migration.ps1
+// FluxLog G3 helper - generated at run time by tools/gates/g3_migration.ps1
 // Modes:
 //   check --schema <file>          run the migration smoke test
 //   make-broken --schema <file> --out <file>   write a neutralised (broken) copy
@@ -312,7 +312,7 @@ console.log('  checks=' + checks + ' failed=' + failures);
 process.exit(failures === 0 ? 0 : 1);
 '@
 
-$tempDir = Join-Path ([System.IO.Path]::GetTempPath()) ('actlog_g3_' + [guid]::NewGuid().ToString('N'))
+$tempDir = Join-Path ([System.IO.Path]::GetTempPath()) ('fluxlog_g3_' + [guid]::NewGuid().ToString('N'))
 [void](New-Item -ItemType Directory -Path $tempDir -Force)
 $helperPath = Join-Path $tempDir 'g3_migration_helper.mjs'
 $brokenPath = Join-Path $tempDir 'schema_v1_broken.sql'

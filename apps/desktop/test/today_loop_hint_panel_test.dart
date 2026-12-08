@@ -20,12 +20,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 // `Override` 只在 misc.dart 导出（3.5.0 起 flutter_riverpod.dart 不再带它）。
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:actlog/src/app.dart';
-import 'package:actlog/src/pages/today_page.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/theme/app_tokens.dart';
-import 'package:actlog/src/widgets/loop_progress_ring.dart';
-import 'package:actlog/src/widgets/shell/ledger_shell.dart';
+import 'package:fluxlog/src/app.dart';
+import 'package:fluxlog/src/pages/today_page.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/theme/app_tokens.dart';
+import 'package:fluxlog/src/widgets/loop_progress_ring.dart';
+import 'package:fluxlog/src/widgets/shell/ledger_shell.dart';
 
 import 'l10n_harness.dart';
 
@@ -74,8 +74,8 @@ final class _Harness {
   final ProviderContainer container;
 
   static _Harness create() {
-    final db = openInMemoryActLogDatabase();
-    final repos = ActLogRepositories(db, deviceId: 'loop-hint-panel-test');
+    final db = openInMemoryFluxLogDatabase();
+    final repos = FluxLogRepositories(db, deviceId: 'loop-hint-panel-test');
     final container = ProviderContainer(
       overrides: <Override>[
         databaseProvider.overrideWithValue(db),

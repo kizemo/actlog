@@ -17,12 +17,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 // `Override` 只在 misc.dart 导出（3.5.0 起 flutter_riverpod.dart 不再带它）。
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/density_profile.dart';
-import 'package:actlog/src/widgets/est_duration_text.dart';
-import 'package:actlog/src/widgets/quick_todo_dialog.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/widgets/est_duration_text.dart';
+import 'package:fluxlog/src/widgets/quick_todo_dialog.dart';
 
 import 'l10n_harness.dart';
 
@@ -33,11 +33,11 @@ final class _Harness {
   _Harness._(this.container, this.db);
 
   final ProviderContainer container;
-  final ActLogDatabase db;
+  final FluxLogDatabase db;
 
   static _Harness create() {
-    final ActLogDatabase db = openInMemoryActLogDatabase();
-    final ActLogRepositories repos = ActLogRepositories(
+    final FluxLogDatabase db = openInMemoryFluxLogDatabase();
+    final FluxLogRepositories repos = FluxLogRepositories(
       db,
       deviceId: 'task39-est-unit-test',
     );
@@ -115,7 +115,7 @@ Future<void> _flushTimers(WidgetTester tester) async {
 Finder _estField() =>
     find.byKey(const ValueKey<String>('quick-todo-est'));
 
-Future<List<TodoData>> _todos(WidgetTester tester, ActLogDatabase db) async {
+Future<List<TodoData>> _todos(WidgetTester tester, FluxLogDatabase db) async {
   final List<TodoData>? rows = await tester.runAsync(
     () => db.select(db.todo).get(),
   );

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:actlog/src/pages/today_page.dart' show isTextInputFocused;
-import 'package:actlog/src/theme/app_tokens.dart';
-import 'package:actlog/src/widgets/chip_row.dart';
-import 'package:actlog/src/widgets/focus_ring.dart';
+import 'package:fluxlog/src/pages/today_page.dart' show isTextInputFocused;
+import 'package:fluxlog/src/theme/app_tokens.dart';
+import 'package:fluxlog/src/widgets/chip_row.dart';
+import 'package:fluxlog/src/widgets/focus_ring.dart';
 
 void main() {
   testWidgets('焦点环是 ink 2px，不是 accent', (tester) async {

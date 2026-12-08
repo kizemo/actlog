@@ -27,23 +27,33 @@ from pathlib import Path
 DEFAULT_MARKER = "P1-TOAST-PROBE-20261107"
 
 # Current report file name first, legacy one second.
-PROBE_REPORT_NAMES = ("actlog_toast_probe.log", "practilog_toast_probe.log")
+PROBE_REPORT_NAMES = (
+    "fluxlog_toast_probe.log",
+    "actlog_toast_probe.log",
+    "practilog_toast_probe.log",
+)
 
 USERDATA_DIR_NAME = "userdata"
 # Current data dirs first, legacy ones after.
-CURRENT_APPDATA_SUBPATH = os.path.join("com.actlog", "actlog")
-LEGACY_APPDATA_SUBPATH = os.path.join("com.practiclog", "practilog")
-CURRENT_PROGRAMDATA_SUBPATH = "actlog"
-LEGACY_PROGRAMDATA_SUBPATH = "practilog"
-CURRENT_FALLBACK_SUBPATH = os.path.join("com.actlog", "actlog-fallback")
-LEGACY_FALLBACK_SUBPATH = os.path.join("com.practiclog", "practilog-fallback")
+CURRENT_APPDATA_SUBPATH = os.path.join("com.fluxlog.app", "fluxlog")
+LEGACY_APPDATA_SUBPATH = os.path.join("com.actlog", "actlog")
+LEGACY2_APPDATA_SUBPATH = os.path.join("com.practiclog", "practilog")
+CURRENT_PROGRAMDATA_SUBPATH = "fluxlog"
+LEGACY_PROGRAMDATA_SUBPATH = "actlog"
+LEGACY2_PROGRAMDATA_SUBPATH = "practilog"
+CURRENT_FALLBACK_SUBPATH = os.path.join("com.fluxlog.app", "fluxlog-fallback")
+LEGACY_FALLBACK_SUBPATH = os.path.join("com.actlog", "actlog-fallback")
+LEGACY2_FALLBACK_SUBPATH = os.path.join("com.practiclog", "practilog-fallback")
 # Tried when the caller does not say which build it is checking, so the default
 # invocation still finds the report after the data-dir move.
+_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DEFAULT_EXE_CANDIDATES = (
-    r"F:\soft\00selfmade\practilog\apps\desktop\build\windows\x64\runner\Release\actlog.exe",
-    r"F:\soft\00selfmade\practilog\apps\desktop\build\windows\x64\runner\Release\practilog.exe",
-    r"F:\soft\00selfmade\practilog\release\actlog.exe",
-    r"F:\soft\00selfmade\practilog\release\practilog.exe",
+    os.path.join(_REPO_ROOT, "apps", "desktop", "build", "windows", "x64", "runner", "Release", "fluxlog.exe"),
+    os.path.join(_REPO_ROOT, "apps", "desktop", "build", "windows", "x64", "runner", "Release", "actlog.exe"),
+    os.path.join(_REPO_ROOT, "apps", "desktop", "build", "windows", "x64", "runner", "Release", "practilog.exe"),
+    os.path.join(_REPO_ROOT, "release", "fluxlog.exe"),
+    os.path.join(_REPO_ROOT, "release", "actlog.exe"),
+    os.path.join(_REPO_ROOT, "release", "practilog.exe"),
 )
 
 
@@ -75,6 +85,7 @@ def data_dir_candidates(exe_path: str = "", extra=()) -> list:
         if path and path not in cands:
             cands.append(path)
 
+    add(os.environ.get("FLUXLOG_DATA_DIR", ""))
     add(os.environ.get("ACTLOG_DATA_DIR", ""))
     add(os.environ.get("PRACTILOG_DATA_DIR", ""))
     for d in extra or ():
@@ -84,12 +95,15 @@ def data_dir_candidates(exe_path: str = "", extra=()) -> list:
         add(userdata_dir_for_exe(exe))
     add(os.path.join(os.environ.get("PROGRAMDATA", ""), CURRENT_PROGRAMDATA_SUBPATH))
     add(os.path.join(os.environ.get("PROGRAMDATA", ""), LEGACY_PROGRAMDATA_SUBPATH))
+    add(os.path.join(os.environ.get("PROGRAMDATA", ""), LEGACY2_PROGRAMDATA_SUBPATH))
     add(os.path.join(os.environ.get("LOCALAPPDATA", ""), CURRENT_FALLBACK_SUBPATH))
     add(os.path.join(os.environ.get("LOCALAPPDATA", ""), LEGACY_FALLBACK_SUBPATH))
+    add(os.path.join(os.environ.get("LOCALAPPDATA", ""), LEGACY2_FALLBACK_SUBPATH))
     # Legacy %APPDATA% comes last: the app no longer writes there (it is only the
     # migration source), but every report written before the migration is there.
     add(os.path.join(os.environ.get("APPDATA", ""), CURRENT_APPDATA_SUBPATH))
     add(os.path.join(os.environ.get("APPDATA", ""), LEGACY_APPDATA_SUBPATH))
+    add(os.path.join(os.environ.get("APPDATA", ""), LEGACY2_APPDATA_SUBPATH))
     return [c for c in cands if c]
 
 

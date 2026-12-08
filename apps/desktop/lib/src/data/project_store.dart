@@ -321,9 +321,9 @@ class ProjectStore {
   ProjectStore(this.repos);
 
   /// 仓储集合（只用它的 `db` 与 `oplog`）。
-  final ActLogRepositories repos;
+  final FluxLogRepositories repos;
 
-  ActLogDatabase get _db => repos.db;
+  FluxLogDatabase get _db => repos.db;
 
   /// 列出全部未删除项目（按创建时间升序），每个项目带上它的任务。
   Future<List<ProjectRow>> listProjects() async {

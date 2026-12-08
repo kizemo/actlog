@@ -26,14 +26,14 @@
 // R2-4 / R2-5 / R2-6 直接挂矩阵组件（不依赖页面布局，判据更确定）。
 // =============================================================================
 
-import 'package:actlog/src/data/goal_store.dart';
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/pages/goals_blueprint_page.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/density_profile.dart';
-import 'package:actlog/src/widgets/goal_blueprint_matrix.dart';
-import 'package:actlog/src/widgets/goal_year_matrix.dart';
+import 'package:fluxlog/src/data/goal_store.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/pages/goals_blueprint_page.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/widgets/goal_blueprint_matrix.dart';
+import 'package:fluxlog/src/widgets/goal_year_matrix.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart' hide Goal, GoalLink;
 import 'package:core_domain/core_domain.dart'
@@ -83,7 +83,7 @@ const String _goalColumns =
     'period_end, deleted_at';
 
 /// 按 id 回读一条目标（行不存在返回 null）。
-Future<_RawGoal?> _goalById(ActLogDatabase db, String id) async {
+Future<_RawGoal?> _goalById(FluxLogDatabase db, String id) async {
   final List<QueryRow> rows = await db
       .customSelect('SELECT $_goalColumns FROM goal WHERE id = \'$id\'')
       .get();
@@ -116,7 +116,7 @@ String _dayLabel(DateTime d) {
 /// 挂起人生蓝图页（抄 `task66_goals_blueprint_page_test.dart:111-146`）。
 Future<void> _pumpBlueprint(
   WidgetTester tester, {
-  required ActLogRepositories repos,
+  required FluxLogRepositories repos,
   AppLanguage language = AppLanguage.zh,
   String instance = 'b12-matrix-1',
 }) async {
@@ -196,13 +196,13 @@ Future<void> _switchTab(WidgetTester tester, String horizonKey) async {
 }
 
 void main() {
-  late ActLogDatabase db;
-  late ActLogRepositories repos;
+  late FluxLogDatabase db;
+  late FluxLogRepositories repos;
   late GoalStore store;
 
   setUp(() {
-    db = openInMemoryActLogDatabase();
-    repos = ActLogRepositories(db, deviceId: 'b12-matrix-date-test');
+    db = openInMemoryFluxLogDatabase();
+    repos = FluxLogRepositories(db, deviceId: 'b12-matrix-date-test');
     store = GoalStore(repos);
   });
 

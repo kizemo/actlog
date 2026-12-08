@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/widgets/date_bar.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/widgets/date_bar.dart';
 
 void main() {
   testWidgets('显示日期标题；过去显示补录模式、未来显示预排', (tester) async {

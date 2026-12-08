@@ -11,16 +11,16 @@
 // 于是断言落在「库里的行」而不是「回调被调用过」。
 // =============================================================================
 
-import 'package:actlog/src/data/goal_store.dart';
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/pages/goals_month_page.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/density_profile.dart';
-import 'package:actlog/src/widgets/goal_upstream_panel.dart';
+import 'package:fluxlog/src/data/goal_store.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/pages/goals_month_page.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/widgets/goal_upstream_panel.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart'
-    show ActLogDatabase, openInMemoryActLogDatabase;
+    show FluxLogDatabase, openInMemoryFluxLogDatabase;
 import 'package:core_domain/core_domain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -36,7 +36,7 @@ final GoalPeriod _month = GoalPeriod.month(2026, 11);
 /// 挂起月目标页（真库 + 真写入口，只把仓库与「今天」注入进去）。
 Future<void> _pumpMonthPage(
   WidgetTester tester,
-  ActLogRepositories repos, {
+  FluxLogRepositories repos, {
   AppLanguage language = AppLanguage.zh,
 }) async {
   tester.view.physicalSize = const Size(1300, 2400);
@@ -71,9 +71,9 @@ void main() {
   testWidgets('右栏列出未完成年目标，点一次派生一条本月月目标，再点一次不重复', (
     WidgetTester tester,
   ) async {
-    final ActLogDatabase db = openInMemoryActLogDatabase();
+    final FluxLogDatabase db = openInMemoryFluxLogDatabase();
     addTearDown(db.close);
-    final ActLogRepositories repos = ActLogRepositories(
+    final FluxLogRepositories repos = FluxLogRepositories(
       db,
       deviceId: 'task72-w2-month',
     );
@@ -139,9 +139,9 @@ void main() {
   testWidgets('右栏文案走 en 文案表（页面侧接的是 l10n，不是硬编码中文）', (
     WidgetTester tester,
   ) async {
-    final ActLogDatabase db = openInMemoryActLogDatabase();
+    final FluxLogDatabase db = openInMemoryFluxLogDatabase();
     addTearDown(db.close);
-    final ActLogRepositories repos = ActLogRepositories(
+    final FluxLogRepositories repos = FluxLogRepositories(
       db,
       deviceId: 'task72-w2-month-en',
     );

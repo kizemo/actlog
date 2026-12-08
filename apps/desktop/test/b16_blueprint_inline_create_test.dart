@@ -28,14 +28,14 @@
 //  C6 改前跨年目标渲染 `goal-blueprint-year-scale`、日期文本可折行 ⇒ 必红。
 // =============================================================================
 
-import 'package:actlog/src/data/goal_store.dart';
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/pages/goals_blueprint_page.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/density_profile.dart';
-import 'package:actlog/src/widgets/goal_blueprint_matrix.dart';
-import 'package:actlog/src/widgets/goal_year_matrix.dart';
+import 'package:fluxlog/src/data/goal_store.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/pages/goals_blueprint_page.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/widgets/goal_blueprint_matrix.dart';
+import 'package:fluxlog/src/widgets/goal_year_matrix.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart' hide Goal, GoalLink;
 import 'package:core_domain/core_domain.dart' show GoalHorizon, GoalKind;
@@ -87,7 +87,7 @@ const String _goalColumns =
     'period_start, period_end, deleted_at';
 
 /// 按标题回读目标（用于断言「恰好新增了一条」）。
-Future<List<_RawGoal>> _goalsByTitle(ActLogDatabase db, String title) async {
+Future<List<_RawGoal>> _goalsByTitle(FluxLogDatabase db, String title) async {
   final List<QueryRow> rows = await db
       .customSelect('SELECT $_goalColumns FROM goal WHERE title = \'$title\'')
       .get();
@@ -111,7 +111,7 @@ _RawGoal _fromRow(Map<String, Object?> d) => _RawGoal(
 /// 挂起人生蓝图页（抄 `b12_matrix_tabs_date_test.dart:124-160`）。
 Future<void> _pumpBlueprint(
   WidgetTester tester, {
-  required ActLogRepositories repos,
+  required FluxLogRepositories repos,
   String instance = 'b16-inline-1',
 }) async {
   tester.view.physicalSize = const Size(1400, 2600);
@@ -193,7 +193,7 @@ Future<void> _switchTab(WidgetTester tester, String horizonKey) async {
 /// B16 第 1 条：格内「+」→ 就地输入标题 → done 提交 ⇒ 返回新目标的 id。
 Future<String> _createInline(
   WidgetTester tester,
-  ActLogDatabase db,
+  FluxLogDatabase db,
   String domainKey,
   String horizonKey,
   String title,
@@ -220,13 +220,13 @@ Future<String> _createInline(
 }
 
 void main() {
-  late ActLogDatabase db;
-  late ActLogRepositories repos;
+  late FluxLogDatabase db;
+  late FluxLogRepositories repos;
   late GoalStore store;
 
   setUp(() {
-    db = openInMemoryActLogDatabase();
-    repos = ActLogRepositories(db, deviceId: 'b16-inline-create-test');
+    db = openInMemoryFluxLogDatabase();
+    repos = FluxLogRepositories(db, deviceId: 'b16-inline-create-test');
     store = GoalStore(repos);
   });
 

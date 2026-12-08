@@ -202,12 +202,12 @@ void main() {
   });
 
   group('day_log 行适配', () {
-    late ActLogDatabase db;
-    late ActLogRepositories repos;
+    late FluxLogDatabase db;
+    late FluxLogRepositories repos;
 
     setUp(() {
-      db = openInMemoryActLogDatabase();
-      repos = ActLogRepositories(db, deviceId: 'dev-test');
+      db = openInMemoryFluxLogDatabase();
+      repos = FluxLogRepositories(db, deviceId: 'dev-test');
     });
 
     tearDown(() async {
@@ -244,12 +244,12 @@ void main() {
   });
 
   group('「明日改进点」列归心态侧所有', () {
-    late ActLogDatabase db;
-    late ActLogRepositories repos;
+    late FluxLogDatabase db;
+    late FluxLogRepositories repos;
 
     setUp(() {
-      db = openInMemoryActLogDatabase();
-      repos = ActLogRepositories(db, deviceId: 'dev-test');
+      db = openInMemoryFluxLogDatabase();
+      repos = FluxLogRepositories(db, deviceId: 'dev-test');
     });
 
     tearDown(() async {

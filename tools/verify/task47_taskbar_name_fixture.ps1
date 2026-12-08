@@ -50,7 +50,7 @@
 
 [CmdletBinding()]
 param(
-    [string]$ReportDir = 'F:\soft\00selfmade\practilog\reports\task47-W1c-evidence',
+    [string]$ReportDir = (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'reports\task47-W1c-evidence'),
     [string]$CscPath = '',
     [int]$HoldMs = 30000,
     [int]$ReadyTimeoutSec = 20,

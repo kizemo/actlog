@@ -16,9 +16,9 @@
 // **阴性对照**（英文态 `今` 一处都找不到 / 中文态 `Today` 一处都找不到）。
 //
 // 结论、12 行原始几何与修复归属见 `reports\task61-f6-today-badge.md`。
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/theme/app_tokens.dart';
-import 'package:actlog/src/widgets/calendar_month_view.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/theme/app_tokens.dart';
+import 'package:fluxlog/src/widgets/calendar_month_view.dart';
 import 'package:core_data/core_data.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

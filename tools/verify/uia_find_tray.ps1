@@ -21,7 +21,7 @@ param(
     # D6 (Task 47 W1b): the report used to be written into the planning folder
     # (.superpowers). Callers now pass the evidence directory. The old path
     # stays as the default so existing invocations keep working.
-    [string]$ReportDir = 'F:\soft\00selfmade\practilog\.superpowers'
+    [string]$ReportDir = (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) '.superpowers')
 )
 
 $ErrorActionPreference = 'Stop'

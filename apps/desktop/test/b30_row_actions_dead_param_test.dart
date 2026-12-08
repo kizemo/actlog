@@ -19,16 +19,16 @@
 // 也能让 `findsNothing` 白过 —— 那种断言没有鉴别力。
 // =============================================================================
 
-import 'package:actlog/src/data/goal_store.dart';
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/pages/goals_month_page.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/density_profile.dart';
-import 'package:actlog/src/widgets/goals/goal_form_dialog.dart';
+import 'package:fluxlog/src/data/goal_store.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/pages/goals_month_page.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/widgets/goals/goal_form_dialog.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart'
-    show ActLogDatabase, openInMemoryActLogDatabase;
+    show FluxLogDatabase, openInMemoryFluxLogDatabase;
 import 'package:core_domain/core_domain.dart' show GoalKind, GoalPeriod;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -83,7 +83,7 @@ const ValueKey<String> _deleteKey = ValueKey<String>('row-delete-g1');
 final Finder _pencilIcon = find.byIcon(Icons.edit_outlined);
 
 /// 月页挂起用的内存库。
-ActLogDatabase? _db;
+FluxLogDatabase? _db;
 
 /// 月页守卫用例：造一条本月目标（固定「今天」= 2026-11-25）。
 Future<String> _seedMonthGoal(GoalStore store) {
@@ -100,7 +100,7 @@ Future<String> _seedMonthGoal(GoalStore store) {
 /// 挂起月目标页（页面自带 MaterialApp / ProviderScope，只补一层 l10n）。
 Future<void> _pumpMonthPage(
   WidgetTester tester,
-  ActLogRepositories repos,
+  FluxLogRepositories repos,
   GoalStore store,
 ) async {
   tester.view.physicalSize = const Size(1400, 2600);
@@ -134,7 +134,7 @@ Future<void> _pumpMonthPage(
 
 void main() {
   setUp(() {
-    _db = openInMemoryActLogDatabase();
+    _db = openInMemoryFluxLogDatabase();
   });
 
   tearDown(() async {
@@ -304,7 +304,7 @@ void main() {
   testWidgets('月页守卫：行尾无铅笔、宽 52，且「方法和措施」编辑入口仍在', (
     WidgetTester tester,
   ) async {
-    final ActLogRepositories repos = ActLogRepositories(
+    final FluxLogRepositories repos = FluxLogRepositories(
       _db!,
       deviceId: 'b30-row-actions-dead-param-test',
     );

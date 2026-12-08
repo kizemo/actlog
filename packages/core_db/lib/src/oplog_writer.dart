@@ -96,7 +96,7 @@ class OplogWriter {
   OplogWriter(this.db, {this.deviceId});
 
   /// 目标数据库。
-  final ActLogDatabase db;
+  final FluxLogDatabase db;
 
   /// 本机设备 ID（可为空，为空时自动解析）。
   final String? deviceId;

@@ -11,20 +11,20 @@
 //   A4：在今日方格上删掉排出的计划行，**不连带删增量**（流水不是计划行的附属）。
 //
 // 判据全是库里的真实行，不是 UI 像素。
-import 'package:actlog/src/data/project_store.dart';
+import 'package:fluxlog/src/data/project_store.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart';
 import 'package:core_domain/core_domain.dart' show PlanSourceType;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  late ActLogDatabase db;
-  late ActLogRepositories repos;
+  late FluxLogDatabase db;
+  late FluxLogRepositories repos;
   late ProjectStore store;
 
   setUp(() {
-    db = openInMemoryActLogDatabase();
-    repos = ActLogRepositories(db, deviceId: 'task57-schedule-test');
+    db = openInMemoryFluxLogDatabase();
+    repos = FluxLogRepositories(db, deviceId: 'task57-schedule-test');
     store = ProjectStore(repos);
   });
 

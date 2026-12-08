@@ -4,16 +4,19 @@
 // 不依赖 path_provider 插件，也不依赖真机 ACL —— 这两点都是本项目 test 面的约束。
 // 临时目录用 createTempSync + tearDown 手工清理，不用 addTemporaryDirectory
 // （它不在 flutter_test 的导出面里）。
+//
+// B65 改名后：写入侧一律是新名（fluxlog.db / fluxlog 段 / FLUXLOG_* 变量）；
+// actlog / practilog 两代旧名**只作只读搬迁来源**，断言按新名写。
 
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fluxlog/src/app_paths.dart';
 import 'package:path/path.dart' as p;
-import 'package:actlog/src/app_paths.dart';
 
 /// 造一个带唯一后缀的临时目录，交给 tearDown 统一删。
 Directory _tempDir(String tag) =>
-    Directory.systemTemp.createTempSync('actlog_$tag');
+    Directory.systemTemp.createTempSync('fluxlog_$tag');
 
 void main() {
   final scratch = <Directory>[];
@@ -37,39 +40,44 @@ void main() {
 
   group('纯路径函数', () {
     test('安装目录数据路径 = exe 同级 userdata，且绝不叫 data', () {
-      final got = userDataDirPathFromExe(p.join('C:', 'pf', 'actlog', 'actlog.exe'));
-      expect(got, p.join('C:', 'pf', 'actlog', 'userdata'));
+      final got = userDataDirPathFromExe(p.join('C:', 'pf', 'fluxlog', 'fluxlog.exe'));
+      expect(got, p.join('C:', 'pf', 'fluxlog', 'userdata'));
       // 框架占用 <exe>\data\flutter_assets\，撞名会让托盘图标解析失败。
       expect(p.basename(got), isNot('data'));
       expect(p.basename(got), kUserDataDirName);
     });
 
-    test('旧版路径由 %APPDATA% 推导', () {
+    test('旧版路径由 %APPDATA% 推导（二代 / 三代）', () {
+      final roaming = p.join('C:', 'Users', 'u', 'AppData', 'Roaming');
       expect(
-        legacyDataDirPathFromAppData(p.join('C:', 'Users', 'u', 'AppData', 'Roaming')),
+        legacyAppDataDirPathFromAppData(roaming),
+        p.join('C:', 'Users', 'u', 'AppData', 'Roaming', 'com.actlog', 'actlog'),
+      );
+      expect(
+        legacyAppDataDirPathV1FromAppData(roaming),
         p.join('C:', 'Users', 'u', 'AppData', 'Roaming', 'com.practiclog', 'practilog'),
       );
     });
 
     test('ProgramData 兜底路径在用户资料夹之外', () {
       final got = programDataDirPathFromProgramData(p.join('C:', 'ProgramData'));
-      expect(got, p.join('C:', 'ProgramData', 'actlog'));
+      expect(got, p.join('C:', 'ProgramData', 'fluxlog'));
       expect(got.contains('AppData'), isFalse);
     });
 
-    test('LOCALAPPDATA 兜底路径带 actlog-fallback 段', () {
+    test('LOCALAPPDATA 兜底路径带 fluxlog-fallback 段', () {
       expect(
         fallbackDataDirPathFromLocalAppData(p.join('C:', 'Users', 'u', 'AppData', 'Local')),
-        p.join('C:', 'Users', 'u', 'AppData', 'Local', 'com.actlog', 'actlog-fallback'),
+        p.join('C:', 'Users', 'u', 'AppData', 'Local', 'com.fluxlog.app', 'fluxlog-fallback'),
       );
     });
 
     test('搬迁文件清单含 WAL 与 SHM', () {
       // 只搬 .db 会丢掉 WAL 里尚未合并的写入。
-      expect(legacyMigrationFileNames('actlog.db'), <String>[
-        'actlog.db',
-        'actlog.db-wal',
-        'actlog.db-shm',
+      expect(legacyMigrationFileNames('fluxlog.db'), <String>[
+        'fluxlog.db',
+        'fluxlog.db-wal',
+        'fluxlog.db-shm',
       ]);
     });
   });
@@ -124,7 +132,7 @@ void main() {
     test('安装目录可写时优先选它（layout=install）', () async {
       final exeHome = makeTemp('exe');
       final res = await resolveDataDirectory(
-        exePath: p.join(exeHome.path, 'actlog.exe'),
+        exePath: p.join(exeHome.path, 'fluxlog.exe'),
         appData: '',
         programData: '',
         localAppData: '',
@@ -143,17 +151,17 @@ void main() {
       final laHome = makeTemp('la');
       // 注入一个「有旧库的 %APPDATA% 根」，这样降级后「没落回用户资料夹」才是可断言的事实。
       final ahHome = makeTemp('ah2');
-      final legacyDir = Directory(legacyDataDirPathFromAppData(ahHome.path))
+      final legacyDir = Directory(legacyAppDataDirPathFromAppData(ahHome.path))
         ..createSync(recursive: true);
-      File(p.join(legacyDir.path, kDbFileName)).writeAsStringSync('OLDDB');
+      File(p.join(legacyDir.path, kLegacyDbFileName)).writeAsStringSync('OLDDB');
       final res = await resolveDataDirectory(
-        exePath: p.join(exeHome.path, 'actlog.exe'),
+        exePath: p.join(exeHome.path, 'fluxlog.exe'),
         appData: ahHome.path,
         programData: pdHome.path,
         localAppData: laHome.path,
       );
       expect(res.layout, DataDirLayout.programData);
-      expect(res.dir.path, p.join(pdHome.path, 'actlog'));
+      expect(res.dir.path, p.join(pdHome.path, 'fluxlog'));
       // 占位是**文件**时，create() 直接抛 PathExistsException，所以走的是
       // "create failed, skipped"；ACL 拒写才走 "not writable, skipped"。
       // 两条都是「这个候选用不了」，断言只锁住「记录了这个候选被跳过」。
@@ -170,17 +178,17 @@ void main() {
       expect(res.dir.path.startsWith(laHome.path), isFalse);
       // 降级同样完成搬迁，且旧库只复制不删除（保留退回旧版本的能力）。
       expect(File(p.join(res.dir.path, kDbFileName)).readAsStringSync(), 'OLDDB');
-      expect(File(p.join(legacyDir.path, kDbFileName)).existsSync(), isTrue);
+      expect(File(p.join(legacyDir.path, kLegacyDbFileName)).existsSync(), isTrue);
     });
 
     test('ProgramData 也不可用时才落到 legacyFallback', () async {
       final exeHome = makeTemp('exe3');
       File(p.join(exeHome.path, kUserDataDirName)).writeAsStringSync('occupied');
       final pdHome = makeTemp('pd3');
-      File(p.join(pdHome.path, 'actlog')).writeAsStringSync('occupied');
+      File(p.join(pdHome.path, 'fluxlog')).writeAsStringSync('occupied');
       final laHome = makeTemp('la3');
       final res = await resolveDataDirectory(
-        exePath: p.join(exeHome.path, 'actlog.exe'),
+        exePath: p.join(exeHome.path, 'fluxlog.exe'),
         appData: '',
         programData: pdHome.path,
         localAppData: laHome.path,
@@ -193,13 +201,13 @@ void main() {
       final exeHome = makeTemp('exe4');
       File(p.join(exeHome.path, kUserDataDirName)).writeAsStringSync('occupied');
       final pdHome = makeTemp('pd4');
-      File(p.join(pdHome.path, 'actlog')).writeAsStringSync('occupied');
+      File(p.join(pdHome.path, 'fluxlog')).writeAsStringSync('occupied');
       final laHome = makeTemp('la4');
       // 让兜底路径的中间段变成文件，创建必然失败。
-      File(p.join(laHome.path, 'com.actlog')).writeAsStringSync('occupied');
+      File(p.join(laHome.path, 'com.fluxlog.app')).writeAsStringSync('occupied');
       expect(
         () => resolveDataDirectory(
-          exePath: p.join(exeHome.path, 'actlog.exe'),
+          exePath: p.join(exeHome.path, 'fluxlog.exe'),
           appData: '',
           programData: pdHome.path,
           localAppData: laHome.path,
@@ -212,13 +220,13 @@ void main() {
       final explicitHome = makeTemp('exp');
       final explicit = p.join(explicitHome.path, 'given');
       final legacyHome = makeTemp('legacy_exp');
-      final legacyDir = Directory(legacyDataDirPathFromAppData(legacyHome.path))
+      final legacyDir = Directory(legacyAppDataDirPathFromAppData(legacyHome.path))
         ..createSync(recursive: true);
-      File(p.join(legacyDir.path, kDbFileName)).writeAsStringSync('REAL');
+      File(p.join(legacyDir.path, kLegacyDbFileName)).writeAsStringSync('REAL');
 
       final res = await resolveDataDirectory(
         explicitDir: explicit,
-        exePath: p.join(makeTemp('exe5').path, 'actlog.exe'),
+        exePath: p.join(makeTemp('exe5').path, 'fluxlog.exe'),
         appData: legacyHome.path,
         programData: '',
         localAppData: '',
@@ -228,19 +236,19 @@ void main() {
       // 验收目录里绝不能混进用户真实数据。
       expect(File(p.join(explicit, kDbFileName)).existsSync(), isFalse);
       expect(res.notes.any((n) => n.startsWith('migrated')), isFalse);
-      expect(File(p.join(legacyDir.path, kDbFileName)).readAsStringSync(), 'REAL');
+      expect(File(p.join(legacyDir.path, kLegacyDbFileName)).readAsStringSync(), 'REAL');
     });
 
     test('首次启动把旧库（含 WAL）复制进安装目录，旧文件保留', () async {
       final exeHome = makeTemp('exe6');
       final legacyHome = makeTemp('legacy6');
-      final legacyDir = Directory(legacyDataDirPathFromAppData(legacyHome.path))
+      final legacyDir = Directory(legacyAppDataDirPathFromAppData(legacyHome.path))
         ..createSync(recursive: true);
-      File(p.join(legacyDir.path, kDbFileName)).writeAsStringSync('DB');
-      File(p.join(legacyDir.path, '$kDbFileName-wal')).writeAsStringSync('WAL');
+      File(p.join(legacyDir.path, kLegacyDbFileName)).writeAsStringSync('DB');
+      File(p.join(legacyDir.path, '$kLegacyDbFileName-wal')).writeAsStringSync('WAL');
 
       final res = await resolveDataDirectory(
-        exePath: p.join(exeHome.path, 'actlog.exe'),
+        exePath: p.join(exeHome.path, 'fluxlog.exe'),
         appData: legacyHome.path,
         programData: '',
         localAppData: '',
@@ -250,23 +258,23 @@ void main() {
       // WAL 里是尚未合并的写入，漏搬等于丢最近的数据。
       expect(File(p.join(res.dir.path, '$kDbFileName-wal')).readAsStringSync(), 'WAL');
       // 复制而非移动：保留退回旧版本构建的能力。
-      expect(File(p.join(legacyDir.path, kDbFileName)).existsSync(), isTrue);
-      expect(res.notes.any((n) => n.startsWith('migrated actlog.db')), isTrue);
+      expect(File(p.join(legacyDir.path, kLegacyDbFileName)).existsSync(), isTrue);
+      expect(res.notes.any((n) => n.startsWith('migrated fluxlog.db')), isTrue);
       expect(res.notes.any((n) => n == 'legacy migration not needed'), isFalse);
     });
 
     test('新位置已有库时不再搬迁（否则会用旧快照覆盖新数据）', () async {
       final exeHome = makeTemp('exe7');
-      final dataDir = Directory(userDataDirPathFromExe(p.join(exeHome.path, 'actlog.exe')))
+      final dataDir = Directory(userDataDirPathFromExe(p.join(exeHome.path, 'fluxlog.exe')))
         ..createSync(recursive: true);
       File(p.join(dataDir.path, kDbFileName)).writeAsStringSync('NEW');
       final legacyHome = makeTemp('legacy7');
-      final legacyDir = Directory(legacyDataDirPathFromAppData(legacyHome.path))
+      final legacyDir = Directory(legacyAppDataDirPathFromAppData(legacyHome.path))
         ..createSync(recursive: true);
-      File(p.join(legacyDir.path, kDbFileName)).writeAsStringSync('OLD');
+      File(p.join(legacyDir.path, kLegacyDbFileName)).writeAsStringSync('OLD');
 
       final res = await resolveDataDirectory(
-        exePath: p.join(exeHome.path, 'actlog.exe'),
+        exePath: p.join(exeHome.path, 'fluxlog.exe'),
         appData: legacyHome.path,
         programData: '',
         localAppData: '',
@@ -278,7 +286,7 @@ void main() {
     test('解析后目录里没有残留写探针文件', () async {
       final exeHome = makeTemp('exe8');
       final res = await resolveDataDirectory(
-        exePath: p.join(exeHome.path, 'actlog.exe'),
+        exePath: p.join(exeHome.path, 'fluxlog.exe'),
         appData: '',
         programData: '',
         localAppData: '',
@@ -287,7 +295,7 @@ void main() {
         res.dir
             .listSync()
             .whereType<File>()
-            .where((f) => p.basename(f.path).startsWith('.actlog_write_probe')),
+            .where((f) => p.basename(f.path).startsWith('.fluxlog_write_probe')),
         isEmpty,
       );
     });

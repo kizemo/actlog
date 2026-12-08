@@ -15,8 +15,8 @@
 //
 // 判别性：把 `minSpan` 换回 0（旧实现口径）⇒ 用例 1 / 3 / 5 红；
 // 把下限写成「固定 15」（`actual` 直接丢弃）⇒ 用例 2 红。
-import 'package:actlog/src/data/learning_store.dart';
-import 'package:actlog/src/providers.dart';
+import 'package:fluxlog/src/data/learning_store.dart';
+import 'package:fluxlog/src/providers.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart';
 import 'package:drift/drift.dart' show QueryRow, Variable;
@@ -27,17 +27,17 @@ import 'package:flutter_test/flutter_test.dart';
 const String _today = '2026-11-09';
 const String _materialId = 'lmat-b45-backfill-minutes';
 const String _sectionId = 'sec-b45-1';
-const String _title = '用日志帮助精进 —— actlog必读';
+const String _title = '用日志帮助精进 —— FluxLog必读';
 
 final class _Harness {
   _Harness._(this.db, this.container);
 
-  final ActLogDatabase db;
+  final FluxLogDatabase db;
   final ProviderContainer container;
 
   static _Harness create() {
-    final ActLogDatabase db = openInMemoryActLogDatabase();
-    final ActLogRepositories repos = ActLogRepositories(
+    final FluxLogDatabase db = openInMemoryFluxLogDatabase();
+    final FluxLogRepositories repos = FluxLogRepositories(
       db,
       deviceId: 'b45-backfill-minutes-test',
     );

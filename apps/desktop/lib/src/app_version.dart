@@ -15,7 +15,7 @@ const String kAppBuildNumber = '12';
 const String kAppVersionFull = '$kAppVersion+$kAppBuildNumber';
 
 /// 产品仓库地址（`AGENTS.md` 记录的 public 仓库，默认分支 `main`）。
-const String kAppRepositoryUrl = 'https://github.com/kizemo/actlog';
+const String kAppRepositoryUrl = 'https://github.com/kizemo/fluxlog';
 
 /// 开发者 GitHub 主页。
 const String kAppDeveloperUrl = 'https://github.com/kizemo';

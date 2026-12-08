@@ -14,7 +14,7 @@
 #     widget of type Button with its Name / AutomationId / ClassName / Rect;
 #   * resolves the button that belongs to -ExePath. The shell names that button
 #     in one of two shapes, and they mean different things:
-#         Appid: D:\Program Files\actlog\actlog.exe   <- exe-path FALLBACK, i.e.
+#         Appid: D:\Program Files\fluxlog\fluxlog.exe   <- exe-path FALLBACK, i.e.
 #                                                        the app declared no
 #                                                        identity, so the shell
 #                                                        shows the exe name
@@ -65,24 +65,24 @@
 param(
     # The build under test. Default = the installed build, which is what the
     # W1c-2 baseline has to be taken on.
-    [string]$ExePath = 'D:\Program Files\actlog\actlog.exe',
+    [string]$ExePath = 'D:\Program Files\fluxlog\fluxlog.exe',
     # Which UI language the app is expected to be in RIGHT NOW. Only a label:
     # this script never changes the language unless -TwoStateBaseline is given.
     [ValidateSet('zh', 'en', 'none')][string]$Language = 'none',
     # Match the button by name instead of by exe path. Used by the capability
-    # fixture, whose host exe is not actlog.
+    # fixture, whose host exe is not FluxLog.
     [string]$MatchName = '',
-    [string]$ReportDir = 'F:\soft\00selfmade\practilog\reports\task47-W1c-evidence',
+    [string]$ReportDir = (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'reports\task47-W1c-evidence'),
     [string]$Report = '',
     [int]$StartupWaitSec = 30,
     # Read whatever is already running instead of starting the app.
     [switch]$SkipStart,
-    # Leave the app running (default is to clean up: ACTLOG_PROCS_AFTER must be
+    # Leave the app running (default is to clean up: FLUXLOG_PROCS_AFTER must be
     # 0 at the end of a run).
     [switch]$KeepRunning,
     # zh read, en read, restore to zh, one evidence file per state.
     [switch]$TwoStateBaseline,
-    [string]$LocaleScript = 'F:\soft\00selfmade\practilog\reports\task47-W1-install\locale.ps1'
+    [string]$LocaleScript = (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'reports\task47-W1-install\locale.ps1')
 )
 
 $ErrorActionPreference = 'Stop'
@@ -91,9 +91,9 @@ $ErrorActionPreference = 'Stop'
 # cross application control: "the shell renders an app-declared display name"
 # is the very property this probe measures, so letting the app under test
 # satisfy its own control is circular and proves nothing. Hardened after the
-# W1c-4 run was found to list 'Appid: com.actlog.actlog' as a control
+# W1c-4 run was found to list 'Appid: com.fluxlog.app' as a control
 # candidate while the discipline only existed in prose.
-$SelfAumid = 'com.actlog.actlog'
+$SelfAumid = 'com.fluxlog.app'
 
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
@@ -159,7 +159,7 @@ function Test-PinnedName([string]$Name) {
 
 # The app controllable part of the button name: everything before the LAST
 # "<space>-<space><digits><space>" group suffix, with the pinned marker removed.
-#   'actlog - 1 <cn windows>'                    -> 'actlog'
+#   'FluxLog - 1 <cn windows>'                    -> 'FluxLog'
 #   '<cn profile> 2 - Edge - 1 <cn windows>'     -> '<cn profile> 2 - Edge'
 function Get-AppPrefix([string]$Name) {
     if ([string]::IsNullOrWhiteSpace($Name)) { return '' }
@@ -239,7 +239,7 @@ function Get-XappControls($buttons) {
 
 function Get-TargetProcs {
     $list = New-Object 'System.Collections.Generic.List[object]'
-    foreach ($p in @(Get-Process -Name (Get-ActLogProcessNames) -ErrorAction SilentlyContinue)) {
+    foreach ($p in @(Get-Process -Name (Get-FluxLogProcessNames) -ErrorAction SilentlyContinue)) {
         $path = ''
         try { $path = $p.Path } catch { $path = '' }
         $list.Add([pscustomobject]@{ Id = $p.Id; Path = $path })
@@ -338,7 +338,7 @@ function Get-ProbeVerdict($read, [string]$control) {
 }
 
 # ------------------------------------------------------------------ header ---
-Say '=== actlog taskbar button name criterion (Task 47 W1c deliverable A) ==='
+Say '=== FluxLog taskbar button name criterion (Task 47 W1c deliverable A) ==='
 Say ('TIME      : ' + (Get-Date).ToString('s'))
 Say ('POWERSHELL: ' + $PSVersionTable.PSVersion.ToString())
 Say ('EXE_PATH  : ' + $ExePath)
@@ -564,8 +564,8 @@ if (-not $KeepRunning) {
 }
 $after = @(Get-TargetProcs)
 Say ('CLEANED_PIDS=' + (($cleanedPids | Sort-Object -Unique) -join ','))
-Say ('ACTLOG_PROCS_AFTER=' + $after.Count)
-foreach ($a in $after) { Say ('ACTLOG_PROC_LEFT=' + $a.Id + ' PATH=' + $a.Path) }
+Say ('FLUXLOG_PROCS_AFTER=' + $after.Count)
+foreach ($a in $after) { Say ('FLUXLOG_PROC_LEFT=' + $a.Id + ' PATH=' + $a.Path) }
 
 # The whole transcript goes to disk: every line above is in it, so a later
 # reviewer can replay the reasoning without re-running the device.

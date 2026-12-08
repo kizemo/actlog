@@ -7,8 +7,8 @@
 // 永远绿。字面量在这里是**规格**，实现是被验对象。
 //
 // 对比度口径逐字取自 `lib/src/theme/contrast.dart`（WCAG 2.1 相对亮度）。
-import 'package:actlog/src/theme/contrast.dart';
-import 'package:actlog/src/theme/theme_tokens.dart';
+import 'package:fluxlog/src/theme/contrast.dart';
+import 'package:fluxlog/src/theme/theme_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

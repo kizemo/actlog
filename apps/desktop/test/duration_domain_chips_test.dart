@@ -1,9 +1,9 @@
 // apps/desktop/test/duration_domain_chips_test.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/widgets/domain_chips.dart';
-import 'package:actlog/src/widgets/duration_chips.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/widgets/domain_chips.dart';
+import 'package:fluxlog/src/widgets/duration_chips.dart';
 
 import 'l10n_harness.dart';
 

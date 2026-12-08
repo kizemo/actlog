@@ -1,5 +1,5 @@
 name: core_domain
-description: 知行日志 ActLog 的纯领域模型层（无 IO 依赖）。
+description: FluxLog 的纯领域模型层（无 IO 依赖）。
 version: 0.1.0
 publish_to: none
 

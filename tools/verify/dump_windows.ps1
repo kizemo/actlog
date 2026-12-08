@@ -1,4 +1,4 @@
-# actlog - dump every window that belongs to the running app process.
+# FluxLog - dump every window that belongs to the running app process.
 # Diagnostic helper: tells us which window classes/ids the tray callback
 # message should be delivered to. ASCII only.
 param(
@@ -33,7 +33,7 @@ public static class PLDump {
 $proc = $null
 if ([string]::IsNullOrWhiteSpace($ProcessName)) {
     # current process name first, legacy name second
-    foreach ($n in (Get-ActLogProcessNames)) {
+    foreach ($n in (Get-FluxLogProcessNames)) {
         foreach ($p in [System.Diagnostics.Process]::GetProcessesByName($n)) { $proc = $p; break }
         if ($proc) { break }
     }

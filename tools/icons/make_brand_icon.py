@@ -31,14 +31,14 @@ import struct
 import sys
 from pathlib import Path
 
-sys.path.insert(0, r"F:\soft\00selfmade\practilog\tools\icons")
-sys.path.insert(0, r"F:\soft\00selfmade\practilog\design-demos\logo-set-h-alog-playtriangle-2026-11-11")
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools" / "icons"))
+sys.path.insert(0, str(ROOT / "design-demos" / "logo-set-h-alog-playtriangle-2026-11-11"))
 
 from PIL import Image                                    # noqa: E402
 from ico_writer import write_ico, ico_entries              # noqa: E402
 import build_alog_h as H                                 # noqa: E402  edge_shot / PAPER / INK
 
-ROOT = Path(r"F:\soft\00selfmade\practilog")
 SET_I = ROOT / "design-demos" / "logo-set-i-bowl-overlap-2026-11-11"
 SOURCE_SVG = SET_I / "I03-bowl36-navy-hard-plate.svg"
 STAGE = ROOT / "reports" / "task32-icon"

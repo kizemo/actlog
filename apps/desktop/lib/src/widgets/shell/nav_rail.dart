@@ -294,10 +294,10 @@ class NavRail extends StatelessWidget {
   }
 }
 
-/// 品牌块（`div.brand`）：知行日志 / actlog。
+/// 品牌块（`div.brand`）：FluxLog / fluxlog。
 ///
-/// 主标题走 `t.appName`（zh `知行日志` / en `actlog`）；副标题 `actlog` **只在
-/// 中文态显示** —— 英文态主标题本身就是 `actlog`，两行同字就是重复（Task 61
+/// 主标题走 `t.appName`（zh `FluxLog` / en `fluxlog`）；副标题 `fluxlog` **只在
+/// 中文态显示** —— 英文态主标题本身就是 `fluxlog`，两行同字就是重复（Task 61
 /// 已登记的取舍，不为它新增 getter）。
 class _Brand extends StatelessWidget {
   const _Brand({
@@ -349,7 +349,7 @@ class _Brand extends StatelessWidget {
           if (showSubtitle && t.language == AppLanguage.zh) ...<Widget>[
             const SizedBox(height: 3),
             Text(
-              'actlog',
+              'fluxlog',
               style: TextStyle(
                 fontFamily: AppFonts.mono,
                 fontFamilyFallback: AppFonts.monoFallback,

@@ -19,10 +19,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/pages/todo_pool_page.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/widgets/outcome_composer.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/pages/todo_pool_page.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/widgets/outcome_composer.dart';
 
 import 'l10n_harness.dart';
 
@@ -35,8 +35,8 @@ final class _PoolHarness {
   final ProviderContainer container;
 
   static _PoolHarness create() {
-    final db = openInMemoryActLogDatabase();
-    final repos = ActLogRepositories(db, deviceId: 'task63-w7-l10n-test');
+    final db = openInMemoryFluxLogDatabase();
+    final repos = FluxLogRepositories(db, deviceId: 'task63-w7-l10n-test');
     final container = ProviderContainer(
       overrides: <Override>[
         databaseProvider.overrideWithValue(db),

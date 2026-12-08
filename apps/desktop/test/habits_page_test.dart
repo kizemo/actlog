@@ -13,10 +13,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 // `Override` 只在 misc.dart 导出（3.5.0 起 flutter_riverpod.dart 不再带它）。
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:actlog/src/pages/habits_page.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/widgets/ledger_checkbox.dart';
-import 'package:actlog/src/widgets/shell/ledger_shell.dart';
+import 'package:fluxlog/src/pages/habits_page.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/widgets/ledger_checkbox.dart';
+import 'package:fluxlog/src/widgets/shell/ledger_shell.dart';
 
 const String _today = '2026-11-09';
 const String _past = '2026-11-05';
@@ -27,11 +27,11 @@ final class _Harness {
   _Harness._(this.container, this.repos);
 
   final ProviderContainer container;
-  final ActLogRepositories repos;
+  final FluxLogRepositories repos;
 
   static _Harness create({required String selected}) {
-    final db = openInMemoryActLogDatabase();
-    final repos = ActLogRepositories(db, deviceId: 'habits-page-test');
+    final db = openInMemoryFluxLogDatabase();
+    final repos = FluxLogRepositories(db, deviceId: 'habits-page-test');
     final container = ProviderContainer(
       overrides: <Override>[
         databaseProvider.overrideWithValue(db),

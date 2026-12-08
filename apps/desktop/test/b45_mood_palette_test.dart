@@ -13,7 +13,7 @@
 // 判别性：把 `positiveMind` 改回蓝灰 `0xFF4A5A82`（≈228°）⇒ 它与
 // `efficiency`(≈158°) 的差约 60° ⇒ 用例 2 红；两档写成同一个值 ⇒ 用例 1 仍绿
 // 但「深浅可辨」的核对会红（见最后一组）。
-import 'package:actlog/src/pages/mood_page.dart';
+import 'package:fluxlog/src/pages/mood_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

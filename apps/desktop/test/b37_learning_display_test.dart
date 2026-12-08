@@ -26,16 +26,16 @@
 //  * 版本停在 `1.2.2+3` ⇒ T5 红。
 import 'dart:io';
 
-import 'package:actlog/src/app_version.dart';
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/theme/app_fonts.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/app_tokens.dart';
-import 'package:actlog/src/theme/density_profile.dart';
-import 'package:actlog/src/widgets/learning/learning_plan_section.dart';
-import 'package:actlog/src/widgets/learning/learning_resource_section.dart';
-import 'package:actlog/src/widgets/learning/learning_study_body_markdown.dart';
+import 'package:fluxlog/src/app_version.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/theme/app_fonts.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/app_tokens.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/widgets/learning/learning_plan_section.dart';
+import 'package:fluxlog/src/widgets/learning/learning_resource_section.dart';
+import 'package:fluxlog/src/widgets/learning/learning_study_body_markdown.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart';
 import 'package:core_domain/core_domain.dart';
@@ -90,13 +90,13 @@ const String _markerDoc = '''
 final class _Harness {
   _Harness._(this.db, this.repos, this.container);
 
-  final ActLogDatabase db;
-  final ActLogRepositories repos;
+  final FluxLogDatabase db;
+  final FluxLogRepositories repos;
   final ProviderContainer container;
 
   static _Harness create({AppLanguage language = AppLanguage.zh}) {
-    final ActLogDatabase db = openInMemoryActLogDatabase();
-    final ActLogRepositories repos = ActLogRepositories(
+    final FluxLogDatabase db = openInMemoryFluxLogDatabase();
+    final FluxLogRepositories repos = FluxLogRepositories(
       db,
       deviceId: 'b37-learning-display-test',
     );

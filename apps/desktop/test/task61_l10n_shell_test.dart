@@ -3,7 +3,7 @@
 // Task 61 批次一（worker B）：应用外壳的**中英双态**用例。
 //
 // 覆盖外壳的全部可见文案：
-// * 品牌块（主标题 + 副标题 `actlog`）；
+// * 品牌块（主标题 + 副标题 `fluxlog`）；
 // * 左主导航 7 项（第 3 项「蓝图」，Task 72 · D-72-b）；
 // * 导航底注**已删除**（Task 72 · D-72-a）⇒ 相关用例改为阴性断言；
 // * 右轨「快捷键 / Shortcuts」面板与 9 条快捷键说明；
@@ -22,13 +22,13 @@
 // 起库会把这条用例变成一条与 l10n 无关的集成测试，也拖慢全量门禁。
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:actlog/src/app.dart';
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/density_profile.dart';
-import 'package:actlog/src/widgets/shell/ledger_shell.dart';
-import 'package:actlog/src/widgets/shell/nav_rail.dart';
-import 'package:actlog/src/widgets/shell/tool_rail.dart';
+import 'package:fluxlog/src/app.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/widgets/shell/ledger_shell.dart';
+import 'package:fluxlog/src/widgets/shell/nav_rail.dart';
+import 'package:fluxlog/src/widgets/shell/tool_rail.dart';
 
 import 'l10n_harness.dart';
 
@@ -227,8 +227,8 @@ void main() {
     for (final String label in _zhNavLabels) {
       expect(find.text(label), findsOneWidget, reason: '缺少导航项 $label');
     }
-    expect(find.text('知行日志'), findsOneWidget);
-    expect(find.text('actlog'), findsOneWidget);
+    expect(find.text('FluxLog'), findsOneWidget);
+    expect(find.text('fluxlog'), findsOneWidget);
     // D-72-a：左栏底部不再有快捷键常驻文本。
     expect(find.text('页面切换'), findsNothing);
   });
@@ -244,13 +244,13 @@ void main() {
     expect(find.text('页面切换'), findsNothing);
   });
 
-  testWidgets('zh 态：品牌主标题「知行日志」+ 副标题「actlog」都在', (
+  testWidgets('zh 态：品牌主标题「知行日志」+ 副标题「fluxlog」都在', (
     WidgetTester tester,
   ) async {
     await _pumpNav(tester, language: AppLanguage.zh);
 
-    expect(find.text('知行日志'), findsOneWidget, reason: '中文态主标题必须是「知行日志」');
-    expect(find.text('actlog'), findsOneWidget, reason: '中文态副标题「actlog」必须在场');
+    expect(find.text('FluxLog'), findsOneWidget, reason: '中文态主标题必须是「知行日志」');
+    expect(find.text('fluxlog'), findsOneWidget, reason: '中文态副标题「fluxlog」必须在场');
   });
 
   testWidgets('en 态：左导航 7 项英文文案逐字命中', (WidgetTester tester) async {
@@ -261,14 +261,14 @@ void main() {
     }
   });
 
-  testWidgets('en 态：品牌主标题显示 actlog，副标题不再重复一行', (
+  testWidgets('en 态：品牌主标题显示 fluxlog，副标题不再重复一行', (
     WidgetTester tester,
   ) async {
     await _pumpNav(tester, language: AppLanguage.en);
 
-    // 英文态主标题就是 `actlog`；副标题行此时必须隐藏（否则同字两行）。
-    expect(find.text('actlog'), findsOneWidget, reason: '英文态主标题是 actlog');
-    expect(find.text('知行日志'), findsNothing, reason: '英文态不得出现中文品牌名');
+    // 英文态主标题就是 `fluxlog`；副标题行此时必须隐藏（否则同字两行）。
+    expect(find.text('fluxlog'), findsOneWidget, reason: '英文态主标题是 fluxlog');
+    expect(find.text('FluxLog'), findsNothing, reason: '英文态不得出现中文品牌名');
   });
 
   testWidgets('en 态：导航底注已删除（Page switch 与 页面切换 都找不到）', (
@@ -288,7 +288,7 @@ void main() {
     for (final String label in _zhNavLabels) {
       expect(find.text(label), findsNothing, reason: '英文态不得出现中文导航项 $label');
     }
-    expect(find.text('知行日志'), findsNothing);
+    expect(find.text('FluxLog'), findsNothing);
     expect(find.text('页面切换'), findsNothing);
   });
 
@@ -321,7 +321,7 @@ void main() {
 
     expect(find.text('快捷键'), findsNothing);
     expect(find.text('页面切换'), findsNothing);
-    expect(find.text('知行日志'), findsNothing);
+    expect(find.text('FluxLog'), findsNothing);
     for (final String label in _zhNavLabels) {
       expect(find.text(label), findsNothing, reason: '英文态不得出现中文导航项 $label');
     }

@@ -57,7 +57,7 @@ final class RecurringTaskRepository {
   /// 而 `plan_item` 是**同步表**，写入必须经它走 oplog —— 不能绕过去直插。
   RecurringTaskRepository(this._db, this._oplog, this._planItem);
 
-  final ActLogDatabase _db;
+  final FluxLogDatabase _db;
   final OplogWriter _oplog;
   final PlanItemRepository _planItem;
 

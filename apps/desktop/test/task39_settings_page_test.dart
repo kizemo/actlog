@@ -3,19 +3,19 @@
 // Task 39 · W3 —— 设置页（B1/B3/B4/B5/B6/B7/B8）。
 //
 // 纪律：只用**写集内**的文件与既有 provider，不 mock 仓储。
-// 真实写入一律落在内存库里（`openInMemoryActLogDatabase`），跑完即随
+// 真实写入一律落在内存库里（`openInMemoryFluxLogDatabase`），跑完即随
 // `db.close` 消失，不碰本机注册表也不碰用户数据目录。
 //
 // 为什么不真写注册表 / 真建 `.lnk`：那会污染跑测试的那台机器。这里注入
 // `_FakeSystem` 只断言「调用序列 + 落库的偏好」，真实落盘验证走
 // `reports\task39-w3-autorun-check.ps1`（手工跑一次并还原）。
-import 'package:actlog/src/app.dart';
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/pages/settings_page.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/theme/theme_tokens.dart';
-import 'package:actlog/src/widgets/timeline/day_grid.dart';
-import 'package:actlog/src/widgets/timeline/slot_state.dart';
+import 'package:fluxlog/src/app.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/pages/settings_page.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/theme/theme_tokens.dart';
+import 'package:fluxlog/src/widgets/timeline/day_grid.dart';
+import 'package:fluxlog/src/widgets/timeline/slot_state.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart';
 import 'package:flutter/material.dart';
@@ -41,13 +41,13 @@ final class _FakeSystem implements SystemIntegration {
   bool shortcutOk = true;
 
   @override
-  String executablePath() => r'C:\fake\actlog.exe';
+  String executablePath() => r'C:\fake\fluxlog.exe';
 
   @override
   Future<bool> setLaunchOnBoot(bool enabled) async {
     calls.add('setLaunchOnBoot($enabled)');
     if (bootOk) {
-      bootValue = enabled ? r'"C:\fake\actlog.exe"' : null;
+      bootValue = enabled ? r'"C:\fake\fluxlog.exe"' : null;
     }
     return bootOk;
   }
@@ -76,12 +76,12 @@ final class _Harness {
   _Harness._(this.container, this.repos, this.system);
 
   final ProviderContainer container;
-  final ActLogRepositories repos;
+  final FluxLogRepositories repos;
   final _FakeSystem system;
 
   static _Harness create({List<Override> extra = const <Override>[]}) {
-    final db = openInMemoryActLogDatabase();
-    final repos = ActLogRepositories(db, deviceId: 'task39-settings-test');
+    final db = openInMemoryFluxLogDatabase();
+    final repos = FluxLogRepositories(db, deviceId: 'task39-settings-test');
     final system = _FakeSystem();
     final container = ProviderContainer(
       overrides: <Override>[
@@ -184,7 +184,7 @@ void main() {
     // 可执行文件路径来自注入的系统集成，不是猜的。
     expect(
       tester.widget<Text>(find.byKey(_key('settings-executable-path'))).data,
-      '${zh.executablePath}  ${r'C:\fake\actlog.exe'}',
+      '${zh.executablePath}  ${r'C:\fake\fluxlog.exe'}',
     );
   });
 
@@ -192,11 +192,11 @@ void main() {
       (WidgetTester tester) async {
     _useTallSurface(tester);
     final _Harness h = _Harness.create();
-    // 这里必须走 `ActLogApp`：`themeMode` 只在那一层生效，
+    // 这里必须走 `FluxLogApp`：`themeMode` 只在那一层生效，
     // 单独 pump 设置页只能证明「写库」而不能证明「界面真的换了」。
     await h.mount(
       tester,
-      const ActLogApp(
+      const FluxLogApp(
         home: Scaffold(body: SingleChildScrollView(child: SettingsPage())),
       ),
     );

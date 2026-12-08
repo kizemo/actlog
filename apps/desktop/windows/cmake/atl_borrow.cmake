@@ -1,4 +1,4 @@
-# --- ActLog: 通知插件的构建兼容补丁 -------------------------------------
+# --- FluxLog: 通知插件的构建兼容补丁 -------------------------------------
 #
 # 背景（D1 实测，见 docs/D1_技术选型结论.md）：
 #   1. flutter_local_notifications_windows 1.0.3 的 src/plugin.cpp 无条件
@@ -27,7 +27,7 @@
 
 if(NOT TARGET flutter_local_notifications_windows)
   message(STATUS
-    "ActLog: flutter_local_notifications_windows not in this build; "
+    "FluxLog: flutter_local_notifications_windows not in this build; "
     "skipping ATL borrow.")
   return()
 endif()
@@ -42,8 +42,8 @@ target_compile_definitions(flutter_local_notifications_windows
 # 正向构建绝不能设这个环境变量。
 if(DEFINED ENV{PLOG_ATL_BORROW_OFF})
   message(WARNING
-    "ActLog: PLOG_ATL_BORROW_OFF is set - the ATL borrow is DISABLED on purpose.")
-  file(WRITE "${CMAKE_BINARY_DIR}/actlog_atl_borrow.txt"
+    "FluxLog: PLOG_ATL_BORROW_OFF is set - the ATL borrow is DISABLED on purpose.")
+  file(WRITE "${CMAKE_BINARY_DIR}/fluxlog_atl_borrow.txt"
     "disabled_by=PLOG_ATL_BORROW_OFF\n")
   return()
 endif()
@@ -68,7 +68,7 @@ if(_plog_atl_ok)
 endif()
 
 if(PLOG_ATL_ROOT)
-  message(STATUS "ActLog: borrowing ATL headers/atls.lib from ${PLOG_ATL_ROOT}")
+  message(STATUS "FluxLog: borrowing ATL headers/atls.lib from ${PLOG_ATL_ROOT}")
   target_include_directories(flutter_local_notifications_windows
     PRIVATE "${PLOG_ATL_ROOT}/atlmfc/include")
   # 只给「库搜索目录」，**不要**把 atls.lib 写进 Link.AdditionalDependencies。
@@ -90,12 +90,12 @@ if(PLOG_ATL_ROOT)
     PRIVATE "PLOG_ATL_BORROW_ROOT=\"${PLOG_ATL_ROOT}\"")
 
   # 配置期存根：构建目录里留下「这次借了什么」的白纸黑字。
-  file(WRITE "${CMAKE_BINARY_DIR}/actlog_atl_borrow.txt"
+  file(WRITE "${CMAKE_BINARY_DIR}/fluxlog_atl_borrow.txt"
     "borrowed_root=${PLOG_ATL_ROOT}\nheader=${PLOG_ATL_HEADER}\nlib=${PLOG_ATL_LIB}\n")
 else()
   message(WARNING
-    "ActLog: no Visual Studio with ATL found. flutter_local_notifications_windows "
+    "FluxLog: no Visual Studio with ATL found. flutter_local_notifications_windows "
     "will fail to compile (missing atlbase.h).")
-  file(WRITE "${CMAKE_BINARY_DIR}/actlog_atl_borrow.txt"
+  file(WRITE "${CMAKE_BINARY_DIR}/fluxlog_atl_borrow.txt"
     "borrowed_root=\nheader=\nlib=\nreason=no Visual Studio with ATL found\n")
 endif()

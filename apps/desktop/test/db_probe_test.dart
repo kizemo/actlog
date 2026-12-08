@@ -7,10 +7,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('flutter test 下能打开内存库并跑通仓储读写', () async {
-    final db = openInMemoryActLogDatabase();
+    final db = openInMemoryFluxLogDatabase();
     addTearDown(db.close);
 
-    final repos = ActLogRepositories(db, deviceId: 'probe-device');
+    final repos = FluxLogRepositories(db, deviceId: 'probe-device');
 
     final log = await repos.dayLog.ensureByDate('2026-11-07');
     expect(log.date, '2026-11-07');

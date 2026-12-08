@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:actlog/src/app_version.dart';
-import 'package:actlog/src/theme/app_fonts.dart';
+import 'package:fluxlog/src/app_version.dart';
+import 'package:fluxlog/src/theme/app_fonts.dart';
 
 /// Task 46 · W1 判别性守卫（撤掉本轮修复即红）。
 ///
@@ -322,18 +322,18 @@ class _TtfProbe {
   }
 }
 
-/// 包根（`apps/desktop`）：从当前目录向上找 `name: actlog` 的 pubspec。
+/// 包根（`apps/desktop`）：从当前目录向上找 `name: fluxlog` 的 pubspec。
 Directory _packageRoot() {
   Directory dir = Directory.current;
   while (true) {
     final File pubspec = File('${dir.path}/pubspec.yaml');
     if (pubspec.existsSync() &&
-        pubspec.readAsStringSync().contains('name: actlog')) {
+        pubspec.readAsStringSync().contains('name: fluxlog')) {
       return dir;
     }
     final Directory parent = dir.parent;
     if (parent.path == dir.path) {
-      throw StateError('找不到 actlog 包根（cwd=${Directory.current.path}）');
+      throw StateError('找不到 fluxlog 包根（cwd=${Directory.current.path}）');
     }
     dir = parent;
   }

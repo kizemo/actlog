@@ -91,7 +91,7 @@ const String learningSeedMaterialTitle = '100小词走天下';
 /// 禁止在库里存预编码串（会被二次编码）。
 /// 其余分类（诗词文学 / 管理营销）目前没有资料，故没有对应的下载地址。
 const String learningSeedMaterialSourceUrl =
-    'https://www.aiec.fun/actlog/study/语言/100小词走天下·学习文档.md';
+    'https://www.aiec.fun/fluxlog/study/语言/100小词走天下·学习文档.md';
 
 /// 第一份学习资源的**源分节**（Day 1–50，标题逐字取自源文件 `## ` 之后）。
 ///
@@ -162,7 +162,7 @@ const int learningSeedMaterialTotalMinutes =
     learningSeedSectionCount * learningSeedSectionMinutes;
 
 // -----------------------------------------------------------------------------
-// B43：第二份学习资料「用日志帮助精进 —— actlog必读」
+// B43：第二份学习资料「用日志帮助精进 —— FluxLog必读」
 // -----------------------------------------------------------------------------
 // 与第一份资源的差别（`docs/b43-plan.md` §2 C6）：
 //   * 正文**随包分发**：`source` 是 `asset:` 前缀的资源路径，桌面端取文链把它
@@ -172,41 +172,41 @@ const int learningSeedMaterialTotalMinutes =
 //
 // 源文件（仓库内，`apps/desktop/assets/learning/actlog_guide.md` 是它的逐字节副本）：
 //   origin  = docs/learning/actlog_guide.md
-//   sha256  = 97400333F23B3D2AEB06149B078A9DE3895DF8AECDBCA8680F84CE674C8B1D9B
-//   bytes   = 14138
-//   小节标题 = 下面 `learningSeedActlogGuideSections` 的 5 条（逐字，含 ASCII 直引号）
+//   sha256  = FA953647D8F67B51F69C7C89517D1A6A8DDD2B36FF2E923207A481E59527B210
+//   bytes   = 31075
+//   小节标题 = 下面 `learningSeedFluxLogGuideSections` 的 5 条（逐字，含 ASCII 直引号）
 
 /// 「行动日志」分类的固定 id（B43 新增；`sort_order` 排在既有三类之后）。
-const String learningSeedCategoryActlogId = 'lcat-seed-actlog';
+const String learningSeedCategoryFluxLogId = 'lcat-seed-actlog';
 
 /// 「行动日志」分类名。
-const String learningSeedCategoryActlogName = '行动日志';
+const String learningSeedCategoryFluxLogName = '行动日志';
 
 /// 「行动日志」分类的 `sort_order`。
-const int learningSeedCategoryActlogSortOrder = 3;
+const int learningSeedCategoryFluxLogSortOrder = 3;
 
-/// 第二份学习资源（actlog 必读）的固定 id。
-const String learningSeedMaterialActlogGuideId = 'lmat-seed-actlog-guide';
+/// 第二份学习资源（fluxlog 必读）的固定 id。
+const String learningSeedMaterialFluxLogGuideId = 'lmat-seed-actlog-guide';
 
 /// 第二份学习资源的标题（与正文 H1 逐字一致）。
-const String learningSeedMaterialActlogGuideTitle = '用日志帮助精进 —— actlog必读';
+const String learningSeedMaterialFluxLogGuideTitle = '用日志帮助精进 —— FluxLog必读';
 
 /// 第二份学习资源的 `source`：随包资源路径（`asset:` 前缀 + pubspec 登记的相对路径）。
-const String learningSeedMaterialActlogGuideSource =
+const String learningSeedMaterialFluxLogGuideSource =
     'asset:assets/learning/actlog_guide.md';
 
 /// 源文章的 sha256（与 `docs/learning/actlog_guide.md` 逐字节一致时成立）。
-const String learningSeedActlogGuideSha256 =
-    'D544617EB2509CDCDA5E4D038CFBBBEC7DEC16A6233738EDB247073E07B0F156';
+const String learningSeedFluxLogGuideSha256 =
+    'FA953647D8F67B51F69C7C89517D1A6A8DDD2B36FF2E923207A481E59527B210';
 
 /// 源文章的字节数（与 sha256 同期核对）。
-const int learningSeedActlogGuideBytes = 31054;
+const int learningSeedFluxLogGuideBytes = 31075;
 
 /// 第二份学习资源的分节标题（源文章 5 个 `## ` 行，逐字）。
 ///
 /// 注意第三条里的引号是 **ASCII 直引号** `U+0022`，不是中文引号 ——
 /// 逐字匹配靠它，改一个字符正文就取不到。
-const List<String> learningSeedActlogGuideSections = <String>[
+const List<String> learningSeedFluxLogGuideSections = <String>[
   '一、多数人的日志，败在第三天',
   '二、蓝图与目标：先想清楚要成为什么',
   '三、待办与习惯：把"要做"拆成今天做得动的动作',
@@ -215,47 +215,55 @@ const List<String> learningSeedActlogGuideSections = <String>[
 ];
 
 /// 第二份学习资源每节的预计时长（分钟）。
-const int learningSeedActlogGuideSectionMinutes = 15;
+const int learningSeedFluxLogGuideSectionMinutes = 15;
 
 /// B43 那版每节的时长（分钟）。
 ///
 /// **只作为 D-45-d 定向补写的旧值守卫**，不参与任何新写入：库里的值逐字
 /// 等于它才说明这行还是种子原值（没被用户改过），才允许更新。
-const int learningSeedActlogGuideLegacySectionMinutes = 12;
+const int learningSeedFluxLogGuideLegacySectionMinutes = 12;
 
-/// B43 那版的分节标题（`lsec-seed-actlog-2` … `-5`）。
+/// B43 那版的分节标题（`lsec-seed-fluxlog-2` … `-5`）。
 ///
 /// 同上是**旧值守卫**：第 1 节标题两版相同，所以不在表里；这 4 条逐字等于
 /// 库里的值才更新。用户改过任何一个字 ⇒ 不命中 ⇒ 原样不动。
-const Map<String, String> learningSeedActlogGuideLegacySectionTitles =
+const Map<String, String> learningSeedFluxLogGuideLegacySectionTitles =
     <String, String>{
-      'lsec-seed-actlog-2': '二、日志页：把今天摊开来看',
-      'lsec-seed-actlog-3': '三、习惯与待办：让"做了"留下证据',
-      'lsec-seed-actlog-4': '四、目标与时间：把"想做"拆到今天',
-      'lsec-seed-actlog-5': '五、心态与学习：两条容易被跳过的线',
+      'lsec-seed-fluxlog-2': '二、日志页：把今天摊开来看',
+      'lsec-seed-fluxlog-3': '三、习惯与待办：让"做了"留下证据',
+      'lsec-seed-fluxlog-4': '四、目标与时间：把"想做"拆到今天',
+      'lsec-seed-fluxlog-5': '五、心态与学习：两条容易被跳过的线',
     };
 
-/// 第二份学习资源的分节 id 前缀（`lsec-seed-actlog-1` … `-5`，1 基）。
-const String learningSeedActlogSectionIdPrefix = 'lsec-seed-actlog-';
+/// B43 那版的资料标题（`lmat-seed-actlog-guide` 行）。
+///
+/// 同样是**旧值守卫**：库里逐字等于它才说明这行还是种子原值（用户没改过），
+/// 才允许升级成 `learningSeedMaterialFluxLogGuideTitle`。用户改过任何一个字
+/// ⇒ 不命中 ⇒ 原样不动。
+const String learningSeedFluxLogGuideLegacyMaterialTitle =
+    '用日志帮助精进 —— actlog必读';
+
+/// 第二份学习资源的分节 id 前缀（`lsec-seed-fluxlog-1` … `-5`，1 基）。
+const String learningSeedFluxLogSectionIdPrefix = 'lsec-seed-fluxlog-';
 
 /// 第二份学习资源的时长聚合缓存（5 节 × 15 分钟 = 75）。
-const int learningSeedActlogGuideTotalMinutes =
-    learningSeedActlogGuideSectionMinutes * 5;
+const int learningSeedFluxLogGuideTotalMinutes =
+    learningSeedFluxLogGuideSectionMinutes * 5;
 
 /// 第二份学习资源的 `sort_order`（排在第一份资源之后）。
-const int learningSeedMaterialActlogGuideSortOrder = 1;
+const int learningSeedMaterialFluxLogGuideSortOrder = 1;
 
 /// 随包分发资料的学习计划固定 id。
-const String learningSeedActlogPlanId = 'lplan-seed-actlog';
+const String learningSeedFluxLogPlanId = 'lplan-seed-fluxlog';
 
 /// 计划的工作日掩码：bit0=周一、bit2=周三、bit4=周五 ⇒ 1 + 4 + 16 = 21。
-const int learningSeedActlogPlanWeekdayMask = 21;
+const int learningSeedFluxLogPlanWeekdayMask = 21;
 
 /// 计划的每天投入分钟数（正好一节）。
-const int learningSeedActlogPlanDailyMinutes = 15;
+const int learningSeedFluxLogPlanDailyMinutes = 15;
 
 /// 计划的起始日：2026-01-05（**周一**，固定值 ⇒ 种子可复现）。
-const String learningSeedActlogPlanStartDay = '2026-01-05';
+const String learningSeedFluxLogPlanStartDay = '2026-01-05';
 
 /// 分节 id：第 [day] 天。
 String learningSeedSectionId(int day) =>
@@ -264,7 +272,7 @@ String learningSeedSectionId(int day) =>
 /// 把默认分类与第一份学习资源灌进库（**幂等**，可每次打开库后调用）。
 ///
 /// 全部语句在一个事务里，任一条失败则整批回滚，不会留下半套种子。
-Future<void> seedLearningModule(ActLogDatabase db) async {
+Future<void> seedLearningModule(FluxLogDatabase db) async {
   await db.transaction(() async {
     for (final category in learningSeedCategories) {
       await db.customStatement(
@@ -339,7 +347,7 @@ Future<void> seedLearningModule(ActLogDatabase db) async {
       }
     }
 
-    // ---- B43：「行动日志」栏目 + actlog 必读资料 + 5 分节 + 学习计划 ----------
+    // ---- B43：「行动日志」栏目 + fluxlog 必读资料 + 5 分节 + 学习计划 ----------
     // 全部固定 seed id + `INSERT OR IGNORE` ⇒ 重复调用不产生第二份，也不覆盖
     // 用户改过的任何字段（标题 / 时长 / 计划状态都只在新库首次写入时生效）。
     await db.customStatement(
@@ -347,9 +355,9 @@ Future<void> seedLearningModule(ActLogDatabase db) async {
       '(id, name, sort_order, archived, created_at, updated_at) '
       'VALUES (?, ?, ?, 0, ?, ?)',
       <Object?>[
-        learningSeedCategoryActlogId,
-        learningSeedCategoryActlogName,
-        learningSeedCategoryActlogSortOrder,
+        learningSeedCategoryFluxLogId,
+        learningSeedCategoryFluxLogName,
+        learningSeedCategoryFluxLogSortOrder,
         learningSeedTimestamp,
         learningSeedTimestamp,
       ],
@@ -361,27 +369,27 @@ Future<void> seedLearningModule(ActLogDatabase db) async {
       'sort_order, created_at, updated_at, source_url) '
       'VALUES (?, ?, ?, ?, NULL, ?, 0, ?, ?, ?, NULL)',
       <Object?>[
-        learningSeedMaterialActlogGuideId,
-        learningSeedCategoryActlogId,
-        learningSeedMaterialActlogGuideTitle,
-        learningSeedMaterialActlogGuideSource,
-        learningSeedActlogGuideTotalMinutes,
-        learningSeedMaterialActlogGuideSortOrder,
+        learningSeedMaterialFluxLogGuideId,
+        learningSeedCategoryFluxLogId,
+        learningSeedMaterialFluxLogGuideTitle,
+        learningSeedMaterialFluxLogGuideSource,
+        learningSeedFluxLogGuideTotalMinutes,
+        learningSeedMaterialFluxLogGuideSortOrder,
         learningSeedTimestamp,
         learningSeedTimestamp,
       ],
     );
 
-    for (var i = 0; i < learningSeedActlogGuideSections.length; i++) {
+    for (var i = 0; i < learningSeedFluxLogGuideSections.length; i++) {
       await db.customStatement(
         'INSERT OR IGNORE INTO learning_section '
         '(id, material_id, title, minutes, sort_order, created_at, updated_at) '
         'VALUES (?, ?, ?, ?, ?, ?, ?)',
         <Object?>[
-          '$learningSeedActlogSectionIdPrefix${i + 1}',
-          learningSeedMaterialActlogGuideId,
-          learningSeedActlogGuideSections[i],
-          learningSeedActlogGuideSectionMinutes,
+          '$learningSeedFluxLogSectionIdPrefix${i + 1}',
+          learningSeedMaterialFluxLogGuideId,
+          learningSeedFluxLogGuideSections[i],
+          learningSeedFluxLogGuideSectionMinutes,
           i + 1,
           learningSeedTimestamp,
           learningSeedTimestamp,
@@ -395,18 +403,18 @@ Future<void> seedLearningModule(ActLogDatabase db) async {
       'created_at, updated_at) '
       "VALUES (?, ?, ?, ?, ?, 'active', ?, ?)",
       <Object?>[
-        learningSeedActlogPlanId,
-        learningSeedMaterialActlogGuideId,
-        learningSeedActlogPlanWeekdayMask,
-        learningSeedActlogPlanDailyMinutes,
-        learningSeedActlogPlanStartDay,
+        learningSeedFluxLogPlanId,
+        learningSeedMaterialFluxLogGuideId,
+        learningSeedFluxLogPlanWeekdayMask,
+        learningSeedFluxLogPlanDailyMinutes,
+        learningSeedFluxLogPlanStartDay,
         learningSeedTimestamp,
         learningSeedTimestamp,
       ],
     );
 
     // ---- B45 · D-45-d：存量库受控定向补写 -------------------------------------
-    // B43 已经把 actlog 资料的种子行写进老库（12 分钟 / 旧分节标题），
+    // B43 已经把 fluxlog 资料的种子行写进老库（12 分钟 / 旧分节标题），
     // 上面的 `INSERT OR IGNORE` 对它们不生效 ⇒ 旧库里标题与时长仍是 B43 那版，
     // 而正文已经换成 B45 的新结构 ⇒ 正文按分节标题逐字匹配取不到，学习页空白。
     //
@@ -415,14 +423,14 @@ Future<void> seedLearningModule(ActLogDatabase db) async {
     // 该行原样不动。只碰 title / minutes / total_minutes / daily_minutes 四列，
     // 不碰 `learning_session` 历史，不碰非 seed 行；也不 bump `updated_at`
     // （沿用上面 source_url 补写那段的先例，改动面最小）。
-    for (final entry in learningSeedActlogGuideLegacySectionTitles.entries) {
+    for (final entry in learningSeedFluxLogGuideLegacySectionTitles.entries) {
       final sectionNo = int.parse(
-        entry.key.substring(learningSeedActlogSectionIdPrefix.length),
+        entry.key.substring(learningSeedFluxLogSectionIdPrefix.length),
       );
       await db.customStatement(
         'UPDATE learning_section SET title = ? WHERE id = ? AND title = ?',
         <Object?>[
-          learningSeedActlogGuideSections[sectionNo - 1],
+          learningSeedFluxLogGuideSections[sectionNo - 1],
           entry.key,
           entry.value,
         ],
@@ -431,15 +439,15 @@ Future<void> seedLearningModule(ActLogDatabase db) async {
 
     for (
       var sectionNo = 1;
-      sectionNo <= learningSeedActlogGuideSections.length;
+      sectionNo <= learningSeedFluxLogGuideSections.length;
       sectionNo++
     ) {
       await db.customStatement(
         'UPDATE learning_section SET minutes = ? WHERE id = ? AND minutes = ?',
         <Object?>[
-          learningSeedActlogGuideSectionMinutes,
-          '$learningSeedActlogSectionIdPrefix$sectionNo',
-          learningSeedActlogGuideLegacySectionMinutes,
+          learningSeedFluxLogGuideSectionMinutes,
+          '$learningSeedFluxLogSectionIdPrefix$sectionNo',
+          learningSeedFluxLogGuideLegacySectionMinutes,
         ],
       );
     }
@@ -448,9 +456,19 @@ Future<void> seedLearningModule(ActLogDatabase db) async {
       'UPDATE learning_material SET total_minutes = ? '
       'WHERE id = ? AND total_minutes = ?',
       <Object?>[
-        learningSeedActlogGuideTotalMinutes,
-        learningSeedMaterialActlogGuideId,
-        learningSeedActlogGuideLegacySectionMinutes * 5,
+        learningSeedFluxLogGuideTotalMinutes,
+        learningSeedMaterialFluxLogGuideId,
+        learningSeedFluxLogGuideLegacySectionMinutes * 5,
+      ],
+    );
+
+    await db.customStatement(
+      'UPDATE learning_material SET title = ? '
+      'WHERE id = ? AND title = ?',
+      <Object?>[
+        learningSeedMaterialFluxLogGuideTitle,
+        learningSeedMaterialFluxLogGuideId,
+        learningSeedFluxLogGuideLegacyMaterialTitle,
       ],
     );
 
@@ -458,9 +476,9 @@ Future<void> seedLearningModule(ActLogDatabase db) async {
       'UPDATE learning_plan SET daily_minutes = ? '
       'WHERE id = ? AND daily_minutes = ?',
       <Object?>[
-        learningSeedActlogPlanDailyMinutes,
-        learningSeedActlogPlanId,
-        learningSeedActlogGuideLegacySectionMinutes,
+        learningSeedFluxLogPlanDailyMinutes,
+        learningSeedFluxLogPlanId,
+        learningSeedFluxLogGuideLegacySectionMinutes,
       ],
     );
   });

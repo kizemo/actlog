@@ -16,10 +16,10 @@
 // | F-5 | 底注三段残留文案（「Ctrl」「…」等键帽文字）在整棵左栏树里都找不到 |
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/density_profile.dart';
-import 'package:actlog/src/widgets/shell/key_bar.dart';
-import 'package:actlog/src/widgets/shell/nav_rail.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/widgets/shell/key_bar.dart';
+import 'package:fluxlog/src/widgets/shell/nav_rail.dart';
 
 /// 按指定文字缩放挂竖排 `NavRail`。
 ///

@@ -12,11 +12,11 @@
 // 这里只守结构与不变式，文案本身由人看。
 // =============================================================================
 
-import 'package:actlog/src/data/quote.dart';
-import 'package:actlog/src/data/quote_set_character.dart';
-import 'package:actlog/src/data/quote_set_mastery.dart';
-import 'package:actlog/src/data/quote_set_success.dart';
-import 'package:actlog/src/data/quotes.dart';
+import 'package:fluxlog/src/data/quote.dart';
+import 'package:fluxlog/src/data/quote_set_character.dart';
+import 'package:fluxlog/src/data/quote_set_mastery.dart';
+import 'package:fluxlog/src/data/quote_set_success.dart';
+import 'package:fluxlog/src/data/quotes.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// CJK 统一表意文字（U+4E00–U+9FFF）。

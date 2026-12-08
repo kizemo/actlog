@@ -1,4 +1,4 @@
-# actlog
+# FluxLog
 
 A new Flutter project.
 

@@ -16,12 +16,12 @@
 // 测试接**真库**（内存 drift）：判据是「库里的真实行数与状态」，不是 UI 像素。
 // =============================================================================
 
-import 'package:actlog/src/data/goal_store.dart';
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/pages/goals_year_page.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/data/goal_store.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/pages/goals_year_page.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart' hide Goal, GoalLink;
 import 'package:core_domain/core_domain.dart'
@@ -47,7 +47,7 @@ class _Seed {
 }
 
 /// 造基础数据：本年 1 条年目标（带自评）+ 3 月 1 条月目标 + 1 条执行记录。
-Future<_Seed> _seed(GoalStore store, ActLogRepositories repos) async {
+Future<_Seed> _seed(GoalStore store, FluxLogRepositories repos) async {
   final GoalPeriod year = GoalPeriod.year(2026);
   final String yearlyId = await store.createGoal(
     kind: GoalKind.yearly,
@@ -88,7 +88,7 @@ Future<_Seed> _seed(GoalStore store, ActLogRepositories repos) async {
 /// 挂起年目标页（自带 MaterialApp + ProviderScope，只补一层 l10n）。
 Future<void> _pumpYear(
   WidgetTester tester, {
-  required ActLogRepositories repos,
+  required FluxLogRepositories repos,
   AppLanguage language = AppLanguage.zh,
 }) async {
   tester.view.physicalSize = const Size(1400, 2600);
@@ -121,13 +121,13 @@ Future<void> _pumpYear(
 }
 
 void main() {
-  late ActLogDatabase db;
-  late ActLogRepositories repos;
+  late FluxLogDatabase db;
+  late FluxLogRepositories repos;
   late GoalStore store;
 
   setUp(() {
-    db = openInMemoryActLogDatabase();
-    repos = ActLogRepositories(db, deviceId: 'task66-year-test');
+    db = openInMemoryFluxLogDatabase();
+    repos = FluxLogRepositories(db, deviceId: 'task66-year-test');
     store = GoalStore(repos);
   });
 

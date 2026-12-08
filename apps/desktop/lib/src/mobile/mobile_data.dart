@@ -327,7 +327,7 @@ final FutureProvider<StandupBrief> mobileStandupBriefProvider =
     FutureProvider<StandupBrief>((ref) async {
       final String todayDate = ref.watch(todayProvider);
       final String yesterday = ref.watch(mobileYesterdayProvider);
-      final ActLogRepositories repos = ref.watch(repositoriesProvider);
+      final FluxLogRepositories repos = ref.watch(repositoriesProvider);
 
       final List<PlanItemData> todayItems =
           await ref.watch(mobileTodayEntriesProvider.future);

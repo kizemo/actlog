@@ -1,10 +1,11 @@
 # tray_visual_probe.ps1 - launch actlog, open Win11 tray overflow flyout, screenshot it.
 # ASCII only. Evidence: does the tray icon exist and what does it look like.
 $ErrorActionPreference = 'Continue'
-$desk = 'F:\soft\00selfmade\practilog\apps\desktop'
+$repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+$desk = Join-Path $repoRoot 'apps\desktop'
 . (Join-Path $PSScriptRoot 'data_location.ps1')   # new userdata first, legacy %APPDATA% fallback
 $exe = Resolve-ActLogExePath
-if (-not $exe) { $exe = Join-Path $desk 'build\windows\x64\runner\Release\actlog.exe' }
+if (-not $exe) { $exe = Join-Path $desk 'build\windows\x64\runner\Release\fluxlog.exe' }
 $log = Resolve-ActLogLogFile -FileName 'actlog_startup.log' -ExePath $exe
 $shot = Join-Path $env:TEMP 'tray_flyout_shot.png'
 

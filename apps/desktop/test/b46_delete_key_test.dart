@@ -27,8 +27,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 // `Override` 只在 misc.dart 导出。
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/widgets/timeline/day_grid.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/widgets/timeline/day_grid.dart';
 
 import 'l10n_harness.dart';
 
@@ -41,18 +41,18 @@ const ValueKey<String> _cancelKey = ValueKey<String>('confirm-dialog-cancel');
 
 /// seed 出来的学习材料 / 小节（`seedLearningModule` 的固定 id）。
 const String _materialId = 'lmat-seed-actlog-guide';
-const String _sectionId = 'lsec-seed-actlog-2';
+const String _sectionId = 'lsec-seed-fluxlog-2';
 
 final class _Harness {
   _Harness._(this.container, this.repos, this.db);
 
   final ProviderContainer container;
-  final ActLogRepositories repos;
-  final ActLogDatabase db;
+  final FluxLogRepositories repos;
+  final FluxLogDatabase db;
 
   static _Harness create() {
-    final db = openInMemoryActLogDatabase();
-    final repos = ActLogRepositories(db, deviceId: 'b46-delete-key');
+    final db = openInMemoryFluxLogDatabase();
+    final repos = FluxLogRepositories(db, deviceId: 'b46-delete-key');
     final container = ProviderContainer(
       overrides: <Override>[
         databaseProvider.overrideWithValue(db),
@@ -96,7 +96,7 @@ final class _Harness {
       date: _today,
       materialId: _materialId,
       sectionId: _sectionId,
-      title: '用日志帮助精进 —— actlog必读',
+      title: '用日志帮助精进 —— FluxLog必读',
       plannedStart: start,
       plannedEnd: end,
     );

@@ -16,15 +16,15 @@
 //
 // 写法纪律（与 b35 同）：真库/真 I/O 的 `await` 必须整段包进
 // `tester.runAsync(...)`，裸 await 会卡在 fake-async 区里永不返回。
-import 'package:actlog/src/app.dart';
-import 'package:actlog/src/data/learning_store.dart';
-import 'package:actlog/src/pages/learning_page.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/density_profile.dart';
-import 'package:actlog/src/widgets/learning/learning_study_body.dart';
-import 'package:actlog/src/widgets/learning/learning_study_body_markdown.dart';
-import 'package:actlog/src/widgets/shell/tool_rail.dart';
+import 'package:fluxlog/src/app.dart';
+import 'package:fluxlog/src/data/learning_store.dart';
+import 'package:fluxlog/src/pages/learning_page.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/widgets/learning/learning_study_body.dart';
+import 'package:fluxlog/src/widgets/learning/learning_study_body_markdown.dart';
+import 'package:fluxlog/src/widgets/shell/tool_rail.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart';
 import 'package:core_domain/core_domain.dart';
@@ -63,13 +63,13 @@ Future<LearningStudyBodyResult> _stubBodyLoader(
 final class _Harness {
   _Harness._(this.db, this.repos, this.container);
 
-  final ActLogDatabase db;
-  final ActLogRepositories repos;
+  final FluxLogDatabase db;
+  final FluxLogRepositories repos;
   final ProviderContainer container;
 
   static _Harness create({DateTime Function()? clock}) {
-    final ActLogDatabase db = openInMemoryActLogDatabase();
-    final ActLogRepositories repos = ActLogRepositories(
+    final FluxLogDatabase db = openInMemoryFluxLogDatabase();
+    final FluxLogRepositories repos = FluxLogRepositories(
       db,
       deviceId: 'b44-learning-backfill-test',
     );
@@ -171,7 +171,7 @@ Future<String> _seedPlan(_Harness harness) async {
   await seedLearningModule(harness.db);
   // 种子自带一条生效计划（5 节，随包资料）⇒ 先置 done，断言对象才是本条。
   await harness.repos.learning.setPlanStatus(
-    learningSeedActlogPlanId,
+    learningSeedFluxLogPlanId,
     LearningPlanStatus.done,
   );
   await harness.repos.learning.replaceSections(_materialId, _drafts);
@@ -196,7 +196,7 @@ Future<String> _materialTitle(_Harness harness) async {
 }
 
 /// 读回某节当天的回填行。
-Future<List<QueryRow>> _backfillRows(ActLogDatabase db, String sectionId) {
+Future<List<QueryRow>> _backfillRows(FluxLogDatabase db, String sectionId) {
   return db
       .customSelect(
         'SELECT title, status, planned_start, planned_end, origin_ref '

@@ -8,10 +8,10 @@
 //
 // 全程不联网：`releaseCheckerProvider` / `systemIntegrationProvider` 注入假实现；
 // 剪贴板走 `SystemChannels.platform` 的 mock，不碰真剪贴板。
-import 'package:actlog/src/app_version.dart';
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/pages/about_page.dart';
-import 'package:actlog/src/providers.dart';
+import 'package:fluxlog/src/app_version.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/pages/about_page.dart';
+import 'package:fluxlog/src/providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -36,7 +36,7 @@ final class _FakeChecker implements ReleaseChecker {
 /// 只记「打开过哪个链接」的系统集成假实现（本文件不发链接，仅需可注入）。
 final class _FakeSystem implements SystemIntegration {
   @override
-  String executablePath() => r'C:\fake\actlog.exe';
+  String executablePath() => r'C:\fake\fluxlog.exe';
 
   @override
   Future<bool> setLaunchOnBoot(bool enabled) async => true;

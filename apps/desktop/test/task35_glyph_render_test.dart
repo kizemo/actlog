@@ -22,13 +22,13 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/theme/app_fonts.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/app_tokens.dart';
-import 'package:actlog/src/theme/density_profile.dart';
-import 'package:actlog/src/widgets/priority_marks.dart';
-import 'package:actlog/src/widgets/timeline/unscheduled_strip.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/theme/app_fonts.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/app_tokens.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/widgets/priority_marks.dart';
+import 'package:fluxlog/src/widgets/timeline/unscheduled_strip.dart';
 import 'package:core_db/core_db.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';

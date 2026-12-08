@@ -1,10 +1,10 @@
 # Project-level configuration.
 cmake_minimum_required(VERSION 3.14)
-project(actlog LANGUAGES CXX)
+project(fluxlog LANGUAGES CXX)
 
 # The name of the executable created for the application. Change this to change
 # the on-disk name of your application.
-set(BINARY_NAME "actlog")
+set(BINARY_NAME "fluxlog")
 
 # Explicitly opt in to modern CMake behaviors to avoid warnings with recent
 # versions of CMake.
@@ -57,7 +57,7 @@ add_subdirectory("runner")
 # them to the application.
 include(flutter/generated_plugins.cmake)
 
-# --- ActLog: 通知插件构建兼容补丁 -------------------------------------
+# --- FluxLog: 通知插件构建兼容补丁 -------------------------------------
 # ATL 借用 + STL1011 抑制。必须放在 generated_plugins.cmake **之后**：
 # 补丁按 target 名生效，而该 target 正是在 generated_plugins.cmake 里
 # add_subdirectory 出来的。细节见 cmake/atl_borrow.cmake 文件头。

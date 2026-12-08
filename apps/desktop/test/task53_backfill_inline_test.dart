@@ -20,9 +20,9 @@ import 'package:core_db/core_db.dart';
 import 'package:core_domain/core_domain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:actlog/src/widgets/chip_row.dart';
-import 'package:actlog/src/widgets/outcome_composer.dart';
-import 'package:actlog/src/widgets/timeline/plan_item_detail_dialog.dart';
+import 'package:fluxlog/src/widgets/chip_row.dart';
+import 'package:fluxlog/src/widgets/outcome_composer.dart';
+import 'package:fluxlog/src/widgets/timeline/plan_item_detail_dialog.dart';
 
 import 'l10n_harness.dart';
 

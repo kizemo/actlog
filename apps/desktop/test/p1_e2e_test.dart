@@ -17,11 +17,11 @@ import 'package:core_domain/core_domain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:actlog/src/widgets/timeline/timeline_store.dart';
-import 'package:actlog/src/pages/today_page.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/widgets/ledger_checkbox.dart';
-import 'package:actlog/src/widgets/shell/ledger_shell.dart';
+import 'package:fluxlog/src/widgets/timeline/timeline_store.dart';
+import 'package:fluxlog/src/pages/today_page.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/widgets/ledger_checkbox.dart';
+import 'package:fluxlog/src/widgets/shell/ledger_shell.dart';
 
 import 'l10n_harness.dart';
 
@@ -31,12 +31,12 @@ const _date = '2026-11-07';
 final class _Harness {
   _Harness(this.db, this.repos);
 
-  final ActLogDatabase db;
-  final ActLogRepositories repos;
+  final FluxLogDatabase db;
+  final FluxLogRepositories repos;
 
   static _Harness create() {
-    final db = openInMemoryActLogDatabase();
-    return _Harness(db, ActLogRepositories(db, deviceId: 'e2e-device'));
+    final db = openInMemoryFluxLogDatabase();
+    return _Harness(db, FluxLogRepositories(db, deviceId: 'e2e-device'));
   }
 
   Widget get app => ProviderScope(

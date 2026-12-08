@@ -12,17 +12,17 @@
 // 与既有用例同策略：真内存 drift + 真 `GoalStore`，不 mock 写入口。
 // =============================================================================
 
-import 'package:actlog/src/data/goal_store.dart';
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/pages/goals_month_page.dart';
-import 'package:actlog/src/pages/goals_week_page.dart';
-import 'package:actlog/src/pages/goals_year_page.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/data/goal_store.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/pages/goals_month_page.dart';
+import 'package:fluxlog/src/pages/goals_week_page.dart';
+import 'package:fluxlog/src/pages/goals_year_page.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart'
-    show ActLogDatabase, openInMemoryActLogDatabase;
+    show FluxLogDatabase, openInMemoryFluxLogDatabase;
 import 'package:core_domain/core_domain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -41,10 +41,10 @@ final GoalPeriod _month = GoalPeriod.month(2026, 11);
 final GoalPeriod _year = GoalPeriod.year(2026);
 
 /// 打开一张真内存库，返回 `(repos, store)`；库由 tearDown 关。
-(ActLogRepositories, GoalStore) _open(String deviceId) {
-  final ActLogDatabase db = openInMemoryActLogDatabase();
+(FluxLogRepositories, GoalStore) _open(String deviceId) {
+  final FluxLogDatabase db = openInMemoryFluxLogDatabase();
   addTearDown(db.close);
-  final ActLogRepositories repos = ActLogRepositories(db, deviceId: deviceId);
+  final FluxLogRepositories repos = FluxLogRepositories(db, deviceId: deviceId);
   return (repos, GoalStore(repos));
 }
 
@@ -52,7 +52,7 @@ final GoalPeriod _year = GoalPeriod.year(2026);
 Future<void> _pump(
   WidgetTester tester,
   Widget page,
-  ActLogRepositories repos,
+  FluxLogRepositories repos,
 ) async {
   tester.view.physicalSize = const Size(1400, 2600);
   tester.view.devicePixelRatio = 1;
@@ -147,7 +147,7 @@ void main() {
   testWidgets('月页：行内编辑写回库（不动档位）、删除取消不写库、确认后回空态', (
     WidgetTester tester,
   ) async {
-    final (ActLogRepositories repos, GoalStore store) = _open('task74-month');
+    final (FluxLogRepositories repos, GoalStore store) = _open('task74-month');
     final String id = await store.createGoal(
       kind: GoalKind.monthly,
       title: '月度主攻',
@@ -190,7 +190,7 @@ void main() {
   testWidgets('年页：行内编辑写回库（不动档位）、删除取消不写库、确认后回空态', (
     WidgetTester tester,
   ) async {
-    final (ActLogRepositories repos, GoalStore store) = _open('task74-year');
+    final (FluxLogRepositories repos, GoalStore store) = _open('task74-year');
     final String id = await store.createGoal(
       kind: GoalKind.yearly,
       title: '年度主线',
@@ -229,7 +229,7 @@ void main() {
   testWidgets('周页：行内编辑写回库（不动档位）、删除取消不写库、确认后回空态', (
     WidgetTester tester,
   ) async {
-    final (ActLogRepositories repos, GoalStore store) = _open('task74-week');
+    final (FluxLogRepositories repos, GoalStore store) = _open('task74-week');
     final String id = await store.createGoal(
       kind: GoalKind.weekly,
       title: '本周主攻',

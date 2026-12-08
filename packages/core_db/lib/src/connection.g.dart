@@ -17472,9 +17472,9 @@ class LearningSessionCompanion extends UpdateCompanion<LearningSessionData> {
   }
 }
 
-abstract class _$ActLogDatabase extends GeneratedDatabase {
-  _$ActLogDatabase(QueryExecutor e) : super(e);
-  $ActLogDatabaseManager get managers => $ActLogDatabaseManager(this);
+abstract class _$FluxLogDatabase extends GeneratedDatabase {
+  _$FluxLogDatabase(QueryExecutor e) : super(e);
+  $FluxLogDatabaseManager get managers => $FluxLogDatabaseManager(this);
   late final $SettingsTable settings = $SettingsTable(this);
   late final $DayLogTable dayLog = $DayLogTable(this);
   late final $ProjectTable project = $ProjectTable(this);
@@ -17857,7 +17857,7 @@ typedef $$SettingsTableUpdateCompanionBuilder = SettingsCompanion Function({
 });
 
 class $$SettingsTableFilterComposer
-    extends Composer<_$ActLogDatabase, $SettingsTable> {
+    extends Composer<_$FluxLogDatabase, $SettingsTable> {
   $$SettingsTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -17907,7 +17907,7 @@ class $$SettingsTableFilterComposer
 }
 
 class $$SettingsTableOrderingComposer
-    extends Composer<_$ActLogDatabase, $SettingsTable> {
+    extends Composer<_$FluxLogDatabase, $SettingsTable> {
   $$SettingsTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -17957,7 +17957,7 @@ class $$SettingsTableOrderingComposer
 }
 
 class $$SettingsTableAnnotationComposer
-    extends Composer<_$ActLogDatabase, $SettingsTable> {
+    extends Composer<_$FluxLogDatabase, $SettingsTable> {
   $$SettingsTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -17995,7 +17995,7 @@ class $$SettingsTableAnnotationComposer
 class $$SettingsTableTableManager
     extends
         RootTableManager<
-          _$ActLogDatabase,
+          _$FluxLogDatabase,
           $SettingsTable,
           Setting,
           $$SettingsTableFilterComposer,
@@ -18003,11 +18003,11 @@ class $$SettingsTableTableManager
           $$SettingsTableAnnotationComposer,
           $$SettingsTableCreateCompanionBuilder,
           $$SettingsTableUpdateCompanionBuilder,
-          (Setting, BaseReferences<_$ActLogDatabase, $SettingsTable, Setting>),
+          (Setting, BaseReferences<_$FluxLogDatabase, $SettingsTable, Setting>),
           Setting,
           PrefetchHooks Function()
         > {
-  $$SettingsTableTableManager(_$ActLogDatabase db, $SettingsTable table)
+  $$SettingsTableTableManager(_$FluxLogDatabase db, $SettingsTable table)
     : super(
         TableManagerState(
           db: db,
@@ -18066,7 +18066,7 @@ class $$SettingsTableTableManager
               .map(
                 (e) => (
                   e.readTable<$SettingsTable, Setting>(table),
-                  BaseReferences<_$ActLogDatabase, $SettingsTable, Setting>(
+                  BaseReferences<_$FluxLogDatabase, $SettingsTable, Setting>(
                     db,
                     table,
                     e,
@@ -18081,7 +18081,7 @@ class $$SettingsTableTableManager
 
 typedef $$SettingsTableProcessedTableManager =
     ProcessedTableManager<
-      _$ActLogDatabase,
+      _$FluxLogDatabase,
       $SettingsTable,
       Setting,
       $$SettingsTableFilterComposer,
@@ -18089,7 +18089,7 @@ typedef $$SettingsTableProcessedTableManager =
       $$SettingsTableAnnotationComposer,
       $$SettingsTableCreateCompanionBuilder,
       $$SettingsTableUpdateCompanionBuilder,
-      (Setting, BaseReferences<_$ActLogDatabase, $SettingsTable, Setting>),
+      (Setting, BaseReferences<_$FluxLogDatabase, $SettingsTable, Setting>),
       Setting,
       PrefetchHooks Function()
     >;
@@ -18149,7 +18149,7 @@ typedef $$DayLogTableUpdateCompanionBuilder = DayLogCompanion Function({
 });
 
 class $$DayLogTableFilterComposer
-    extends Composer<_$ActLogDatabase, $DayLogTable> {
+    extends Composer<_$FluxLogDatabase, $DayLogTable> {
   $$DayLogTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -18279,7 +18279,7 @@ class $$DayLogTableFilterComposer
 }
 
 class $$DayLogTableOrderingComposer
-    extends Composer<_$ActLogDatabase, $DayLogTable> {
+    extends Composer<_$FluxLogDatabase, $DayLogTable> {
   $$DayLogTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -18409,7 +18409,7 @@ class $$DayLogTableOrderingComposer
 }
 
 class $$DayLogTableAnnotationComposer
-    extends Composer<_$ActLogDatabase, $DayLogTable> {
+    extends Composer<_$FluxLogDatabase, $DayLogTable> {
   $$DayLogTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -18503,7 +18503,7 @@ class $$DayLogTableAnnotationComposer
 class $$DayLogTableTableManager
     extends
         RootTableManager<
-          _$ActLogDatabase,
+          _$FluxLogDatabase,
           $DayLogTable,
           DayLogData,
           $$DayLogTableFilterComposer,
@@ -18513,12 +18513,12 @@ class $$DayLogTableTableManager
           $$DayLogTableUpdateCompanionBuilder,
           (
             DayLogData,
-            BaseReferences<_$ActLogDatabase, $DayLogTable, DayLogData>,
+            BaseReferences<_$FluxLogDatabase, $DayLogTable, DayLogData>,
           ),
           DayLogData,
           PrefetchHooks Function()
         > {
-  $$DayLogTableTableManager(_$ActLogDatabase db, $DayLogTable table)
+  $$DayLogTableTableManager(_$FluxLogDatabase db, $DayLogTable table)
     : super(
         TableManagerState(
           db: db,
@@ -18641,7 +18641,7 @@ class $$DayLogTableTableManager
               .map(
                 (e) => (
                   e.readTable<$DayLogTable, DayLogData>(table),
-                  BaseReferences<_$ActLogDatabase, $DayLogTable, DayLogData>(
+                  BaseReferences<_$FluxLogDatabase, $DayLogTable, DayLogData>(
                     db,
                     table,
                     e,
@@ -18656,7 +18656,7 @@ class $$DayLogTableTableManager
 
 typedef $$DayLogTableProcessedTableManager =
     ProcessedTableManager<
-      _$ActLogDatabase,
+      _$FluxLogDatabase,
       $DayLogTable,
       DayLogData,
       $$DayLogTableFilterComposer,
@@ -18664,7 +18664,7 @@ typedef $$DayLogTableProcessedTableManager =
       $$DayLogTableAnnotationComposer,
       $$DayLogTableCreateCompanionBuilder,
       $$DayLogTableUpdateCompanionBuilder,
-      (DayLogData, BaseReferences<_$ActLogDatabase, $DayLogTable, DayLogData>),
+      (DayLogData, BaseReferences<_$FluxLogDatabase, $DayLogTable, DayLogData>),
       DayLogData,
       PrefetchHooks Function()
     >;
@@ -18702,11 +18702,11 @@ typedef $$ProjectTableUpdateCompanionBuilder = ProjectCompanion Function({
 });
 
 final class $$ProjectTableReferences
-    extends BaseReferences<_$ActLogDatabase, $ProjectTable, ProjectData> {
+    extends BaseReferences<_$FluxLogDatabase, $ProjectTable, ProjectData> {
   $$ProjectTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static MultiTypedResultKey<$TodoTable, List<TodoData>> _todoRefsTable(
-    _$ActLogDatabase db,
+    _$FluxLogDatabase db,
   ) => MultiTypedResultKey.fromTable(
     db.todo,
     aliasName: 'project__id__todo__project_id',
@@ -18725,7 +18725,7 @@ final class $$ProjectTableReferences
   }
 
   static MultiTypedResultKey<$ProjectMilestoneTable, List<ProjectMilestoneData>>
-  _projectMilestoneRefsTable(_$ActLogDatabase db) =>
+  _projectMilestoneRefsTable(_$FluxLogDatabase db) =>
       MultiTypedResultKey.fromTable(
         db.projectMilestone,
         aliasName: 'project__id__project_milestone__project_id',
@@ -18746,7 +18746,7 @@ final class $$ProjectTableReferences
   }
 
   static MultiTypedResultKey<$ProjectIncrementTable, List<ProjectIncrementData>>
-  _projectIncrementRefsTable(_$ActLogDatabase db) =>
+  _projectIncrementRefsTable(_$FluxLogDatabase db) =>
       MultiTypedResultKey.fromTable(
         db.projectIncrement,
         aliasName: 'project__id__project_increment__project_id',
@@ -18768,7 +18768,7 @@ final class $$ProjectTableReferences
 }
 
 class $$ProjectTableFilterComposer
-    extends Composer<_$ActLogDatabase, $ProjectTable> {
+    extends Composer<_$FluxLogDatabase, $ProjectTable> {
   $$ProjectTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -18918,7 +18918,7 @@ class $$ProjectTableFilterComposer
 }
 
 class $$ProjectTableOrderingComposer
-    extends Composer<_$ActLogDatabase, $ProjectTable> {
+    extends Composer<_$FluxLogDatabase, $ProjectTable> {
   $$ProjectTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -18993,7 +18993,7 @@ class $$ProjectTableOrderingComposer
 }
 
 class $$ProjectTableAnnotationComposer
-    extends Composer<_$ActLogDatabase, $ProjectTable> {
+    extends Composer<_$FluxLogDatabase, $ProjectTable> {
   $$ProjectTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -19121,7 +19121,7 @@ class $$ProjectTableAnnotationComposer
 class $$ProjectTableTableManager
     extends
         RootTableManager<
-          _$ActLogDatabase,
+          _$FluxLogDatabase,
           $ProjectTable,
           ProjectData,
           $$ProjectTableFilterComposer,
@@ -19137,7 +19137,7 @@ class $$ProjectTableTableManager
             bool projectIncrementRefs,
           })
         > {
-  $$ProjectTableTableManager(_$ActLogDatabase db, $ProjectTable table)
+  $$ProjectTableTableManager(_$FluxLogDatabase db, $ProjectTable table)
     : super(
         TableManagerState(
           db: db,
@@ -19302,7 +19302,7 @@ class $$ProjectTableTableManager
 
 typedef $$ProjectTableProcessedTableManager =
     ProcessedTableManager<
-      _$ActLogDatabase,
+      _$FluxLogDatabase,
       $ProjectTable,
       ProjectData,
       $$ProjectTableFilterComposer,
@@ -19356,10 +19356,10 @@ typedef $$TodoTableUpdateCompanionBuilder = TodoCompanion Function({
 });
 
 final class $$TodoTableReferences
-    extends BaseReferences<_$ActLogDatabase, $TodoTable, TodoData> {
+    extends BaseReferences<_$FluxLogDatabase, $TodoTable, TodoData> {
   $$TodoTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static $ProjectTable _projectIdTable(_$ActLogDatabase db) =>
+  static $ProjectTable _projectIdTable(_$FluxLogDatabase db) =>
       db.project.createAlias('todo__project_id__project__id');
 
   $$ProjectTableProcessedTableManager? get projectId {
@@ -19377,7 +19377,7 @@ final class $$TodoTableReferences
   }
 
   static MultiTypedResultKey<$PlanItemTable, List<PlanItemData>>
-  _planItemRefsTable(_$ActLogDatabase db) => MultiTypedResultKey.fromTable(
+  _planItemRefsTable(_$FluxLogDatabase db) => MultiTypedResultKey.fromTable(
     db.planItem,
     aliasName: 'todo__id__plan_item__source_todo_id',
   );
@@ -19395,7 +19395,8 @@ final class $$TodoTableReferences
   }
 }
 
-class $$TodoTableFilterComposer extends Composer<_$ActLogDatabase, $TodoTable> {
+class $$TodoTableFilterComposer
+    extends Composer<_$FluxLogDatabase, $TodoTable> {
   $$TodoTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -19523,7 +19524,7 @@ class $$TodoTableFilterComposer extends Composer<_$ActLogDatabase, $TodoTable> {
 }
 
 class $$TodoTableOrderingComposer
-    extends Composer<_$ActLogDatabase, $TodoTable> {
+    extends Composer<_$FluxLogDatabase, $TodoTable> {
   $$TodoTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -19626,7 +19627,7 @@ class $$TodoTableOrderingComposer
 }
 
 class $$TodoTableAnnotationComposer
-    extends Composer<_$ActLogDatabase, $TodoTable> {
+    extends Composer<_$FluxLogDatabase, $TodoTable> {
   $$TodoTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -19736,7 +19737,7 @@ class $$TodoTableAnnotationComposer
 class $$TodoTableTableManager
     extends
         RootTableManager<
-          _$ActLogDatabase,
+          _$FluxLogDatabase,
           $TodoTable,
           TodoData,
           $$TodoTableFilterComposer,
@@ -19748,7 +19749,7 @@ class $$TodoTableTableManager
           TodoData,
           PrefetchHooks Function({bool projectId, bool planItemRefs})
         > {
-  $$TodoTableTableManager(_$ActLogDatabase db, $TodoTable table)
+  $$TodoTableTableManager(_$FluxLogDatabase db, $TodoTable table)
     : super(
         TableManagerState(
           db: db,
@@ -19903,7 +19904,7 @@ class $$TodoTableTableManager
 
 typedef $$TodoTableProcessedTableManager =
     ProcessedTableManager<
-      _$ActLogDatabase,
+      _$FluxLogDatabase,
       $TodoTable,
       TodoData,
       $$TodoTableFilterComposer,
@@ -19969,10 +19970,10 @@ typedef $$PlanItemTableUpdateCompanionBuilder = PlanItemCompanion Function({
 });
 
 final class $$PlanItemTableReferences
-    extends BaseReferences<_$ActLogDatabase, $PlanItemTable, PlanItemData> {
+    extends BaseReferences<_$FluxLogDatabase, $PlanItemTable, PlanItemData> {
   $$PlanItemTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static $TodoTable _sourceTodoIdTable(_$ActLogDatabase db) =>
+  static $TodoTable _sourceTodoIdTable(_$FluxLogDatabase db) =>
       db.todo.createAlias('plan_item__source_todo_id__todo__id');
 
   $$TodoTableProcessedTableManager? get sourceTodoId {
@@ -19990,7 +19991,7 @@ final class $$PlanItemTableReferences
   }
 
   static MultiTypedResultKey<$ProjectIncrementTable, List<ProjectIncrementData>>
-  _projectIncrementRefsTable(_$ActLogDatabase db) =>
+  _projectIncrementRefsTable(_$FluxLogDatabase db) =>
       MultiTypedResultKey.fromTable(
         db.projectIncrement,
         aliasName: 'plan_item__id__project_increment__plan_item_id',
@@ -20014,7 +20015,7 @@ final class $$PlanItemTableReferences
     $RecurringOccurrenceTable,
     List<RecurringOccurrenceData>
   >
-  _recurringOccurrenceRefsTable(_$ActLogDatabase db) =>
+  _recurringOccurrenceRefsTable(_$FluxLogDatabase db) =>
       MultiTypedResultKey.fromTable(
         db.recurringOccurrence,
         aliasName: 'plan_item__id__recurring_occurrence__plan_item_id',
@@ -20036,7 +20037,7 @@ final class $$PlanItemTableReferences
 }
 
 class $$PlanItemTableFilterComposer
-    extends Composer<_$ActLogDatabase, $PlanItemTable> {
+    extends Composer<_$FluxLogDatabase, $PlanItemTable> {
   $$PlanItemTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -20229,7 +20230,7 @@ class $$PlanItemTableFilterComposer
 }
 
 class $$PlanItemTableOrderingComposer
-    extends Composer<_$ActLogDatabase, $PlanItemTable> {
+    extends Composer<_$FluxLogDatabase, $PlanItemTable> {
   $$PlanItemTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -20372,7 +20373,7 @@ class $$PlanItemTableOrderingComposer
 }
 
 class $$PlanItemTableAnnotationComposer
-    extends Composer<_$ActLogDatabase, $PlanItemTable> {
+    extends Composer<_$FluxLogDatabase, $PlanItemTable> {
   $$PlanItemTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -20540,7 +20541,7 @@ class $$PlanItemTableAnnotationComposer
 class $$PlanItemTableTableManager
     extends
         RootTableManager<
-          _$ActLogDatabase,
+          _$FluxLogDatabase,
           $PlanItemTable,
           PlanItemData,
           $$PlanItemTableFilterComposer,
@@ -20556,7 +20557,7 @@ class $$PlanItemTableTableManager
             bool recurringOccurrenceRefs,
           })
         > {
-  $$PlanItemTableTableManager(_$ActLogDatabase db, $PlanItemTable table)
+  $$PlanItemTableTableManager(_$FluxLogDatabase db, $PlanItemTable table)
     : super(
         TableManagerState(
           db: db,
@@ -20773,7 +20774,7 @@ class $$PlanItemTableTableManager
 
 typedef $$PlanItemTableProcessedTableManager =
     ProcessedTableManager<
-      _$ActLogDatabase,
+      _$FluxLogDatabase,
       $PlanItemTable,
       PlanItemData,
       $$PlanItemTableFilterComposer,
@@ -20839,11 +20840,11 @@ typedef $$HabitTableUpdateCompanionBuilder = HabitCompanion Function({
 });
 
 final class $$HabitTableReferences
-    extends BaseReferences<_$ActLogDatabase, $HabitTable, HabitData> {
+    extends BaseReferences<_$FluxLogDatabase, $HabitTable, HabitData> {
   $$HabitTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static MultiTypedResultKey<$HabitCheckinTable, List<HabitCheckinData>>
-  _habitCheckinRefsTable(_$ActLogDatabase db) => MultiTypedResultKey.fromTable(
+  _habitCheckinRefsTable(_$FluxLogDatabase db) => MultiTypedResultKey.fromTable(
     db.habitCheckin,
     aliasName: 'habit__id__habit_checkin__habit_id',
   );
@@ -20861,7 +20862,7 @@ final class $$HabitTableReferences
   }
 
   static MultiTypedResultKey<$HabitScoreTable, List<HabitScoreData>>
-  _habitScoreRefsTable(_$ActLogDatabase db) => MultiTypedResultKey.fromTable(
+  _habitScoreRefsTable(_$FluxLogDatabase db) => MultiTypedResultKey.fromTable(
     db.habitScore,
     aliasName: 'habit__id__habit_score__habit_id',
   );
@@ -20880,7 +20881,7 @@ final class $$HabitTableReferences
 }
 
 class $$HabitTableFilterComposer
-    extends Composer<_$ActLogDatabase, $HabitTable> {
+    extends Composer<_$FluxLogDatabase, $HabitTable> {
   $$HabitTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -21045,7 +21046,7 @@ class $$HabitTableFilterComposer
 }
 
 class $$HabitTableOrderingComposer
-    extends Composer<_$ActLogDatabase, $HabitTable> {
+    extends Composer<_$FluxLogDatabase, $HabitTable> {
   $$HabitTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -21160,7 +21161,7 @@ class $$HabitTableOrderingComposer
 }
 
 class $$HabitTableAnnotationComposer
-    extends Composer<_$ActLogDatabase, $HabitTable> {
+    extends Composer<_$FluxLogDatabase, $HabitTable> {
   $$HabitTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -21303,7 +21304,7 @@ class $$HabitTableAnnotationComposer
 class $$HabitTableTableManager
     extends
         RootTableManager<
-          _$ActLogDatabase,
+          _$FluxLogDatabase,
           $HabitTable,
           HabitData,
           $$HabitTableFilterComposer,
@@ -21315,7 +21316,7 @@ class $$HabitTableTableManager
           HabitData,
           PrefetchHooks Function({bool habitCheckinRefs, bool habitScoreRefs})
         > {
-  $$HabitTableTableManager(_$ActLogDatabase db, $HabitTable table)
+  $$HabitTableTableManager(_$FluxLogDatabase db, $HabitTable table)
     : super(
         TableManagerState(
           db: db,
@@ -21491,7 +21492,7 @@ class $$HabitTableTableManager
 
 typedef $$HabitTableProcessedTableManager =
     ProcessedTableManager<
-      _$ActLogDatabase,
+      _$FluxLogDatabase,
       $HabitTable,
       HabitData,
       $$HabitTableFilterComposer,
@@ -21536,10 +21537,14 @@ typedef $$HabitCheckinTableUpdateCompanionBuilder =
 
 final class $$HabitCheckinTableReferences
     extends
-        BaseReferences<_$ActLogDatabase, $HabitCheckinTable, HabitCheckinData> {
+        BaseReferences<
+          _$FluxLogDatabase,
+          $HabitCheckinTable,
+          HabitCheckinData
+        > {
   $$HabitCheckinTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static $HabitTable _habitIdTable(_$ActLogDatabase db) =>
+  static $HabitTable _habitIdTable(_$FluxLogDatabase db) =>
       db.habit.createAlias('habit_checkin__habit_id__habit__id');
 
   $$HabitTableProcessedTableManager get habitId {
@@ -21558,7 +21563,7 @@ final class $$HabitCheckinTableReferences
 }
 
 class $$HabitCheckinTableFilterComposer
-    extends Composer<_$ActLogDatabase, $HabitCheckinTable> {
+    extends Composer<_$FluxLogDatabase, $HabitCheckinTable> {
   $$HabitCheckinTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -21641,7 +21646,7 @@ class $$HabitCheckinTableFilterComposer
 }
 
 class $$HabitCheckinTableOrderingComposer
-    extends Composer<_$ActLogDatabase, $HabitCheckinTable> {
+    extends Composer<_$FluxLogDatabase, $HabitCheckinTable> {
   $$HabitCheckinTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -21724,7 +21729,7 @@ class $$HabitCheckinTableOrderingComposer
 }
 
 class $$HabitCheckinTableAnnotationComposer
-    extends Composer<_$ActLogDatabase, $HabitCheckinTable> {
+    extends Composer<_$FluxLogDatabase, $HabitCheckinTable> {
   $$HabitCheckinTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -21791,7 +21796,7 @@ class $$HabitCheckinTableAnnotationComposer
 class $$HabitCheckinTableTableManager
     extends
         RootTableManager<
-          _$ActLogDatabase,
+          _$FluxLogDatabase,
           $HabitCheckinTable,
           HabitCheckinData,
           $$HabitCheckinTableFilterComposer,
@@ -21803,8 +21808,10 @@ class $$HabitCheckinTableTableManager
           HabitCheckinData,
           PrefetchHooks Function({bool habitId})
         > {
-  $$HabitCheckinTableTableManager(_$ActLogDatabase db, $HabitCheckinTable table)
-    : super(
+  $$HabitCheckinTableTableManager(
+    _$FluxLogDatabase db,
+    $HabitCheckinTable table,
+  ) : super(
         TableManagerState(
           db: db,
           table: table,
@@ -21923,7 +21930,7 @@ class $$HabitCheckinTableTableManager
 
 typedef $$HabitCheckinTableProcessedTableManager =
     ProcessedTableManager<
-      _$ActLogDatabase,
+      _$FluxLogDatabase,
       $HabitCheckinTable,
       HabitCheckinData,
       $$HabitCheckinTableFilterComposer,
@@ -21965,10 +21972,11 @@ typedef $$HabitScoreTableUpdateCompanionBuilder = HabitScoreCompanion Function({
 });
 
 final class $$HabitScoreTableReferences
-    extends BaseReferences<_$ActLogDatabase, $HabitScoreTable, HabitScoreData> {
+    extends
+        BaseReferences<_$FluxLogDatabase, $HabitScoreTable, HabitScoreData> {
   $$HabitScoreTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static $HabitTable _habitIdTable(_$ActLogDatabase db) =>
+  static $HabitTable _habitIdTable(_$FluxLogDatabase db) =>
       db.habit.createAlias('habit_score__habit_id__habit__id');
 
   $$HabitTableProcessedTableManager get habitId {
@@ -21987,7 +21995,7 @@ final class $$HabitScoreTableReferences
 }
 
 class $$HabitScoreTableFilterComposer
-    extends Composer<_$ActLogDatabase, $HabitScoreTable> {
+    extends Composer<_$FluxLogDatabase, $HabitScoreTable> {
   $$HabitScoreTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -22070,7 +22078,7 @@ class $$HabitScoreTableFilterComposer
 }
 
 class $$HabitScoreTableOrderingComposer
-    extends Composer<_$ActLogDatabase, $HabitScoreTable> {
+    extends Composer<_$FluxLogDatabase, $HabitScoreTable> {
   $$HabitScoreTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -22153,7 +22161,7 @@ class $$HabitScoreTableOrderingComposer
 }
 
 class $$HabitScoreTableAnnotationComposer
-    extends Composer<_$ActLogDatabase, $HabitScoreTable> {
+    extends Composer<_$FluxLogDatabase, $HabitScoreTable> {
   $$HabitScoreTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -22222,7 +22230,7 @@ class $$HabitScoreTableAnnotationComposer
 class $$HabitScoreTableTableManager
     extends
         RootTableManager<
-          _$ActLogDatabase,
+          _$FluxLogDatabase,
           $HabitScoreTable,
           HabitScoreData,
           $$HabitScoreTableFilterComposer,
@@ -22234,7 +22242,7 @@ class $$HabitScoreTableTableManager
           HabitScoreData,
           PrefetchHooks Function({bool habitId})
         > {
-  $$HabitScoreTableTableManager(_$ActLogDatabase db, $HabitScoreTable table)
+  $$HabitScoreTableTableManager(_$FluxLogDatabase db, $HabitScoreTable table)
     : super(
         TableManagerState(
           db: db,
@@ -22354,7 +22362,7 @@ class $$HabitScoreTableTableManager
 
 typedef $$HabitScoreTableProcessedTableManager =
     ProcessedTableManager<
-      _$ActLogDatabase,
+      _$FluxLogDatabase,
       $HabitScoreTable,
       HabitScoreData,
       $$HabitScoreTableFilterComposer,
@@ -22402,7 +22410,7 @@ typedef $$ProjectMilestoneTableUpdateCompanionBuilder =
 final class $$ProjectMilestoneTableReferences
     extends
         BaseReferences<
-          _$ActLogDatabase,
+          _$FluxLogDatabase,
           $ProjectMilestoneTable,
           ProjectMilestoneData
         > {
@@ -22412,7 +22420,7 @@ final class $$ProjectMilestoneTableReferences
     super.$_typedResult,
   );
 
-  static $ProjectTable _projectIdTable(_$ActLogDatabase db) =>
+  static $ProjectTable _projectIdTable(_$FluxLogDatabase db) =>
       db.project.createAlias('project_milestone__project_id__project__id');
 
   $$ProjectTableProcessedTableManager get projectId {
@@ -22431,7 +22439,7 @@ final class $$ProjectMilestoneTableReferences
 }
 
 class $$ProjectMilestoneTableFilterComposer
-    extends Composer<_$ActLogDatabase, $ProjectMilestoneTable> {
+    extends Composer<_$FluxLogDatabase, $ProjectMilestoneTable> {
   $$ProjectMilestoneTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -22519,7 +22527,7 @@ class $$ProjectMilestoneTableFilterComposer
 }
 
 class $$ProjectMilestoneTableOrderingComposer
-    extends Composer<_$ActLogDatabase, $ProjectMilestoneTable> {
+    extends Composer<_$FluxLogDatabase, $ProjectMilestoneTable> {
   $$ProjectMilestoneTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -22607,7 +22615,7 @@ class $$ProjectMilestoneTableOrderingComposer
 }
 
 class $$ProjectMilestoneTableAnnotationComposer
-    extends Composer<_$ActLogDatabase, $ProjectMilestoneTable> {
+    extends Composer<_$FluxLogDatabase, $ProjectMilestoneTable> {
   $$ProjectMilestoneTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -22681,7 +22689,7 @@ class $$ProjectMilestoneTableAnnotationComposer
 class $$ProjectMilestoneTableTableManager
     extends
         RootTableManager<
-          _$ActLogDatabase,
+          _$FluxLogDatabase,
           $ProjectMilestoneTable,
           ProjectMilestoneData,
           $$ProjectMilestoneTableFilterComposer,
@@ -22694,7 +22702,7 @@ class $$ProjectMilestoneTableTableManager
           PrefetchHooks Function({bool projectId})
         > {
   $$ProjectMilestoneTableTableManager(
-    _$ActLogDatabase db,
+    _$FluxLogDatabase db,
     $ProjectMilestoneTable table,
   ) : super(
         TableManagerState(
@@ -22821,7 +22829,7 @@ class $$ProjectMilestoneTableTableManager
 
 typedef $$ProjectMilestoneTableProcessedTableManager =
     ProcessedTableManager<
-      _$ActLogDatabase,
+      _$FluxLogDatabase,
       $ProjectMilestoneTable,
       ProjectMilestoneData,
       $$ProjectMilestoneTableFilterComposer,
@@ -22869,7 +22877,7 @@ typedef $$ProjectIncrementTableUpdateCompanionBuilder =
 final class $$ProjectIncrementTableReferences
     extends
         BaseReferences<
-          _$ActLogDatabase,
+          _$FluxLogDatabase,
           $ProjectIncrementTable,
           ProjectIncrementData
         > {
@@ -22879,7 +22887,7 @@ final class $$ProjectIncrementTableReferences
     super.$_typedResult,
   );
 
-  static $ProjectTable _projectIdTable(_$ActLogDatabase db) =>
+  static $ProjectTable _projectIdTable(_$FluxLogDatabase db) =>
       db.project.createAlias('project_increment__project_id__project__id');
 
   $$ProjectTableProcessedTableManager get projectId {
@@ -22896,7 +22904,7 @@ final class $$ProjectIncrementTableReferences
     );
   }
 
-  static $PlanItemTable _planItemIdTable(_$ActLogDatabase db) =>
+  static $PlanItemTable _planItemIdTable(_$FluxLogDatabase db) =>
       db.planItem.createAlias('project_increment__plan_item_id__plan_item__id');
 
   $$PlanItemTableProcessedTableManager? get planItemId {
@@ -22915,7 +22923,7 @@ final class $$ProjectIncrementTableReferences
 }
 
 class $$ProjectIncrementTableFilterComposer
-    extends Composer<_$ActLogDatabase, $ProjectIncrementTable> {
+    extends Composer<_$FluxLogDatabase, $ProjectIncrementTable> {
   $$ProjectIncrementTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -23021,7 +23029,7 @@ class $$ProjectIncrementTableFilterComposer
 }
 
 class $$ProjectIncrementTableOrderingComposer
-    extends Composer<_$ActLogDatabase, $ProjectIncrementTable> {
+    extends Composer<_$FluxLogDatabase, $ProjectIncrementTable> {
   $$ProjectIncrementTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -23127,7 +23135,7 @@ class $$ProjectIncrementTableOrderingComposer
 }
 
 class $$ProjectIncrementTableAnnotationComposer
-    extends Composer<_$ActLogDatabase, $ProjectIncrementTable> {
+    extends Composer<_$FluxLogDatabase, $ProjectIncrementTable> {
   $$ProjectIncrementTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -23217,7 +23225,7 @@ class $$ProjectIncrementTableAnnotationComposer
 class $$ProjectIncrementTableTableManager
     extends
         RootTableManager<
-          _$ActLogDatabase,
+          _$FluxLogDatabase,
           $ProjectIncrementTable,
           ProjectIncrementData,
           $$ProjectIncrementTableFilterComposer,
@@ -23230,7 +23238,7 @@ class $$ProjectIncrementTableTableManager
           PrefetchHooks Function({bool projectId, bool planItemId})
         > {
   $$ProjectIncrementTableTableManager(
-    _$ActLogDatabase db,
+    _$FluxLogDatabase db,
     $ProjectIncrementTable table,
   ) : super(
         TableManagerState(
@@ -23368,7 +23376,7 @@ class $$ProjectIncrementTableTableManager
 
 typedef $$ProjectIncrementTableProcessedTableManager =
     ProcessedTableManager<
-      _$ActLogDatabase,
+      _$FluxLogDatabase,
       $ProjectIncrementTable,
       ProjectIncrementData,
       $$ProjectIncrementTableFilterComposer,
@@ -23414,7 +23422,7 @@ typedef $$ReminderTableUpdateCompanionBuilder = ReminderCompanion Function({
 });
 
 class $$ReminderTableFilterComposer
-    extends Composer<_$ActLogDatabase, $ReminderTable> {
+    extends Composer<_$FluxLogDatabase, $ReminderTable> {
   $$ReminderTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -23489,7 +23497,7 @@ class $$ReminderTableFilterComposer
 }
 
 class $$ReminderTableOrderingComposer
-    extends Composer<_$ActLogDatabase, $ReminderTable> {
+    extends Composer<_$FluxLogDatabase, $ReminderTable> {
   $$ReminderTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -23564,7 +23572,7 @@ class $$ReminderTableOrderingComposer
 }
 
 class $$ReminderTableAnnotationComposer
-    extends Composer<_$ActLogDatabase, $ReminderTable> {
+    extends Composer<_$FluxLogDatabase, $ReminderTable> {
   $$ReminderTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -23625,7 +23633,7 @@ class $$ReminderTableAnnotationComposer
 class $$ReminderTableTableManager
     extends
         RootTableManager<
-          _$ActLogDatabase,
+          _$FluxLogDatabase,
           $ReminderTable,
           ReminderData,
           $$ReminderTableFilterComposer,
@@ -23635,12 +23643,12 @@ class $$ReminderTableTableManager
           $$ReminderTableUpdateCompanionBuilder,
           (
             ReminderData,
-            BaseReferences<_$ActLogDatabase, $ReminderTable, ReminderData>,
+            BaseReferences<_$FluxLogDatabase, $ReminderTable, ReminderData>,
           ),
           ReminderData,
           PrefetchHooks Function()
         > {
-  $$ReminderTableTableManager(_$ActLogDatabase db, $ReminderTable table)
+  $$ReminderTableTableManager(_$FluxLogDatabase db, $ReminderTable table)
     : super(
         TableManagerState(
           db: db,
@@ -23720,7 +23728,7 @@ class $$ReminderTableTableManager
                 (e) => (
                   e.readTable<$ReminderTable, ReminderData>(table),
                   BaseReferences<
-                    _$ActLogDatabase,
+                    _$FluxLogDatabase,
                     $ReminderTable,
                     ReminderData
                   >(db, table, e),
@@ -23734,7 +23742,7 @@ class $$ReminderTableTableManager
 
 typedef $$ReminderTableProcessedTableManager =
     ProcessedTableManager<
-      _$ActLogDatabase,
+      _$FluxLogDatabase,
       $ReminderTable,
       ReminderData,
       $$ReminderTableFilterComposer,
@@ -23744,7 +23752,7 @@ typedef $$ReminderTableProcessedTableManager =
       $$ReminderTableUpdateCompanionBuilder,
       (
         ReminderData,
-        BaseReferences<_$ActLogDatabase, $ReminderTable, ReminderData>,
+        BaseReferences<_$FluxLogDatabase, $ReminderTable, ReminderData>,
       ),
       ReminderData,
       PrefetchHooks Function()
@@ -23773,7 +23781,7 @@ typedef $$OplogTableUpdateCompanionBuilder = OplogCompanion Function({
 });
 
 class $$OplogTableFilterComposer
-    extends Composer<_$ActLogDatabase, $OplogTable> {
+    extends Composer<_$FluxLogDatabase, $OplogTable> {
   $$OplogTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -23828,7 +23836,7 @@ class $$OplogTableFilterComposer
 }
 
 class $$OplogTableOrderingComposer
-    extends Composer<_$ActLogDatabase, $OplogTable> {
+    extends Composer<_$FluxLogDatabase, $OplogTable> {
   $$OplogTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -23883,7 +23891,7 @@ class $$OplogTableOrderingComposer
 }
 
 class $$OplogTableAnnotationComposer
-    extends Composer<_$ActLogDatabase, $OplogTable> {
+    extends Composer<_$FluxLogDatabase, $OplogTable> {
   $$OplogTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -23924,7 +23932,7 @@ class $$OplogTableAnnotationComposer
 class $$OplogTableTableManager
     extends
         RootTableManager<
-          _$ActLogDatabase,
+          _$FluxLogDatabase,
           $OplogTable,
           OplogData,
           $$OplogTableFilterComposer,
@@ -23932,11 +23940,14 @@ class $$OplogTableTableManager
           $$OplogTableAnnotationComposer,
           $$OplogTableCreateCompanionBuilder,
           $$OplogTableUpdateCompanionBuilder,
-          (OplogData, BaseReferences<_$ActLogDatabase, $OplogTable, OplogData>),
+          (
+            OplogData,
+            BaseReferences<_$FluxLogDatabase, $OplogTable, OplogData>,
+          ),
           OplogData,
           PrefetchHooks Function()
         > {
-  $$OplogTableTableManager(_$ActLogDatabase db, $OplogTable table)
+  $$OplogTableTableManager(_$FluxLogDatabase db, $OplogTable table)
     : super(
         TableManagerState(
           db: db,
@@ -23995,7 +24006,7 @@ class $$OplogTableTableManager
               .map(
                 (e) => (
                   e.readTable<$OplogTable, OplogData>(table),
-                  BaseReferences<_$ActLogDatabase, $OplogTable, OplogData>(
+                  BaseReferences<_$FluxLogDatabase, $OplogTable, OplogData>(
                     db,
                     table,
                     e,
@@ -24010,7 +24021,7 @@ class $$OplogTableTableManager
 
 typedef $$OplogTableProcessedTableManager =
     ProcessedTableManager<
-      _$ActLogDatabase,
+      _$FluxLogDatabase,
       $OplogTable,
       OplogData,
       $$OplogTableFilterComposer,
@@ -24018,7 +24029,7 @@ typedef $$OplogTableProcessedTableManager =
       $$OplogTableAnnotationComposer,
       $$OplogTableCreateCompanionBuilder,
       $$OplogTableUpdateCompanionBuilder,
-      (OplogData, BaseReferences<_$ActLogDatabase, $OplogTable, OplogData>),
+      (OplogData, BaseReferences<_$FluxLogDatabase, $OplogTable, OplogData>),
       OplogData,
       PrefetchHooks Function()
     >;
@@ -24046,7 +24057,7 @@ typedef $$SyncStateTableUpdateCompanionBuilder = SyncStateCompanion Function({
 });
 
 class $$SyncStateTableFilterComposer
-    extends Composer<_$ActLogDatabase, $SyncStateTable> {
+    extends Composer<_$FluxLogDatabase, $SyncStateTable> {
   $$SyncStateTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -24096,7 +24107,7 @@ class $$SyncStateTableFilterComposer
 }
 
 class $$SyncStateTableOrderingComposer
-    extends Composer<_$ActLogDatabase, $SyncStateTable> {
+    extends Composer<_$FluxLogDatabase, $SyncStateTable> {
   $$SyncStateTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -24146,7 +24157,7 @@ class $$SyncStateTableOrderingComposer
 }
 
 class $$SyncStateTableAnnotationComposer
-    extends Composer<_$ActLogDatabase, $SyncStateTable> {
+    extends Composer<_$FluxLogDatabase, $SyncStateTable> {
   $$SyncStateTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -24184,7 +24195,7 @@ class $$SyncStateTableAnnotationComposer
 class $$SyncStateTableTableManager
     extends
         RootTableManager<
-          _$ActLogDatabase,
+          _$FluxLogDatabase,
           $SyncStateTable,
           SyncStateData,
           $$SyncStateTableFilterComposer,
@@ -24194,12 +24205,12 @@ class $$SyncStateTableTableManager
           $$SyncStateTableUpdateCompanionBuilder,
           (
             SyncStateData,
-            BaseReferences<_$ActLogDatabase, $SyncStateTable, SyncStateData>,
+            BaseReferences<_$FluxLogDatabase, $SyncStateTable, SyncStateData>,
           ),
           SyncStateData,
           PrefetchHooks Function()
         > {
-  $$SyncStateTableTableManager(_$ActLogDatabase db, $SyncStateTable table)
+  $$SyncStateTableTableManager(_$FluxLogDatabase db, $SyncStateTable table)
     : super(
         TableManagerState(
           db: db,
@@ -24259,7 +24270,7 @@ class $$SyncStateTableTableManager
                 (e) => (
                   e.readTable<$SyncStateTable, SyncStateData>(table),
                   BaseReferences<
-                    _$ActLogDatabase,
+                    _$FluxLogDatabase,
                     $SyncStateTable,
                     SyncStateData
                   >(db, table, e),
@@ -24273,7 +24284,7 @@ class $$SyncStateTableTableManager
 
 typedef $$SyncStateTableProcessedTableManager =
     ProcessedTableManager<
-      _$ActLogDatabase,
+      _$FluxLogDatabase,
       $SyncStateTable,
       SyncStateData,
       $$SyncStateTableFilterComposer,
@@ -24283,7 +24294,7 @@ typedef $$SyncStateTableProcessedTableManager =
       $$SyncStateTableUpdateCompanionBuilder,
       (
         SyncStateData,
-        BaseReferences<_$ActLogDatabase, $SyncStateTable, SyncStateData>,
+        BaseReferences<_$FluxLogDatabase, $SyncStateTable, SyncStateData>,
       ),
       SyncStateData,
       PrefetchHooks Function()
@@ -24316,7 +24327,7 @@ typedef $$SnapshotMetaTableUpdateCompanionBuilder =
     });
 
 class $$SnapshotMetaTableFilterComposer
-    extends Composer<_$ActLogDatabase, $SnapshotMetaTable> {
+    extends Composer<_$FluxLogDatabase, $SnapshotMetaTable> {
   $$SnapshotMetaTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -24371,7 +24382,7 @@ class $$SnapshotMetaTableFilterComposer
 }
 
 class $$SnapshotMetaTableOrderingComposer
-    extends Composer<_$ActLogDatabase, $SnapshotMetaTable> {
+    extends Composer<_$FluxLogDatabase, $SnapshotMetaTable> {
   $$SnapshotMetaTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -24426,7 +24437,7 @@ class $$SnapshotMetaTableOrderingComposer
 }
 
 class $$SnapshotMetaTableAnnotationComposer
-    extends Composer<_$ActLogDatabase, $SnapshotMetaTable> {
+    extends Composer<_$FluxLogDatabase, $SnapshotMetaTable> {
   $$SnapshotMetaTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -24467,7 +24478,7 @@ class $$SnapshotMetaTableAnnotationComposer
 class $$SnapshotMetaTableTableManager
     extends
         RootTableManager<
-          _$ActLogDatabase,
+          _$FluxLogDatabase,
           $SnapshotMetaTable,
           SnapshotMetaData,
           $$SnapshotMetaTableFilterComposer,
@@ -24478,7 +24489,7 @@ class $$SnapshotMetaTableTableManager
           (
             SnapshotMetaData,
             BaseReferences<
-              _$ActLogDatabase,
+              _$FluxLogDatabase,
               $SnapshotMetaTable,
               SnapshotMetaData
             >,
@@ -24486,8 +24497,10 @@ class $$SnapshotMetaTableTableManager
           SnapshotMetaData,
           PrefetchHooks Function()
         > {
-  $$SnapshotMetaTableTableManager(_$ActLogDatabase db, $SnapshotMetaTable table)
-    : super(
+  $$SnapshotMetaTableTableManager(
+    _$FluxLogDatabase db,
+    $SnapshotMetaTable table,
+  ) : super(
         TableManagerState(
           db: db,
           table: table,
@@ -24550,7 +24563,7 @@ class $$SnapshotMetaTableTableManager
                 (e) => (
                   e.readTable<$SnapshotMetaTable, SnapshotMetaData>(table),
                   BaseReferences<
-                    _$ActLogDatabase,
+                    _$FluxLogDatabase,
                     $SnapshotMetaTable,
                     SnapshotMetaData
                   >(db, table, e),
@@ -24564,7 +24577,7 @@ class $$SnapshotMetaTableTableManager
 
 typedef $$SnapshotMetaTableProcessedTableManager =
     ProcessedTableManager<
-      _$ActLogDatabase,
+      _$FluxLogDatabase,
       $SnapshotMetaTable,
       SnapshotMetaData,
       $$SnapshotMetaTableFilterComposer,
@@ -24574,7 +24587,7 @@ typedef $$SnapshotMetaTableProcessedTableManager =
       $$SnapshotMetaTableUpdateCompanionBuilder,
       (
         SnapshotMetaData,
-        BaseReferences<_$ActLogDatabase, $SnapshotMetaTable, SnapshotMetaData>,
+        BaseReferences<_$FluxLogDatabase, $SnapshotMetaTable, SnapshotMetaData>,
       ),
       SnapshotMetaData,
       PrefetchHooks Function()
@@ -24615,7 +24628,7 @@ typedef $$RecurringTaskTableUpdateCompanionBuilder =
 final class $$RecurringTaskTableReferences
     extends
         BaseReferences<
-          _$ActLogDatabase,
+          _$FluxLogDatabase,
           $RecurringTaskTable,
           RecurringTaskData
         > {
@@ -24629,7 +24642,7 @@ final class $$RecurringTaskTableReferences
     $RecurringOccurrenceTable,
     List<RecurringOccurrenceData>
   >
-  _recurringOccurrenceRefsTable(_$ActLogDatabase db) =>
+  _recurringOccurrenceRefsTable(_$FluxLogDatabase db) =>
       MultiTypedResultKey.fromTable(
         db.recurringOccurrence,
         aliasName: 'recurring_task__id__recurring_occurrence__task_id',
@@ -24651,7 +24664,7 @@ final class $$RecurringTaskTableReferences
 }
 
 class $$RecurringTaskTableFilterComposer
-    extends Composer<_$ActLogDatabase, $RecurringTaskTable> {
+    extends Composer<_$FluxLogDatabase, $RecurringTaskTable> {
   $$RecurringTaskTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -24746,7 +24759,7 @@ class $$RecurringTaskTableFilterComposer
 }
 
 class $$RecurringTaskTableOrderingComposer
-    extends Composer<_$ActLogDatabase, $RecurringTaskTable> {
+    extends Composer<_$FluxLogDatabase, $RecurringTaskTable> {
   $$RecurringTaskTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -24816,7 +24829,7 @@ class $$RecurringTaskTableOrderingComposer
 }
 
 class $$RecurringTaskTableAnnotationComposer
-    extends Composer<_$ActLogDatabase, $RecurringTaskTable> {
+    extends Composer<_$FluxLogDatabase, $RecurringTaskTable> {
   $$RecurringTaskTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -24898,7 +24911,7 @@ class $$RecurringTaskTableAnnotationComposer
 class $$RecurringTaskTableTableManager
     extends
         RootTableManager<
-          _$ActLogDatabase,
+          _$FluxLogDatabase,
           $RecurringTaskTable,
           RecurringTaskData,
           $$RecurringTaskTableFilterComposer,
@@ -24911,7 +24924,7 @@ class $$RecurringTaskTableTableManager
           PrefetchHooks Function({bool recurringOccurrenceRefs})
         > {
   $$RecurringTaskTableTableManager(
-    _$ActLogDatabase db,
+    _$FluxLogDatabase db,
     $RecurringTaskTable table,
   ) : super(
         TableManagerState(
@@ -25030,7 +25043,7 @@ class $$RecurringTaskTableTableManager
 
 typedef $$RecurringTaskTableProcessedTableManager =
     ProcessedTableManager<
-      _$ActLogDatabase,
+      _$FluxLogDatabase,
       $RecurringTaskTable,
       RecurringTaskData,
       $$RecurringTaskTableFilterComposer,
@@ -25072,7 +25085,7 @@ typedef $$RecurringOccurrenceTableUpdateCompanionBuilder =
 final class $$RecurringOccurrenceTableReferences
     extends
         BaseReferences<
-          _$ActLogDatabase,
+          _$FluxLogDatabase,
           $RecurringOccurrenceTable,
           RecurringOccurrenceData
         > {
@@ -25082,7 +25095,7 @@ final class $$RecurringOccurrenceTableReferences
     super.$_typedResult,
   );
 
-  static $RecurringTaskTable _taskIdTable(_$ActLogDatabase db) => db
+  static $RecurringTaskTable _taskIdTable(_$FluxLogDatabase db) => db
       .recurringTask
       .createAlias('recurring_occurrence__task_id__recurring_task__id');
 
@@ -25100,7 +25113,7 @@ final class $$RecurringOccurrenceTableReferences
     );
   }
 
-  static $PlanItemTable _planItemIdTable(_$ActLogDatabase db) => db.planItem
+  static $PlanItemTable _planItemIdTable(_$FluxLogDatabase db) => db.planItem
       .createAlias('recurring_occurrence__plan_item_id__plan_item__id');
 
   $$PlanItemTableProcessedTableManager? get planItemId {
@@ -25119,7 +25132,7 @@ final class $$RecurringOccurrenceTableReferences
 }
 
 class $$RecurringOccurrenceTableFilterComposer
-    extends Composer<_$ActLogDatabase, $RecurringOccurrenceTable> {
+    extends Composer<_$FluxLogDatabase, $RecurringOccurrenceTable> {
   $$RecurringOccurrenceTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -25210,7 +25223,7 @@ class $$RecurringOccurrenceTableFilterComposer
 }
 
 class $$RecurringOccurrenceTableOrderingComposer
-    extends Composer<_$ActLogDatabase, $RecurringOccurrenceTable> {
+    extends Composer<_$FluxLogDatabase, $RecurringOccurrenceTable> {
   $$RecurringOccurrenceTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -25301,7 +25314,7 @@ class $$RecurringOccurrenceTableOrderingComposer
 }
 
 class $$RecurringOccurrenceTableAnnotationComposer
-    extends Composer<_$ActLogDatabase, $RecurringOccurrenceTable> {
+    extends Composer<_$FluxLogDatabase, $RecurringOccurrenceTable> {
   $$RecurringOccurrenceTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -25382,7 +25395,7 @@ class $$RecurringOccurrenceTableAnnotationComposer
 class $$RecurringOccurrenceTableTableManager
     extends
         RootTableManager<
-          _$ActLogDatabase,
+          _$FluxLogDatabase,
           $RecurringOccurrenceTable,
           RecurringOccurrenceData,
           $$RecurringOccurrenceTableFilterComposer,
@@ -25395,7 +25408,7 @@ class $$RecurringOccurrenceTableTableManager
           PrefetchHooks Function({bool taskId, bool planItemId})
         > {
   $$RecurringOccurrenceTableTableManager(
-    _$ActLogDatabase db,
+    _$FluxLogDatabase db,
     $RecurringOccurrenceTable table,
   ) : super(
         TableManagerState(
@@ -25528,7 +25541,7 @@ class $$RecurringOccurrenceTableTableManager
 
 typedef $$RecurringOccurrenceTableProcessedTableManager =
     ProcessedTableManager<
-      _$ActLogDatabase,
+      _$FluxLogDatabase,
       $RecurringOccurrenceTable,
       RecurringOccurrenceData,
       $$RecurringOccurrenceTableFilterComposer,
@@ -25595,7 +25608,8 @@ typedef $$GoalTableUpdateCompanionBuilder = GoalCompanion Function({
   Value<int> rowid,
 });
 
-class $$GoalTableFilterComposer extends Composer<_$ActLogDatabase, $GoalTable> {
+class $$GoalTableFilterComposer
+    extends Composer<_$FluxLogDatabase, $GoalTable> {
   $$GoalTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -25725,7 +25739,7 @@ class $$GoalTableFilterComposer extends Composer<_$ActLogDatabase, $GoalTable> {
 }
 
 class $$GoalTableOrderingComposer
-    extends Composer<_$ActLogDatabase, $GoalTable> {
+    extends Composer<_$FluxLogDatabase, $GoalTable> {
   $$GoalTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -25855,7 +25869,7 @@ class $$GoalTableOrderingComposer
 }
 
 class $$GoalTableAnnotationComposer
-    extends Composer<_$ActLogDatabase, $GoalTable> {
+    extends Composer<_$FluxLogDatabase, $GoalTable> {
   $$GoalTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -25951,7 +25965,7 @@ class $$GoalTableAnnotationComposer
 class $$GoalTableTableManager
     extends
         RootTableManager<
-          _$ActLogDatabase,
+          _$FluxLogDatabase,
           $GoalTable,
           GoalData,
           $$GoalTableFilterComposer,
@@ -25959,11 +25973,11 @@ class $$GoalTableTableManager
           $$GoalTableAnnotationComposer,
           $$GoalTableCreateCompanionBuilder,
           $$GoalTableUpdateCompanionBuilder,
-          (GoalData, BaseReferences<_$ActLogDatabase, $GoalTable, GoalData>),
+          (GoalData, BaseReferences<_$FluxLogDatabase, $GoalTable, GoalData>),
           GoalData,
           PrefetchHooks Function()
         > {
-  $$GoalTableTableManager(_$ActLogDatabase db, $GoalTable table)
+  $$GoalTableTableManager(_$FluxLogDatabase db, $GoalTable table)
     : super(
         TableManagerState(
           db: db,
@@ -26086,7 +26100,7 @@ class $$GoalTableTableManager
               .map(
                 (e) => (
                   e.readTable<$GoalTable, GoalData>(table),
-                  BaseReferences<_$ActLogDatabase, $GoalTable, GoalData>(
+                  BaseReferences<_$FluxLogDatabase, $GoalTable, GoalData>(
                     db,
                     table,
                     e,
@@ -26101,7 +26115,7 @@ class $$GoalTableTableManager
 
 typedef $$GoalTableProcessedTableManager =
     ProcessedTableManager<
-      _$ActLogDatabase,
+      _$FluxLogDatabase,
       $GoalTable,
       GoalData,
       $$GoalTableFilterComposer,
@@ -26109,7 +26123,7 @@ typedef $$GoalTableProcessedTableManager =
       $$GoalTableAnnotationComposer,
       $$GoalTableCreateCompanionBuilder,
       $$GoalTableUpdateCompanionBuilder,
-      (GoalData, BaseReferences<_$ActLogDatabase, $GoalTable, GoalData>),
+      (GoalData, BaseReferences<_$FluxLogDatabase, $GoalTable, GoalData>),
       GoalData,
       PrefetchHooks Function()
     >;
@@ -26141,7 +26155,7 @@ typedef $$GoalLinkTableUpdateCompanionBuilder = GoalLinkCompanion Function({
 });
 
 class $$GoalLinkTableFilterComposer
-    extends Composer<_$ActLogDatabase, $GoalLinkTable> {
+    extends Composer<_$FluxLogDatabase, $GoalLinkTable> {
   $$GoalLinkTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -26201,7 +26215,7 @@ class $$GoalLinkTableFilterComposer
 }
 
 class $$GoalLinkTableOrderingComposer
-    extends Composer<_$ActLogDatabase, $GoalLinkTable> {
+    extends Composer<_$FluxLogDatabase, $GoalLinkTable> {
   $$GoalLinkTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -26261,7 +26275,7 @@ class $$GoalLinkTableOrderingComposer
 }
 
 class $$GoalLinkTableAnnotationComposer
-    extends Composer<_$ActLogDatabase, $GoalLinkTable> {
+    extends Composer<_$FluxLogDatabase, $GoalLinkTable> {
   $$GoalLinkTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -26307,7 +26321,7 @@ class $$GoalLinkTableAnnotationComposer
 class $$GoalLinkTableTableManager
     extends
         RootTableManager<
-          _$ActLogDatabase,
+          _$FluxLogDatabase,
           $GoalLinkTable,
           GoalLinkData,
           $$GoalLinkTableFilterComposer,
@@ -26317,12 +26331,12 @@ class $$GoalLinkTableTableManager
           $$GoalLinkTableUpdateCompanionBuilder,
           (
             GoalLinkData,
-            BaseReferences<_$ActLogDatabase, $GoalLinkTable, GoalLinkData>,
+            BaseReferences<_$FluxLogDatabase, $GoalLinkTable, GoalLinkData>,
           ),
           GoalLinkData,
           PrefetchHooks Function()
         > {
-  $$GoalLinkTableTableManager(_$ActLogDatabase db, $GoalLinkTable table)
+  $$GoalLinkTableTableManager(_$FluxLogDatabase db, $GoalLinkTable table)
     : super(
         TableManagerState(
           db: db,
@@ -26390,7 +26404,7 @@ class $$GoalLinkTableTableManager
                 (e) => (
                   e.readTable<$GoalLinkTable, GoalLinkData>(table),
                   BaseReferences<
-                    _$ActLogDatabase,
+                    _$FluxLogDatabase,
                     $GoalLinkTable,
                     GoalLinkData
                   >(db, table, e),
@@ -26404,7 +26418,7 @@ class $$GoalLinkTableTableManager
 
 typedef $$GoalLinkTableProcessedTableManager =
     ProcessedTableManager<
-      _$ActLogDatabase,
+      _$FluxLogDatabase,
       $GoalLinkTable,
       GoalLinkData,
       $$GoalLinkTableFilterComposer,
@@ -26414,7 +26428,7 @@ typedef $$GoalLinkTableProcessedTableManager =
       $$GoalLinkTableUpdateCompanionBuilder,
       (
         GoalLinkData,
-        BaseReferences<_$ActLogDatabase, $GoalLinkTable, GoalLinkData>,
+        BaseReferences<_$FluxLogDatabase, $GoalLinkTable, GoalLinkData>,
       ),
       GoalLinkData,
       PrefetchHooks Function()
@@ -26441,7 +26455,7 @@ typedef $$LearningCategoryTableUpdateCompanionBuilder =
     });
 
 class $$LearningCategoryTableFilterComposer
-    extends Composer<_$ActLogDatabase, $LearningCategoryTable> {
+    extends Composer<_$FluxLogDatabase, $LearningCategoryTable> {
   $$LearningCategoryTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -26481,7 +26495,7 @@ class $$LearningCategoryTableFilterComposer
 }
 
 class $$LearningCategoryTableOrderingComposer
-    extends Composer<_$ActLogDatabase, $LearningCategoryTable> {
+    extends Composer<_$FluxLogDatabase, $LearningCategoryTable> {
   $$LearningCategoryTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -26521,7 +26535,7 @@ class $$LearningCategoryTableOrderingComposer
 }
 
 class $$LearningCategoryTableAnnotationComposer
-    extends Composer<_$ActLogDatabase, $LearningCategoryTable> {
+    extends Composer<_$FluxLogDatabase, $LearningCategoryTable> {
   $$LearningCategoryTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -26551,7 +26565,7 @@ class $$LearningCategoryTableAnnotationComposer
 class $$LearningCategoryTableTableManager
     extends
         RootTableManager<
-          _$ActLogDatabase,
+          _$FluxLogDatabase,
           $LearningCategoryTable,
           LearningCategoryData,
           $$LearningCategoryTableFilterComposer,
@@ -26562,7 +26576,7 @@ class $$LearningCategoryTableTableManager
           (
             LearningCategoryData,
             BaseReferences<
-              _$ActLogDatabase,
+              _$FluxLogDatabase,
               $LearningCategoryTable,
               LearningCategoryData
             >,
@@ -26571,7 +26585,7 @@ class $$LearningCategoryTableTableManager
           PrefetchHooks Function()
         > {
   $$LearningCategoryTableTableManager(
-    _$ActLogDatabase db,
+    _$FluxLogDatabase db,
     $LearningCategoryTable table,
   ) : super(
         TableManagerState(
@@ -26626,7 +26640,7 @@ class $$LearningCategoryTableTableManager
                     table,
                   ),
                   BaseReferences<
-                    _$ActLogDatabase,
+                    _$FluxLogDatabase,
                     $LearningCategoryTable,
                     LearningCategoryData
                   >(db, table, e),
@@ -26640,7 +26654,7 @@ class $$LearningCategoryTableTableManager
 
 typedef $$LearningCategoryTableProcessedTableManager =
     ProcessedTableManager<
-      _$ActLogDatabase,
+      _$FluxLogDatabase,
       $LearningCategoryTable,
       LearningCategoryData,
       $$LearningCategoryTableFilterComposer,
@@ -26651,7 +26665,7 @@ typedef $$LearningCategoryTableProcessedTableManager =
       (
         LearningCategoryData,
         BaseReferences<
-          _$ActLogDatabase,
+          _$FluxLogDatabase,
           $LearningCategoryTable,
           LearningCategoryData
         >,
@@ -26697,7 +26711,7 @@ typedef $$LearningMaterialTableUpdateCompanionBuilder =
     });
 
 class $$LearningMaterialTableFilterComposer
-    extends Composer<_$ActLogDatabase, $LearningMaterialTable> {
+    extends Composer<_$FluxLogDatabase, $LearningMaterialTable> {
   $$LearningMaterialTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -26777,7 +26791,7 @@ class $$LearningMaterialTableFilterComposer
 }
 
 class $$LearningMaterialTableOrderingComposer
-    extends Composer<_$ActLogDatabase, $LearningMaterialTable> {
+    extends Composer<_$FluxLogDatabase, $LearningMaterialTable> {
   $$LearningMaterialTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -26857,7 +26871,7 @@ class $$LearningMaterialTableOrderingComposer
 }
 
 class $$LearningMaterialTableAnnotationComposer
-    extends Composer<_$ActLogDatabase, $LearningMaterialTable> {
+    extends Composer<_$FluxLogDatabase, $LearningMaterialTable> {
   $$LearningMaterialTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -26919,7 +26933,7 @@ class $$LearningMaterialTableAnnotationComposer
 class $$LearningMaterialTableTableManager
     extends
         RootTableManager<
-          _$ActLogDatabase,
+          _$FluxLogDatabase,
           $LearningMaterialTable,
           LearningMaterialData,
           $$LearningMaterialTableFilterComposer,
@@ -26930,7 +26944,7 @@ class $$LearningMaterialTableTableManager
           (
             LearningMaterialData,
             BaseReferences<
-              _$ActLogDatabase,
+              _$FluxLogDatabase,
               $LearningMaterialTable,
               LearningMaterialData
             >,
@@ -26939,7 +26953,7 @@ class $$LearningMaterialTableTableManager
           PrefetchHooks Function()
         > {
   $$LearningMaterialTableTableManager(
-    _$ActLogDatabase db,
+    _$FluxLogDatabase db,
     $LearningMaterialTable table,
   ) : super(
         TableManagerState(
@@ -27026,7 +27040,7 @@ class $$LearningMaterialTableTableManager
                     table,
                   ),
                   BaseReferences<
-                    _$ActLogDatabase,
+                    _$FluxLogDatabase,
                     $LearningMaterialTable,
                     LearningMaterialData
                   >(db, table, e),
@@ -27040,7 +27054,7 @@ class $$LearningMaterialTableTableManager
 
 typedef $$LearningMaterialTableProcessedTableManager =
     ProcessedTableManager<
-      _$ActLogDatabase,
+      _$FluxLogDatabase,
       $LearningMaterialTable,
       LearningMaterialData,
       $$LearningMaterialTableFilterComposer,
@@ -27051,7 +27065,7 @@ typedef $$LearningMaterialTableProcessedTableManager =
       (
         LearningMaterialData,
         BaseReferences<
-          _$ActLogDatabase,
+          _$FluxLogDatabase,
           $LearningMaterialTable,
           LearningMaterialData
         >,
@@ -27083,7 +27097,7 @@ typedef $$LearningSectionTableUpdateCompanionBuilder =
     });
 
 class $$LearningSectionTableFilterComposer
-    extends Composer<_$ActLogDatabase, $LearningSectionTable> {
+    extends Composer<_$FluxLogDatabase, $LearningSectionTable> {
   $$LearningSectionTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -27128,7 +27142,7 @@ class $$LearningSectionTableFilterComposer
 }
 
 class $$LearningSectionTableOrderingComposer
-    extends Composer<_$ActLogDatabase, $LearningSectionTable> {
+    extends Composer<_$FluxLogDatabase, $LearningSectionTable> {
   $$LearningSectionTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -27173,7 +27187,7 @@ class $$LearningSectionTableOrderingComposer
 }
 
 class $$LearningSectionTableAnnotationComposer
-    extends Composer<_$ActLogDatabase, $LearningSectionTable> {
+    extends Composer<_$FluxLogDatabase, $LearningSectionTable> {
   $$LearningSectionTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -27208,7 +27222,7 @@ class $$LearningSectionTableAnnotationComposer
 class $$LearningSectionTableTableManager
     extends
         RootTableManager<
-          _$ActLogDatabase,
+          _$FluxLogDatabase,
           $LearningSectionTable,
           LearningSectionData,
           $$LearningSectionTableFilterComposer,
@@ -27219,7 +27233,7 @@ class $$LearningSectionTableTableManager
           (
             LearningSectionData,
             BaseReferences<
-              _$ActLogDatabase,
+              _$FluxLogDatabase,
               $LearningSectionTable,
               LearningSectionData
             >,
@@ -27228,7 +27242,7 @@ class $$LearningSectionTableTableManager
           PrefetchHooks Function()
         > {
   $$LearningSectionTableTableManager(
-    _$ActLogDatabase db,
+    _$FluxLogDatabase db,
     $LearningSectionTable table,
   ) : super(
         TableManagerState(
@@ -27287,7 +27301,7 @@ class $$LearningSectionTableTableManager
                     table,
                   ),
                   BaseReferences<
-                    _$ActLogDatabase,
+                    _$FluxLogDatabase,
                     $LearningSectionTable,
                     LearningSectionData
                   >(db, table, e),
@@ -27301,7 +27315,7 @@ class $$LearningSectionTableTableManager
 
 typedef $$LearningSectionTableProcessedTableManager =
     ProcessedTableManager<
-      _$ActLogDatabase,
+      _$FluxLogDatabase,
       $LearningSectionTable,
       LearningSectionData,
       $$LearningSectionTableFilterComposer,
@@ -27312,7 +27326,7 @@ typedef $$LearningSectionTableProcessedTableManager =
       (
         LearningSectionData,
         BaseReferences<
-          _$ActLogDatabase,
+          _$FluxLogDatabase,
           $LearningSectionTable,
           LearningSectionData
         >,
@@ -27346,7 +27360,7 @@ typedef $$LearningPlanTableUpdateCompanionBuilder =
     });
 
 class $$LearningPlanTableFilterComposer
-    extends Composer<_$ActLogDatabase, $LearningPlanTable> {
+    extends Composer<_$FluxLogDatabase, $LearningPlanTable> {
   $$LearningPlanTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -27396,7 +27410,7 @@ class $$LearningPlanTableFilterComposer
 }
 
 class $$LearningPlanTableOrderingComposer
-    extends Composer<_$ActLogDatabase, $LearningPlanTable> {
+    extends Composer<_$FluxLogDatabase, $LearningPlanTable> {
   $$LearningPlanTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -27446,7 +27460,7 @@ class $$LearningPlanTableOrderingComposer
 }
 
 class $$LearningPlanTableAnnotationComposer
-    extends Composer<_$ActLogDatabase, $LearningPlanTable> {
+    extends Composer<_$FluxLogDatabase, $LearningPlanTable> {
   $$LearningPlanTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -27488,7 +27502,7 @@ class $$LearningPlanTableAnnotationComposer
 class $$LearningPlanTableTableManager
     extends
         RootTableManager<
-          _$ActLogDatabase,
+          _$FluxLogDatabase,
           $LearningPlanTable,
           LearningPlanData,
           $$LearningPlanTableFilterComposer,
@@ -27499,7 +27513,7 @@ class $$LearningPlanTableTableManager
           (
             LearningPlanData,
             BaseReferences<
-              _$ActLogDatabase,
+              _$FluxLogDatabase,
               $LearningPlanTable,
               LearningPlanData
             >,
@@ -27507,8 +27521,10 @@ class $$LearningPlanTableTableManager
           LearningPlanData,
           PrefetchHooks Function()
         > {
-  $$LearningPlanTableTableManager(_$ActLogDatabase db, $LearningPlanTable table)
-    : super(
+  $$LearningPlanTableTableManager(
+    _$FluxLogDatabase db,
+    $LearningPlanTable table,
+  ) : super(
         TableManagerState(
           db: db,
           table: table,
@@ -27567,7 +27583,7 @@ class $$LearningPlanTableTableManager
                 (e) => (
                   e.readTable<$LearningPlanTable, LearningPlanData>(table),
                   BaseReferences<
-                    _$ActLogDatabase,
+                    _$FluxLogDatabase,
                     $LearningPlanTable,
                     LearningPlanData
                   >(db, table, e),
@@ -27581,7 +27597,7 @@ class $$LearningPlanTableTableManager
 
 typedef $$LearningPlanTableProcessedTableManager =
     ProcessedTableManager<
-      _$ActLogDatabase,
+      _$FluxLogDatabase,
       $LearningPlanTable,
       LearningPlanData,
       $$LearningPlanTableFilterComposer,
@@ -27591,7 +27607,7 @@ typedef $$LearningPlanTableProcessedTableManager =
       $$LearningPlanTableUpdateCompanionBuilder,
       (
         LearningPlanData,
-        BaseReferences<_$ActLogDatabase, $LearningPlanTable, LearningPlanData>,
+        BaseReferences<_$FluxLogDatabase, $LearningPlanTable, LearningPlanData>,
       ),
       LearningPlanData,
       PrefetchHooks Function()
@@ -27626,7 +27642,7 @@ typedef $$LearningSessionTableUpdateCompanionBuilder =
     });
 
 class $$LearningSessionTableFilterComposer
-    extends Composer<_$ActLogDatabase, $LearningSessionTable> {
+    extends Composer<_$FluxLogDatabase, $LearningSessionTable> {
   $$LearningSessionTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -27686,7 +27702,7 @@ class $$LearningSessionTableFilterComposer
 }
 
 class $$LearningSessionTableOrderingComposer
-    extends Composer<_$ActLogDatabase, $LearningSessionTable> {
+    extends Composer<_$FluxLogDatabase, $LearningSessionTable> {
   $$LearningSessionTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -27746,7 +27762,7 @@ class $$LearningSessionTableOrderingComposer
 }
 
 class $$LearningSessionTableAnnotationComposer
-    extends Composer<_$ActLogDatabase, $LearningSessionTable> {
+    extends Composer<_$FluxLogDatabase, $LearningSessionTable> {
   $$LearningSessionTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -27790,7 +27806,7 @@ class $$LearningSessionTableAnnotationComposer
 class $$LearningSessionTableTableManager
     extends
         RootTableManager<
-          _$ActLogDatabase,
+          _$FluxLogDatabase,
           $LearningSessionTable,
           LearningSessionData,
           $$LearningSessionTableFilterComposer,
@@ -27801,7 +27817,7 @@ class $$LearningSessionTableTableManager
           (
             LearningSessionData,
             BaseReferences<
-              _$ActLogDatabase,
+              _$FluxLogDatabase,
               $LearningSessionTable,
               LearningSessionData
             >,
@@ -27810,7 +27826,7 @@ class $$LearningSessionTableTableManager
           PrefetchHooks Function()
         > {
   $$LearningSessionTableTableManager(
-    _$ActLogDatabase db,
+    _$FluxLogDatabase db,
     $LearningSessionTable table,
   ) : super(
         TableManagerState(
@@ -27881,7 +27897,7 @@ class $$LearningSessionTableTableManager
                     table,
                   ),
                   BaseReferences<
-                    _$ActLogDatabase,
+                    _$FluxLogDatabase,
                     $LearningSessionTable,
                     LearningSessionData
                   >(db, table, e),
@@ -27895,7 +27911,7 @@ class $$LearningSessionTableTableManager
 
 typedef $$LearningSessionTableProcessedTableManager =
     ProcessedTableManager<
-      _$ActLogDatabase,
+      _$FluxLogDatabase,
       $LearningSessionTable,
       LearningSessionData,
       $$LearningSessionTableFilterComposer,
@@ -27906,7 +27922,7 @@ typedef $$LearningSessionTableProcessedTableManager =
       (
         LearningSessionData,
         BaseReferences<
-          _$ActLogDatabase,
+          _$FluxLogDatabase,
           $LearningSessionTable,
           LearningSessionData
         >,
@@ -27915,9 +27931,9 @@ typedef $$LearningSessionTableProcessedTableManager =
       PrefetchHooks Function()
     >;
 
-class $ActLogDatabaseManager {
-  final _$ActLogDatabase _db;
-  $ActLogDatabaseManager(this._db);
+class $FluxLogDatabaseManager {
+  final _$FluxLogDatabase _db;
+  $FluxLogDatabaseManager(this._db);
   $$SettingsTableTableManager get settings =>
       $$SettingsTableTableManager(_db, _db.settings);
   $$DayLogTableTableManager get dayLog =>

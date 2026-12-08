@@ -97,8 +97,8 @@ Future<List<double>> _runRounds({
 }) async {
   final List<double> samples = <double>[];
   for (int i = 0; i < rounds; i++) {
-    final ActLogDatabase db = openInMemoryActLogDatabase();
-    final ActLogRepositories repos = ActLogRepositories(
+    final FluxLogDatabase db = openInMemoryFluxLogDatabase();
+    final FluxLogRepositories repos = FluxLogRepositories(
       db,
       deviceId: 'b62-save-latency-bench',
     );

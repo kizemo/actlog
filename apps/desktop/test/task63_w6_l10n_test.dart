@@ -10,7 +10,7 @@
 //   4. 同句复用不误用到「形近但不同字」的键（`每日` ≠ `每天`）。
 //
 // 断言一律写字面量，不写 `find.text(t.xxx)` 那种同义反复（派工书 §47.3）。
-import 'package:actlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// `[一-龥]` 覆盖常用汉字区；en 文案里出现任何一个都算漏翻。

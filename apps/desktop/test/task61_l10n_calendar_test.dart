@@ -14,11 +14,11 @@
 // 断言一律断**字面量**：全文件没有一处 `find.text(t.xxx)`（那是同义反复，
 //   见计划 §47.3 铁律 1）。tooltip 不是 `Text` 控件，find.text 找不到它，
 //   所以翻月提示走 `Tooltip.message` 属性断言。
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/pages/calendar_page.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/widgets/calendar_month_view.dart';
-import 'package:actlog/src/widgets/date_picker_sheet.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/pages/calendar_page.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/widgets/calendar_month_view.dart';
+import 'package:fluxlog/src/widgets/date_picker_sheet.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart';
 import 'package:flutter/material.dart';
@@ -42,8 +42,8 @@ final class _Harness {
   final ProviderContainer container;
 
   static _Harness create({String selected = _selected}) {
-    final db = openInMemoryActLogDatabase();
-    final repos = ActLogRepositories(db, deviceId: 'task61-l10n-calendar');
+    final db = openInMemoryFluxLogDatabase();
+    final repos = FluxLogRepositories(db, deviceId: 'task61-l10n-calendar');
     final container = ProviderContainer(
       overrides: <Override>[
         databaseProvider.overrideWithValue(db),

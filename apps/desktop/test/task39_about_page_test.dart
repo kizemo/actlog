@@ -5,10 +5,10 @@
 // 全程不联网：`releaseCheckerProvider` 注入假实现，直接给四个状态里的两个
 // 真实可达分支（404 = 仓库零发布 / 网络失败）。真网络行为由
 // `GitHubReleaseChecker` 自己吞异常，不在 widget test 里验。
-import 'package:actlog/src/app_version.dart';
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/pages/about_page.dart';
-import 'package:actlog/src/providers.dart';
+import 'package:fluxlog/src/app_version.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/pages/about_page.dart';
+import 'package:fluxlog/src/providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 // `Override` 只在 misc.dart 导出。
@@ -34,7 +34,7 @@ final class _FakeSystem implements SystemIntegration {
   final List<String> opened = <String>[];
 
   @override
-  String executablePath() => r'C:\fake\actlog.exe';
+  String executablePath() => r'C:\fake\fluxlog.exe';
 
   @override
   Future<bool> setLaunchOnBoot(bool enabled) async => true;

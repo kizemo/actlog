@@ -17,15 +17,15 @@
 // 把下载按钮改成「无源也可点」⇒ 用例 5 红；下载不落盘 / 失败也写库 ⇒ 用例 6、7 红。
 import 'dart:io';
 
-import 'package:actlog/src/pages/learning_page.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/density_profile.dart';
-import 'package:actlog/src/widgets/learning/learning_download_service.dart';
-import 'package:actlog/src/widgets/learning/learning_rail_panels.dart';
-import 'package:actlog/src/widgets/shell/key_bar.dart';
-import 'package:actlog/src/widgets/shell/ledger_shell.dart';
-import 'package:actlog/src/widgets/shell/tool_rail.dart';
+import 'package:fluxlog/src/pages/learning_page.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/widgets/learning/learning_download_service.dart';
+import 'package:fluxlog/src/widgets/learning/learning_rail_panels.dart';
+import 'package:fluxlog/src/widgets/shell/key_bar.dart';
+import 'package:fluxlog/src/widgets/shell/ledger_shell.dart';
+import 'package:fluxlog/src/widgets/shell/tool_rail.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart';
 import 'package:flutter/material.dart';
@@ -81,8 +81,8 @@ final class _Harness {
     this.httpClient,
   );
 
-  final ActLogDatabase db;
-  final ActLogRepositories repos;
+  final FluxLogDatabase db;
+  final FluxLogRepositories repos;
   final ProviderContainer container;
   final Directory downloadRoot;
 
@@ -97,8 +97,8 @@ final class _Harness {
   static int _seq = 0;
 
   static _Harness create() {
-    final ActLogDatabase db = openInMemoryActLogDatabase();
-    final ActLogRepositories repos = ActLogRepositories(
+    final FluxLogDatabase db = openInMemoryFluxLogDatabase();
+    final FluxLogRepositories repos = FluxLogRepositories(
       db,
       deviceId: 'b34-learning-rail-test',
     );
@@ -479,7 +479,7 @@ void main() {
         () => _setSourceUrl(
           harness,
           _materialId,
-          'http://127.0.0.1:$port/actlog/study/$_categoryName/$_fileName',
+          'http://127.0.0.1:$port/fluxlog/study/$_categoryName/$_fileName',
         ),
       );
       await _pumpApp(tester, harness);
@@ -550,7 +550,7 @@ void main() {
         () => _setSourceUrl(
           harness,
           _materialId,
-          'http://127.0.0.1:1/actlog/study/$_categoryName/$_fileName',
+          'http://127.0.0.1:1/fluxlog/study/$_categoryName/$_fileName',
         ),
       );
       await _pumpApp(tester, harness);
@@ -598,7 +598,7 @@ void main() {
         () => _setSourceUrl(
           harness,
           _materialId,
-          'http://127.0.0.1:$port/actlog/study/$_categoryName/$_fileName',
+          'http://127.0.0.1:$port/fluxlog/study/$_categoryName/$_fileName',
         ),
       );
       await _pumpApp(tester, harness);

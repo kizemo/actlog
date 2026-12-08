@@ -72,7 +72,7 @@ class MobileShellApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 与 `ActLogApp` 同一纪律：没有 `ProviderScope` 祖先时（widget 测试直接
+    // 与 `FluxLogApp` 同一纪律：没有 `ProviderScope` 祖先时（widget 测试直接
     // pump 本组件）不能 `ref.watch`，否则整棵树崩在容器查找上。
     ProviderContainer? container;
     try {

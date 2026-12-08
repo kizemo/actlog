@@ -30,10 +30,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 // `Override` 只在 misc.dart 导出（3.5.0 起 flutter_riverpod.dart 不再带它）。
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/density_profile.dart';
-import 'package:actlog/src/widgets/habit_quick_dialog.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/widgets/habit_quick_dialog.dart';
 
 import 'l10n_harness.dart';
 
@@ -44,11 +44,11 @@ final class _Harness {
   _Harness._(this.container, this.db);
 
   final ProviderContainer container;
-  final ActLogDatabase db;
+  final FluxLogDatabase db;
 
   static _Harness create() {
-    final ActLogDatabase db = openInMemoryActLogDatabase();
-    final ActLogRepositories repos = ActLogRepositories(
+    final FluxLogDatabase db = openInMemoryFluxLogDatabase();
+    final FluxLogRepositories repos = FluxLogRepositories(
       db,
       deviceId: 'task39-habit-dup-test',
     );
@@ -128,7 +128,7 @@ Future<void> _flushTimers(WidgetTester tester) async {
   await tester.pump();
 }
 
-Future<List<HabitData>> _habits(WidgetTester tester, ActLogDatabase db) async {
+Future<List<HabitData>> _habits(WidgetTester tester, FluxLogDatabase db) async {
   final List<HabitData>? rows = await tester.runAsync(
     () => db.select(db.habit).get(),
   );
@@ -139,7 +139,7 @@ Future<List<HabitData>> _habits(WidgetTester tester, ActLogDatabase db) async {
 ///
 /// 比 `habit` 表行数更硬：`create` 每次都用新 `uuidV7()`，第二次提交不会撞主键，
 /// 而是各自写一条 oplog —— 所以「一条 oplog」= 「只落库一次」。
-Future<int> _habitOplogWrites(WidgetTester tester, ActLogDatabase db) async {
+Future<int> _habitOplogWrites(WidgetTester tester, FluxLogDatabase db) async {
   final int? count = await tester.runAsync(() async {
     final List<OplogData> rows = await db.select(db.oplog).get();
     return rows.where((OplogData o) => o.entityTable == 'habit').length;
@@ -340,7 +340,7 @@ void main() {
   // 主要回归风险（把口子堵死顺手把退路也堵了）。
   //
   // 故障源必须是**真实写入路径**上的失败，不能靠 provider 抛异常伪造：
-  // `ActLogRepositories` / `HabitRepository` 都是 `final class` 改不动，而在
+  // `FluxLogRepositories` / `HabitRepository` 都是 `final class` 改不动，而在
   // `repositoriesProvider` 上抛 `StateError` 只是换了处地方造假 —— 那次失败
   // 根本没走到 SQLite。这里直接给 `habit` 表挂 `BEFORE INSERT` 触发器
   // `RAISE(ABORT)`：异常从 drift 的 `insert` 里抛出，与「磁盘写满 / 约束冲突」

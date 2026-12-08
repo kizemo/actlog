@@ -13,20 +13,20 @@
 //   T6：定位不到对应待办 ⇒ 只写 `achieved_at`，不报错、**不新建**待办行。
 //
 // 判据全是库里的真实行，不看 UI。
-import 'package:actlog/src/data/project_store.dart';
+import 'package:fluxlog/src/data/project_store.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart' hide Todo;
 import 'package:core_domain/core_domain.dart' show Todo, TodoStatus;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  late ActLogDatabase db;
-  late ActLogRepositories repos;
+  late FluxLogDatabase db;
+  late FluxLogRepositories repos;
   late ProjectStore store;
 
   setUp(() {
-    db = openInMemoryActLogDatabase();
-    repos = ActLogRepositories(db, deviceId: 'b23-project-store-test');
+    db = openInMemoryFluxLogDatabase();
+    repos = FluxLogRepositories(db, deviceId: 'b23-project-store-test');
     store = ProjectStore(repos);
   });
 

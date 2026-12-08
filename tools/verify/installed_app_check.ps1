@@ -1,4 +1,4 @@
-# installed_app_check.ps1 -- triage of an installed / built actlog.
+# installed_app_check.ps1 -- triage of an installed / built FluxLog.
 #
 # Question it answers: the user reports "after closing the window there is no
 # tray icon left". That has three very different causes and needs three very
@@ -16,14 +16,14 @@
 # INSTALLED target it runs one bounded close probe -- start the exe, wait for its
 # main window, post WM_CLOSE, then POLL the process for AliveTimeoutSec (>= 8 s
 # by default). That probe is the only honest way to answer "did close quit the
-# app or hide it": the earlier version answered it from "does an actlog process
+# app or hide it": the earlier version answered it from "does a FluxLog process
 # exist right now", which is also false when the app was simply never started,
 # and it printed a product FAIL for that (contradicting exe_smoke on the same
 # build). "process is gone" is now only produced after an observed close.
 # -SkipCloseProbe restores the old pure read-only mode (no start, no close).
 # No mouse, no keyboard, no input injection of any kind.
 #
-# RENAME (PractiLog -> actlog): every lookup is done with BOTH the current and
+# RENAME (PractiLog -> actlog -> FluxLog): every lookup is done with BOTH the current and
 # the legacy spelling, so the triage still finds a not-yet-migrated install.
 #
 # Deliberately NOT used: EnumWindows to find the tray callback window. That
@@ -33,7 +33,7 @@
 #
 # Usage:
 #   pwsh -NoProfile -ExecutionPolicy Bypass -File tools/verify/installed_app_check.ps1
-#   pwsh -File tools/verify/installed_app_check.ps1 -ExePath 'D:\Program Files\actlog\actlog.exe'
+#   pwsh -File tools/verify/installed_app_check.ps1 -ExePath 'D:\Program Files\fluxlog\fluxlog.exe'
 #
 # Output: console plus .superpowers/installed_app_check.txt. ASCII only.
 
@@ -43,7 +43,7 @@ param(
     # D6 (Task 47 W1b): the report used to land in the planning folder
     # (.superpowers). Callers pass the evidence directory instead; the old
     # location stays the default so existing invocations keep working.
-    [string]$ReportDir = 'F:\soft\00selfmade\practilog\.superpowers',
+    [string]$ReportDir = (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) '.superpowers'),
     [string]$Report = '',
     # ------------------------------------------------ D7 close probe (F.2)
     # -SkipCloseProbe: keep the old purely read-only behaviour (nothing is
@@ -67,7 +67,7 @@ param(
     [string]$ProbeFixture = '',
     [ValidateSet('exit-on-close', 'hold')]
     [string]$ProbeFixtureMode = 'exit-on-close',
-    [string]$ProbeFixtureTitle = 'actlog scratch window'
+    [string]$ProbeFixtureTitle = 'FluxLog scratch window'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -83,13 +83,13 @@ if (-not (Test-Path -LiteralPath $ReportDir)) {
 $lines = New-Object 'System.Collections.Generic.List[string]'
 function Say([string]$s) { $lines.Add($s); Write-Host $s }
 
-Say '=== actlog installed-app tray triage (one bounded close probe; -SkipCloseProbe for read-only) ==='
+Say '=== FluxLog installed-app tray triage (one bounded close probe; -SkipCloseProbe for read-only) ==='
 Say ("time      : " + (Get-Date).ToString('s'))
 Say ("powershell: " + $PSVersionTable.PSVersion.ToString())
 
 # ---------------------------------------------------------------- 1. which exe
 Say ''
-Say '--- 1. actlog.exe / practilog.exe copies on disk ---'
+Say '--- 1. fluxlog.exe / actlog.exe / practilog.exe copies on disk ---'
 $installed = @()
 $regInstall = @()
 foreach ($k in @(
@@ -99,28 +99,28 @@ foreach ($k in @(
     )) {
     $items = Get-ItemProperty $k -ErrorAction SilentlyContinue
     foreach ($it in @($items)) {
-        if ($it -and ($it.DisplayName -match '(?i)(actlog|practilog)')) {
+        if ($it -and ($it.DisplayName -match '(?i)(fluxlog|actlog|practilog)')) {
             $regInstall += ("{0} | version={1} | location=[{2}] | uninst=[{3}]" -f `
                     $it.DisplayName, $it.DisplayVersion, $it.InstallLocation, $it.UninstallString)
         }
     }
 }
 if ($regInstall.Count) { $regInstall | ForEach-Object { Say ("  registry: " + $_) } }
-else { Say '  registry: no uninstall entry mentions actlog or practilog (not installed machine-wide)' }
+else { Say '  registry: no uninstall entry mentions fluxlog, actlog or practilog (not installed machine-wide)' }
 
 $candidates = @()
 if ($ExePath) { $candidates += $ExePath }
 $dirs = @(
-    'D:\Program Files\actlog',
-    'C:\Program Files\actlog',
-    'C:\Program Files (x86)\actlog',
+    'D:\Program Files\fluxlog',
+    'C:\Program Files\fluxlog',
+    'C:\Program Files (x86)\fluxlog',
     'D:\Program Files\practilog',
     'C:\Program Files\practilog',
-    'F:\soft\00selfmade\practilog\release',
-    (Get-ActLogDevReleaseDir)
+    (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'release'),
+    (Get-FluxLogDevReleaseDir)
 )
 if ($env:LOCALAPPDATA) {
-    $dirs += [System.IO.Path]::Combine($env:LOCALAPPDATA, 'Programs\actlog')
+    $dirs += [System.IO.Path]::Combine($env:LOCALAPPDATA, 'Programs\fluxlog')
     $dirs += [System.IO.Path]::Combine($env:LOCALAPPDATA, 'Programs\PractiLog')
     $dirs += [System.IO.Path]::Combine($env:LOCALAPPDATA, 'Programs\practilog')
 }
@@ -128,7 +128,7 @@ foreach ($d in $dirs) {
     # Combine/File/Directory instead of Join-Path/Test-Path: those resolve drives,
     # so an unmounted D: would abort this triage instead of reporting "absent".
     if (-not $d) { continue }
-    foreach ($n in (Get-ActLogExeNames)) {
+    foreach ($n in (Get-FluxLogExeNames)) {
         $candidates += [System.IO.Path]::Combine($d, $n)
     }
 }
@@ -152,8 +152,8 @@ Say '--- 1b. judged target (D2, Task 47 W1b) ---'
 $TargetSource = if ([string]::IsNullOrWhiteSpace($ExePath)) { 'auto' } else { 'explicit' }
 if ($TargetSource -eq 'auto') {
     # Same resolver the other devices use. Only the CALLER behaviour changes
-    # here; Resolve-ActLogExePath itself is untouched.
-    $ExePath = Resolve-ActLogExePath
+    # here; Resolve-FluxLogExePath itself is untouched.
+    $ExePath = Resolve-FluxLogExePath
 }
 $TargetKind = 'none'
 if (-not [string]::IsNullOrWhiteSpace($ExePath)) {
@@ -235,7 +235,7 @@ function Get-PLWindowTitle {
     return $sb.ToString()
 }
 
-function Invoke-ActLogCloseProbe {
+function Invoke-FluxLogCloseProbe {
     param([string]$Exe, [string[]]$ArgList)
     $o = [pscustomobject]@{
         Outcome       = 'NOT_RUN'
@@ -344,16 +344,16 @@ function Invoke-ActLogCloseProbe {
 $probeOutcome = 'NOT_RUN'
 $probePid = 0
 $probeReason = ''
-$targetIsActLog = ($ExePath -match '(?i)(actlog|practilog)\.exe$')
-$actlogBefore = @(Get-Process -Name (Get-ActLogProcessNames) -ErrorAction SilentlyContinue)
+$targetIsFluxLog = ($ExePath -match '(?i)(fluxlog|actlog|practilog)\.exe$')
+$fluxlogBefore = @(Get-Process -Name (Get-FluxLogProcessNames) -ErrorAction SilentlyContinue)
 if ($SkipCloseProbe) {
     $probeReason = '-SkipCloseProbe given: read-only mode, the quit-on-close question is NOT judged'
 } elseif ($TargetKind -ne 'installed') {
     $probeReason = "target kind is '" + $TargetKind + "', not 'installed': no close probe"
 } elseif (-not [System.IO.File]::Exists($ExePath)) {
     $probeReason = 'target exe does not exist: no close probe'
-} elseif ($targetIsActLog -and -not $ProbeFixture -and $actlogBefore.Count -gt 0) {
-    $probeReason = 'actlog is already running: refusing to close a live user session'
+} elseif ($targetIsFluxLog -and -not $ProbeFixture -and $fluxlogBefore.Count -gt 0) {
+    $probeReason = 'FluxLog is already running: refusing to close a live user session'
 }
 
 $probe = $null
@@ -372,7 +372,7 @@ if (-not $probeReason) {
         Say ("  CLOSE_PROBE_TARGET_OVERRIDE = fresh pwsh running fixture [" +
             $ProbeFixture + "] mode=" + $ProbeFixtureMode)
     }
-    $probe = Invoke-ActLogCloseProbe -Exe $probeExe -ArgList $probeArgs
+    $probe = Invoke-FluxLogCloseProbe -Exe $probeExe -ArgList $probeArgs
     $probeOutcome = $probe.Outcome
     $probePid = $probe.Pid
     Say ("  CLOSE_PROBE                = " + $probe.Outcome)
@@ -413,7 +413,7 @@ if (-not $probeReason) {
 # ---------------------------------------------------------------- 2. data dir
 Say ''
 Say '--- 2. data dir (userdata, then ProgramData/Local fallbacks, then legacy %APPDATA%) ---'
-$data = Resolve-ActLogDataDir -ExePath $ExePath
+$data = Resolve-FluxLogDataDir -ExePath $ExePath
 Say ("  DATA_DIR      = " + $data.Path)
 Say ("  DATA_DIR_KIND = " + $data.Kind)
 Say ("  resolved : {0}  kind={1} exists={2}" -f $data.Path, $data.Kind, $data.Exists)
@@ -422,7 +422,7 @@ Say ("  note     : <exe dir>\data\flutter_assets is Flutter's own assets, never 
 
 # Path.Combine / File::Exists, not Join-Path / Test-Path: a candidate dir can sit
 # on a drive PowerShell has not mounted, and Test-Path throws "drive not found".
-$logFile = Resolve-ActLogLogFile -FileName 'actlog_startup.log' -ExePath $ExePath
+$logFile = Resolve-FluxLogLogFile -FileName 'actlog_startup.log' -ExePath $ExePath
 Say ("  startup log: " + $logFile)
 $logText = ''
 $lastRun = ''
@@ -479,9 +479,9 @@ if ($lay.Count) {
 # ---------------------------------------------------------------- 3. processes
 Say ''
 Say '--- 3. running processes (looked at, never touched) ---'
-$procs = @(Get-Process -Name (Get-ActLogProcessNames) -ErrorAction SilentlyContinue)
+$procs = @(Get-Process -Name (Get-FluxLogProcessNames) -ErrorAction SilentlyContinue)
 if ($procs.Count -eq 0) {
-    Say '  no actlog process is running'
+    Say '  no FluxLog process is running'
 } else {
     foreach ($pr in $procs) {
         $mod = '(unknown)'
@@ -515,7 +515,7 @@ public static extern int GetWindowTextLength(System.IntPtr hWnd);
 '@
 }
 $script:winHits = New-Object 'System.Collections.Generic.List[string]'
-$titleRegex = Get-ActLogTitleRegex
+$titleRegex = Get-FluxLogTitleRegex
 $cb = [PLWin32.Native+EnumProc] {
     param($h, $l)
     if ([PLWin32.Native]::IsWindowVisible($h)) {
@@ -544,7 +544,7 @@ if (Test-Path $nk) {
     $hits = 0
     foreach ($x in @(Get-ChildItem $nk -ErrorAction SilentlyContinue)) {
         $p = Get-ItemProperty $x.PSPath -ErrorAction SilentlyContinue
-        if ($p -and ($p.ExecutablePath -match '(?i)(actlog|practilog)')) {
+        if ($p -and ($p.ExecutablePath -match '(?i)(fluxlog|actlog|practilog)')) {
             $hits++
             # IconSnapshot is a few hundred bytes of PNG -- never printed.
             $hid = if ($p.PSObject.Properties.Name -contains 'IsHidden') { $p.IsHidden } else { '(no value)' }
@@ -552,7 +552,7 @@ if (Test-Path $nk) {
             Say ("  uid={0} exe={1} IsHidden={2} IsPromoted={3}" -f $x.PSChildName, $p.ExecutablePath, $hid, $pro)
         }
     }
-    if ($hits -eq 0) { Say '  no actlog notify-icon setting recorded' }
+    if ($hits -eq 0) { Say '  no FluxLog notify-icon setting recorded' }
     else { Say '  note: proves an icon was registered at some point, NOT that it is live now' }
 } else {
     Say '  key absent (older Windows build?)'
@@ -570,7 +570,7 @@ Say ("  markers in last run: tray ready={0} tray FAIL={1} hide on close armed={2
         $hasReady, $hasFail, $armed, $pcOn)
 
 $appRunningNow = ($procs.Count -gt 0)
-Say ("  actlog process alive at this moment: " + $appRunningNow)
+Say ("  FluxLog process alive at this moment: " + $appRunningNow)
 Say ("  close probe outcome: " + $probeOutcome)
 
 # D7: only an OBSERVED close may claim "process is gone". A snapshot that shows
@@ -589,7 +589,7 @@ if ($probeOutcome -eq 'PROCESS_GONE') {
         '), so whether the app quits on close is NOT judged. Nothing here says the tray is broken.'
 } elseif (-not $appRunningNow) {
     $verdict = 'not-running'
-    $why = 'no actlog process is running and no close was observed, so the quit-on-close ' +
+    $why = 'no FluxLog process is running and no close was observed, so the quit-on-close ' +
         'question is NOT judged (it is not a product failure). Start the app, or let the ' +
         'close probe run, and repeat.'
 } elseif ($hasFail -or -not $hasReady) {
@@ -639,13 +639,13 @@ if ($probePid -gt 0) {
 } else {
     Say '  no probe process was started'
 }
-$actlogLeft = @(Get-Process -Name (Get-ActLogProcessNames) -ErrorAction SilentlyContinue)
-if ($actlogLeft.Count) {
-    foreach ($p in $actlogLeft) {
-        Say ("  [NOTE] actlog process still running (pre-existing, left untouched): pid=" + $p.Id)
+$fluxlogLeft = @(Get-Process -Name (Get-FluxLogProcessNames) -ErrorAction SilentlyContinue)
+if ($fluxlogLeft.Count) {
+    foreach ($p in $fluxlogLeft) {
+        Say ("  [NOTE] FluxLog process still running (pre-existing, left untouched): pid=" + $p.Id)
     }
 } else {
-    Say '  no actlog process remains'
+    Say '  no FluxLog process remains'
 }
 
 # ---------------------------------------------------------------- report

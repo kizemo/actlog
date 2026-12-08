@@ -11,11 +11,11 @@
 // 判别性：桶数、桶内累计、`met`、退化口径全部读 `buildHabitChartSeries`
 // 的公开字段；图例位置读真实几何（`legend.bottom <= plot.top`），不是「控件在即过」。
 // =============================================================================
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/density_profile.dart';
-import 'package:actlog/src/theme/theme_tokens.dart';
-import 'package:actlog/src/widgets/habits/habit_completion_chart.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/theme/theme_tokens.dart';
+import 'package:fluxlog/src/widgets/habits/habit_completion_chart.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart';
 import 'package:core_domain/core_domain.dart';
@@ -46,9 +46,9 @@ Color _swatch(WidgetTester tester, String legendId) {
 void main() {
   group('B42 折线序列口径（逐习惯分桶）', () {
     test('周频按 7 天桶、日频/月频/无频次退化为日桶，且达标按 frequencyTimes 判', () async {
-      final ActLogDatabase db = openInMemoryActLogDatabase();
+      final FluxLogDatabase db = openInMemoryFluxLogDatabase();
       addTearDown(db.close);
-      final ActLogRepositories repos = ActLogRepositories(
+      final FluxLogRepositories repos = FluxLogRepositories(
         db,
         deviceId: 'b42-b2-chart-test',
       );

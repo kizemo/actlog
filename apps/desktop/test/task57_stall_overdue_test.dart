@@ -8,19 +8,19 @@
 //   C3：门槛可调（默认 3）；
 //   C4：`milestoneOverdue` 三分支 —— 目标日已过且未达成才算逾期，
 //       **当天到期不算逾期**，已达成 / 没排期都算不逾期。
-import 'package:actlog/src/data/project_store.dart';
+import 'package:fluxlog/src/data/project_store.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  late ActLogDatabase db;
-  late ActLogRepositories repos;
+  late FluxLogDatabase db;
+  late FluxLogRepositories repos;
   late ProjectStore store;
 
   setUp(() {
-    db = openInMemoryActLogDatabase();
-    repos = ActLogRepositories(db, deviceId: 'task57-stall-overdue-test');
+    db = openInMemoryFluxLogDatabase();
+    repos = FluxLogRepositories(db, deviceId: 'task57-stall-overdue-test');
     store = ProjectStore(repos);
   });
 

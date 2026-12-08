@@ -18,11 +18,11 @@
 // 抑制态是 `today_page.dart` 内的私有 `StateProvider<Set<String>>`，只存进程内存、
 // 不跨重启（计划 §57.2 裁决① 已登记的边界）；本文件不改产品代码去持久化它。
 
-import 'package:actlog/src/app.dart';
-import 'package:actlog/src/data/project_store.dart';
-import 'package:actlog/src/pages/today_page.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/widgets/shell/ledger_shell.dart';
+import 'package:fluxlog/src/app.dart';
+import 'package:fluxlog/src/data/project_store.dart';
+import 'package:fluxlog/src/pages/today_page.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/widgets/shell/ledger_shell.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart';
 import 'package:flutter/material.dart';
@@ -102,8 +102,8 @@ final class _Harness {
   /// 种子同 `task57_stall_overdue_test.dart` C1：11-15 最后一次推进，
   /// 今天 11-20 ⇒ 差 5 天 ≥ 门槛 3，稳定命中 1 条停滞。
   static Future<_Harness> create() async {
-    final db = openInMemoryActLogDatabase();
-    final repos = ActLogRepositories(db, deviceId: 'task57-stall-test');
+    final db = openInMemoryFluxLogDatabase();
+    final repos = FluxLogRepositories(db, deviceId: 'task57-stall-test');
     final store = ProjectStore(repos);
     final String projectId = await store.createProject(name: '甲');
     await store.appendIncrement(

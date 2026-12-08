@@ -14,7 +14,7 @@
 // 这里的契约是「返回哪个枚举值」，`code` 有它自己的测试（`core_data` 侧）。
 import 'package:core_domain/core_domain.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:actlog/src/widgets/timeline/slot_fill.dart';
+import 'package:fluxlog/src/widgets/timeline/slot_fill.dart';
 
 /// 构造一条「没勾完成、结论为 [outcome]」的回填结果。
 SlotFillEdit _notDone(String outcome) =>

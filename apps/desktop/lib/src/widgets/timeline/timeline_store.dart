@@ -38,9 +38,9 @@ class TimelineStore {
   TimelineStore(this.repos);
 
   /// 仓储集合（只用它的 `db` 与 `oplog`）。
-  final ActLogRepositories repos;
+  final FluxLogRepositories repos;
 
-  ActLogDatabase get _db => repos.db;
+  FluxLogDatabase get _db => repos.db;
 
   /// 手填一条计划（`source_type='manual'`）。
   ///

@@ -10,12 +10,12 @@
 // 不写死中文字面量，也不写「find.text('目标')」这种同义反复。
 // =============================================================================
 
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
 
-import 'package:actlog/src/widgets/shell/key_bar.dart';
-import 'package:actlog/src/widgets/shell/nav_rail.dart';
+import 'package:fluxlog/src/widgets/shell/key_bar.dart';
+import 'package:fluxlog/src/widgets/shell/nav_rail.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

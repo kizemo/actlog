@@ -1,7 +1,7 @@
 // apps/desktop/test/loop_progress_ring_test.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:actlog/src/widgets/loop_progress_ring.dart';
+import 'package:fluxlog/src/widgets/loop_progress_ring.dart';
 import 'package:core_data/core_data.dart';
 
 void main() {

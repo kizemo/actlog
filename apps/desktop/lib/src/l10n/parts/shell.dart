@@ -9,8 +9,8 @@
 // 本 part 只收**外壳自己**的文案：左导航 6 项、导航底注「页面切换」、快捷键面板
 // 标题与 10 条快捷键说明、右轨 4 个面板的 7 条标题/按钮文案。
 //
-// 品牌标题（知行日志 / actlog）**不新增 getter** —— 复用 `parts\about.dart` 里
-// 既有的 `appName`（zh `知行日志` / en `actlog`）。
+// 品牌标题（FluxLog / fluxlog）**不新增 getter** —— 复用 `parts\about.dart` 里
+// 既有的 `appName`（zh `FluxLog` / en `fluxlog`）。
 //
 // 中文取值与迁入前的 UI 字面量**逐字一致**（含全角 `＋` 与斜杠两侧的空格），
 // 所以中文界面的渲染结果不变。

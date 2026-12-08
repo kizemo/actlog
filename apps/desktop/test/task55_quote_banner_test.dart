@@ -14,11 +14,11 @@
 // 后者的语义是「等到没有待处理帧」，而滚动永远有下一帧 ⇒ 必然超时。
 // =============================================================================
 
-import 'package:actlog/src/data/quote.dart';
-import 'package:actlog/src/data/quotes.dart';
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/widgets/marquee_line.dart';
-import 'package:actlog/src/widgets/quote_banner.dart';
+import 'package:fluxlog/src/data/quote.dart';
+import 'package:fluxlog/src/data/quotes.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/widgets/marquee_line.dart';
+import 'package:fluxlog/src/widgets/quote_banner.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

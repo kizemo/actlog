@@ -92,10 +92,10 @@ const Set<String> goalConstraintNames = <String>{
 
 void main() {
   group('目标两表 · 结构', () {
-    late ActLogDatabase db;
+    late FluxLogDatabase db;
 
     setUpAll(() async {
-      db = openInMemoryActLogDatabase();
+      db = openInMemoryFluxLogDatabase();
       await db.customSelect('SELECT 1').get();
     });
 
@@ -178,10 +178,10 @@ void main() {
   });
 
   group('目标两表 · CHECK 真的拒写', () {
-    late ActLogDatabase db;
+    late FluxLogDatabase db;
 
     setUpAll(() async {
-      db = openInMemoryActLogDatabase();
+      db = openInMemoryFluxLogDatabase();
       await db.customSelect('SELECT 1').get();
     });
 
@@ -317,10 +317,10 @@ void main() {
   });
 
   group('枚举 ↔ 真库 CHECK 的取值域', () {
-    late ActLogDatabase db;
+    late FluxLogDatabase db;
 
     setUpAll(() async {
-      db = openInMemoryActLogDatabase();
+      db = openInMemoryFluxLogDatabase();
       await db.customSelect('SELECT 1').get();
     });
 
@@ -366,7 +366,7 @@ void main() {
 // -----------------------------------------------------------------------------
 
 /// 列出全部用户表（排除 sqlite_ 内建表）。
-Future<List<String>> _userTableNames(ActLogDatabase db) async {
+Future<List<String>> _userTableNames(FluxLogDatabase db) async {
   final List<QueryRow> rows = await db
       .customSelect(
         "SELECT name FROM sqlite_master WHERE type = 'table' "
@@ -377,14 +377,14 @@ Future<List<String>> _userTableNames(ActLogDatabase db) async {
 }
 
 /// 列出某张表的列名（按建表顺序）。
-Future<List<String>> _columnNames(ActLogDatabase db, String table) async {
+Future<List<String>> _columnNames(FluxLogDatabase db, String table) async {
   final List<QueryRow> rows =
       await db.customSelect('PRAGMA table_info($table)').get();
   return rows.map((QueryRow r) => r.data['name']! as String).toList();
 }
 
 /// 取某张表的 CREATE TABLE 原文。
-Future<String> _createSql(ActLogDatabase db, String table) async {
+Future<String> _createSql(FluxLogDatabase db, String table) async {
   final QueryRow row = await db
       .customSelect(
         "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?",
@@ -395,7 +395,7 @@ Future<String> _createSql(ActLogDatabase db, String table) async {
 }
 
 /// 取全部索引的名字 → 建索引 SQL。
-Future<Map<String, String>> _indexSql(ActLogDatabase db) async {
+Future<Map<String, String>> _indexSql(FluxLogDatabase db) async {
   final List<QueryRow> rows = await db
       .customSelect(
         "SELECT name, sql FROM sqlite_master WHERE type = 'index' "
@@ -410,7 +410,7 @@ Future<Map<String, String>> _indexSql(ActLogDatabase db) async {
 
 /// 断言一条 INSERT 会被约束拒绝，且拒绝理由里含 [expectSubstring]。
 Future<void> _expectRejected(
-  ActLogDatabase db,
+  FluxLogDatabase db,
   String sql,
   String expectSubstring,
 ) async {

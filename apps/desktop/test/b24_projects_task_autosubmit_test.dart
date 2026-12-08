@@ -18,12 +18,12 @@
 //      库里标题只剩一个字）；
 //   ② `dispose()` 里不 cancel 计时器 ⇒ T4 红（卸载后 `setState` 报错）；
 //   ③ 缺区间也排程计时器（或去掉 `_submit` 里的区间校验）⇒ T3 红。
-import 'package:actlog/src/data/project_store.dart';
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/l10n/l10n_scope.dart';
-import 'package:actlog/src/pages/projects_page.dart';
-import 'package:actlog/src/providers.dart';
-// `ActLogRepositories` 在 core_data 里（core_db 只出 db 与 drift 行类）。
+import 'package:fluxlog/src/data/project_store.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/l10n/l10n_scope.dart';
+import 'package:fluxlog/src/pages/projects_page.dart';
+import 'package:fluxlog/src/providers.dart';
+// `FluxLogRepositories` 在 core_data 里（core_db 只出 db 与 drift 行类）。
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart';
 import 'package:flutter/material.dart';
@@ -41,13 +41,13 @@ final class _Harness {
   _Harness._(this.container, this.db, this.repos, this.store);
 
   final ProviderContainer container;
-  final ActLogDatabase db;
-  final ActLogRepositories repos;
+  final FluxLogDatabase db;
+  final FluxLogRepositories repos;
   final ProjectStore store;
 
   static _Harness create() {
-    final ActLogDatabase db = openInMemoryActLogDatabase();
-    final ActLogRepositories repos = ActLogRepositories(
+    final FluxLogDatabase db = openInMemoryFluxLogDatabase();
+    final FluxLogRepositories repos = FluxLogRepositories(
       db,
       deviceId: 'b24-projects-autosubmit-test',
     );

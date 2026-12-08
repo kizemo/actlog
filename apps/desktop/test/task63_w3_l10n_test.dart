@@ -4,10 +4,10 @@
 //
 // §47.3 口径：**不断 `find.text(t.xxx)` 这种同义反复**，一律断字面量；
 // 中文态断旧中文原文（迁移必须逐字不变），英文态断新英文译文。
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/widgets/day_timeline.dart';
-import 'package:actlog/src/widgets/timeline/slot_range_dialog.dart';
-import 'package:actlog/src/widgets/timeline/slot_state.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/widgets/day_timeline.dart';
+import 'package:fluxlog/src/widgets/timeline/slot_range_dialog.dart';
+import 'package:fluxlog/src/widgets/timeline/slot_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

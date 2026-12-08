@@ -1,9 +1,9 @@
 import 'dart:io';
 
-import 'package:actlog/main.dart' as entry;
-import 'package:actlog/src/app_paths.dart';
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/mobile_shell.dart';
+import 'package:fluxlog/main.dart' as entry;
+import 'package:fluxlog/src/app_paths.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/mobile_shell.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -79,7 +79,7 @@ void main() {
     String blockedExePath() {
       final File blocker = File(p.join(root.path, 'blocker'))
         ..writeAsStringSync('x');
-      return p.join(blocker.path, 'actlog.exe');
+      return p.join(blocker.path, 'fluxlog.exe');
     }
 
     test('好样本：androidSupportDir 生效 —— 不抛 StateError 且不是 exe 同级目录',
@@ -149,16 +149,16 @@ void main() {
       await tester.pumpWidget(
         const MobileShellApp(
           language: AppLanguage.zh,
-          dataDirPath: '/tmp/actlog-data',
+          dataDirPath: '/tmp/fluxlog-data',
         ),
       );
 
       expect(tester.takeException(), isNull);
-      expect(find.text('知行日志'), findsWidgets);
+      expect(find.text('FluxLog'), findsWidgets);
 
       final SelectableText shown =
           tester.widget<SelectableText>(find.byType(SelectableText));
-      expect(shown.data, '/tmp/actlog-data');
+      expect(shown.data, '/tmp/fluxlog-data');
     });
 
     test('移动壳源码不 import 桌面插件（window_manager / tray_manager）', () {

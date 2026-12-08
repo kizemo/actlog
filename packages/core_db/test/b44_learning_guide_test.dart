@@ -1,14 +1,14 @@
 // ignore_for_file: public_member_api_docs
 // =============================================================================
-// core_db · actlog 必读正文一致性（B44 · Worker C）
+// core_db · fluxlog 必读正文一致性（B44 · Worker C）
 // =============================================================================
 // 钉住三件事：
 //   1. `docs/learning/actlog_guide.md` 与随包副本
 //      `apps/desktop/assets/learning/actlog_guide.md` **逐字节一致**（⇒ sha256 相等）；
-//   2. 种子常量 `learningSeedActlogGuideSha256` / `learningSeedActlogGuideBytes`
+//   2. 种子常量 `learningSeedFluxLogGuideSha256` / `learningSeedFluxLogGuideBytes`
 //      等于盘上实测值；
-//   3. 文章 5 个 `## ` 分节标题与 `learningSeedActlogGuideSections` 逐字且同序，
-//      H1 等于 `learningSeedMaterialActlogGuideTitle`。
+//   3. 文章 5 个 `## ` 分节标题与 `learningSeedFluxLogGuideSections` 逐字且同序，
+//      H1 等于 `learningSeedMaterialFluxLogGuideTitle`。
 //
 // 另加一组内容判据（B44 意见 5）：正文必须真正纳入个人蓝图规划 / 习惯管理 /
 // 待办事项管理 / 复盘四块，并写清模块之间的联动，而不是只讲五项管理那五条线。
@@ -72,22 +72,22 @@ void main() {
 
   group('种子常量等于盘上实测值', () {
     test('字节数', () {
-      expect(sourceBytes.length, learningSeedActlogGuideBytes);
-      expect(assetBytes.length, learningSeedActlogGuideBytes);
+      expect(sourceBytes.length, learningSeedFluxLogGuideBytes);
+      expect(assetBytes.length, learningSeedFluxLogGuideBytes);
     });
 
     test('sha256', () {
       expect(
-        learningSeedActlogGuideSha256,
+        learningSeedFluxLogGuideSha256,
         matches(RegExp(r'^[0-9A-F]{64}$')),
         reason: 'sha256 常量必须是 64 位大写十六进制',
       );
       expect(
         _sha256Hex(sourceBytes),
-        learningSeedActlogGuideSha256,
-        reason: '改了正文没同步 learningSeedActlogGuideSha256',
+        learningSeedFluxLogGuideSha256,
+        reason: '改了正文没同步 learningSeedFluxLogGuideSha256',
       );
-      expect(_sha256Hex(assetBytes), learningSeedActlogGuideSha256);
+      expect(_sha256Hex(assetBytes), learningSeedFluxLogGuideSha256);
     });
   });
 
@@ -95,7 +95,7 @@ void main() {
     test('H1 与资料标题逐字一致', () {
       expect(
         sourceText.split('\n').first,
-        '# $learningSeedMaterialActlogGuideTitle',
+        '# $learningSeedMaterialFluxLogGuideTitle',
       );
     });
 
@@ -104,8 +104,8 @@ void main() {
         for (final String line in sourceText.split('\n'))
           if (line.startsWith('## ')) line.substring(3),
       ];
-      expect(headings, hasLength(learningSeedActlogGuideSections.length));
-      expect(headings, orderedEquals(learningSeedActlogGuideSections));
+      expect(headings, hasLength(learningSeedFluxLogGuideSections.length));
+      expect(headings, orderedEquals(learningSeedFluxLogGuideSections));
       for (final String heading in headings) {
         expect(
           heading,

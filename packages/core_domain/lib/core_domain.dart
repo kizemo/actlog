@@ -1,4 +1,4 @@
-/// core_domain —— 知行日志 ActLog 的领域模型层。
+/// core_domain —— FluxLog 的领域模型层。
 ///
 /// **硬性约束**：本包不得依赖 dart:io、flutter、drift 或任何 IO 框架。
 /// 理由：领域模型是所有层的地基，必须能在纯 Dart VM 上独立单测；

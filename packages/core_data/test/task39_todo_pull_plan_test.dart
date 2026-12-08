@@ -24,12 +24,12 @@ const String _device = 'dev-task39-w2';
 const String _today = '2026-11-09';
 
 void main() {
-  late ActLogDatabase db;
-  late ActLogRepositories repos;
+  late FluxLogDatabase db;
+  late FluxLogRepositories repos;
 
   setUp(() {
-    db = openInMemoryActLogDatabase();
-    repos = ActLogRepositories(db, deviceId: _device);
+    db = openInMemoryFluxLogDatabase();
+    repos = FluxLogRepositories(db, deviceId: _device);
   });
 
   tearDown(() async {

@@ -1,12 +1,12 @@
-# 知行日志 ActLog —— Windows 桌面端。
+# FluxLog —— Windows 桌面端。
 #
 # 注意：本目录**不在** Dart workspace 里（workspace 只收纯 Dart 包）。
 # 这里用 path 依赖指向 packages/ 下的三个纯 Dart 包，由 `flutter pub get`
 # 独立解析。三个包内部带 `resolution: workspace`，能否被外部 path 依赖
 # 正常解析，已在 P1 开工时实测（见 docs/P1_进度.md）。
 
-name: actlog
-description: "知行日志 ActLog：面向高绩效人士的每日知行闭环桌面应用。"
+name: fluxlog
+description: "FluxLog：面向高绩效人士的每日知行闭环桌面应用。"
 publish_to: 'none'
 version: 1.2.15+12
 
@@ -45,11 +45,15 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    # 托盘图标（tools/icons/make_aag_icon.py 生成，母版 log_design_darkbg.png，256×256 方块白字标）。
+    # 应用图标（tools/build/icons/make_fluxlog_icons.py 生成，母版 fLog_light.png，256×256 方块奶白字标 + 深褐底）。
     - assets/icon.png
-    # 顶栏左上角品牌标记（tools/icons/make_aag_icon.py 生成，母版 log_design_brightbg.png，231×76 透明底黑字标）。
+    # 顶栏左上角品牌标记（tools/build/icons/make_fluxlog_icons.py 生成，母版 fLog_dark.png，136×76 透明底深褐字标）。
     - assets/brand_mark.png
-    - assets/brand_mark_dark.png  # 顶栏品牌标记 · 暗色主题白字标（tools/icons/make_aag_icon.py 生成，与上一行同几何，仅 RGB 换白）
+    - assets/brand_mark_dark.png  # 顶栏品牌标记 · 暗色主题奶白字标（与上一行同几何，仅 RGB 换亮色）
+    # 托盘图标 · 浅色主题（浅米底方块 + 深褐字标，64×64）。
+    - assets/tray_icon_light.png
+    # 托盘图标 · 深色主题（深褐底方块 + 奶白字标，64×64）。
+    - assets/tray_icon_dark.png
     # 字体许可证（OFL 要求重分发时随包附带）。
     - assets/fonts/licenses/
     # 学习资料讲义（B43）：源文件 docs/learning/actlog_guide.md 的**逐字节副本**，

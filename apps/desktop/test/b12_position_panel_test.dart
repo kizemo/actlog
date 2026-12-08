@@ -14,12 +14,12 @@
 // 判据回读 SQLite（原生 `customSelect`），不看像素、不做字形断言。
 // =============================================================================
 
-import 'package:actlog/src/data/goal_store.dart';
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/providers.dart';
-import 'package:actlog/src/theme/app_theme.dart';
-import 'package:actlog/src/theme/density_profile.dart';
-import 'package:actlog/src/widgets/goal_brand_panel.dart';
+import 'package:fluxlog/src/data/goal_store.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/theme/app_theme.dart';
+import 'package:fluxlog/src/theme/density_profile.dart';
+import 'package:fluxlog/src/widgets/goal_brand_panel.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart' hide Goal, GoalLink;
 import 'package:drift/drift.dart' show QueryRow;
@@ -49,7 +49,7 @@ String _inputText(WidgetTester tester, String code) {
 }
 
 /// 回读 `goal` 表里所有品牌行（原生列名，按 id 升序 ⇒ 顺序稳定）。
-Future<List<QueryRow>> _brandRows(ActLogDatabase db) => db
+Future<List<QueryRow>> _brandRows(FluxLogDatabase db) => db
     .customSelect(
       'SELECT title, kind, facet, rev, deleted_at FROM goal '
       "WHERE kind = 'brand' ORDER BY id",
@@ -59,7 +59,7 @@ Future<List<QueryRow>> _brandRows(ActLogDatabase db) => db
 /// 把面板单独挂起来（形状抄 `b10_position_panel_test.dart:49-78`）。
 Future<void> _pumpPanel(
   WidgetTester tester, {
-  required ActLogRepositories repos,
+  required FluxLogRepositories repos,
 }) async {
   tester.view.physicalSize = const Size(1200, 1600);
   tester.view.devicePixelRatio = 1;
@@ -115,12 +115,12 @@ Future<void> _submit(WidgetTester tester) async {
 }
 
 void main() {
-  late ActLogDatabase db;
-  late ActLogRepositories repos;
+  late FluxLogDatabase db;
+  late FluxLogRepositories repos;
 
   setUp(() {
-    db = openInMemoryActLogDatabase();
-    repos = ActLogRepositories(db, deviceId: 'b12-position-panel-test');
+    db = openInMemoryFluxLogDatabase();
+    repos = FluxLogRepositories(db, deviceId: 'b12-position-panel-test');
   });
 
   tearDown(() async {

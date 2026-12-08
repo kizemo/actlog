@@ -27,13 +27,13 @@
 # Usage:
 #   pwsh -NoProfile -File task47_scratch_window.ps1 -Mode exit-on-close
 #   pwsh -NoProfile -File task47_scratch_window.ps1 -Mode hold -HoldMs 60000 `
-#        -SetProcessAumid 'com.actlog.actlog.selftest' -HwndFile C:\tmp\w.txt
+#        -SetProcessAumid 'com.fluxlog.app.selftest' -HwndFile C:\tmp\w.txt
 
 [CmdletBinding()]
 param(
     [ValidateSet('exit-on-close', 'hold')]
     [string]$Mode = 'exit-on-close',
-    [string]$WindowTitle = 'actlog scratch window',
+    [string]$WindowTitle = 'FluxLog scratch window',
     [int]$HoldMs = 600000,
     # Empty means "do not touch the process AppUserModelID" -- that is the
     # negative control.

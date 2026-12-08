@@ -14,9 +14,9 @@
 //   T7：非校验类异常与实体缺失异常的既有行为不变。
 import 'dart:io';
 
-import 'package:actlog/src/data/project_store.dart';
-import 'package:actlog/src/l10n/app_localizations.dart';
-import 'package:actlog/src/pages/projects_page.dart';
+import 'package:fluxlog/src/data/project_store.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/pages/projects_page.dart';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart' hide Todo;
 import 'package:core_domain/core_domain.dart' show PlanSourceType;
@@ -32,13 +32,13 @@ final File _storeSource = File('lib/src/data/project_store.dart');
 final RegExp _literal = RegExp(r'''('([^'\\\n]|\\.)*')|("([^"\\\n]|\\.)*")''');
 
 void main() {
-  late ActLogDatabase db;
-  late ActLogRepositories repos;
+  late FluxLogDatabase db;
+  late FluxLogRepositories repos;
   late ProjectStore store;
 
   setUp(() {
-    db = openInMemoryActLogDatabase();
-    repos = ActLogRepositories(db, deviceId: 'task69-project-error-l10n');
+    db = openInMemoryFluxLogDatabase();
+    repos = FluxLogRepositories(db, deviceId: 'task69-project-error-l10n');
     store = ProjectStore(repos);
   });
 
