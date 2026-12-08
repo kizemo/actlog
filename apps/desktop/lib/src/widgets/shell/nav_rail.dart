@@ -294,10 +294,17 @@ class NavRail extends StatelessWidget {
   }
 }
 
-/// 品牌块（`div.brand`）：正方形图标 + 知行日志 / FluxLog。
+/// 品牌块（`div.brand`）：**纯文字** —— 知行日志 / FluxLog。
 ///
-/// 图标是**正方形**资产（128×128，与顶栏同一个方块），与下面的文字同左缘
-/// （`CrossAxisAlignment.start` 且图标无额外缩进）。
+/// **不再画方形图标**（B67，用户 2026-12-08 真机反馈「APP 主标题上面出现了重复的
+/// 两个 1:1 图标」）：品牌图标位由**顶栏**那块 16×16 方块独占，导航栏这一块只留
+/// 文字，免得同款方块上下叠着被读成「重复」。
+///
+/// 文字盒左缘仍是**逻辑 20**（导航容器 `padding.left` 14 + `_Brand` 自身
+/// `padding.left` 6），与顶栏方块同一条基准线。像素实测（真机 SCALE=1.75 /
+/// DPI=168）：顶栏方块墨迹左缘 **35** 物理 px、主标题墨迹左缘 **36** 物理 px，
+/// 只差 **1** 物理 px（≈0.57 逻辑 px，源于 CJK 字形左侧边距，低于感知阈值）
+/// ⇒ **不需要再右移**，`kBrandMarkLeftInset` 保持 20。
 ///
 /// 文案口径（用户 2026-12 真机反馈）：
 /// * 中文态 —— 主标题「知行日志」，副标题「FluxLog」（大小写按产品名）；
@@ -322,21 +329,6 @@ class _Brand extends StatelessWidget {
   /// 是否带品牌块的边框与内边距。
   final bool padded;
 
-  /// 品牌图标边长（正方形）。
-  ///
-  /// 20 而不是与顶栏相同的 16：品牌块是左栏的视觉锚点，且下方主标题 19px，
-  /// 图标略大于字高才不会读成「缩略图」。
-  static const double _iconSize = 20;
-
-  /// 图标与主标题之间的竖直间距。
-  static const double _iconGap = 8;
-
-  /// 浅色主题的方块资产（米底深褐标）。
-  static const String _tileLightAsset = 'assets/brand_tile.png';
-
-  /// 暗色主题的方块资产（深褐底奶白标）。
-  static const String _tileDarkAsset = 'assets/brand_tile_dark.png';
-
   @override
   Widget build(BuildContext context) {
     final ThemeTokens tokens = context.tokens;
@@ -345,9 +337,6 @@ class _Brand extends StatelessWidget {
         DensityProfile.comfortable.labelSize;
     // 中文品牌名与英文主标题都在这里定：不新增 l10n key，也不改 t.appName。
     final String title = t.language == AppLanguage.zh ? '知行日志' : t.appName;
-    final String asset = Theme.of(context).brightness == Brightness.dark
-        ? _tileDarkAsset
-        : _tileLightAsset;
     return Container(
       padding: padded
           ? const EdgeInsets.only(left: 6, right: 6, bottom: 14)
@@ -361,15 +350,9 @@ class _Brand extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          // 图标在上、文字在下，两者左缘对齐（顶栏方块与主标题同一条基准线）。
-          Image.asset(
-            asset,
-            width: _iconSize,
-            height: _iconSize,
-            filterQuality: FilterQuality.medium,
-            excludeFromSemantics: true,
-          ),
-          const SizedBox(height: _iconGap),
+          // B67：这里**只留文字**。方形品牌资产由顶栏那块 16×16 方块独占，
+          // 导航栏再画一块就成了用户 2026-12-08 反馈的「主标题上方两个重复的
+          // 1:1 图标」。
           Text(
             title,
             style: TextStyle(

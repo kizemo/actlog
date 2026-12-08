@@ -102,12 +102,14 @@ void main() {
 
     final Image image = tester.widget<Image>(mark);
     expect(image.image, isA<AssetImage>());
-    expect((image.image as AssetImage).assetName, 'assets/brand_tile.png');
-    // 正方形 16×16（像素盒，不随字号缩放）：用户要求顶栏放**正方形**图标。
-    expect(image.width, 16);
-    expect(image.height, 16);
+    // 浅色主题用**深褐底**那份（用户 2026-12-08 当轮要求：与任务栏 / exe 图标
+    // `app_icon.ico` 同款 ⇒ `brand_tile_dark.png`）。
+    expect((image.image as AssetImage).assetName, 'assets/brand_tile_dark.png');
+    // 正方形 32×32（像素盒，不随字号缩放）：用户要求「宽度和高度扩大一倍」。
+    expect(image.width, 32);
+    expect(image.height, 32);
     final Size painted = tester.getSize(mark);
-    expect(painted, const Size(16, 16));
+    expect(painted, const Size(32, 32));
 
     // 左缘 = 20（nav_rail 容器 padding 14 + 品牌块 padding 6）⇒ 与下方
     // 「知行日志」同一条竖直基准线。判别性：旧的 16 会让本断言红。
@@ -131,7 +133,7 @@ void main() {
 
   // 品牌位按主题亮暗选资产（Task 48）：浅色一支已被上一条用例锁死，
   // 这里补暗色一支 —— 分支被删掉或两个资产名写反，本用例必红。
-  testWidgets('暗色主题下品牌位换成奶白方块资产，几何与顶边距不变', (WidgetTester tester) async {
+  testWidgets('暗色主题下品牌位换成浅褐底方块资产，几何与顶边距不变', (WidgetTester tester) async {
     await _pumpTopBar(tester, brightness: Brightness.dark);
 
     final Finder mark = find.byKey(AppTopBar.brandMarkKey);
@@ -141,21 +143,52 @@ void main() {
     expect(image.image, isA<AssetImage>());
     expect(
       (image.image as AssetImage).assetName,
-      'assets/brand_tile_dark.png',
-      reason: '暗色主题必须用奶白方块；写反 / 丢分支都会落回米底方块',
+      'assets/brand_tile.png',
+      reason: '暗色主题必须用浅褐底（米底深褐标）那份；写反 / 丢分支都会落回深褐底方块',
     );
-    expect(image.width, 16);
-    expect(image.height, 16);
+    expect(image.width, 32);
+    expect(image.height, 32);
 
-    // 换资产只换 RGB：几何（高 16、顶边距 12、底边距 4）必须与浅色一致。
+    // 换资产只换 RGB：几何（高 32、顶边距 0、底边距 0）必须与浅色一致。
     final Rect bar = tester.getRect(find.byType(AppTopBar));
     final Rect rect = tester.getRect(mark);
-    expect(rect.height, 16);
+    expect(rect.height, 32);
     expect(rect.top - bar.top, closeTo(kBrandMarkTopGap, 0.01));
-    expect(bar.bottom - rect.bottom, inInclusiveRange(3, 5));
+    expect(bar.bottom - rect.bottom, closeTo(0, 0.01));
   });
 
-  testWidgets('品牌标记顶边距 11–13px、底边距 3–5px（不再垂直居中）', (WidgetTester tester) async {
+  // B68（用户 2026-12-08 当轮要求「浅色主题用深色背景图标、深色主题用浅色背景
+  // 图标」）的判别性用例：映射**整体反转**，两条都写死具体资产名。
+  // 把 `brightness == dark` 的三元写反、或者把两份资产名互换，本用例必红。
+  testWidgets('B68 配色反转：浅色主题 ⇒ 深褐底 brand_tile_dark.png，暗色主题 ⇒ 浅褐底 brand_tile.png', (
+    WidgetTester tester,
+  ) async {
+    // 浅色主题 → 深褐底那份（= 任务栏 exe 图标 `app_icon.ico` 的配色）。
+    await _pumpTopBar(tester);
+    final Image light = tester.widget<Image>(find.byKey(AppTopBar.brandMarkKey));
+    expect(
+      (light.image as AssetImage).assetName,
+      'assets/brand_tile_dark.png',
+      reason: '浅色主题必须用深褐底那份（与任务栏图标一致）',
+    );
+
+    // 暗色主题 → 浅褐底那份。
+    await _pumpTopBar(tester, brightness: Brightness.dark);
+    final Image dark = tester.widget<Image>(find.byKey(AppTopBar.brandMarkKey));
+    expect(
+      (dark.image as AssetImage).assetName,
+      'assets/brand_tile.png',
+      reason: '暗色主题必须用浅褐底那份',
+    );
+
+    // 两支必须是**两个不同**的资产（否则「反转」退化成「两个主题同图」）。
+    expect(
+      (light.image as AssetImage).assetName,
+      isNot((dark.image as AssetImage).assetName),
+    );
+  });
+
+  testWidgets('品牌方块 32×32 铺满顶栏高：顶边距 0、底边距 0（不再垂直居中）', (WidgetTester tester) async {
     await _pumpTopBar(tester);
 
     final Rect bar = tester.getRect(find.byType(AppTopBar));
@@ -164,19 +197,23 @@ void main() {
     final double topGap = mark.top - bar.top;
     final double bottomGap = bar.bottom - mark.bottom;
 
-    // 判别性断言：垂直居中时是 8 / 8，本用例必须能把它判红。
-    expect(topGap, inInclusiveRange(11, 13), reason: '顶边距实测 $topGap');
-    expect(bottomGap, inInclusiveRange(3, 5), reason: '底边距实测 $bottomGap');
+    // 判别性断言：32×32 的方块已经占满 32 高的顶栏 ⇒ 上下留白只能是 0；
+    // 留白 > 0 就会超出 32 触发 RenderFlex overflow，居中实现则是 0 / 0 之外的
+    // 其它组合（16×16 时代是 12 / 4）。
+    expect(topGap, closeTo(0, 0.01), reason: '顶边距实测 $topGap');
+    expect(bottomGap, closeTo(0, 0.01), reason: '底边距实测 $bottomGap');
     // 上下边距之和 = 顶栏高 − 标记高，说明标记没被压扁、也没超出顶栏。
-    expect(topGap + bottomGap, kTopBarHeight - 16);
+    expect(topGap + bottomGap, kTopBarHeight - 32);
 
     // 常量与实测互证：改了 `Padding` 忘改常量（或反过来）都会在这里红。
-    expect(kBrandMarkTopGap, inInclusiveRange(11, 13));
+    expect(kBrandMarkTopGap, 0);
     expect(topGap, closeTo(kBrandMarkTopGap, 0.01));
 
     // 顶栏高仍是 32（系统窗口控件尺寸，不许跟着字号走）。
     expect(bar.height, kTopBarHeight);
-    expect(mark.height, 16);
+    expect(mark.height, 32);
+    expect(mark.width, 32);
+    expect(mark.width, mark.height, reason: '必须仍是正方形');
   });
 
   testWidgets('200% 文本缩放下顶边距不变（间距是像素盒，不随字号走）', (WidgetTester tester) async {
@@ -186,8 +223,9 @@ void main() {
     final Rect mark = tester.getRect(find.byKey(AppTopBar.brandMarkKey));
 
     expect(bar.height, kTopBarHeight);
-    expect(mark.height, 16);
-    expect(mark.top - bar.top, inInclusiveRange(11, 13));
+    expect(mark.height, 32);
+    expect(mark.top - bar.top, closeTo(0, 0.01));
+    expect(bar.bottom - mark.bottom, closeTo(0, 0.01));
   });
 
   testWidgets('brand_tile.png 是合法正方形 PNG（128×128 RGBA，亮暗各一份）', (WidgetTester tester) async {

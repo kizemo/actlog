@@ -12,16 +12,19 @@ import 'package:flutter_test/flutter_test.dart';
 /// * 亮 / 暗各锁定一个 `AssetImage.assetName` —— 分支删掉或资产名写反必红；
 /// * 两份 PNG 都是 8 位 RGBA（颜色类型 6）、IHDR 宽高逐字相同且为正方形、
 ///   **alpha 逐像素一致**（真解 IDAT，不退化成「透明像素比例相同」的弱判据）；
-/// * 暗色主题下渲染不抛异常，品牌位仍是 16×16 正方形，且没有挤坏顶栏布局。
+/// * 暗色主题下渲染不抛异常，品牌位仍是 32×32 正方形，且没有挤坏顶栏布局。
 ///
 /// 为什么不解码成 `ui.Image`：widget 测试里走真实 asset 通道会挂住；
 /// 这里一律读字节做纯几何校验（`flutter test` 的工作目录就是 package 根）。
 
-/// 浅色主题品牌资产（米底深褐标的 128×128 方块）。
-const String _lightAssetName = 'assets/brand_tile.png';
+/// 品牌资产：**深褐底**那一份（深褐底 #4D2710 + 奶白标，128×128 正方形 RGBA）。
+///
+/// 名字按「**底色深浅**」描述 —— 文件名 `brand_tile_dark.png` 里的 dark 指的
+/// 是**底色深**，不是「暗色主题用」（B68 起浅色主题用的就是它）。
+const String _darkBgAssetName = 'assets/brand_tile_dark.png';
 
-/// 暗色主题品牌资产（深褐底奶白标，与浅色同几何，仅 RGB 换亮色）。
-const String _darkAssetName = 'assets/brand_tile_dark.png';
+/// 品牌资产：**浅褐底**那一份（米/浅褐底 #FBE2C4 + 深褐标，同几何、仅 RGB 换亮色）。
+const String _lightBgAssetName = 'assets/brand_tile.png';
 
 /// 挂一个只含顶栏的最小宿主（`window_manager` 完全不参与：顶栏只吃注入的回调）。
 Future<void> _pumpBar(WidgetTester tester, {required ThemeData theme}) async {
@@ -136,7 +139,7 @@ List<int> _alphaChannel(List<int> png) {
 }
 
 void main() {
-  testWidgets('浅色主题：品牌位用米底方块 assets/brand_tile.png', (WidgetTester tester) async {
+  testWidgets('浅色主题：品牌位用深褐底方块 assets/brand_tile_dark.png', (WidgetTester tester) async {
     await _pumpBar(tester, theme: AppTheme.light(DensityProfile.comfortable));
 
     final Finder mark = find.byKey(AppTopBar.brandMarkKey);
@@ -144,12 +147,18 @@ void main() {
 
     final Image image = tester.widget<Image>(mark);
     expect(image.image, isA<AssetImage>());
-    expect((image.image as AssetImage).assetName, _lightAssetName);
-    expect(image.width, 16);
-    expect(image.height, 16);
+    // 用户 2026-12-08 当轮要求：浅色主题用**深色背景**（与任务栏 exe 图标同款）
+    // 的图标 ⇒ 深褐底那份。
+    expect(
+      (image.image as AssetImage).assetName,
+      _darkBgAssetName,
+      reason: '浅色主题必须用深褐底那份（= 任务栏 app_icon.ico 的配色）',
+    );
+    expect(image.width, 32);
+    expect(image.height, 32);
   });
 
-  testWidgets('暗色主题：品牌位用深褐底奶白方块 assets/brand_tile_dark.png', (WidgetTester tester) async {
+  testWidgets('暗色主题：品牌位用浅褐底方块 assets/brand_tile.png', (WidgetTester tester) async {
     await _pumpBar(tester, theme: AppTheme.dark(DensityProfile.comfortable));
 
     final Finder mark = find.byKey(AppTopBar.brandMarkKey);
@@ -159,23 +168,23 @@ void main() {
     expect(image.image, isA<AssetImage>());
     expect(
       (image.image as AssetImage).assetName,
-      _darkAssetName,
-      reason: '暗色主题必须换成深褐底方块；分支丢失或资产名写反都会落回米底方块',
+      _lightBgAssetName,
+      reason: '暗色主题必须换成浅褐底那份；分支丢失或资产名写反都会落回深褐底方块',
     );
-    expect(image.width, 16);
-    expect(image.height, 16);
+    expect(image.width, 32);
+    expect(image.height, 32);
   });
 
-  testWidgets('暗色主题渲染不抛异常：方块 16×16、左缘 20、顶栏布局不挤', (
+  testWidgets('暗色主题渲染不抛异常：方块 32×32、左缘 20、顶栏布局不挤', (
     WidgetTester tester,
   ) async {
     await _pumpBar(tester, theme: AppTheme.dark(DensityProfile.comfortable));
 
     // widget 测试默认跑假异步，`Image.asset` 的图不会被解码 ⇒ 品牌位尺寸会失真。
-    // 这里显式把资产解出来，才能量到**真实**的盒子（16×16 正方形）。
+    // 这里显式把资产解出来，才能量到**真实**的盒子（32×32 正方形）。
     await tester.runAsync(() async {
       await precacheImage(
-        const AssetImage(_darkAssetName),
+        const AssetImage(_lightBgAssetName),
         tester.element(find.byType(AppTopBar)),
       );
     });
@@ -189,9 +198,9 @@ void main() {
     final Rect drag = tester.getRect(find.byKey(AppTopBar.dragAreaKey));
     final Rect close = tester.getRect(find.byKey(AppTopBar.closeButtonKey));
 
-    // 正方形：宽高相等且都是 16（不再是 136:76 的横向字标 ≈28.63 宽）。
-    expect(mark.width, 16, reason: '实测宽 ${mark.width}（正方形必须等于高）');
-    expect(mark.height, 16);
+    // 正方形：宽高相等且都是 32（16×16 翻倍；也不再是 136:76 的横向字标 ≈28.63 宽）。
+    expect(mark.width, 32, reason: '实测宽 ${mark.width}（正方形必须等于高）');
+    expect(mark.height, 32);
     expect(mark.width, mark.height);
 
     // 左缘 20 = nav_rail 容器 padding 14 + 品牌块 padding 6
@@ -207,7 +216,7 @@ void main() {
   });
 
   test('两份品牌资产都是 RGBA 且 IHDR 宽高逐字相同', () {
-    for (final String name in <String>[_lightAssetName, _darkAssetName]) {
+    for (final String name in <String>[_lightBgAssetName, _darkBgAssetName]) {
       final List<int> png = _readAsset(name);
       expect(png.length, greaterThan(24), reason: '$name 太短');
       expect(
@@ -230,20 +239,20 @@ void main() {
   });
 
   test('两份品牌资产的 alpha 通道逐像素一致（真解 PNG，不退化为比例判据）', () {
-    final List<int> light = _alphaChannel(_readAsset(_lightAssetName));
-    final List<int> dark = _alphaChannel(_readAsset(_darkAssetName));
+    final List<int> lightBg = _alphaChannel(_readAsset(_lightBgAssetName));
+    final List<int> darkBg = _alphaChannel(_readAsset(_darkBgAssetName));
 
-    expect(light.length, 128 * 128);
-    expect(dark.length, light.length);
+    expect(lightBg.length, 128 * 128);
+    expect(darkBg.length, lightBg.length);
 
     // 判据不能被「两张都全透明」骗过：方块必须有实际墨迹（圆角外才是透明的）。
-    final int inked = light.where((int a) => a > 0).length;
-    expect(inked, greaterThan(1000), reason: '浅色方块非透明像素仅 $inked 个');
+    final int inked = lightBg.where((int a) => a > 0).length;
+    expect(inked, greaterThan(1000), reason: '浅褐底方块非透明像素仅 $inked 个');
 
     int differing = 0;
     int firstDiffering = -1;
-    for (int i = 0; i < light.length; i++) {
-      if (light[i] != dark[i]) {
+    for (int i = 0; i < lightBg.length; i++) {
+      if (lightBg[i] != darkBg[i]) {
         differing++;
         if (firstDiffering < 0) {
           firstDiffering = i;
@@ -280,7 +289,7 @@ void main() {
     // 颜色由 PNG 自带 ⇒ 文件里不得出现 `Color(0x...)` 字面量。
     expect(RegExp(r'Color\(0x').hasMatch(source), isFalse);
     // 两份资产名都必须是源码里出现的字面量（各一支分支）。
-    expect(source.contains(_lightAssetName), isTrue);
-    expect(source.contains(_darkAssetName), isTrue);
+    expect(source.contains(_lightBgAssetName), isTrue);
+    expect(source.contains(_darkBgAssetName), isTrue);
   });
 }

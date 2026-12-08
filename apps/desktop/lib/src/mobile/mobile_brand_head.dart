@@ -7,7 +7,8 @@
 // 口径与桌面端逐字一致（见 `nav_rail.dart` 的 `_Brand`）：
 //   * 中文态 —— 主标题「知行日志」，副标题 `FluxLog`；
 //   * 英文态 —— 主标题 `t.appName`（`fluxlog`），不显示副标题。
-// 图标用顶栏 / 左导航同一份 128×128 方块资产（亮暗各一份，按主题选）。
+// 图标用顶栏 / 左导航同一份 128×128 方块资产（深褐底 / 浅褐底各一份，按主题选：
+// 浅色主题用深褐底那份，深色主题用浅褐底那份）。
 // =============================================================================
 
 import 'package:flutter/material.dart';
@@ -22,32 +23,43 @@ import '../theme/app_fonts.dart';
 /// * 中文态 —— 主标题「知行日志」，副标题「FluxLog」；
 /// * 英文态 —— 主标题 `t.appName`（`fluxlog`），不显示副标题。
 ///
-/// 图标是桌面顶栏 / 左导航同一份 128×128 方块资产（亮暗各一份，按主题选）。
+/// 图标是桌面顶栏 / 左导航同一份 128×128 方块资产（深褐底 / 浅褐底各一份，
+/// 按主题选：浅色主题用深褐底那份，深色主题用浅褐底那份）。
 /// 外面套 `FittedBox(scaleDown)`：200% 字号下两行文字会自然超过 56 的工具栏高度，
 /// 这里整块等比缩小而不是 `RenderFlex overflowed`；正常字号下不缩放（逐像素不变）。
 class MobileBrandHead extends StatelessWidget {
   const MobileBrandHead({super.key});
 
   /// 图标边长（正方形）。
+  ///
+  /// **保持 28 不变**：手机端品牌头是 56 高的工具栏布局（`AppBar` 标题位），
+  /// 用户 2026-12-08「宽度和高度扩大一倍」指的是**桌面端窗口左上角那块
+  /// 16×16**；这里跟着翻倍会顶满工具栏、挤掉副标题。
   static const double _iconSize = 28;
 
   /// 图标与文字列之间的水平间距。
   static const double _iconGap = 10;
 
-  /// 浅色主题的方块资产（米底深褐标）。
-  static const String _tileLightAsset = 'assets/brand_tile.png';
+  /// 方块资产：**深褐底**那一份（深褐底 #4D2710 + 奶白标）。
+  ///
+  /// 文件名沿用产出脚本的原始命名（`brand_tile_dark.png` = **深褐底**那一份），
+  /// **不改资产文件名与字节**；常量名按「底色深浅」描述。
+  static const String _tileDarkBgAsset = 'assets/brand_tile_dark.png';
 
-  /// 暗色主题的方块资产（深褐底奶白标）。
-  static const String _tileDarkAsset = 'assets/brand_tile_dark.png';
+  /// 方块资产：**浅褐底**那一份（米/浅褐底 #FBE2C4 + 深褐标）。
+  static const String _tileLightBgAsset = 'assets/brand_tile.png';
 
   @override
   Widget build(BuildContext context) {
     final AppLocalizations t = L10nScope.of(context);
     final ThemeData theme = Theme.of(context);
     final bool zh = t.language == AppLanguage.zh;
+    // 主题 → 资产（B68，用户 2026-12-08 当轮要求，与桌面端顶栏同一口径）：
+    // **浅色主题 ⇒ 深褐底那份**（与任务栏 / exe 图标同款），
+    // **暗色主题 ⇒ 浅褐底那份**。
     final String asset = theme.brightness == Brightness.dark
-        ? _tileDarkAsset
-        : _tileLightAsset;
+        ? _tileLightBgAsset
+        : _tileDarkBgAsset;
     return FittedBox(
       fit: BoxFit.scaleDown,
       alignment: Alignment.centerLeft,

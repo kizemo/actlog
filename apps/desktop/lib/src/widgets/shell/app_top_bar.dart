@@ -16,12 +16,22 @@ const double kTopBarHeight = 32;
 /// 顶栏窗口按钮的命中区宽（44×32，Windows 原生三钮的常规大小）。
 const double kTopBarButtonWidth = 44;
 
-/// 品牌标记在顶栏内的顶边距（底边距 = 32 − 16 − 12 = 4）。
+/// 品牌标记在顶栏内的顶边距（**必须为 0**）。
 ///
-/// 品牌标记**不再垂直居中**：居中时上下各 8，用户要求把标记整体再抬高一点。
+/// 品牌标记是 **32×32** 的方块（用户 2026-12-08 要求「宽度和高度扩大一倍」），
+/// 而顶栏只有 [kTopBarHeight] = 32 高 ⇒ 方块**正好铺满整条顶栏**，贴在窗口上边缘。
+///
+/// 算式：**top 0 + 32 + bottom 0 = 32**（= 顶栏高）。`Row` 的十字轴是垂直居中，
+/// 所以外层 `Padding` 盒高必须**正好等于 32**，方块才会落在 0..32；盒高一旦
+/// 超过 32（多留一点上下空白），垂直居中就把它挤出 32 ⇒ RenderFlex overflow；
+/// 盒高不足 32，居中原点又会整体下沉，方块不再贴边。
+///
+/// 历史（16×16 时）：top 12 + 16 + bottom 4 = 32 —— 上下留白是为了把小方块
+/// 抬到 12..28；方块翻倍到 32 后，上下留白必须**一起归零**。
+///
 /// 抬高靠 `Padding` 实现，**不动 [kTopBarHeight]** —— 32 是系统窗口控件的尺寸，
 /// 改它会破坏三钮的命中区与 Win11 snap 的手感。
-const double kBrandMarkTopGap = 12;
+const double kBrandMarkTopGap = 0;
 
 /// 顶栏品牌图标在左上角的左边距。
 ///
@@ -29,16 +39,26 @@ const double kBrandMarkTopGap = 12;
 /// `padding.left` 6 = **20**（`nav_rail.dart`）⇒ 顶栏方块与「知行日志」同一条
 /// 竖直基准线，用户要求的「图标与下方文本左对齐」由此成立。
 /// 改这个值时必须同步 `nav_rail.dart`，两处是最小可对齐的一对常量。
+///
+/// 像素证据（B67，真机 SCALE=1.75 / DPI=168）：顶栏方块墨迹左缘 **35** 物理 px、
+/// 左导航主标题墨迹左缘 **36** 物理 px，只差 **1** 物理 px（≈0.57 逻辑 px，
+/// 源于 CJK 字形左侧边距，低于感知阈值）⇒ **20 就是正确值，不必再右移**。
+/// 另：B67 起左导航品牌块已**不再画方形图标**（用户 2026-12-08 真机反馈
+/// 「主标题上方出现两个重复的 1:1 图标」），图标位由本块顶栏方块独占。
 const double kBrandMarkLeftInset = 20;
 
-/// 浅色主题的品牌方块资产：米底深褐标（128×128 正方形 RGBA）。
-const String _kBrandTileLightAsset = 'assets/brand_tile.png';
-
-/// 暗色主题的品牌方块资产：深褐底奶白标（128×128 正方形 RGBA）。
+/// 品牌方块资产：**深褐底**那一份（深褐底 #4D2710 + 奶白标，128×128 正方形 RGBA）。
 ///
-/// 与 [_kBrandTileLightAsset]**同几何、alpha 逐像素一致**，只有 RGB 换亮色 ——
+/// 与 [_kBrandTileLightBgAsset] **同几何、alpha 逐像素一致**，只有 RGB 换亮色 ——
 /// 所以两份是同一方块的亮/暗两版，不是两个不同的标。
-const String _kBrandTileDarkAsset = 'assets/brand_tile_dark.png';
+///
+/// 文件名沿用产出脚本 `tools/icons/make_fluxlog_icons.py` 的原始命名
+/// （`brand_tile_dark.png` = **深褐底**那一份），**不改资产文件名与字节**；
+/// 常量名按「底色深浅」描述，避免「文件名里的 dark」被误读成「暗色主题用」。
+const String _kBrandTileDarkBgAsset = 'assets/brand_tile_dark.png';
+
+/// 品牌方块资产：**浅褐底**那一份（米/浅褐底 #FBE2C4 + 深褐标，128×128 正方形 RGBA）。
+const String _kBrandTileLightBgAsset = 'assets/brand_tile.png';
 
 /// 是否已给最大化钮接线 Win11 snap layouts。
 ///
@@ -128,7 +148,7 @@ class AppTopBar extends StatelessWidget {
   /// 顶栏空白拖拽区。
   static const Key dragAreaKey = ValueKey<String>('app-top-bar-drag');
 
-  /// 品牌标记位（顶栏左上角「FLog」字标 PNG，随主题亮暗切换深褐 / 奶白两份资产）。
+  /// 品牌标记位（顶栏左上角方形品牌资产，随主题亮暗在**深褐底 / 浅褐底**两份之间切换）。
   static const Key brandMarkKey = ValueKey<String>('app-top-bar-brand-mark');
 
   @override
@@ -147,11 +167,12 @@ class AppTopBar extends StatelessWidget {
         child: Row(
           children: <Widget>[
             const SizedBox(width: kBrandMarkLeftInset),
-            // 品牌标记抬高到顶边距 12。Row 的十字轴是垂直居中，所以 Padding 盒
-            // **必须凑满 32**（12 + 16 + 4）标记才会落在 12..28；只写上边距会让
-            // 盒高变 28、居中原点回到 2，等于白抬。
+            // 品牌方块 32×32，**铺满整条顶栏高度**（贴在窗口上边缘）。
+            // Row 的十字轴是垂直居中，所以这个 Padding 盒高必须**正好 32**
+            // （top 0 + 32 + bottom 0 = 32 = kTopBarHeight）；方块已经占满整高，
+            // 再留任何上下空白都会超过 32 ⇒ RenderFlex overflow。
             const Padding(
-              padding: EdgeInsets.only(top: kBrandMarkTopGap, bottom: 4),
+              padding: EdgeInsets.only(top: kBrandMarkTopGap, bottom: 0),
               child: _BrandMark(),
             ),
             // 左标识与拖拽区之间的呼吸位（原来这里还跟着一段英文品牌字，
@@ -278,34 +299,45 @@ class _TopBarButtonState extends State<TopBarButton> {
   }
 }
 
-/// 品牌标识：顶栏左上角的**正方形**方块图标（16×16，按主题亮暗选两份资产之一）。
+/// 品牌标识：顶栏左上角的**正方形**方块图标（32×32，按主题亮暗选两份资产之一）。
 ///
 /// 母版是用户提供的 `fLog_浅.png` / `fLog_深色.png`（改名后为 `fLog_light.png` /
 /// `fLog_dark.png`），由 `tools/icons/make_fluxlog_icons.py` 产出两份
-/// **真实资产**：
-/// * [_kBrandTileLightAsset] —— 米底深褐标，浅色主题用；
-/// * [_kBrandTileDarkAsset] —— 深褐底奶白标，暗色主题用；与前者同几何
-///   （128×128 RGBA、alpha 逐像素一致），仅 RGB 换亮色。
+/// **真实资产**（资产本身**不改文件名、不改字节**）：
+/// * [_kBrandTileDarkBgAsset] —— **深褐底** #4D2710 + 奶白标；
+/// * [_kBrandTileLightBgAsset] —— **浅褐底** #FBE2C4 + 深褐标；
+///   两者同几何（128×128 RGBA、alpha 逐像素一致），仅 RGB 换亮色。
+///
+/// **主题 → 资产的映射（B68，用户 2026-12-08 当轮要求）**：
+/// * **浅色主题 ⇒ 深褐底那份**（与任务栏 / exe 图标 `app_icon.ico` 同款 ——
+///   那份 ICO 就是 `write_ico(..., tile_dark)`，同为深褐底奶白标）；
+/// * **暗色主题 ⇒ 浅褐底那份**。
 ///
 /// 上一代是 136×76 的横向字标，用户要求改成**正方形**图标并与下方应用名左对齐
 /// （见 [kBrandMarkLeftInset]）。颜色由 PNG 自带，**不硬编码色值**；也**不**给同一张
 /// 图加 `color` 再配混合模式染色（那会让抗锯齿边缘二次相乘发虚）。
 ///
-/// 16×16 正方形；顶边距见 [kBrandMarkTopGap]（12 + 16 + 4 = 32）。
+/// 32×32 正方形（16×16 翻倍，用户 2026-12-08）；顶边距见 [kBrandMarkTopGap]
+/// （0 + 32 + 0 = 32 = 顶栏高 ⇒ 方块铺满整条顶栏）。
 class _BrandMark extends StatelessWidget {
   const _BrandMark();
 
+  /// 方块边长（正方形）：用户 2026-12-08 要求「宽度和高度扩大一倍」⇒ 16 → 32。
+  static const double _size = 32;
+
   @override
   Widget build(BuildContext context) {
-    // 亮暗主题换的是**资产本身**（米底深褐标 / 深褐底奶白标），不是给同一张图染色。
+    // 亮暗主题换的是**资产本身**（整块底色不同），不是给同一张图染色。
+    // 用户 2026-12-08：「浅色主题使用深色背景（和任务栏图标一致）的图标，
+    // 深色主题则使用浅色背景图标」。
     final String asset = Theme.of(context).brightness == Brightness.dark
-        ? _kBrandTileDarkAsset
-        : _kBrandTileLightAsset;
+        ? _kBrandTileLightBgAsset
+        : _kBrandTileDarkBgAsset;
     return Image.asset(
       asset,
       key: AppTopBar.brandMarkKey,
-      width: 16,
-      height: 16,
+      width: _size,
+      height: _size,
       filterQuality: FilterQuality.medium,
       // 纯装饰：应用名在左导航品牌块里，顶栏不必再念一遍。
       excludeFromSemantics: true,
