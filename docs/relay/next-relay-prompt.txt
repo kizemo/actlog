@@ -5,12 +5,12 @@ status=blocked / current_stage=6 / max_stages=6 / all_done=true / cap_reached=tr
 不要重启接力链（台账闸门会拒绝）。剩余工作是「用户授权后的一次性收尾」，不是新链环。
 
 接力入口（按顺序完整阅读，全路径）：
-1. F:\soft\00selfmade\practilog\AGENTS.md
-2. F:\soft\00selfmade\practilog\docs\handoff-b39-20261201.md
+1. F:\soft\00selfmade\fluxlog\AGENTS.md
+2. F:\soft\00selfmade\fluxlog\docs\handoff-b39-20261201.md
    （背景/目标/进度/已裁决事项/下阶段计划/已验证·推断·未验证/证据全路径，自带完整全文）
 
 硬边界：git commit/push/tag、站内替换、GitHub Release 均须用户当轮明确授权（AGENTS.md R8）。
 未获授权不得执行任何 git 写操作；活库已裁决「保持现状」，任何会话不得恢复/删除/清理活库任何一行。
 
 旧 stage-6 任务书已归档（未删）：
-F:\soft\00selfmade\practilog\docs\relay\next-relay-prompt-b39-stage6-archived.txt
+F:\soft\00selfmade\fluxlog\docs\relay\next-relay-prompt-b39-stage6-archived.txt

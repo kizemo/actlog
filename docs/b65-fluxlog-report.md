@@ -251,3 +251,15 @@ apps\desktop\build\windows  →  apps\desktop\build\windows_b65_stale_20261208
 **第 1 轮 FAIL 与处置（如实记）**：`RUN_AT=2026-12-08 11:41:26` 一轮唯一红点是 `OUT_OF_SET=3` —— `.gitignore`、`pubspec.lock`、`docs/handoff-b65-20261208.md` 三条本批路径未登记进门禁写集白名单，其余全部绿（desktop 1610=期望、ATTEMPTS=1、RETRY=NONE、四包 analyze 逐字、`VIOLATIONS=0`、`PS1_ASCII_VIOLATIONS=0`、`SITE_VERSION_CHECK=PASS`）。处置按 B16 先例＝**只补登记白名单、不动任何计数/阈值/判据**：补丁脚本 `reports\b65-app\patch_gate_whitelist_round2.py`（`$patterns` 追加 3 条，`OLD_BYTES=68852 / NEW_BYTES=69319`，`PS_PARSE_OK`，`NON_ASCII_BYTES=0`），随后**原样重跑**门禁即转绿。
 
 > 附带说明：`DESKTOP_DELTA=209` 是装置内建历史常量（`$baseline=1401`），**不是本轮增量**；本轮真实新增用例数 ＝ 1610 − 1589（B63 收口数）＝ **21**。
+
+## 12. 目录改名与项目根切换（收尾）
+
+| 项 | 内容 |
+|---|---|
+| 改名 | `F:\soft\00selfmade\practilog` → `F:\soft\00selfmade\fluxlog`，**字面量单条 `Move-Item`（改名，不删）**，全批最后一个工具动作 |
+| `AGENTS.md` §2 R7 | 项目根判据已切到 `F:\soft\00selfmade\fluxlog`；旧根字面量标注作废；越界判别口诀追加 `fluxlog*` 同级目录检查 |
+| `AGENTS.md` §7 | 新增「B65 收尾 · 项目根切换」bullet（只追加，不回写历史 bullet） |
+| relay 活体装置 | `docs\relay.json` 的 `workspace_dir` → 新根；`docs\relay\next-relay-prompt.txt`、`docs\relay\ACTIVATION-PROMPT.txt` 内旧根 → 新根（共 17 处替换；补丁脚本 `reports\b65-app\fix_roots_b65.py`，`ROOT_FIX_DONE`） |
+| 历史记录 | `docs\` 下历史阶段报告、`.superpowers` 旧探针脚本里的旧根字面量**保留不改**（属当时事实记录，不是活体指针） |
+| 回执 | 新根内 `reports\b65-app\rename_receipt.txt`（改名后回读：新根存在、旧根消失、关键文件可读） |
+| 新会话 | 工作区必须指向 `F:\soft\00selfmade\fluxlog`（旧路径已不存在） |

@@ -1,16 +1,16 @@
 RELAY ACTIVATION PACKET (relay activation packet)
 =====================================
-repo        : F:\soft\00selfmade\practilog
+repo        : F:\soft\00selfmade\fluxlog
 runtime     : mcode
 target      : B14+ 蓝图页观感与主题持续优化
 plan doc    : docs\plan-relay.md
 max stages  : 4
-workspace   : F:\soft\00selfmade\practilog
-ledger      : F:\soft\00selfmade\practilog\docs\relay.json
-launcher    : F:\soft\00selfmade\practilog\docs\relay\start-relay.ps1
-lock script : F:\soft\00selfmade\practilog\docs\relay\relay-lock.ps1
-spawn driver: F:\soft\00selfmade\practilog\docs\relay\relay-spawn.ps1
-prompt file : F:\soft\00selfmade\practilog\docs\relay\next-relay-prompt.txt
+workspace   : F:\soft\00selfmade\fluxlog
+ledger      : F:\soft\00selfmade\fluxlog\docs\relay.json
+launcher    : F:\soft\00selfmade\fluxlog\docs\relay\start-relay.ps1
+lock script : F:\soft\00selfmade\fluxlog\docs\relay\relay-lock.ps1
+spawn driver: F:\soft\00selfmade\fluxlog\docs\relay\relay-spawn.ps1
+prompt file : F:\soft\00selfmade\fluxlog\docs\relay\next-relay-prompt.txt
 
 The user only has to say this in a session whose workspace IS this repo:
 
@@ -20,7 +20,7 @@ The session then executes the steps below.
 
 --- STEP 1: run the launcher (workspace check + concurrency gate + lock + prompt) ---
 
-pwsh -NoProfile -ExecutionPolicy Bypass -File "F:\soft\00selfmade\practilog\docs\relay\start-relay.ps1" -Target "B14+ 蓝图页观感与主题持续优化" -PlanDoc "docs\plan-relay.md" -MaxStages 4
+pwsh -NoProfile -ExecutionPolicy Bypass -File "F:\soft\00selfmade\fluxlog\docs\relay\start-relay.ps1" -Target "B14+ 蓝图页观感与主题持续优化" -PlanDoc "docs\plan-relay.md" -MaxStages 4
 
 Exit code reading:
   0 = the chain may start, continue with STEP 2
@@ -34,12 +34,12 @@ Start the next link with the built-in `session_create` tool: pass only `agent_na
 
 --- STEP 2: start the first link session (runtime = mcode) ---
 
-Read F:\soft\00selfmade\practilog\docs\relay\next-relay-prompt.txt in full, then:
+Read F:\soft\00selfmade\fluxlog\docs\relay\next-relay-prompt.txt in full, then:
 
 mcp_invoke(tool_name="session_create", arguments={
   agent_name   : "me",
   title        : "relay-01of<MM>-<short stage name>",
-  workspace_dir: "F:\soft\00selfmade\practilog",
+  workspace_dir: "F:\soft\00selfmade\fluxlog",
   model        : "<model policy in section 5 of docs\RELAY-ADAPTATION.md>",
   content      : "<full text of next-relay-prompt.txt>"
 })
@@ -50,7 +50,7 @@ in a private workspace, which means the link never sees the repo.
 
 --- STEP 3: hand the lock over to the new session ---
 
-pwsh -NoProfile -ExecutionPolicy Bypass -File "F:\soft\00selfmade\practilog\docs\relay\relay-lock.ps1" -Action adopt -SessionId <new session id>
+pwsh -NoProfile -ExecutionPolicy Bypass -File "F:\soft\00selfmade\fluxlog\docs\relay\relay-lock.ps1" -Action adopt -SessionId <new session id>
 
 --- STEP 4: read the session back and verify ---
 
@@ -58,5 +58,5 @@ mavis session get {"session_id":"<new id>"} -- check `workspace_dir` / `effectiv
 
 
 If STEP 1 or STEP 2 fails: run
-pwsh -NoProfile -ExecutionPolicy Bypass -File "F:\soft\00selfmade\practilog\docs\relay\relay-lock.ps1" -Action release
+pwsh -NoProfile -ExecutionPolicy Bypass -File "F:\soft\00selfmade\fluxlog\docs\relay\relay-lock.ps1" -Action release
 then report honestly. DO NOT retry starting a link.
