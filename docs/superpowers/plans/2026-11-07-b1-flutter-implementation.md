@@ -9986,3 +9986,13 @@ C1 新增用例覆盖 T3 / T6–T12：导航第 10 项、机器码 4-4-4-4 展�
 **两处如实登记（均非本批引入）**：`packages\core_db\lib\src\migrations.dart` 含 2 个 NUL 字节 —— HEAD 版本同样含 2 个（`_slotKey` 的 NUL 分隔符，注释写明「NUL 不会出现在 id 里」）⇒ 历史遗留设计；`tools\gates\g5g8\_probe_import.dart` 含 1 处 `print(` —— 属 `tools\gates` 探针输出，非 `apps\`/`packages\` 应用源。
 
 **本节明确未做**：tag / GitHub Release / 站内替换 / 出包 / 装机 / 抬版本 / 真机联调 / 下一批功能方向 / A1 偏差裁决 / G8 快照能力落地 / 二维码配对 / WebDAV 公共中继。
+
+### 71.8 推送回读（2026-12-09 · 控制器写入）：**origin/main 已与本地一致**
+
+本节记录 §71.7 两笔提交的推送结果（用户当轮授权 = commit + push 到 origin/main；tag / GitHub Release / 站内替换 / 出包 / 装机 / 抬版本未点名 ⇒ 未做，R3）。
+
+- **推送动作**：`git -C F:\soft\00selfmade\fluxlog push origin main` ⇒ 输出 `To https://github.com/kizemo/fluxlog.git` / `3fa1a64..f06bc51  main -> main` / 退出码 **0**（一次成功，未改用户全局 git config）。
+- **推送后盘上回读**：`git rev-parse HEAD` = `f06bc5102c112d37601e9f993c51f3b78cacd8aa`；`git rev-parse origin/main` = **同一 sha**；`git rev-list --count origin/main..HEAD` = **0**；`git rev-list --count HEAD..origin/main` = **0**；`git status --porcelain -uall` = **0 行**；`git stash list` = **0 条**；`git rev-parse --abbrev-ref HEAD` = `main`；`git tag --list` = **5 个**（`v1.0.0 / v1.0.1 / v1.2.4 / v1.2.5 / v1.2.15`，**无 `v1.2.18`**）；remote = `https://github.com/kizemo/fluxlog.git`。
+- **两笔提交**：产品批 `9e5b0a8`（父 `3fa1a64`，67 文件 / +19,215 −5,628）+ 台账批 `f06bc51`（9 文件 / +1,543 −4）；`git log --oneline -3` = `f06bc51` → `9e5b0a8` → `3fa1a64`。
+- **无副作用**：版本仍 `1.2.18+15`；`release\` 顶层 exe 仍 = 1（`fluxlog-Setup-1.2.18.exe`，23,236,670 B / sha16 `6EF3780A7D8AEE05`）；站内 aiec.fun 仍 1.2.18（未替换）。
+- **本节自身的 sha**：本节与同批台账改动构成**第三笔（台账回读批）**提交，其 sha 由 git 在提交时生成、**推送前不可知 ⇒ 不预写**（不编造值）；该提交推送后的最终回读（`origin/main` = HEAD、AHEAD/BEHIND = 0/0、工作树干净）由控制器当场复核并在本轮收口汇报中给出。
