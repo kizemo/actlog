@@ -9754,3 +9754,235 @@ Task 59 落地了「新建项目可选领域」+「领域分布」读侧面板�
 - ㉝ **【B68 收口补记 · 2026-12-08 22:43 · 控制器】**：① **收口后最终树复跑门禁 PASS**（`RUN_AT=2026-12-08 22:42:48`，真源 `reports\task51-gate\summary.txt`，日志 `reports\b68-gate-run4.log`）：`GATE_VERDICT=PASS` / `GATE_FAILURES=0`，desktop **1613** = `DESKTOP_EXPECTED` 1613、`DESKTOP_TEST_ATTEMPTS=1`（无重试、无 flake），core_data **363** / core_db **178** / core_domain **94**，四 analyze 全 **VERBATIM**（DESKTOP/CORE_DATA/CORE_DB/CORE_DOMAIN_ANALYZE），`VIOLATIONS=0` / `OUT_OF_SET=0` / `STATUS_LINES=0`（工作树干净）/ `PS1_ASCII_VIOLATIONS=0`，`SITE_VERSION_CHECK=PASS` / `SITE_PKG_COUNT=1`，`HEAD=00e88d2` / `AHEAD=0`，`FP_AGENTS_MD=AGENTS.md|394047|82825298EB846554`。**「卡住」不是 bug**：desktop 全量测试期间多个 `flutter_tester` 进程并行，22:34:53 → 22:42:48 约 8 分钟属正常耗时，日志在跑批结束前不刷新。② **台账全部落盘并回读复核**：计划文件 §69、`docs\B1_验收记录.md`、`.superpowers\sdd\...\progress.md` 与 `handoff.md` 均按**字节追加**（保 LF；plan +8,721 B / B1 +4,716 B / progress +6,882 B / handoff +5,357 B，行尾未被 PowerShell 改写）；`AGENTS.md` 第 62 行 R3「分发禁令·真源更新」整行替换为 B68 行，§7 快照标题 + 「最新分发 / 门禁 / 站内 / 产品代码」四行同步刷新（`AGENTS.md` 394,047 B / 678 行 / 纯 LF / 无 BOM）。③ **git 已提交并推送**（用户 2026-12-08 当轮授权「先纠正这个错误再进行提交发布」）：产品批 `810b864`（`feat(brand): B68 double brand tile to 32px and reverse theme colors`，15 文件 / +592 −168）+ 台账批 `00e88d2`（`docs: close out B68 - ledgers repointed, gate PASS 1613/363/178/94`，5 文件 / +273 −11）；推送 `70cd999..00e88d2 main -> main`，`PUSH_EXIT=0`，盘上回读 `origin/main` = `00e88d26675c96441b08a8be941fc50cdb5065e1` = HEAD、AHEAD/BEHIND=0 0、工作树干净。④ **git tag 与 GitHub Release 仍未做**（R3：用户只点名「提交发布」⇒ 授权 commit + push + 站点发布；tag / Release 未点名 ⇒ 视为未授权）。⑤ **唯一未决项（待用户裁决）**：移动端品牌图标**只反了配色、尺寸未翻倍**（`mobile_brand_head.dart:38` `_iconSize = 28` 保持，理由 = 手机端品牌头是 56 高工具栏标题位，翻倍会顶满工具栏并挤掉副标题；该口径已写进源码注释）⇒ 桌面端 16 → 32 逻辑 px 已按用户当轮口径完成并像素复验，移动端是否也 28 → 56 由用户定。
 
 - ㉞ **【B68 用户裁决 · 2026-12-08 22:56 · 控制器】移动端品牌图标尺寸 = 保持 28 不变**：用户在收口问卷中当轮答复「**保持 28 不变**」⇒ 移动端品牌图标**不翻倍**，`mobile_brand_head.dart:38` `_iconSize = 28` 维持原样（该数值已写在源码注释里，本批实现无需回改）。**裁决依据**：移动端品牌头是 56 高的 `AppBar` 标题位（`FittedBox(scaleDown)` 包裹，主标题 18px + 副标题两行文字），28→56 会顶满工具栏并把文字挤掉；桌面端顶栏 16→32 的翻倍已完成且像素复验通过（顶栏仅 1 条色块带 `y=0..55 left=35 right=90 width=56` = 32 逻辑 px）。**裁决后代码与产物零改动** —— 1.2.18 二进制里移动端本来就是 28 且配色已反转（浅色主题用深褐底 `brand_tile_dark.png` / 深色主题用浅褐底 `brand_tile.png`）⇒ **无需重出 APK / 重装机 / 抬版本 / 重发站**，已发布的 `fluxlog-Setup-1.2.18.exe`（23,236,670 B / sha16 `6EF3780A7D8AEE05`）、站内 1.2.18 与手机上的 1.2.18 均为终态。**B68 至此全部结清，无遗留项**；git tag 与 GitHub Release 仍未做（R3，未获当轮点名授权）。
+
+## Task 70: 移动端 ⇄ PC 端局域网数据同步（批次 B69 · 2026-12-08 派工）
+
+### 70.0 任务来源与前置状态
+
+用户 2026-12-08 当轮指令（cron 触发）：「如移动端开法完成，请先推进移动端和PC端FluxLog局域网数据同步的开发（原定的广域网同步方式可以延后），可以通过扫码或局域网扫描发现设备后，通过机器码/密码方式建立持续关联。」
+
+**前置**：B68 全部结清、无遗留（移动端品牌图标尺寸 = 保持 28 不翻倍，用户 2026-12-08 22:56 裁决）。HEAD = `3fa1a64`，工作树干净，`origin/main` = HEAD。
+
+**批次计划正文（实现口径唯一出处）**：`docs\b69-lan-sync-plan.md`。本节只做**写集登记 + 波形 + 台账指针**；字段级契约、协议线格式、冲突判定规则、风险清单一律看那份计划文件，不在本节复述（避免双真源漂移）。
+
+### 70.1 控制器已拍板的六条（AGENTS.md §6：用户当轮决定 > 派工书 > 计划正文）
+
+| 编号 | 裁定 |
+|---|---|
+| B69-1 | **本批只做局域网直连同步**；广域网 / WebDAV / 公共中继**延后**（用户当轮指令直接覆盖 B64 §4.3 的排除项口径） |
+| B69-2 | **设备发现走局域网扫描**（UDP 广播应答）；**二维码本批不做**（PC 端生成与手机端扫描都延后 —— 用户写「扫码**或**局域网扫描」是二选一，且 `mobile_scanner` 属新增 Android 原生依赖） |
+| B69-3 | **关联方式 = 机器码 + 密码 ⇒ 持续关联**（不是一次性 token）：配对后对端身份、凭据摘要、增量游标**长期落库**，可反复同步 |
+| B69-4 | **复用既有 oplog 账本做增量协议**；绝不新增账号体系、**绝不同步活 SQLite 文件**、**绝不经过第三方服务器** |
+| B69-5 | **不引 CRDT / OT**；冲突策略 = 字段级 LWW（`updated_at` 毫秒 + `device_id` 字典序兜底）+ 冲突箱 |
+| B69-6 | **新建纯 Dart 包 `packages\core_sync`** 承载协议 / 传输 / 发现 / 引擎（仓库根 `pubspec.yaml` 早已预留 `core_sync / core_backup 是纯 Dart 包，P5 再建`） |
+
+### 70.2 写集表（R1：控制器零改 `apps\` / `packages\`，全部经 worker 子会话落笔）
+
+| 角色 | 独占路径 | 波次 |
+|---|---|---|
+| worker A2 | `packages\core_db\lib\src\{tables,connection,migrations,oplog_writer}.dart`、`packages\core_db\test\{schema_consistency_test,oplog_writer_test}.dart`、`packages\core_db\test\b69_sync_schema_test.dart`（新建） | W1 |
+| worker B1 | `packages\core_sync\pubspec.yaml`、`packages\core_sync\lib\core_sync.dart`、`packages\core_sync\lib\src\{protocol,crypto,discovery,transport}.dart`（均新建）、`packages\core_sync\test\{crypto_test,discovery_test,transport_test}.dart`（新建）、仓库根 `pubspec.yaml`（**仅** workspace 成员登记） | W1 |
+| worker A1 | `packages\core_sync\lib\src\{engine,pairing,peer_store}.dart`（新建）、`packages\core_sync\lib\core_sync.dart`（导出追加）、`packages\core_sync\test\{engine_test,pairing_test,conflict_test}.dart`（新建） | W2 |
+| worker C1 | `apps\desktop\lib\src\pages\sync_page.dart`（新建）、`apps\desktop\lib\src\widgets\shell\nav_rail.dart`、`apps\desktop\lib\src\l10n\l10n_keys.dart`、`apps\desktop\lib\src\l10n\parts\*.dart`、`apps\desktop\lib\src\providers.dart`、`apps\desktop\test\sync_page_test.dart`（新建） | W3 |
+| worker C2 | `apps\desktop\lib\src\mobile\mobile_sync_tab.dart`（新建）、`apps\desktop\lib\src\mobile\mobile_home.dart`、`apps\desktop\test\mobile_sync_tab_test.dart`（新建） | W3（在 C1 之后，l10n 归 C1） |
+| worker D1 | `tools\gates\g5_sync_idempotent.ps1`、`g6_schema_parity.ps1`、`g7_offline_usable.ps1`、`g8_snapshot_recover.ps1`、`tools\gates\g5g8\**`（均新建） | W4 |
+| 控制器 | `docs\b69-lan-sync-plan.md`、本计划 §70、`docs\B1_验收记录.md`、`docs\handoff-b69-*.md`、`.superpowers\sdd\2026-11-07-b1-flutter-implementation\{progress.md,handoff.md}`、`AGENTS.md`（§3 装置地图 / §7 快照）、`reports\task69-*` | 全程 |
+
+**写集互斥性**：A2（core_db）/ B1（core_sync 传输 + 根 pubspec）/ A1（core_sync 引擎）/ C1（desktop l10n + PC 页）/ C2（mobile）/ D1（tools/gates）—— 两两路径无交集；唯一共享文件是仓库根 `pubspec.yaml`，**只归 B1 所有**。
+
+### 70.3 执行波形
+
+```
+W1（并行）      A2 core_db schema v10 + sync_peer / sync_conflict
+            └─ B1 core_sync 包骨架 + 协议 + 加密 + 发现 + 传输
+W2（接 W1）    A1 core_sync 同步引擎（对端应用器 / per-peer 游标 / 字段级 LWW / 冲突箱 / 配对落库）
+W3（接 W2）    C1 桌面端配对 UI  ──►  C2 移动端发现 + 同步状态页
+W4（接 W3）    D1 G5–G8 门禁装置  ──►  控制器亲跑全量门禁 + 独立 verifier + 台账收口
+```
+
+**硬约束**：C2 必须在 C1 之后（C1 独占 l10n 写集）；A1 必须等 A2 落库（引擎依赖 drift 生成代码）；任何 worker 需改写集外文件 ⇒ **回报控制器追认**，不得自行改写他人写集。
+
+### 70.4 派工书（唯一实现契约）
+
+- `.superpowers\sdd\2026-12-08-b69-lan-sync\brief-a2-core-db-schema-v10.md`
+- `.superpowers\sdd\2026-12-08-b69-lan-sync\brief-b1-core-sync-transport.md`
+
+### 70.5 本批明确不做（登记，不判 PASS）
+
+1. 广域网 / WebDAV / 公共中继同步（B69-1）。
+2. 二维码（PC 端生成 + 手机端扫描都延后，B69-2）。
+3. `mobile_scanner` / `nsd` / `flutter_webrtc` 等新增原生或跨网依赖；本批只用 `dart:io` + `cryptography`（纯 Dart）。
+4. 第三设备 / 多端拓扑、账号体系、第三方服务器中继。
+5. **git tag / GitHub Release / 站内替换**（R3 未获当轮授权）。
+6. **出包与装机验收**（本批为开发批，未获授权前不抬版本、不出安装包）。
+
+### 70.6 收口状态
+
+- [x] **W1 已派工**（2026-12-08）：A2 = `bg_e2c7359c-bea1-4f71-bc9a-edba8c893e19`、B1 = `bg_27a9a042-fe63-4ac3-a4a6-062b7ab50bb5`；两者均按 R8 显式指定模型 `custom_provider:provider-aa5659/deepseek-v4.1-flash-1017` + effort `high`。
+- [x] **W1 收口**：A2 + B1 报告回读 + 越界比对
+- [x] **W2 已派工 / 收口**（A1 同步引擎）
+- [x] **W3 已派工 / 收口**（C1 桌面 UI → C2 移动 UI）
+- [x] **W4 已派工 / 收口**（D1 G5–G8 → 全量门禁 → 独立 verifier）
+- [x] **台账收口**：`docs\B1_验收记录.md` / `progress.md` / `handoff.md` / `AGENTS.md` §3 + §7 / `docs\handoff-b69-*.md`
+## B69 · 2026-12-09 控制器补记（C1 收口 + C2 派工 + V1 派工）
+
+**C1 收口（worker 已交付，控制器已核 diff 与报告盘上回读）**：桌面端同步页落盘，后台任务句柄 `bg_a3d09619-b98f-498d-8bb4-86bdcddb7073`，
+证据报告 `reports\task69-c1-report.md`（15,590 B / LF 统一 / sha16 `7CC9F286A0BAE43C`）。
+生产代码 7 个 + 测试 11 个；`apps\desktop\lib\src\app.dart` **+3 行**（1 条 import + 1 条 case）、`apps\desktop\pubspec.yaml` **+3 行**（`core_sync` 路径依赖；`version: 1.2.18+15` **未动**）、`nav_rail.dart` +6、`l10n_keys.dart` +129、`parts\shell.dart` +313、`providers.dart` +113。
+worker 自报读数：`flutter analyze` = `No issues found! (ran in 9.9s)`（exit 0）；`flutter test --reporter compact` = `02:14 +1623: All tests passed!`（exit 0；基线 1613 + 本棒新增 10）。
+C1 新增用例覆盖 T3 / T6–T12：导航第 10 项、机器码 4-4-4-4 展示、扫描 4 秒超时自愈、配对错误三套人话、明文口令不落库、服务端端口可释放复用、对端不可达只落提示不崩、冲突箱空态与逐行渲染。
+
+**C1 写集外 3 项 → 控制器已按 R1 追认**（`docs\b69-lan-sync-plan.md` §4 写集表新增「worker C1 追认 · 第 2 条」行）：
+① `apps\desktop\lib\src\app.dart` —— 派工书写集里的 `widgets\shell\desktop_shell.dart` 只做窗口/托盘、**不含页面分发**，真实分发在 `app.dart` 的 `_content()` switch，不改则同步页不可达；
+② `apps\desktop\test\b41_habit_manager_test.dart` —— 硬编码导航项数 9 → 10 与用例名；
+③ `apps\desktop\pubspec.lock` —— `flutter pub get` 生成产物，非人工编辑。
+另记：**导航基线实为 9 项**（派工书写「7 项」已过期），本棒按 9 → 10 处理；`Ctrl+1…9` 快捷键未扩，sync 走点击。
+
+**C2 已派工（写集与 C1 完全不重叠）**：worker C2 = 移动端「同步」tab，后台任务 `bg_91bd40f0-6d56-417b-80b8-0290e22336df`，
+模型 `custom_provider:provider-aa5659/deepseek-v4.1-flash-1017` + effort `high`；
+派工书 `.superpowers\sdd\2026-12-08-b69-lan-sync\brief-c2-mobile-sync-tab.md`（14,716 B / sha16 `1E9A65D66ED53D38` / CRLF 统一 / 无 BOM）。
+控制器派工前在 §4 写集表补登 C2 追认 2 项：`apps\desktop\lib\src\mobile\mobile_strings.dart`（**关键事实**：移动端文案走 `extension MobileStrings on AppLocalizations` 的 `_en ? 'English' : '中文'`，**不占 `l10n\**` 写集**，故 C1/C2 可解耦）、`apps\desktop\test\b58_mobile_shell_test.dart`（底栏 5 → 6 tab 会改红其硬编码 `screens: 5` 共 4 处，只许改数字、不得改断言语义、不得删用例）。
+
+**独立 verifier 派工书已落盘（收口前必跑）**：`.superpowers\sdd\2026-12-08-b69-lan-sync\brief-v1-independent-verifier.md`（8,761 B / sha16 `F05A7FEFCD5F7261` / CRLF 统一 / 无 BOM）。
+只读复核 V1–V8（写集越界 / 门禁硬数字 / G5–G8 读数 / 文件卫生 / R6 / 台账盘上回读 / 分发禁令 / 功能链闭合），唯一可写路径 `reports\task69-verify-report.md`，不得是实现者本人会话。
+
+**本轮计划文件盘上回读**：`docs\b69-lan-sync-plan.md` = 30,128 B / sha16 `FB0F605E62DE32A0` / CRLF=293 / LFONLY=0 / 无 BOM（C2 追认行 + C1 第 2 条追认行两次追加后）。
+
+**C1 留下的两条 API 缺口（登记，本批不修）**：`PairingService` 无 `clearLocalCredential()`（改由 `SyncLocalSettings.clearCredential()` 删 `sync_state` 两行）；
+`SyncEngine.handleIncoming` 的 `callerDeviceId` 必填但协议不带，暂取 `request.ops.first.deviceId`。C1 未改 `packages\**`。
+
+
+## B69 · 2026-12-09 控制器收口补记（V1 verifier V-PASS + 台账收口）
+
+
+**背景**：用户 2026-12-08 当轮指令（cron 触发）：「如移动端开法完成，请先推进移动端和PC端FluxLog局域网数据同步的开发（原定的广域网同步方式可以延后），可以通过扫码或局域网扫描发现设备后，通过机器码/密码方式建立持续关联。」B68 结清后据此开批次 **B69**。
+
+**目标**：交付移动端与 PC 端之间的局域网直连数据同步闭环 —— UDP 广播扫描发现对端 → 机器码 + 口令建立**持续关联** → 复用既有 oplog 账本做双向增量 → 桌面端与移动端各有一个「同步」入口。本批**不出包、不发布、不抬版本、不上公网**。
+
+**执行口径（控制器六条裁定，勿推翻）**：① 本批只做局域网直连，广域网/WebDAV/公共中继延后；② 设备发现走 UDP 广播扫描，**二维码本批不做**（`mobile_scanner` 属新增 Android 原生依赖）；③ 关联 = 机器码 + 口令 ⇒ 持续关联（不是一次性 token，配对后身份 / 凭据摘要 / 增量游标长期落库）；④ 复用既有 oplog 账本，不新增账号体系、不同步活 SQLite 文件、不经第三方服务器；⑤ 不引 CRDT/OT，字段级 LWW（`updated_at` 毫秒 + `device_id` 字典序兜底）+ 冲突箱；⑥ 跨设备增量游标 = `(lamport, device_id)` 二元组（`oplog.id` 每库自增、跨设备不唯一）。
+
+**进度（八棒全部交付，均由 worker 子会话落笔、控制器亲跑复验）**：
+
+1. **W1-A2 core_db schema v10** —— 新增 `sync_peer`（16 列）/ `sync_conflict`（17 列），`currentSchemaVersion` 9→10，新增 9 例迁移测试；顺带修掉 `drift` `Migrator.createIndex` 发裸 `CREATE INDEX` 的**真实**迁移缺陷。`core_db` **+187** 全绿。
+2. **W1-B1 新建纯 Dart 包 `packages\core_sync`** —— 协议 / 加密（PBKDF2-HMAC-SHA256 100000 次 + AES-256-GCM + HMAC-SHA256 签名）/ UDP 发现 / 传输；修两条真实缺陷（Windows 绑 `127.0.0.1` 收不到 `0.0.0.0` 包 ⇒ 改 `anyIPv4`；`RawDatagramSocket` read 合并多包 ⇒ 新增 `_drain()`）。`core_sync` **+20** 全绿。
+3. **W2-A1 同步引擎** —— `engine.dart` / `pairing.dart` / `peer_store.dart` / `transport.dart` 追加式增补。**G5 首跑暴露三条真实引擎缺陷 → 修复 → 控制器亲跑 G5 PASS**（`G5_BATCH_OPS=5` / `G5_APPLIED_1=6` / `G5_CONFLICTS_1=0` / `G5_ORDER_SAME=1` / `G5_VIOLATION_COUNT=0`）。`core_sync` **+38** 全绿。
+4. **W4-D1 门禁装置** —— `tools\gates\g5..g8` 四个 `.ps1` + `tools\gates\g5g8\*.dart`。**G6 PASS**（25 表 / 322 列 / 82 索引两侧一致，`user_version=10`）、**G7 PASS**、**G8 ABSENT**（`G8_SCAN_HITS=0` ⇒ 如实不判 PASS）。
+5. **W3-C1 桌面端同步页** —— `apps\desktop\lib\src\pages\sync_page.dart`（27,466 B / sha16 `953CBD12F08BD098`）+ `sync_page_test.dart`（17,187 B / sha16 `A9ADCF746BB209D0`，10 例）+ `app.dart` / `pubspec.yaml` / `nav_rail.dart` / `l10n_keys.dart` / `parts\shell.dart` / `providers.dart`。
+6. **W3-C2 移动端同步 tab** —— `apps\desktop\lib\src\mobile\mobile_sync_tab.dart`（18,860 B / 568 行 / sha16 `8FF29D0AA973FF4F`）+ `mobile_strings.dart` 追加 `extension MobileSyncStrings on AppLocalizations` + `mobile_sync_tab_test.dart`（15 例）+ 底栏第 6 个「同步」tab 接线（`mobile_data.dart` / `mobile_home.dart` / `b58` / `b63`）。探针实测 `b58.mobile.ready=OK screens=6 tabs=today,habits,learning,todo,sync,more db=ok`。
+7. **W4-D2 G7 子判据补齐** —— `g7_offline_usable.dart` 追加 Step 3（8 个新键），`g7_offline_usable.ps1` **零改动**；判别性验证 R1–R4 四轮读数坐实「判据有牙」。补齐前静态腿判红（桌面协议码 2 < 3）。
+8. **W4-E1 桌面端协议码穷尽映射** —— `sync_page.dart` 的 `syncPairErrorText()` 把 `SyncErrorCodes` 的 6 个码补成**穷尽显式 case**（新增 `badVersion` / `badSignature` / `replayNonce` / `badRequest`，均映射既有 `t.syncPairFailed`；既有 `badMachineCode` / `badPassword` 逐字未动；`default:` 仅兜未知码）；`sync_page_test.dart` 只追加 3 个 `test()`，既有 T8 用例逐字未动。
+
+**裁决**：
+
+- 桌面协议码缺口**不放宽 G7 门槛**（R2），改为让 `sync_page.dart` 补成穷尽显式 case；4 个新增码一律映射既有文案，**不得**误用「口令不正确」「机器码格式不对」；`internal_error` 不映射，走 `default`。
+- 移动端文案走 `extension MobileSyncStrings on AppLocalizations` ⇒ 移动端 tab **不占用** `l10n\**` 写集。
+- 底栏第 6 个「同步」tab 位置 = `todo` 与 `more` 之间，`more` 必须留在最右。
+- 新增第三方依赖只允许 `cryptography` 2.9.0 + `crypto` 3.0.8。
+- 新增表只进 drift + migrations（v10），**不进** `docs\schema_v1.sql`（FROZEN + g3 断言「恰好 14 张表」）。
+- 双向增量两条游标各走各的：pull 用 `sync_peer.cursor_*`；push 用 **`oplog.synced` 标志**。
+
+**控制器亲跑复验读数（2026-12-09 02:12:19，`reports\task51-gate.ps1 -ExpectDesktopTests 1641`）**：`GATE_VERDICT=PASS` / `GATE_FAILURES=0` / `GATE_EXIT=0`；`DESKTOP_TESTS=1641` / `DESKTOP_TEST_ATTEMPTS=1` / `DESKTOP_TEST_RETRY=NONE` / `DESKTOP_BASELINE=1401` / `DESKTOP_DELTA=240` / `DESKTOP_EXPECTED=1641`；`CORE_DATA_TESTS=363` / `CORE_DB_TESTS=187` / `CORE_DOMAIN_TESTS=94` / `CORE_SYNC_TESTS=38`；五个包 analyze 全 `VERBATIM`；`VIOLATIONS=0` / `OUT_OF_SET=0`；`PS1_ASCII_VIOLATIONS=0`；`SITE_VERSION_CHECK=PASS`；`HEAD=3fa1a64` / `AHEAD=0`。
+
+**控制器亲跑 G7**：`G7_NET_FAILED=1` / `G7_NET_ELAPSED_MS=916` / `G7_NET_HANG_BUDGET_MS=8000` / `G7_OPLOG_TOTAL=7` / `G7_OPLOG_EXPECTED=7` / `G7_ENTITIES=day_log,plan_item,todo` / `G7_UI_FAILURE_STATE=1` / `G7_UI_RUNTIME_CLASSIFIED=1` / `G7_UI_RUNTIME_READABLE=1` / `G7_UI_RUNTIME_CLASS=SyncTransportException` / `G7_UI_CODES_DESKTOP=6` / `G7_UI_CODES_MOBILE=3` / `G7_UI_TEXTS_DESKTOP=4` / `G7_UI_TEXTS_MOBILE=7` / `G7_VIOLATION_COUNT=0` / `G7_VERDICT=PASS` / `G7_EXIT=0`。
+
+**独立 verifier 只读复核（V1–V10）**：**总判 `V-PASS`**，无一证伪项。V1 / V2 / V4 / V6 / V7 / V9 完全证实；V3 / V5 / V8 / V10 证实且带保留。verifier 亲跑读数：桌面端 `No issues found! (ran in 7.3s)` / `+1641: All tests passed!`；四包 363 / 187 / 94 / 38 全绿零 issue；G5 `G5_VERDICT=PASS`、G6 `G6_VERDICT=PASS`、G8 `G8_VERDICT=ABSENT`（如实不判 PASS）。verifier 报告落盘 `reports\task69-v1-verify.md`（12,446 B）。**verifier ≠ 实现者会话、只读、未写任何项目文件**（临时日志只落 `$env:TEMP`）。
+
+**verifier 发现的 6 项遗留与控制器处置（全部已处置）**：R-1 verifier 跑 test 后 `test_cache\build` 被复现生成 ⇒ **已改名挪走**（不删，R4）；R-2 `task51-gate.ps1` 内建 `$baseline = 1401` ≠ 1641 ⇒ **已用 `-ExpectDesktopTests 1641` 闭环**（**不改脚本内 `$baseline`**，抬基线=改判据口径，禁止）；R-3 `packages\core_db\lib\src\connection.g.dart`（drift 生成物）未登记 ⇒ **§4 写集表已补追认行**；R-4 handoff「`apps\**` 未动」过期 ⇒ **收口章改写为「改动限于 §4 白名单」**；R-5 桌面用例数统一用 1641（1613 标注为 C1 前时点值）；R-6 handoff §6.3「G7 可读失败态子项待重跑」⇒ **已改写为已覆盖**（`G7_UI_FAILURE_STATE=1`）。
+
+**本批遗留（如实登记，不得当已验证）**：① 移动端 ⇄ PC 端**真机联调未做**（无出包授权）；② 二维码（PC 生成 + 手机扫描）本批不做；③ 广域网 / WebDAV / 公共中继本批不做；④ 第三设备 / 多端拓扑 / 账号体系 / 第三方中继本批不做；⑤ `oplog` 汇合点模型（三方传播所需）本批不做；⑥ **G8 快照可恢复能力 ABSENT**（装置已就位，能力未实现）；⑦ `mobile_home.dart` 正好贴 `b60_mobile_records_test.dart` 的 400 行上限 —— 后续增行须先拆文件，**不得抬上限**；⑧ `reports\` 被 gitignore ⇒ `task51-gate.ps1` 与 `task69-*.md` **不进版本库**，需另行处理；⑨ 本批**未出包、未装机、未发布、未抬版本**（版本仍 `1.2.18+15`），git tag 与 GitHub Release 仍未做（R3 未获当轮点名授权）；⑩ 唯一可分发包仍是 `release\fluxlog-Setup-1.2.18.exe`（23,236,670 B / sha16 `6EF3780A7D8AEE05` / SHA256 `6EF3780A7D8AEE05EAD1A15123A0ECA19DE4EC988FB639BE4E9BEC6AD1310524`），本批未触碰，`release\_archive\` 内 4 个 exe 严禁分发。
+
+**收口后最终树复跑（2026-12-09 02:32:51 – 02:38:19 · 控制器写入）**：台账 7 处全部落盘并盘上回读后，在**最终树**上重跑全部五套门禁（`reports\task51-gate.ps1 -ExpectDesktopTests 1641` + `tools\gates\g5_sync_idempotent.ps1` + `g6_schema_parity.ps1` + `g7_offline_usable.ps1` + `g8_snapshot_recover.ps1`），原始输出留档 `reports\task69-b69-final-gate.txt`。读数：`GATE_VERDICT=PASS` / `GATE_FAILURES=0` / `GATE_EXIT=0` / `DESKTOP_TESTS=1641` / `DESKTOP_TEST_ATTEMPTS=1` / `DESKTOP_TEST_RETRY=NONE` / `DESKTOP_DELTA=240` / `DESKTOP_EXPECTED=1641` / `CORE_DATA_TESTS=363` / `CORE_DB_TESTS=187` / `CORE_DOMAIN_TESTS=94` / `CORE_SYNC_TESTS=38` / 五包 analyze 全 **VERBATIM** / `VIOLATIONS=0` / `OUT_OF_SET=0` / `PS1_ASCII_VIOLATIONS=0` / `SITE_VERSION_CHECK=PASS` / `HEAD=3fa1a64` / `AHEAD=0` / `RUN_AT=2026-12-09 02:37:31`；`G5_VERDICT=PASS`（`G5_BATCH_OPS=5` / `G5_APPLIED_1=6` / `G5_CONFLICTS_1=0` / `G5_ORDER_SAME=1` / `G5_VIOLATION_COUNT=0`）/ `G6_VERDICT=PASS`（25 表 / 322 列 / 82 索引，`G6_UPGRADED_USER_VERSION=10` = `G6_FRESH_USER_VERSION=10`）/ `G7_VERDICT=PASS`（`G7_NET_FAILED=1` / `G7_NET_ELAPSED_MS=928` < 挂死预算 8000 ms / `G7_NET_PROBE=SocketException` / `G7_UI_FAILURE_STATE=1` / `G7_UI_CODES_DESKTOP=6` / `G7_UI_CODES_MOBILE=3` / `G7_VIOLATION_COUNT=0`）/ `G8_VERDICT=ABSENT`（`G8_SCAN_HITS=0` / `G8_CAPABILITY=absent` ⇒ **如实不判 PASS**）。**结论**：台账写入**未引入任何越界改动**（`OUT_OF_SET=0` / `VIOLATIONS=0`），五套门禁在收口后的最终树上仍全绿。注：`AGENTS.md` 在本次复跑**之后**由控制器追加本条（门禁的 `FP_AGENTS_MD` 反映的是复跑时刻的 AGENTS.md），属正常时序，不影响任何门禁判据。
+
+## Task 71: 移动端壳拆分（批次 B70 · 2026-12-09 派工）
+
+### 71.0 任务来源与前置状态
+
+- **来源**：B69 收口遗留 ⑦（`docs\handoff-b69-20261208.md` §12「本批遗留」+ `docs\b69-lan-sync-plan.md` §10 同款登记）：「`mobile_home.dart` 正好贴 `b60_mobile_records_test.dart` 的 400 行上限 —— 后续增行须先拆文件，**不得抬上限**」。
+- **盘上实测**（2026-12-09 控制器回读）：`apps\desktop\lib\src\mobile\mobile_home.dart` = **400 行 / 15,089 B**，恰好等于上限；`apps\desktop\test\b60_mobile_records_test.dart:214` 用例「行数约束：mobile_home ≤ 400，其余拆分文件每个 ≤ 500」⇒ **任何后续对 `mobile_home.dart` 的增行都会撞红该约束测试**。
+- **前置**：B69 已结清（八棒全部交付、五套门禁 PASS `RUN_AT=2026-12-09 02:37:31`、独立 verifier 总判 `V-PASS`）；HEAD = `3fa1a64`（B68 收口提交），工作树含 B69 尚未提交的 70 个文件（本批**零 git 写操作**）。
+- **本批性质**：**纯结构拆分** —— 不改功能、不改文案、不改测试语义、不出包、不装机、不发布、不抬版本。
+
+### 71.1 控制器裁定（本批不可再议）
+
+| 编号 | 裁定 |
+|---|---|
+| B70-1 | 拆分目标：`mobile_home.dart` 收敛到 **≤ 250 行**（留出余量）；拆出的每个新文件 **≤ 500 行**（`b60` 既有约束） |
+| B70-2 | **只搬移代码、不改逻辑**：被搬走的符号逐字保留（类名 / 构造 / 参数 / 默认值 / 注释）；公开符号的 `export` 关系必须保持 —— 既有 `import 'package:fluxlog/src/mobile/mobile_home.dart'` 的一条 import 仍能拿到全部公开符号 |
+| B70-3 | 拆出的文件仍落在 `apps\desktop\lib\src\mobile\`；**文件名纯英文 ASCII**；每个新文件顶部写职责注释 |
+| B70-4 | **不得抬 `b60_mobile_records_test.dart` 的行数上限**（`mobile_home.dart` 400 / 其余 500 逐字不动）；不得删用例、不得改既有断言语义 |
+| B70-5 | 移动端三条纪律继续成立：**不 import `window_manager` / `tray_manager` / `desktop_shell.dart`**；数据一律从 `core_data` 仓储读、无硬编码假数据；任何一排都**不写死高度** |
+| B70-6 | 探针契约行逐字不变：`b58.mobile.ready=OK screens=6 tabs=today,habits,learning,todo,sync,more db=ok`；底栏 6 tab 顺序不变（`more` 最右） |
+
+### 71.2 写集表（R1：控制器零改 `apps\`，实现全部经 worker 子会话落笔）
+
+| 角色 | 独占路径 | 波次 |
+|---|---|---|
+| **worker F1** | `apps\desktop\lib\src\mobile\mobile_home.dart`（**只许减行**：删掉被搬走的段、保留壳与 `export` 面） | W1 |
+| **worker F1** | `apps\desktop\lib\src\mobile\mobile_bottom_bar.dart`（新建：`_TabSpec` / `_tabLabel` / `_MobileBottomBar`） | W1 |
+| **worker F1** | `apps\desktop\lib\src\mobile\mobile_offline_shell.dart`（新建：`MobileShellOffline` / `_offlineRows` / `_OfflineTabRow`） | W1 |
+| **worker F1** | `apps\desktop\lib\src\mobile\mobile_entry_row.dart`（新建：`MobileEntryRow`） | W1 |
+| **worker F1** | `apps\desktop\lib\src\mobile\mobile_today_tab.dart`、`apps\desktop\lib\src\mobile\mobile_records_tab.dart`（**仅当**被搬走的符号的引用路径必须改时才许动，且**只许改 import 行**，其余一行不许动） | W1 |
+| **worker F1** | `apps\desktop\test\b60_mobile_records_test.dart`（**只许追加新用例**：锁死「`mobile_home.dart` ≤ 250 行」与「拆出文件仍 ≤ 500 行」；**不得改既有断言数字、不得改既有断言语义、不得删用例、不得抬上限**） | W1 |
+| **worker F1** | `reports\task71-f1-report.md`（证据报告；**写集外新建**；`reports\` 已被 gitignore ⇒ 不进 `git status`，需入库由控制器另行处理） | W1 |
+| **控制器** | 本计划 §71、`docs\handoff-b70-*.md`、`docs\b71-v1-verify.md`、`docs\B1_验收记录.md`、`.superpowers\sdd\2026-11-07-b1-flutter-implementation\{progress.md,handoff.md}`、`AGENTS.md`（§7 快照）、`reports\task71-*` | 全程 |
+
+> 若 worker 发现必须再改其他既有文件（例如某处 import 直接引用被搬走的私有符号），**先回报控制器追认**，不得自行改他人写集。
+
+### 71.3 验收判据（收口必须逐条给出证据形态）
+
+| 判据 | 证据形态 |
+|---|---|
+| 行数收敛 | `mobile_home.dart` ≤ 250 行；每个拆出文件 ≤ 500 行（`b60` 既有用例 + 本批新增用例双覆盖） |
+| 导入路径不破 | 既有 `import .../mobile_home.dart` 的文件**零改动**仍编译通过（§71.2 允许的 import 调整除外）；`mobile_home.dart` 的 `export` 面不丢任何公开符号 |
+| 静态分析零 issue | desktop `flutter analyze` **逐字** `No issues found!`；core_data / core_db / core_domain / core_sync 四包同样逐字 |
+| 单测零回退 | desktop 全量 **≥ 1641**（B69 基线），零回退；core_data 363 / core_db 187 / core_domain 94 / core_sync 38 全绿 |
+| 写集纪律 | `VIOLATIONS=0` / `OUT_OF_SET=0`（sha diff + mtime 窗口双判据） |
+| 功能不变 | 探针行 `b58.mobile.ready=OK screens=6 tabs=today,habits,learning,todo,sync,more db=ok` 不变；底栏 6 tab 顺序不变 |
+| 文件卫生 | Dart 源 LF、无 BOM、`[\x00-\x08]` 计数 = 0、`print(` 计数 = 0；`.ps1` 纯 ASCII + CRLF + 无 BOM（本批若新增 `.ps1`） |
+
+### 71.4 本批明确不做（登记，不判 PASS）
+
+1. **不出包、不装机、不抬版本、不发布、不改站内**（R3 未获当轮授权）。
+2. **零 git 写操作**（commit / push / tag / GitHub Release 均需用户当轮点名授权）。
+3. **不改功能逻辑、不改文案、不改 l10n、不改既有测试语义**。
+4. **不做**二维码配对（需 `mobile_scanner` 原生依赖）、**不做**广域网 / WebDAV / 公共中继、**不做** G8 快照可恢复能力落地（P5 范围）。
+5. **不做**真机联调（需出包授权）。
+
+### 71.5 收口状态
+
+- [x] **W1 已派工**（F1 移动端壳拆分）
+- [x] **W1 收口**：控制器亲跑全量门禁 + 独立 verifier（只读、≠ 实现者会话）+ 台账收口
+### 71.6 收口记录（2026-12-09 · 控制器写入）
+
+**交付物（控制器盘上复核 sha16）**：`apps\desktop\lib\src\mobile\mobile_home.dart` 400 → **159 行** / 6,512 B / `5719E91603E7FC1A`；新建 `mobile_bottom_bar.dart` **113 行** / 4,335 B / `83C8142E4DFDB88B`、`mobile_offline_shell.dart` **92 行** / 3,896 B / `C49C194DEA2E94D8`、`mobile_entry_row.dart` **95 行** / 3,601 B / `BDEDF8125EEB4EF9`；`apps\desktop\test\b60_mobile_records_test.dart` 554 → **600 行** / 23,834 B / `7AAFF69F8B59A67D`（**纯追加 2 条契约用例**，既有 13 → 15；**400/500 上限逐字未动**）。
+
+**唯一改名**：`_MobileBottomBar` → `MobileBottomBar`（Dart 下划线是库级私有，跨文件不可见）；`_TabSpec` / `_tabLabel` / `_offlineRows` / `_OfflineTabRow` 保持私有。**3 处刻意差异（已复核）**：① `mobile_entry_row.dart:9` import 由 `core_data` 改 `core_db` —— `PlanItemData` 定义在 `packages\core_db\lib\src\connection.g.dart:4054`，`core_data` 不 export `core_db` ⇒ 必需非越界；② `mobile_bottom_bar.dart:43-47` 构造器补 `super.key`（私有转公开触发 `use_key_in_widget_constructors` lint）并重排多行；③ 调用点改名 1 行（`mobile_home.dart:151`）。
+
+**控制器亲跑主门禁**（`reports\task51-gate.ps1 -ExpectDesktopTests 1643`，真源 `reports\task51-gate\summary.txt`，`RUN_AT=2026-12-09 08:05:03`）：`GATE_VERDICT=PASS` / `GATE_FAILURES=0` / `GATE_EXIT=0` / `DESKTOP_TESTS=1643`（= `DESKTOP_EXPECTED`，`DESKTOP_TEST_ATTEMPTS=1`，`DESKTOP_TEST_RETRY=NONE`）/ `CORE_DATA_TESTS=363` / `CORE_DB_TESTS=187` / `CORE_DOMAIN_TESTS=94` / `CORE_SYNC_TESTS=38`，五包 analyze 全 **VERBATIM**（逐字 `No issues found!`），`VIOLATIONS=0` / `OUT_OF_SET=0` / `PS1_ASCII_VIOLATIONS=0`（`PS1_SCANNED=773`、`PS1_NEW_NON_ASCII=0`）/ `SITE_VERSION_CHECK=PASS`（`SITE_PKG_COUNT=1`）/ `STATUS_LINES=75` / `HEAD=3fa1a64` / `AHEAD=0` / `STASH=0`。**跑全量前**把 `apps\desktop\build\test_cache\build` 改名挪为 `build_stale_b70_ctrl_202612090800`（**未删**，R4）。
+
+**控制器自办终检**（`reports\task71-b70-final-check.ps1` → `reports\task71-b70-final-check.txt`，91 行，只读）：`MOBILE_HOME_LINES=159 LIMIT=250 VERDICT=PASS`；新文件 113 / 92 / 95 全 PASS；`EXPORT_COUNT=16`（13 原有 + 3 新增）；四个搬移块 `MISSING=0`（`MobileShellOffline` 67 行 / `MobileEntryRow` 76 行 / 壳保留段 91 行 / 底栏除构造器外 84 行）；`FORBIDDEN_IMPORT_TOTAL=0 VERDICT=PASS`；`PROBE_LINE_HITS=1`；`TAB_ORDER_VERDICT=PASS`；`B60_TEST_COUNT=15`；`APP_VERSION version: 1.2.18+15`；`RELEASE_EXE bytes=23236670 SHA16=6EF3780A7D8AEE05`；`RELEASE_TOP_LEVEL_COUNT=1`；`TAGS=v1.0.0,v1.0.1,v1.2.15,v1.2.4,v1.2.5`。
+
+**独立 verifier（只读、≠ 实现者会话）V1–V10 总判 `V-PASS`**：十条**全部证实、证伪项无**。verifier **独立实跑**（未引用生产者自述）：desktop `04:01 +1643: All tests passed!`（rc=0，全量日志 `[E]` 计数 = 0）、core_data `+363` / core_db `+187` / core_domain `+94` / core_sync `+38` 全绿、5 个 analyze 目标全 `No issues found!`（rc 全 0）、两条新用例**各自单独** `--plain-name` 跑 `RC=0` 且用例名出现在输出中、`release\` 顶层 exe 仍 1 个且 SHA256 未变、12/9 无新 tag。报告落 `$env:TEMP\fluxlog_b71_verify\v1-verify-report.md`（18,007 B），副本留档 `reports\task71-v1-verify.md`（`reports\` 被 gitignore ⇒ 不进版本库）。
+
+**verifier 提请追认 2 条（均不判红）**：① `reports\task51-gate.ps1`（mtime 07:56:31）落在 F1 写入窗口内，但该文件**不在 git 跟踪内**（被 gitignore 覆盖、无内容基线可比）⇒ 无法归因；**控制器确认系控制器本人按 B63 / B65 / B69 先例做的「只登记路径、不改计数 / 阈值 / 判据」白名单追加**（注释含 `Registration only: no count, threshold or verdict rule is changed`），非实现者改动。② `MobileBottomBar` 构造器新增 `super.key` 属契约 V4 未列举的签名变化 —— `use_key_in_widget_constructors` 对公开 widget 强制，V5「零 issue」与 V4「逐字保留」在此点互斥，实现者取满足 V5 的解。**verifier 未直证项（1 条，不阻断）**：desktop 全量日志（412,530 字符）检索 `B70 壳拆分契约` / `收敛到 ≤ 250 行` / `搬运后公开面不丢` 均 0 命中 —— `--reporter compact` 对通过用例名节流输出（同检索 `b58_mobile_shell_test.dart` 命中 17 次 ⇒ 检索方法有效）⇒「1643 中含这 2 条」目前**仅算术自洽**（1641 + 2），补偿证据 = V7 两次单独点名实跑双双 rc=0 + `b60` 相对 `pre-F1` 仅 ADD=46 / DEL=0。
+
+**本批遗留（如实登记，不得当已验证）**：① 移动端 ⇄ PC 端**真机联调未做**（需出包授权）；② 二维码配对未做（需新依赖 `mobile_scanner`）；③ 广域网 / WebDAV / 公共中继未做；④ **G8 快照可恢复能力仍 `ABSENT`**（装置就位、能力未实现 ⇒ 如实不判 PASS）；⑤ desktop 全量日志未直证含那 2 条新用例；⑥ `reports\` 被 gitignore ⇒ 本批 `task71-*` 证据不进版本库；⑦ **未 commit / 未 push / 未打 tag / 未出包 / 未装机 / 未发布 / 未抬版本**（版本仍 `1.2.18+15`，R3 未获当轮点名授权）；⑧ 唯一可分发包仍是 `release\fluxlog-Setup-1.2.18.exe`（23,236,670 B / sha16 `6EF3780A7D8AEE05`），本批未触碰，`release\_archive\` 内 exe 严禁分发；⑨ A1 登记的 5 项偏差待用户裁决。
+
+**交接件**：`docs\handoff-b70-20261209.md`（本批唯一权威交接文档）。
+
+### 71.7 收口补记（2026-12-09 · 控制器写入）：**B69+B70 已提交推送**
+
+**授权口径**：用户当轮问卷明确授权 **commit + push 到 origin/main**。**tag / GitHub Release / 站内替换 / 出包装机 / 抬版本 / 真机联调 / 下一批功能方向 / A1 偏差裁决 —— 一律未点名 ⇒ 未做**（R3 / R8）。版本仍 `1.2.18+15`，唯一可分发包仍是 `release\fluxlog-Setup-1.2.18.exe`（23,236,670 B / sha16 `6EF3780A7D8AEE05`），tag 仍 5 个（**无 `v1.2.18`**）。
+
+**两笔提交**：
+
+1. **产品批 `9e5b0a8`**（父 `3fa1a64`，**67 文件 / +19,215 −5,628**）—— `packages\core_sync` 新包（protocol / crypto / discovery / pairing / peer_store / transport / engine + 6 测试文件）、`core_db` schema v10（`sync_peer` + `sync_conflict` + 3 索引）、桌面端 `sync_page.dart`、移动端第 6 个「同步」 tab、G5–G8 四套门禁装置、移动端壳拆分（`mobile_home.dart` 400 → **159 行** + 3 个新文件 113/92/95 行；`b60_mobile_records_test.dart` 554 → **600 行**，+2 契约用例，**上限逐字未动**）。
+2. **台账批 = 紧随其后的第二个 commit**（本节所在 commit）。
+
+**门禁沿用 B70 收口后最终树复跑**（真源 `reports\task51-gate\summary.txt`，`RUN_AT=2026-12-09 08:34:00`，本轮盘上回读）：`GATE_VERDICT=PASS` / `GATE_FAILURES=0` / `DESKTOP_TESTS=1643` = `DESKTOP_EXPECTED` / `CORE_DATA_TESTS=363` / `CORE_DB_TESTS=187` / `CORE_DOMAIN_TESTS=94` / `CORE_SYNC_TESTS=38`、五 analyze 全 **VERBATIM**、`VIOLATIONS=0` / `OUT_OF_SET=0` / `PS1_ASCII_VIOLATIONS=0` / `SITE_VERSION_CHECK=PASS` / `STATUS_LINES=76` / `HEAD=3fa1a64` / `AHEAD=0`。提交动作不改工作树字节 ⇒ 该读数对本提交树**仍然成立**。
+
+**提交前盘上核验**：`git status --porcelain -uall` 76 条（B69 70 + B70 5 + 台账 1）全在授权范围；`git rev-list --count origin/main..HEAD` = 1；`git stash list` 空；工作树最大 mtime `2026-12-09 08:34:17`（门禁复跑后 17 秒 ⇒ 台账写入，无实现代码漂移）。
+
+**两处如实登记（均非本批引入）**：`packages\core_db\lib\src\migrations.dart` 含 2 个 NUL 字节 —— HEAD 版本同样含 2 个（`_slotKey` 的 NUL 分隔符，注释写明「NUL 不会出现在 id 里」）⇒ 历史遗留设计；`tools\gates\g5g8\_probe_import.dart` 含 1 处 `print(` —— 属 `tools\gates` 探针输出，非 `apps\`/`packages\` 应用源。
+
+**本节明确未做**：tag / GitHub Release / 站内替换 / 出包 / 装机 / 抬版本 / 真机联调 / 下一批功能方向 / A1 偏差裁决 / G8 快照能力落地 / 二维码配对 / WebDAV 公共中继。
