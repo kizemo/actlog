@@ -19,7 +19,7 @@
 /// 文案键常量（kebab-case）与「Dart 名字 → 键」对照表。
 abstract final class L10nKeys {
   // ---------------------------------------------------------------------------
-  // 设置页（parts\settings.dart，32 条）
+  // 设置页（parts\settings.dart，53 条）
   // ---------------------------------------------------------------------------
 
   /// 设置页标题。
@@ -133,6 +133,81 @@ abstract final class L10nKeys {
 
   /// 设置页底部说明。
   static const String settingsFootnote = 'settings-footnote';
+
+  /// 分组：数据快照（B72）。
+  static const String settingsSectionSnapshots = 'settings-section-snapshots';
+
+  /// 立即备份。
+  static const String settingsSnapshotBackupNow =
+      'settings-snapshot-backup-now';
+
+  /// 立即备份说明。
+  static const String settingsSnapshotBackupHint =
+      'settings-snapshot-backup-hint';
+
+  /// 备份完成。
+  static const String settingsSnapshotBackupDone =
+      'settings-snapshot-backup-done';
+
+  /// 刷新列表。
+  static const String settingsSnapshotRefresh = 'settings-snapshot-refresh';
+
+  /// 已有备份（列表标题）。
+  static const String settingsSnapshotListLabel =
+      'settings-snapshot-list-label';
+
+  /// 列表说明。
+  static const String settingsSnapshotListHint = 'settings-snapshot-list-hint';
+
+  /// 列表尚未读取。
+  static const String settingsSnapshotNotLoaded =
+      'settings-snapshot-not-loaded';
+
+  /// 空态：还没有备份。
+  static const String settingsSnapshotEmpty = 'settings-snapshot-empty';
+
+  /// 取不到数据目录。
+  static const String settingsSnapshotNoDataDir =
+      'settings-snapshot-no-data-dir';
+
+  /// 校验。
+  static const String settingsSnapshotVerify = 'settings-snapshot-verify';
+
+  /// 恢复。
+  static const String settingsSnapshotRestore = 'settings-snapshot-restore';
+
+  /// 打开目录。
+  static const String settingsSnapshotOpenDir = 'settings-snapshot-open-dir';
+
+  /// 校验通过。
+  static const String settingsSnapshotIntegrityOk =
+      'settings-snapshot-integrity-ok';
+
+  /// 校验失败。
+  static const String settingsSnapshotIntegrityBad =
+      'settings-snapshot-integrity-bad';
+
+  /// 列表里的「完整」短标注。
+  static const String settingsSnapshotIntegrityOkShort =
+      'settings-snapshot-integrity-ok-short';
+
+  /// 列表里的「损坏」短标注。
+  static const String settingsSnapshotIntegrityBadShort =
+      'settings-snapshot-integrity-bad-short';
+
+  /// 恢复的确认问句。
+  static const String settingsSnapshotRestoreConfirm =
+      'settings-snapshot-restore-confirm';
+
+  /// 恢复完成（提示重启）。
+  static const String settingsSnapshotRestoreDone =
+      'settings-snapshot-restore-done';
+
+  /// 快照操作失败（统一前缀）。
+  static const String settingsSnapshotFailed = 'settings-snapshot-failed';
+
+  /// 有文件读不成快照。
+  static const String settingsSnapshotSkipped = 'settings-snapshot-skipped';
 
   // ---------------------------------------------------------------------------
   // 关于页（parts\about.dart，28 条：19 条原文 + 9 条正文/列表）
@@ -2794,6 +2869,27 @@ abstract final class L10nKeys {
     'resetPreferencesHint': settingsResetHint,
     'resetDone': settingsResetDone,
     'settingsFootnote': settingsFootnote,
+    'sectionSnapshots': settingsSectionSnapshots,
+    'snapshotBackupNow': settingsSnapshotBackupNow,
+    'snapshotBackupHint': settingsSnapshotBackupHint,
+    'snapshotBackupDone': settingsSnapshotBackupDone,
+    'snapshotRefresh': settingsSnapshotRefresh,
+    'snapshotListLabel': settingsSnapshotListLabel,
+    'snapshotListHint': settingsSnapshotListHint,
+    'snapshotNotLoaded': settingsSnapshotNotLoaded,
+    'snapshotEmpty': settingsSnapshotEmpty,
+    'snapshotNoDataDir': settingsSnapshotNoDataDir,
+    'snapshotVerify': settingsSnapshotVerify,
+    'snapshotRestore': settingsSnapshotRestore,
+    'snapshotOpenDir': settingsSnapshotOpenDir,
+    'snapshotIntegrityOk': settingsSnapshotIntegrityOk,
+    'snapshotIntegrityBad': settingsSnapshotIntegrityBad,
+    'snapshotIntegrityOkShort': settingsSnapshotIntegrityOkShort,
+    'snapshotIntegrityBadShort': settingsSnapshotIntegrityBadShort,
+    'snapshotRestoreConfirm': settingsSnapshotRestoreConfirm,
+    'snapshotRestoreDone': settingsSnapshotRestoreDone,
+    'snapshotFailed': settingsSnapshotFailed,
+    'snapshotSkipped': settingsSnapshotSkipped,
     // 关于页 19 条
     'aboutTitle': aboutTitle,
     'aboutIntro': aboutIntro,

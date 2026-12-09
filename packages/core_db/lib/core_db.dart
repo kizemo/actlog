@@ -13,3 +13,4 @@ export 'src/connection.dart';
 export 'src/migrations.dart';
 export 'src/learning_seed.dart';
 export 'src/oplog_writer.dart';
+export 'src/snapshot.dart';

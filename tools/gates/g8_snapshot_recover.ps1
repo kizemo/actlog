@@ -4,6 +4,9 @@ param()
 $ErrorActionPreference = 'Stop'
 
 $RepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+$HelperDir = Join-Path $RepoRoot 'tools\gates\g5g8'
+$WorkDir = Join-Path $HelperDir '_work'
+$DartExe = 'F:\soft\flutter\flutter\bin\cache\dart-sdk\bin\dart.exe'
 $GateName = 'G8'
 
 function Out-Line {
@@ -36,7 +39,7 @@ function Test-Ps1Format {
   return $true
 }
 
-Out-Line ('[' + $GateName + '] snapshot recover: capability probe (no implementation is fabricated)')
+Out-Line ('[' + $GateName + '] snapshot recover: create -> destroy -> restore -> compare on a real database')
 
 $selfPath = $PSCommandPath
 if ([string]::IsNullOrEmpty($selfPath)) { $selfPath = $MyInvocation.MyCommand.Path }
@@ -48,48 +51,67 @@ if (-not $selfOk) {
   exit 1
 }
 
-$scanRoots = @()
-foreach ($relative in @(
-    'packages\core_db\lib',
-    'packages\core_data\lib',
-    'packages\core_domain\lib',
-    'packages\core_sync\lib',
-    'packages\core_backup\lib',
-    'tools\verify')) {
-  $candidate = Join-Path $RepoRoot $relative
-  if (Test-Path -LiteralPath $candidate) { $scanRoots += $candidate }
-}
-
-$patterns = @('VACUUM INTO', 'restoreSnapshot', 'createSnapshot', 'backupDatabase', 'DatabaseBackup')
-$hits = @()
-foreach ($rootPath in $scanRoots) {
-  $files = Get-ChildItem -LiteralPath $rootPath -Recurse -File -ErrorAction SilentlyContinue |
-    Where-Object { $_.Extension -in @('.dart', '.ps1', '.mjs', '.js') }
-  foreach ($file in $files) {
-    foreach ($pattern in $patterns) {
-      $matches = Select-String -LiteralPath $file.FullName -Pattern $pattern -SimpleMatch -ErrorAction SilentlyContinue
-      foreach ($m in $matches) {
-        $hits += ($file.FullName + ':' + $m.LineNumber + ':' + $pattern)
-      }
-    }
-  }
-}
-
-Out-Line ('G8_SCAN_ROOTS=' + ($scanRoots -join ';'))
-Out-Line ('G8_SCAN_HITS=' + $hits.Count)
-
-if ($hits.Count -gt 0) {
-  foreach ($hit in ($hits | Select-Object -First 10)) {
-    Out-Line ('G8_CAPABILITY_HIT=' + $hit)
-  }
-  Out-Line ('G8_CAPABILITY=present')
-  Out-Line ('G8_FATAL=CAPABILITY_PRESENT_BUT_PROBE_NOT_IMPLEMENTED')
-  Out-Line ('G8_VIOLATIONS=1')
-  Out-Line ('G8_VERDICT=FAIL')
+if (-not (Test-Path -LiteralPath $DartExe)) {
+  Out-Line ($GateName + '_FATAL=DART_NOT_FOUND')
+  Out-Line ($GateName + '_VIOLATIONS=1')
+  Out-Line ($GateName + '_VERDICT=FAIL')
   exit 1
 }
 
-Out-Line ('G8_CAPABILITY=absent')
-Out-Line ('G8_VIOLATIONS=0')
-Out-Line ('G8_VERDICT=ABSENT')
-exit 0
+$helper = Join-Path $HelperDir 'g8_snapshot_recover.dart'
+if (-not (Test-Path -LiteralPath $helper)) {
+  Out-Line ($GateName + '_FATAL=HELPER_NOT_FOUND')
+  Out-Line ($GateName + '_VIOLATIONS=1')
+  Out-Line ($GateName + '_VERDICT=FAIL')
+  exit 1
+}
+
+New-Item -ItemType Directory -Force -Path $WorkDir | Out-Null
+
+$env:PUB_HOSTED_URL = 'https://pub.flutter-io.cn'
+$env:FLUTTER_STORAGE_BASE_URL = 'https://storage.flutter-io.cn'
+
+Push-Location $RepoRoot
+try {
+  $raw = & $DartExe run $helper $WorkDir 2>&1 | Out-String -Width 400
+  $rc = $LASTEXITCODE
+} finally {
+  Pop-Location
+}
+
+$lines = $raw -split "`r?`n"
+foreach ($line in $lines) {
+  if ($line.Trim().Length -gt 0) { Out-Line $line.TrimEnd() }
+}
+
+$countLine = $lines | Where-Object { $_ -match ('^' + $GateName + '_VIOLATION_COUNT=\d+$') } | Select-Object -Last 1
+$fatalLine = $lines | Where-Object { $_ -match ('^' + $GateName + '_DART_FATAL=') } | Select-Object -Last 1
+
+$count = 0
+if (-not [string]::IsNullOrEmpty($fatalLine)) {
+  $count = 1
+  Out-Line ($GateName + '_FATAL=DART_HELPER_FATAL')
+} elseif ([string]::IsNullOrEmpty($countLine)) {
+  $count = 1
+  Out-Line ($GateName + '_FATAL=VIOLATION_COUNT_MISSING')
+} else {
+  $count = [int]($countLine -replace ('^' + $GateName + '_VIOLATION_COUNT='), '')
+}
+
+if ($rc -ne 0 -and $rc -ne 1) {
+  $count = 1
+  Out-Line ($GateName + '_FATAL=DART_EXIT_CODE=' + $rc)
+} elseif ($rc -ne 0 -and $count -eq 0) {
+  $count = 1
+  Out-Line ($GateName + '_FATAL=EXIT_CODE_CONTRADICTS_COUNT')
+} elseif ($rc -eq 0 -and $count -gt 0) {
+  Out-Line ($GateName + '_WARN=EXIT_ZERO_WITH_VIOLATIONS')
+}
+
+Out-Line ($GateName + '_VIOLATIONS=' + $count)
+if ($count -eq 0) {
+  Out-Line ($GateName + '_VERDICT=PASS')
+  exit 0
+}
+Out-Line ($GateName + '_VERDICT=FAIL')
+exit 1

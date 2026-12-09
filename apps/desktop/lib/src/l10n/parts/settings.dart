@@ -121,6 +121,69 @@ abstract class SettingsL10n {
 
   /// 分组：快捷键提示（设置页底部说明）。
   String get settingsFootnote;
+
+  /// 分组：数据快照（B72）。
+  String get sectionSnapshots;
+
+  /// 立即备份。
+  String get snapshotBackupNow;
+
+  /// 立即备份说明。
+  String get snapshotBackupHint;
+
+  /// 备份完成。
+  String get snapshotBackupDone;
+
+  /// 刷新列表。
+  String get snapshotRefresh;
+
+  /// 已有备份（列表标题）。
+  String get snapshotListLabel;
+
+  /// 列表说明。
+  String get snapshotListHint;
+
+  /// 列表尚未读取。
+  String get snapshotNotLoaded;
+
+  /// 空态：还没有备份。
+  String get snapshotEmpty;
+
+  /// 取不到数据目录。
+  String get snapshotNoDataDir;
+
+  /// 校验。
+  String get snapshotVerify;
+
+  /// 恢复。
+  String get snapshotRestore;
+
+  /// 打开目录。
+  String get snapshotOpenDir;
+
+  /// 校验通过。
+  String get snapshotIntegrityOk;
+
+  /// 校验失败。
+  String get snapshotIntegrityBad;
+
+  /// 列表里的「完整」短标注。
+  String get snapshotIntegrityOkShort;
+
+  /// 列表里的「损坏」短标注。
+  String get snapshotIntegrityBadShort;
+
+  /// 恢复的确认问句。
+  String get snapshotRestoreConfirm;
+
+  /// 恢复完成（提示重启）。
+  String get snapshotRestoreDone;
+
+  /// 快照操作失败（统一前缀）。
+  String get snapshotFailed;
+
+  /// 有文件读不成快照。
+  String get snapshotSkipped;
 }
 
 /// 设置页文案：简体中文。
@@ -233,6 +296,70 @@ mixin SettingsZhL10n implements SettingsL10n {
 
   @override
   String get settingsFootnote => '偏好存于本机数据库的 settings 表，随数据目录一起迁移。';
+
+  @override
+  String get sectionSnapshots => '数据快照';
+
+  @override
+  String get snapshotBackupNow => '立即备份';
+
+  @override
+  String get snapshotBackupHint => '把当前库复制一份到 snapshots 目录，原库不动';
+
+  @override
+  String get snapshotBackupDone => '已备份';
+
+  @override
+  String get snapshotRefresh => '刷新列表';
+
+  @override
+  String get snapshotListLabel => '已有备份';
+
+  @override
+  String get snapshotListHint => '点「刷新列表」读取 snapshots 目录；选中一项后可校验或恢复';
+
+  @override
+  String get snapshotNotLoaded => '还没读过列表';
+
+  @override
+  String get snapshotEmpty => '还没有备份';
+
+  @override
+  String get snapshotNoDataDir => '取不到数据目录，快照功能不可用';
+
+  @override
+  String get snapshotVerify => '校验';
+
+  @override
+  String get snapshotRestore => '恢复';
+
+  @override
+  String get snapshotOpenDir => '打开目录';
+
+  @override
+  String get snapshotIntegrityOk => '快照完整，可以恢复';
+
+  @override
+  String get snapshotIntegrityBad => '快照已损坏，不能恢复';
+
+  @override
+  String get snapshotIntegrityOkShort => '完整';
+
+  @override
+  String get snapshotIntegrityBadShort => '损坏';
+
+  @override
+  String get snapshotRestoreConfirm =>
+      '用这份快照覆盖当前数据库？当前库会先备份成 .pre-restore-*.bak，然后应用退出。';
+
+  @override
+  String get snapshotRestoreDone => '已恢复，应用即将退出，请重新启动';
+
+  @override
+  String get snapshotFailed => '快照操作失败';
+
+  @override
+  String get snapshotSkipped => '有文件读不成快照：';
 }
 
 /// 设置页文案：English。
@@ -351,4 +478,76 @@ mixin SettingsEnL10n implements SettingsL10n {
   String get settingsFootnote =>
       'Preferences live in the local settings table and travel with your data '
       'folder.';
+
+  @override
+  String get sectionSnapshots => 'Data snapshots';
+
+  @override
+  String get snapshotBackupNow => 'Back up now';
+
+  @override
+  String get snapshotBackupHint =>
+      'Copy the live database into the snapshots folder; the original stays '
+      'untouched';
+
+  @override
+  String get snapshotBackupDone => 'Backup created';
+
+  @override
+  String get snapshotRefresh => 'Refresh list';
+
+  @override
+  String get snapshotListLabel => 'Existing backups';
+
+  @override
+  String get snapshotListHint =>
+      'Tap refresh to read the snapshots folder, then select one to verify '
+      'or restore';
+
+  @override
+  String get snapshotNotLoaded => 'List not loaded yet';
+
+  @override
+  String get snapshotEmpty => 'No backups yet';
+
+  @override
+  String get snapshotNoDataDir =>
+      'Data folder unavailable; snapshots are disabled';
+
+  @override
+  String get snapshotVerify => 'Verify';
+
+  @override
+  String get snapshotRestore => 'Restore';
+
+  @override
+  String get snapshotOpenDir => 'Open folder';
+
+  @override
+  String get snapshotIntegrityOk => 'Snapshot is intact and can be restored';
+
+  @override
+  String get snapshotIntegrityBad =>
+      'Snapshot is corrupt and cannot be restored';
+
+  @override
+  String get snapshotIntegrityOkShort => 'intact';
+
+  @override
+  String get snapshotIntegrityBadShort => 'corrupt';
+
+  @override
+  String get snapshotRestoreConfirm =>
+      'Overwrite the live database with this snapshot? The current database '
+      'is first copied to .pre-restore-*.bak, then the app quits.';
+
+  @override
+  String get snapshotRestoreDone =>
+      'Restored. The app will quit now — start it again.';
+
+  @override
+  String get snapshotFailed => 'Snapshot operation failed';
+
+  @override
+  String get snapshotSkipped => 'Unreadable files:';
 }

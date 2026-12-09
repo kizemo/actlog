@@ -9996,3 +9996,194 @@ C1 新增用例覆盖 T3 / T6–T12：导航第 10 项、机器码 4-4-4-4 展�
 - **两笔提交**：产品批 `9e5b0a8`（父 `3fa1a64`，67 文件 / +19,215 −5,628）+ 台账批 `f06bc51`（9 文件 / +1,543 −4）；`git log --oneline -3` = `f06bc51` → `9e5b0a8` → `3fa1a64`。
 - **无副作用**：版本仍 `1.2.18+15`；`release\` 顶层 exe 仍 = 1（`fluxlog-Setup-1.2.18.exe`，23,236,670 B / sha16 `6EF3780A7D8AEE05`）；站内 aiec.fun 仍 1.2.18（未替换）。
 - **本节自身的 sha**：本节与同批台账改动构成**第三笔（台账回读批）**提交，其 sha 由 git 在提交时生成、**推送前不可知 ⇒ 不预写**（不编造值）；该提交推送后的最终回读（`origin/main` = HEAD、AHEAD/BEHIND = 0/0、工作树干净）由控制器当场复核并在本轮收口汇报中给出。
+
+## Task 72: G8 快照可恢复能力落地（批次 B71 · 2026-12-09 派工）
+
+### 72.0 任务来源与前置状态
+
+- **来源**：B69 收口遗留 ⑥ 与 B70 收口遗留 ④ 同款登记：**G8 快照可恢复能力 ABSENT** —— `tools\gates\g8_snapshot_recover.ps1` 装置已就位，但它只做能力**扫描**：`packages\core_db\lib` 等目录里出现 `VACUUM INTO` / `restoreSnapshot` / `createSnapshot` / `backupDatabase` / `DatabaseBackup` 任一字样即判 `G8_VERDICT=FAIL`，否则判 `G8_VERDICT=ABSENT`（exit 0）。
+- **控制器裁定**：下一批三个候选方向（二维码配对 / 广域网 WebDAV 公共中继 / G8 快照可恢复落地）中选**第三项** —— 唯一**不需要用户额外授权**、且是本仓库自带门禁装置直接指向的能力缺口。
+- **前置**：B69 + B70 全部结清并已 commit + push（`9e5b0a8` / `f06bc51` / `77d952b`），工作树干净，HEAD = `77d952b`，AHEAD = 0 / BEHIND = 0。
+- **本批性质**：**产品能力落地 + 门禁判据升级**（改 `packages\core_db` 与 `tools\gates`）；**不出包、不装机、不发布、不抬版本、零 git 写操作**。
+
+### 72.1 控制器裁定（本批不可再议）
+
+| 编号 | 裁定 |
+|---|---|
+| B71-1 | **能力放 `packages\core_db`**：新建 `packages\core_db\lib\src\snapshot.dart`，三个类（`SnapshotException` / `SnapshotInfo` / `RestoreInfo`）+ 三个顶层函数（`createDatabaseSnapshot` / `inspectSnapshot` / `restoreDatabaseSnapshot`） |
+| B71-2 | **实现机制 = SQLite `VACUUM INTO`**（单文件一致快照）+ `PRAGMA integrity_check` 自校验 + 恢复前留 `.pre-restore-<UTC>.bak` 备份 + 清理 stale `-wal` / `-shm` |
+| B71-3 | **不加任何新依赖**：`pubspec.yaml` / `pubspec.lock` 逐字不动；只许用已声明的 `sqlite3` 与 `drift` |
+| B71-4 | **schema v10 冻结**：不新增表、不改迁移、不改 `snapshot_meta` 表结构；**本批不写 `snapshot_meta` 索引行**（算 sha256 需新依赖 ⇒ 留到下一批，如实登记为遗留） |
+| B71-5 | **G8 判据必须有牙**：装置要能判「快照可恢复」为**真**（造数据 → 造快照 → 破坏 → 恢复 → 比对），并带**负控样本**（故意不恢复 ⇒ 必须判红）；**不得**只把 `ABSENT` 改成 `PASS` |
+| B71-6 | **旧的能力扫描段必须删**：旧语义是「代码里出现 `VACUUM INTO` 就判 FAIL」，与真判据直接冲突；W1 落地后旧装置必然变红，故 **W1 与 W2 必须同批收口** |
+| B71-7 | **W1 → W2 串行**：两波写集不重叠，但 W2 的探针必须调用 W1 的产品 API 才跑得起来（运行期依赖） |
+| B71-8 | **本批零 git 写操作**：commit / push / tag / GitHub Release / 出包 / 装机 / 站内替换 / 抬版本 / 真机联调 一律需用户当轮点名授权 |
+
+### 72.2 写集表（R1：控制器零改 `apps\` / `packages\` / `tools\`，实现全部经 worker 子会话落笔）
+
+| 角色 | 独占路径 | 波次 |
+|---|---|---|
+| **worker W1** | `packages\core_db\lib\src\snapshot.dart`（**新建**） | W1 |
+| **worker W1** | `packages\core_db\lib\core_db.dart`（**只许追加一行** `export 'src/snapshot.dart';`） | W1 |
+| **worker W1** | `packages\core_db\test\snapshot_recover_test.dart`（**新建**，≥ 9 条用例） | W1 |
+| **worker W1** | `reports\task72-w1-report.md`（证据报告） | W1 |
+| **worker W2** | `tools\gates\g5g8\g8_snapshot_recover.dart`（**新建**：实跑探针） | W2 |
+| **worker W2** | `tools\gates\g8_snapshot_recover.ps1`（**整体重写**：删旧扫描段，改实跑探针） | W2 |
+| **worker W2** | `reports\task72-w2-report.md`（证据报告） | W2 |
+| **控制器** | 本计划 §72、`docs\b72-*.md`、`docs\handoff-b71-*.md`、`docs\B1_验收记录.md`、`.superpowers\sdd\2026-11-07-b1-flutter-implementation\{progress.md,handoff.md}`、`AGENTS.md`（§7 快照）、`reports\task72-*`、`reports\task51-gate.ps1`（**只登记路径**） | 全程 |
+
+> 派工书真源：`docs\b72-g8-snapshot-plan.md`（§2 = W1、§3 = W2）；worker 补充件
+> `docs\b72-dispatch-w1-core-db.md` / `docs\b72-dispatch-w2-g8-gate.md`。
+
+### 72.3 验收判据（收口必须逐条给出证据形态）
+
+| 判据 | 证据形态 |
+|---|---|
+| 能力真落地 | `packages\core_db\lib\src\snapshot.dart` 存在且导出三个函数；core_db 单测 ≥ 9 条全绿 |
+| 判据真落地 | `tools\gates\g8_snapshot_recover.ps1` 实跑探针，`G8_VERDICT=PASS` |
+| **判据有牙** | `--negative-only` 端到端红演示：violation ≥ 1 且退出码 = 1 |
+| 静态分析零 issue | 五包 analyze 全逐字 `No issues found!` |
+| 单测零回退 | desktop 全量 = **当轮实测数**（基线 1643，精确等值）、core_data 363、core_db = **当轮实测数**（基线 187）、core_domain 94、core_sync 38 |
+| 写集纪律 | `VIOLATIONS=0` / `OUT_OF_SET=0` |
+| 文件卫生 | Dart LF / 无 BOM / `print(` = 0；`.ps1` 纯 ASCII + CRLF + 无 BOM |
+
+### 72.4 本批明确不做（登记，不判 PASS）
+
+1. **不出包、不装机、不抬版本、不发布、不改站内**（R3 未获当轮授权）。
+2. **零 git 写操作**（commit / push / tag / GitHub Release 均需用户当轮点名授权）。
+3. **不做**二维码配对、**不做**广域网 / WebDAV 公共中继、**不做**真机联调。
+4. **不改 schema**：不新增表、不改迁移、不改 `snapshot_meta` 表结构。
+5. **不写 `snapshot_meta` 索引行**（需 sha256 依赖 ⇒ 遗留到下一批）。
+6. 不改 `packages\core_db` 既有 187 条用例的语义，不改其它包的任何文件。
+
+### 72.5 收口状态
+
+- [x] **W1 已派工**（core_db 快照/恢复能力）
+- [x] **W1 收口**：控制器亲跑 core_db 门禁读数
+- [x] **W2 已派工**（G8 真判据装置）
+- [x] **W2 收口**：控制器亲跑 G8 装置读数（含负控红演示）
+- [x] **最终树复跑**：主门禁 + G5–G8 五套全绿 + 台账收口
+
+### 72.6 收口记录（2026-12-09 · 控制器写入）
+
+**批次性质**：B71 = G8 快照可恢复能力落地（Task 72）= **产品能力落地（`packages\core_db`）+ 门禁判据升级（`tools\gates`）**；本批**不出包 / 不装机 / 不发布 / 不抬版本 / 零 git 写操作**（R3 / R8：git commit / push / tag / GitHub Release / 站内替换 / 出包装机 / 真机联调 / 下一批功能方向 一律需当轮点名授权 ⇒ 本轮**未做**）。版本仍 `1.2.18+15`；唯一可分发包仍是 `release\fluxlog-Setup-1.2.18.exe`（23,236,670 B / SHA256 `6EF3780A7D8AEE05EAD1A15123A0ECA19DE4EC988FB639BE4E9BEC6AD1310524` / sha16 `6EF3780A7D8AEE05`），`release\` 顶层 exe = 1，`release\_archive\` 内 4 个 exe 严禁分发且本批未触碰；git tag 仍 5 个（`v1.0.0 v1.0.1 v1.2.4 v1.2.5 v1.2.15`，**无 `v1.2.18`**）。
+
+**三棒派工（R8：显式模型 + 显式 effort；写集不重叠且无运行期依赖才并行）**：W1 = 能力层（`packages\core_db` 快照 / 校验 / 恢复 + 单测），task `bg_6499b71d-f7e5-44ba-920a-e446019938b6`；W2 = 判据层（G8 真判据装置：dart 探针 + ps1 整体重写），task `bg_2d1713b8-e6fa-4ec5-84d8-980a9e892604`；W3 = 控制器查账后追加的收紧波次（收紧校验函数 + 追加篡改负控 + 订正 W2 报告失实陈述），task `bg_39ddca40-7211-471b-ae04-0cae61368b5b`。**W1 → W2 串行**（B71-7）：W2 探针必须调用 W1 的产品 API 才跑得起来（运行期依赖）。派工书 `docs\b72-dispatch-w1-core-db.md` / `docs\b72-dispatch-w2-g8-gate.md` 只写「模型 / effort 按 AGENTS.md §2 R8」的引用、未把具体档位落盘 —— 如实登记为派工书的可追溯性缺口，不影响代码判据。
+
+**W1 交付（能力层，控制器盘上复核 sha16）**：新建 `packages\core_db\lib\src\snapshot.dart` = **10,569 B / 294 行 / sha16 `BE400F525C4A5CE5`** / 无 BOM / `print(` = 0，导出 `SnapshotException` / `SnapshotInfo` / `RestoreInfo` 三个类 + `createDatabaseSnapshot` / `inspectSnapshot` / `restoreDatabaseSnapshot` 三个顶层函数；实现机制 = SQLite `VACUUM INTO`（绑定参数）+ `PRAGMA integrity_check` 自校验 + 恢复前留 `.pre-restore-<UTC>.bak` + 清理 stale `-wal` / `-shm`；**零新依赖**（`pubspec.yaml` / `pubspec.lock` 逐字不动）；**schema v10 冻结**（未新增表 / 未改迁移 / 未改 `snapshot_meta` 表结构）。barrel `packages\core_db\lib\core_db.dart` = **659 B / 16 行 / sha16 `1099FC786F6AF20E`**：既有 5 条 export 逐字未动，仅追加 `export 'src/snapshot.dart';`（现 6 条）。单测 `packages\core_db\test\snapshot_recover_test.dart` = **14,226 B / 410 行 / sha16 `7DD0BB9841B745B0`**；**core_db 187 → 202（+15）**，门禁期望值同步 187 → 202（只登记路径 + 同步计数，判据未放宽）。
+
+**W2 + W3 交付（判据层，控制器盘上复核 sha16）**：`tools\gates\g8_snapshot_recover.ps1` 整体重写 = **3,676 B / 116 行 / sha16 `011459384AD6ACCD`** / 纯 ASCII / CRLF / 无 BOM / `PS1_ASCII_VIOLATIONS=0`；旧「代码里出现 `VACUUM INTO` 即判 FAIL」扫描段**已删**，`G8_VERDICT` 只剩 `PASS` / `FAIL`（**不再有 `ABSENT`**）。`tools\gates\g5g8\g8_snapshot_recover.dart` = W2 交付 18,442 B / 522 行 ⇒ **W3 收紧后 30,307 B / 858 行 / sha16 `583C325A78B493D2`** / 纯 ASCII / 纯 LF（CR = 0 / LF = 857）/ 无 BOM / `print(` = 0 / NUL = 0。探针五步 = 造数据 → 造快照 → 破坏 → 恢复 → 比对，另带 `--negative-only` 只跑负控腿。**W3 收紧点**：`_verifyRestoredRows`（`:480`）由**只比行数**升级为**排序后逐条比对 `(key, value)`**；新增篡改负控腿 `_runTamperLeg`（`:361`）+ `_tamperOneValue`，覆盖「行数对、内容被篡改」这一类**旧判据必然误判通过**的样本；ps1 冻结未动（sha16 仍 `011459384AD6ACCD`）。
+
+**控制器查账发现（重要，如实登记）**：控制器逐字复核 W2 报告时发现，报告 §3 第 5 步声称「行数 = 源行数 **且三行 key 齐全**」，但源码当时的 `_verifyRestoredRows` **只比行数** ⇒ 报告陈述为假 + 判据弱于 §72.3「比对」口径 ⇒ 追加 W3 收紧波次（按 R1 实现仍经 worker 子会话落笔）；W2 报告已由 W3 追加订正节（`reports\task72-w2-report.md` = **505 行 / 24,189 B / sha16 `E75D882273C17262`**）。**教训入册**：装置类交付必须由控制器逐字复核源码，不得只采信 worker 报告自述。
+
+**控制器亲跑读数（本轮实测，非转述）**：主门禁第一遍（`reports\task51-gate.ps1 -ExpectDesktopTests 1643`，真源 `reports\task51-gate\summary.txt`，`RUN_AT=2026-12-09 10:34:33`）= `GATE_VERDICT=PASS` / `GATE_FAILURES=0` / `GATE_EXIT=0` / `DESKTOP_TESTS=1643`（= `DESKTOP_EXPECTED`，`DESKTOP_TEST_ATTEMPTS=1`，`DESKTOP_TEST_RETRY=NONE`）/ `CORE_DATA_TESTS=363` / `CORE_DB_TESTS=202` / `CORE_DOMAIN_TESTS=94` / `CORE_SYNC_TESTS=38`，五包 analyze 全 **VERBATIM**（逐字 `No issues found!`），`VIOLATIONS=0` / `OUT_OF_SET=0`，`PS1_SCANNED=773` / `PS1_NEW_NON_ASCII=0` / `PS1_ASCII_VIOLATIONS=0`，`SITE_VERSION_CHECK=PASS`，`STATUS_LINES=9` / `HEAD=77d952b` / `AHEAD=0`；旧读数备份 `reports\task51-gate\summary-b70-20261209.txt`。G5 = `VIOLATION_COUNT=0` / `VERDICT=PASS`（`APPLIED_1=6` / `CONFLICTS_1=0` / `APPLIED_2=0` / `CONFLICTS_2=0` / `ORDER_SAME=1` / `OPLOG_B=0`）。G6 = `FIXTURE_TABLES=25` / `UPGRADED_USER_VERSION=10` = `FRESH_USER_VERSION=10` / `COMPARED_COLUMNS=322` / `COMPARED_INDEXES=82` / `VERDICT=PASS`。G7 = `NET_FAILED=1` / `ELAPSED_MS=933`（< 8000）/ `NET_PROBE=SocketException` / `OPLOG_TOTAL=7` = `EXPECTED` / `UI_FAILURE_STATE=1` / `UI_RUNTIME_CLASS=SyncTransportException` / `UI_CODES_DESKTOP=6` / `UI_CODES_MOBILE=3` / `UI_TEXTS_DESKTOP=4` / `UI_TEXTS_MOBILE=7` / `VERDICT=PASS`。**G8 正常腿（控制器亲跑）** = `PS1_EXIT=0` / `G8_VERDICT=PASS` / `G8_VIOLATIONS=0` / `G8_VIOLATION_COUNT=0` / `G8_SNAPSHOT_CREATED=1` / `G8_SNAPSHOT_BYTES=487424` / `G8_SOURCE_ROWS=3` / `G8_SNAPSHOT_ROWS=3` / `G8_AFTER_DESTROY_ROWS=0` / `G8_AFTER_RESTORE_ROWS=3` / `G8_RESTORE_MATCH=1` / `G8_NEGATIVE_CONTROL=1` / `G8_NEGATIVE_CONTROL_DETECTED=1` / **`G8_TAMPER_CONTROL=1` / `G8_TAMPER_CONTROL_DETECTED=1` / `G8_TAMPER_PRE_MATCH=1` / `G8_TAMPER_MUTATED_ROWS=1` / `G8_TAMPER_VERDICT_ROWS=3` / `G8_TAMPER_AFTER_ROWS=3`** / `G8_COUNT_OPEN=readOnly` / `G8_ROWS_OPEN=readOnly`。**G8 负控红演示**（`--negative-only`）= `NEG_EXIT=1` / `G8_VIOLATION_COUNT=1` / `G8_VIOLATION=negative_only_red_demo=after_destroy_rows=0(source_rows=3)` / `G8_AFTER_RESTORE_ROWS=0`（如实报 0，不伪造）/ `G8_TAMPER_CONTROL=0`（该模式按契约只跑负控腿）。留档 = `reports\task72-gates-g5g7.txt` / `reports\task72-g8-controller-verify.txt` / `reports\task72-g8-controller-static.txt`。
+
+**A1 五项偏差裁决（控制器裁定，零代码改动）**：依据 `docs\handoff-b70-20261209.md` §4.2「不需要授权即可推进的后续」，五项**全部判「接受现状」** —— ① `deviceId` 载体改走 `transport.dart` 的 `SyncRequestWithCaller` + 客户端 JSON 注入（行为等价，G5 / G7 全绿；`protocol.dart` 属共享文件，留给未来改协议时统一处理）；② `core_sync` 显式声明 `drift: ^2.35.0`（本就是 `core_db` 的传递依赖，非新第三方，显式声明正确）；③ 缺列规则改为「留 `NULL`」（填 `''` 会触发 FK 违反导致整行插入失败，「不丢行」目标不变）；④ 出站口径改用 pull 游标 `readLocalOps(request.cursor)`（pull / push 分向语义，调用方用游标表达「收到哪里」）；⑤ T3/T4 毫秒口径 vs `(lamport, device_id)` 全序 —— 判「接受实现」，并在主计划对应段落登记「文本待下一批修订为全序口径」（**纯文档，本批不改**）。**本批不改任何代码**。
+
+**本批遗留（如实登记，不得当已验证）**：① **不写 `snapshot_meta` 索引行**（算 sha256 需新依赖 `crypto` ⇒ 违反零依赖变更，留到下一批）；② `integrityOk == false` 分支无单测直击（两种损坏构造都在 prepare 阶段抛 `SqliteException(11)` 并被正确包成 `SnapshotException`，行为正确但该分支未命中）；③ 探针运行目录 `tools\gates\g5g8\_work\userdata\run-<UTC>\` 只增不删（磁盘累积未量化，R4 不删文件）；④ 探针两腿并发同一 `workDir` 未实测（按 UTC 时间戳分目录，理论隔离）；⑤ 真机联调 / 二维码配对 / 广域网 WebDAV 公共中继 均未做；⑥ `reports\` 被 gitignore ⇒ 本批 `task72-*` 证据不进版本库；⑦ **未 commit / 未 push / 未打 tag / 未出包 / 未装机 / 未发布 / 未抬版本**（R3 未获当轮点名授权）；⑧ 唯一可分发包本批未触碰。
+
+**交接件**：`docs\handoff-b71-20261209.md`（本批唯一权威交接文档，含完整背景 / 目标 / 进度 / 证据路径 / 遗留 / 工具坑）。
+
+
+
+### 72.7 最终树复跑读数（2026-12-09 · 控制器写入）
+
+**最终树复跑（收口后 · 控制器亲跑 · RUN_AT=2026-12-09 10:58:02）**：主门禁 `reports\task51-gate.ps1 -ExpectDesktopTests 1643` = `GATE_VERDICT=PASS` / `GATE_FAILURES=0` / `DESKTOP_TESTS=1643`（= `DESKTOP_EXPECTED`，`DESKTOP_TEST_ATTEMPTS=1`，`DESKTOP_TEST_RETRY=NONE`）/ `CORE_DATA_TESTS=363` / `CORE_DB_TESTS=202` / `CORE_DOMAIN_TESTS=94` / `CORE_SYNC_TESTS=38`，五 analyze 全 `VERBATIM`（逐字 `No issues found!`），`VIOLATIONS=0` / `OUT_OF_SET=0` / `STATUS_LINES=12`，`PS1_SCANNED=773` / `PS1_NEW_NON_ASCII=0` / `PS1_ASCII_VIOLATIONS=0`，`SITE_VERSION_CHECK=PASS`（站内 / 本地 / 公开三处包字节与 sha 全一致），`HEAD=77d952b` / `AHEAD=0` / `GIT_EXIT=0`。G5 = `EXIT=0` / `G5_APPLIED_1=6` / `G5_CONFLICTS_1=0` / `G5_OPLOG_B=0` / `G5_ORDER_SAME=1` / `G5_VIOLATION_COUNT=0` / `G5_VERDICT=PASS`。G6 = `EXIT=0` / `G6_FIXTURE_TABLES=25` / `G6_UPGRADED_USER_VERSION=10` = `G6_FRESH_USER_VERSION=10` / `G6_COMPARED_COLUMNS=322` / `G6_COMPARED_INDEXES=82` / `G6_VIOLATION_COUNT=0` / `G6_VERDICT=PASS`。G7 = `EXIT=0` / `G7_NET_FAILED=1` / `G7_NET_ELAPSED_MS=930`（< `G7_NET_HANG_BUDGET_MS=8000`）/ `G7_NET_PROBE=SocketException` / `G7_OPLOG_TOTAL=7` = `G7_OPLOG_EXPECTED` / `G7_UI_FAILURE_STATE=1` / `G7_UI_RUNTIME_CLASS=SyncTransportException` / `G7_UI_CODES_DESKTOP=6` / `G7_UI_CODES_MOBILE=3` / `G7_UI_TEXTS_DESKTOP=4` / `G7_UI_TEXTS_MOBILE=7` / `G7_VIOLATION_COUNT=0` / `G7_VERDICT=PASS`。G8 = `EXIT=0` / `G8_SNAPSHOT_CREATED=1` / `G8_SNAPSHOT_BYTES=487424` / `G8_SOURCE_ROWS=3` / `G8_SNAPSHOT_ROWS=3` / `G8_AFTER_DESTROY_ROWS=0` / `G8_AFTER_RESTORE_ROWS=3` / `G8_RESTORE_MATCH=1` / `G8_NEGATIVE_CONTROL=1` / `G8_NEGATIVE_CONTROL_DETECTED=1` / `G8_TAMPER_CONTROL=1` / `G8_TAMPER_CONTROL_DETECTED=1` / `G8_TAMPER_PRE_MATCH=1` / `G8_TAMPER_MUTATED_ROWS=1` / `G8_TAMPER_VERDICT_ROWS=3` / `G8_TAMPER_AFTER_ROWS=3` / `G8_VIOLATION_COUNT=0` / `G8_COUNT_OPEN=readOnly` / `G8_ROWS_OPEN=readOnly` / `G8_VERDICT=PASS`（运行目录 `tools\gates\g5g8\_work\userdata\run-2026-12-09T02-59-21-740839Z\`）。**五套全绿**（主门禁 + G5 + G6 + G7 + G8），留档 `reports\task72-b71-final-gate.txt`（8,257 B）；跑批前已把 `apps\desktop\build\test_cache\build` **改名挪走**（不删，R4；复跑脚本打印 `CACHE_MOVED=NONE_ALREADY_MOVED` = 首轮已挪）。
+
+**desktop 用例计数差额对账（已归零 · 订正本会话早前误记）**：本会话早前记为「JSON 事件流 1653 vs 门禁 1643，差 10」属**误记**（当时用「事件总数 − LOADING 类事件数」估算，不是 hidden 计数）。实测 `--reporter json` 全量事件流（`reports\task72-desktop-json.log`，1,040,748 B）：`TESTSTART=1880` / `TESTDONE=1880` / `hidden=true` **237** 条 / `skipped=true` **0** 条 / `done.success=true`；compact reporter 的 `+N` 只计**非 hidden** 用例 ⇒ `1880 − 237 = 1643` = `DESKTOP_TESTS` = `DESKTOP_EXPECTED`，**差额 = 0**。证据 `reports\task72-json-count-reconciliation.txt`（`DIFFERENCE=0`）。**遗留⑤ 复核**：B70 两条契约用例在 JSON **`testStart`** 事件中各命中 1（`reports\task72-b60-json-proof.txt`）；注意 JSON reporter 的 `testDone` 事件**不携带用例名**（只有 `testID` / `result` / `skipped` / `hidden`），按用例名检索必须查 `testStart`，否则会误得 0 命中。
+
+**台账回写时序（如实声明）**：本次最终树复跑**先于**本轮台账写入执行；因此 `reports\task51-gate\summary.txt` 里的 `FP_AGENTS_MD` / `FP_PLAN` / `FP_PROGRESS` / `FP_HANDOFF` 指纹是**回写前**取值，回写后必然漂移（沿用 B54 / B55 / B60 同款约定，由下一棒完整跑批覆盖）。本轮回写**只改台账文本**（`AGENTS.md` / `docs\B1_验收记录.md` / 主计划 §72.7 / `.superpowers\sdd\2026-11-07-b1-flutter-implementation\progress.md` / 同目录 `handoff.md` / `docs\handoff-b71-20261209.md`），全部路径在门禁白名单 `STATUS_PATHS` 内 ⇒ `OUT_OF_SET` 仍为 0；**零产品代码改动、零 git 写操作**。
+
+**新增工具坑 162**（已入 `AGENTS.md` §5）：`--reporter json` 的 `testDone` 事件**不带用例名**，且 compact 的 `+N` 排除 `hidden=true` 用例 ⇒ 任何「事件条数 vs 门禁计数」的差额必须把 **`testStart` 名字** 与 **`hidden` 条数** 一起对账，否则会同时制造**虚假差额**与**虚假一致**（本会话两种都犯过一次：先用 LOADING 事件数当 hidden 数，得出假的 10 条差额；后用 `testDone.test.name` 检索用例名，得出假的 0 命中）。判据纪律：**计数类结论必须声明「计的是哪一类事件」**。
+
+---
+
+### 73. Task 73 · B72：数据库快照的桌面可见闭环
+
+#### 73.0 来源与目的
+
+B71（§72）把「造快照 → 校验 → 恢复」落进了 `packages/core_db/lib/src/snapshot.dart`，
+但控制器本轮盘上实测：`apps/desktop/lib` 内**零引用**（`snapshot` 只命中 5 个无关文件：
+`mobile_learning_reader.dart` / `goals_year_page.dart` / `goals_month_page.dart` /
+`goals_blueprint_page.dart` / `review_section.dart`）⇒ **用户点不到这个功能**。
+本批只做一件事：把它接成设置页里可点的入口。
+
+#### 73.1 裁定（B72-1 … B72-6）
+
+- **B72-1 不加依赖**：不引入 `crypto` 等新依赖，`pubspec.yaml` / `pubspec.lock` 零改动。
+- **B72-2 不改 schema**：`user_version` 保持 10。`snapshot_meta` 表在 v10 里**已存在**
+  （`packages/core_db/lib/src/tables.dart:997` 起，`kind` 有 CHECK 约束，
+  `packages/core_db/lib/src/connection.g.dart:10815`），但写入索引行需要 sha256 ⇒
+  **本批不写任何行**，仍登记为遗留。
+- **B72-3 新增只读列表**：`core_db` 加 `listSnapshots(Directory)` →
+  `SnapshotListResult`，按 mtime 倒序；单份坏文件进 `skippedPaths`，**不得**打断整体。
+- **B72-4 恢复前置必须关句柄**：恢复覆盖 live 库，执行前必须先关 drift 句柄；
+  完成后**不就地重开**，提示用户重启应用（避免半旧 `-wal` 污染恢复结果）。
+- **B72-5 二次确认**：恢复是破坏性动作，必须走本文件 `_confirmReset` 同款确认模式。
+- **B72-6 快照目录固定**：`<应用数据目录>\snapshots`，与
+  `tools/gates/g5g8/_work/` 的验收产物互不覆盖。
+
+#### 73.2 写集表
+
+| 角色 | 写集 |
+|---|---|
+| W1 | `packages/core_db/lib/src/snapshot.dart`（追加）、`packages/core_db/lib/core_db.dart`（仅补 export）、`packages/core_db/test/snapshot_recover_test.dart`（只追加）、`reports/task73-w1-report.md` |
+| W2 | `apps/desktop/lib/src/pages/settings_page.dart`、`apps/desktop/lib/src/l10n/parts/settings.dart`、`apps/desktop/test/**`、必要时 `apps/desktop/lib/src/data/` 新文件、`reports/task73-w2-report.md` |
+| 控制器 | 本 §73、`docs/b73-dispatch-w1-core-db.md`、`docs/b73-dispatch-w2-desktop-ui.md`、`docs/B1_验收记录.md`、`progress.md`、`handoff.md`、`AGENTS.md`、`reports/task73-*` |
+
+R1：控制器**不写** `apps/**` 与 `packages/**`，全部实现由 worker 落笔。
+
+#### 73.3 验收判据（硬数字）
+
+- `packages/core_db`：`dart test` 全绿，用例数 = 202 + W1 新增条数（当轮实测）。
+- `apps/desktop`：`flutter test --reporter compact` 全绿，用例数 = 1643 + W2 新增条数（当轮实测）。
+- 五 analyze 逐字 `No issues found!`（`dart` 必须绝对路径，坑 152）。
+- 主门禁 `reports\task51-gate.ps1 -ExpectDesktopTests <当轮实测数>` =
+  `GATE_VERDICT=PASS` / `GATE_FAILURES=0` / `VIOLATIONS=0` / `OUT_OF_SET=0`。
+- G5 / G6 / G7 / G8 全绿，**G8 不得回退**（B71 读数：`G8_RESTORE_MATCH=1` /
+  `G8_NEGATIVE_CONTROL_DETECTED=1` / `G8_TAMPER_CONTROL_DETECTED=1` / `G8_VERDICT=PASS`）。
+- 新增的 `apps/**` / `packages/**` 路径必须同步登记 `reports\task51-gate.ps1` 的
+  `$patterns` 与 `$pkgAllowed` 并更新各包期望计数，否则 `OUT_OF_SET` 会非 0。
+  该文件属控制器写集。
+
+#### 73.4 明确不做（B72 边界）
+
+1. 不写 `snapshot_meta` 索引行（需 sha256 依赖，遗留到下一批）。
+2. 不做自动 / 定时备份，只做手动触发。
+3. 不做二维码配对（`mobile_scanner` 属新增 Android 原生依赖）。
+4. 不做广域网 / WebDAV / 公共中继。
+5. 不做真机联调、不出安装包、不抬版本。
+6. 不做任何 git 写操作（commit / push / tag / Release 均需当轮点名授权，R3）。
+
+#### 73.5 收口状态（控制器按 R6 等长打勾）
+
+- [x] B72-1 不加依赖
+- [x] B72-2 不改 schema（`user_version` 仍为 10，`snapshot_meta` 零行）
+- [x] B72-3 `listSnapshots` + `SnapshotListResult` 落地
+- [x] B72-4 恢复前置关句柄 + 不就地重开
+- [x] B72-5 恢复二次确认
+- [x] B72-6 快照目录固定 `<数据目录>\snapshots`
+- [x] W1 / W2 用例落盘
+- [x] 五 analyze 逐字 + 主门禁 + G5–G8 全绿
+- [x] 台账回写（§73.6 / `progress.md` / `handoff.md` / `docs\B1_验收记录.md`）
+
+#### 73.6 收口记录（待填）
+
+**B72 收口（2026-12-09 · 控制器 · 单轮双 worker 并行）**：W1（`core_db` 快照列表）task `bg_25f3fc94-6a59-47fd-b8dc-a1ec64ccd6ae` / session `mvs_ff1cb10570d44c7b896e662e8b4fbfae`；W2（桌面设置页快照入口）task `bg_9efca9bd-8c2d-4135-9118-b516ecfe8922` / session `mvs_e3c6c48d8dfe4cecb00c21bd9f1c9654`；两者均 `succeeded`，模型与 effort 逐字见 §73.7。
+
+- **门禁（代码树 · 控制器亲跑）**：`reports\task51-gate.ps1 -ExpectDesktopTests 1651`，脚本自挪缓存 `CACHE_MOVED=apps\desktop\build\test_cache\build_moved_20261209-121134`；`GATE_VERDICT=PASS` / `GATE_FAILURES=0` / `RUN_AT=2026-12-09 12:17:27`（真源 `reports\task51-gate\summary.txt`，4,031 B / sha16 `5D3BC4FE153F7E14`）。desktop **1651** = `DESKTOP_EXPECTED`（`DESKTOP_TEST_ATTEMPTS=1` / `DESKTOP_TEST_RETRY=NONE` / 基线 1401 / `DESKTOP_DELTA=250`）；core_data **363** / core_db **209**（202 → 209，+7 `listSnapshots` 用例）/ core_domain **94** / core_sync **38**；五套 analyze 全 `VERBATIM`（逐字 `No issues found!`）；`VIOLATIONS=0` / `OUT_OF_SET=0` / `STATUS_LINES=21` / `GATE_EXCLUDED=7`；`PS1_SCANNED=773` / `PS1_NEW_NON_ASCII=0` / `PS1_ASCII_FLIPPED=0` / `PS1_ASCII_VIOLATIONS=0`（`PS1_BASELINE_SHA16=5247D49A400CC3F9`）；`SITE_VERSION_CHECK=PASS`（`SITE_PKG_COUNT=1` / `fluxlog-Setup-1.2.18.exe` / 23,236,670 B / sha16 `6EF3780A7D8AEE05` / LOCAL+PUBLIC 双腿）；`HEAD=77d952b` / `AHEAD=0` / `GIT_EXIT=0`；`ANDROID_GATE=SKIP`。
+- **W1 实测**：`packages\core_db` `dart test --reporter compact` = `00:15 +209: All tests passed!`（RC=0）、`dart analyze` 逐字 `No issues found!`（RC=0）；`snapshot.dart` 15,160 B / 432 行（`SnapshotInfo.modifiedAt`:56 / `SnapshotListResult`:91 / `listSnapshots`:382 / 关句柄契约 :269-272），`snapshot_recover_test.dart` 24,137 B / 645 行（追加 L1–L7 七条，既有 15 条断言零改动）；`user_version` 仍 10、`snapshot_meta` 零行、四个 pubspec 零 diff。
+- **W2 实测**：`apps\desktop` `flutter test` 全量 `+1651: All tests passed!`（EXIT=0；本批 +8）、`flutter analyze` 逐字 `No issues found!`（EXIT=0）；8 文件 —— 新增 `lib\src\data\snapshot_service.dart` 5,509 B + `test\task73_snapshot_settings_test.dart` 18,697 B（8 个 `testWidgets`），改 `pages\settings_page.dart` 38,626 B（恢复链 :392-432）/ `l10n\parts\settings.dart` 13,257 B / `l10n_keys.dart` 158,312 B / `test\l10n_harness.dart` 75,359 B / `test\l10n_base_test.dart` 39,999 B（总数断言 812→833、886→907）/ `reports\task73-w2-report.md` 14,452 B；pubspec 零改动。
+- **控制器侧**：门禁白名单登记 `reports\task73-apply-gate-registration.py`（幂等）⇒ 追加 `'apps/desktop/lib/src/data/snapshot_service.dart'` / `'docs/b73-*'` / `'docs/handoff-b72-*'` / `'reports/task73-*'` 四条并改 `'core_db.test' = 202 → 209`；`reports\task51-gate.ps1` 76,433 → **77,716 B** / sha16 `1163C486D5EA0E1B` → **26A4D06C4C0974D9** / CRLF 1,458 → 1,480（= LF）/ 非 ASCII 0；`Parser::ParseFile` = **`PARSE_ERRORS=0`**。
+- **交接件**：`docs\handoff-b72-20261209.md`（15,472 B，10 节自包含：编号口径 / 结论 / 背景目标 / 裁定 / 写集 / 派工 / 未验证 / 遗留 / 工作树 / 工具坑 / 证据索引）。
+- **台账回写时序（如实声明）**：本次回写**先于**最终树复跑执行；因此复跑那份 `summary.txt` 的 `FP_AGENTS_MD` / `FP_PLAN` / `FP_PROGRESS` / `FP_HANDOFF` 指纹为**回写后**取值（与回写前那一跑 `RUN_AT=2026-12-09 12:17:27` 的指纹不同属预期）。本轮回写**只改台账文本**（`AGENTS.md` / `docs\B1_验收记录.md` / 本计划 §73.5–§73.6 / `progress.md` / 同目录 `handoff.md`），全部在门禁白名单内 ⇒ `OUT_OF_SET` 仍应为 0；**零产品代码改动、零 git 写操作、未出包、未抬版本**。
+- **未做 / 未验证（登记不伪造）**：W1 四项（mtime 读不到 ⇒ 排末尾不抛；目录存在但列不出 ⇒ `SnapshotException('list failed: …')`；符号链接跳过；desktop 侧 analyze 属 W2 写集）；W2 六项（未起真机无界面截图；「打开目录」`Process.start('explorer', …)` 真机未测；恢复后重启能正常打开被覆盖的库与 1200 ms 延迟未实测；真实 `.wal`/`.shm` sidecar 清理属 `g8` 门禁未跑；`settings-snapshot-error` 分支无独立用例；窄窗 / 真机字体换行未验）；整体：`snapshot_meta` 索引行（需 sha256 依赖）、自动 / 定时备份、二维码配对、广域网 / WebDAV 中继、真机联调、出包、抬版本、git 写操作 —— 全部未做。
+
+#### 73.7 派工登记（R8 · 坑 161）
+
+- **W1**：模型 `custom_provider:provider-aa5659/deepseek-v4.1-flash-1017` / effort `max` /
+  派工书 `docs\b73-dispatch-w1-core-db.md` / task `bg_25f3fc94-6a59-47fd-b8dc-a1ec64ccd6ae` /
+  子会话 `mvs_ff1cb10570d44c7b896e662e8b4fbfae`
+- **W2**：模型 `custom_provider:provider-aa5659/deepseek-v4.1-flash-1017` / effort `max` /
+  派工书 `docs\b73-dispatch-w2-desktop-ui.md` / task `bg_9efca9bd-8c2d-4135-9118-b516ecfe8922` /
+  子会话 `mvs_e3c6c48d8dfe4cecb00c21bd9f1c9654`

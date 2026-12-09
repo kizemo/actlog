@@ -27,7 +27,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// 705 条 String getter 的访问器表：键 → 在当前语言下取该条文案。
 final Map<String, String Function(AppLocalizations)>
 l10nAccessors = <String, String Function(AppLocalizations)>{
-  // 设置页 32 条
+  // 设置页 53 条
   L10nKeys.settingsTitle: (AppLocalizations t) => t.settingsTitle,
   L10nKeys.settingsSubtitle: (AppLocalizations t) => t.settingsSubtitle,
   L10nKeys.settingsSectionAppearance: (AppLocalizations t) =>
@@ -70,6 +70,41 @@ l10nAccessors = <String, String Function(AppLocalizations)>{
   L10nKeys.settingsResetHint: (AppLocalizations t) => t.resetPreferencesHint,
   L10nKeys.settingsResetDone: (AppLocalizations t) => t.resetDone,
   L10nKeys.settingsFootnote: (AppLocalizations t) => t.settingsFootnote,
+  // B72 数据快照 21 条
+  L10nKeys.settingsSectionSnapshots: (AppLocalizations t) => t.sectionSnapshots,
+  L10nKeys.settingsSnapshotBackupNow: (AppLocalizations t) =>
+      t.snapshotBackupNow,
+  L10nKeys.settingsSnapshotBackupHint: (AppLocalizations t) =>
+      t.snapshotBackupHint,
+  L10nKeys.settingsSnapshotBackupDone: (AppLocalizations t) =>
+      t.snapshotBackupDone,
+  L10nKeys.settingsSnapshotRefresh: (AppLocalizations t) => t.snapshotRefresh,
+  L10nKeys.settingsSnapshotListLabel: (AppLocalizations t) =>
+      t.snapshotListLabel,
+  L10nKeys.settingsSnapshotListHint: (AppLocalizations t) =>
+      t.snapshotListHint,
+  L10nKeys.settingsSnapshotNotLoaded: (AppLocalizations t) =>
+      t.snapshotNotLoaded,
+  L10nKeys.settingsSnapshotEmpty: (AppLocalizations t) => t.snapshotEmpty,
+  L10nKeys.settingsSnapshotNoDataDir: (AppLocalizations t) =>
+      t.snapshotNoDataDir,
+  L10nKeys.settingsSnapshotVerify: (AppLocalizations t) => t.snapshotVerify,
+  L10nKeys.settingsSnapshotRestore: (AppLocalizations t) => t.snapshotRestore,
+  L10nKeys.settingsSnapshotOpenDir: (AppLocalizations t) => t.snapshotOpenDir,
+  L10nKeys.settingsSnapshotIntegrityOk: (AppLocalizations t) =>
+      t.snapshotIntegrityOk,
+  L10nKeys.settingsSnapshotIntegrityBad: (AppLocalizations t) =>
+      t.snapshotIntegrityBad,
+  L10nKeys.settingsSnapshotIntegrityOkShort: (AppLocalizations t) =>
+      t.snapshotIntegrityOkShort,
+  L10nKeys.settingsSnapshotIntegrityBadShort: (AppLocalizations t) =>
+      t.snapshotIntegrityBadShort,
+  L10nKeys.settingsSnapshotRestoreConfirm: (AppLocalizations t) =>
+      t.snapshotRestoreConfirm,
+  L10nKeys.settingsSnapshotRestoreDone: (AppLocalizations t) =>
+      t.snapshotRestoreDone,
+  L10nKeys.settingsSnapshotFailed: (AppLocalizations t) => t.snapshotFailed,
+  L10nKeys.settingsSnapshotSkipped: (AppLocalizations t) => t.snapshotSkipped,
   // 关于页 19 条
   L10nKeys.aboutTitle: (AppLocalizations t) => t.aboutTitle,
   L10nKeys.aboutIntro: (AppLocalizations t) => t.aboutIntro,

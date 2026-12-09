@@ -1,7 +1,13 @@
+import 'dart:io';
+
+import 'package:core_db/core_db.dart';
 import 'package:core_domain/core_domain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
 
+import '../app_paths.dart';
+import '../data/snapshot_service.dart';
 import '../l10n/app_localizations.dart';
 import '../providers.dart';
 import '../theme/app_fonts.dart';
@@ -45,6 +51,31 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   /// 恢复默认的确认弹窗是否打开（防连点重复叠三层）。
   bool _resetting = false;
 
+  /// 快照列表（null = 还没读过）。
+  SnapshotListResult? _snapshotList;
+
+  /// 快照目录与 live 库的真实路径（首次读取后缓存）。
+  ///
+  /// 两者都从服务层 `PRAGMA database_list` 推出的数据目录派生，**不在页面里
+  /// 重算** `resolveDataDirectory` —— 重算会漏掉 `--data-dir` 启动参数。
+  Directory? _snapshotsDir;
+  File? _liveDb;
+
+  /// 取不到数据目录 / 列表失败时的说明。
+  String? _snapshotError;
+
+  /// 当前选中的快照绝对路径。
+  String? _snapshotSelected;
+
+  /// 本分组自己的状态行（不挤占系统集成的 `_status`）。
+  String? _snapshotStatus;
+
+  /// 快照操作进行中（防连点）。
+  bool _snapshotBusy = false;
+
+  /// 恢复确认弹窗是否已打开。
+  bool _restoreConfirmOpen = false;
+
   @override
   void initState() {
     super.initState();
@@ -52,6 +83,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     // 里同步等；同时避免在 build 阶段触发 `setState`。
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadBootState();
+      _refreshSnapshots();
     });
   }
 
@@ -146,6 +178,257 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     setState(() {
       _status = t.resetDone;
     });
+  }
+
+  /// 读运行时数据目录 + 刷新快照列表。
+  ///
+  /// 数据目录取 live 库的真实落点（服务层 `PRAGMA database_list`），
+  /// 因此 `--data-dir` 启动参数天然生效，也不会与 `main.dart` 的解析结果漂移。
+  Future<void> _refreshSnapshots() async {
+    final AppLocalizations t = ref.read(appLocalizationsProvider);
+    final SnapshotService service = ref.read(snapshotServiceProvider);
+    try {
+      final Directory? dataDir = await service.dataDirectory();
+      if (!mounted) {
+        return;
+      }
+      if (dataDir == null) {
+        setState(() {
+          _snapshotList = null;
+          _snapshotError = t.snapshotNoDataDir;
+        });
+        return;
+      }
+      final Directory dir = Directory(p.join(dataDir.path, kSnapshotsDirName));
+      final SnapshotListResult result = await service.list(dir);
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _liveDb = File(p.join(dataDir.path, kDbFileName));
+        _snapshotsDir = dir;
+        _snapshotList = result;
+        _snapshotError = null;
+        _snapshotSelected = _stillPresent(result, _snapshotSelected);
+      });
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _snapshotList = null;
+        _snapshotError = '${t.snapshotFailed}  $error';
+      });
+    }
+  }
+
+  /// 刷新后保留选中项；那份快照没了就清空选择。
+  String? _stillPresent(SnapshotListResult result, String? selected) {
+    if (selected == null) {
+      return null;
+    }
+    for (final SnapshotInfo info in result.snapshots) {
+      if (info.path == selected) {
+        return selected;
+      }
+    }
+    return null;
+  }
+
+  /// 保证 `_liveDb` / `_snapshotsDir` 已有值（首次点击时先读一次）。
+  Future<bool> _ensureSnapshotTargets() async {
+    if (_liveDb != null && _snapshotsDir != null) {
+      return true;
+    }
+    await _refreshSnapshots();
+    return _liveDb != null && _snapshotsDir != null;
+  }
+
+  Future<void> _backupNow() async {
+    if (_snapshotBusy) {
+      return;
+    }
+    final AppLocalizations t = ref.read(appLocalizationsProvider);
+    final SnapshotService service = ref.read(snapshotServiceProvider);
+    setState(() {
+      _snapshotBusy = true;
+      _snapshotStatus = null;
+    });
+    try {
+      if (!await _ensureSnapshotTargets()) {
+        if (!mounted) {
+          return;
+        }
+        setState(() {
+          _snapshotBusy = false;
+          _snapshotStatus = _snapshotError ?? t.snapshotNoDataDir;
+        });
+        return;
+      }
+      final SnapshotInfo info = await service.create(
+        live: _liveDb!,
+        directory: _snapshotsDir!,
+      );
+      // 备份完立刻重扫一次：新快照就是用户最可能要恢复的那份。
+      final SnapshotListResult result = await service.list(_snapshotsDir!);
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _snapshotBusy = false;
+        _snapshotList = result;
+        _snapshotSelected = info.path;
+        _snapshotStatus = '${t.snapshotBackupDone}  '
+            '${info.path}  ${_formatBytes(info.byteLength)}';
+      });
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _snapshotBusy = false;
+        _snapshotStatus = '${t.snapshotFailed}  $error';
+      });
+    }
+  }
+
+  Future<void> _verifySelected() async {
+    final String? selected = _snapshotSelected;
+    if (selected == null || _snapshotBusy) {
+      return;
+    }
+    final AppLocalizations t = ref.read(appLocalizationsProvider);
+    setState(() {
+      _snapshotBusy = true;
+      _snapshotStatus = null;
+    });
+    try {
+      final SnapshotInfo info =
+          await ref.read(snapshotServiceProvider).verify(File(selected));
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _snapshotBusy = false;
+        _snapshotStatus = info.integrityOk
+            ? '${t.snapshotIntegrityOk}  ${info.path}'
+            : '${t.snapshotIntegrityBad}  ${info.path}';
+      });
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _snapshotBusy = false;
+        _snapshotStatus = '${t.snapshotFailed}  $error';
+      });
+    }
+  }
+
+  Future<void> _openSnapshotsDir() async {
+    final AppLocalizations t = ref.read(appLocalizationsProvider);
+    final bool ready = await _ensureSnapshotTargets();
+    if (!mounted) {
+      return;
+    }
+    if (!ready) {
+      setState(() {
+        _snapshotStatus = _snapshotError ?? t.snapshotNoDataDir;
+      });
+      return;
+    }
+    try {
+      await ref.read(snapshotServiceProvider).openDirectory(_snapshotsDir!);
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _snapshotStatus = '${t.snapshotFailed}  $error';
+      });
+    }
+  }
+
+  /// 恢复前的二次确认（与「恢复默认设置」同一套 `AlertDialog` 体例）。
+  Future<void> _confirmRestore() async {
+    final String? selected = _snapshotSelected;
+    if (selected == null || _snapshotBusy || _restoreConfirmOpen) {
+      return;
+    }
+    final AppLocalizations t = ref.read(appLocalizationsProvider);
+    _restoreConfirmOpen = true;
+    final bool? ok = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) => AlertDialog(
+        title: Text(t.snapshotRestore),
+        content: Text(t.snapshotRestoreConfirm),
+        actions: <Widget>[
+          TextButton(
+            key: const ValueKey<String>('settings-snapshot-restore-cancel'),
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(t.cancel),
+          ),
+          TextButton(
+            key: const ValueKey<String>('settings-snapshot-restore-confirm'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(t.confirm),
+          ),
+        ],
+      ),
+    );
+    _restoreConfirmOpen = false;
+    if (ok != true || !mounted) {
+      return;
+    }
+    await _restoreSnapshot(selected);
+  }
+
+  /// 关句柄 → 覆盖 live 库 → 不就地重开 → 退出应用。
+  ///
+  /// 顺序是硬约束：`restoreDatabaseSnapshot` 的文档写明调用方**必须**先关掉
+  /// live 库的 drift 句柄（`packages/core_db/lib/src/snapshot.dart:269`），
+  /// 否则 Windows 上文件被占用。关掉之后也不重开：句柄一旦重建，恢复结果就
+  /// 说不清是谁的，直接重启进程最干净。
+  Future<void> _restoreSnapshot(String snapshotPath) async {
+    final AppLocalizations t = ref.read(appLocalizationsProvider);
+    final SnapshotService service = ref.read(snapshotServiceProvider);
+    final File? live = _liveDb;
+    if (live == null) {
+      setState(() {
+        _snapshotStatus = _snapshotError ?? t.snapshotNoDataDir;
+      });
+      return;
+    }
+    setState(() {
+      _snapshotBusy = true;
+      _snapshotStatus = null;
+    });
+    bool closed = false;
+    late String message;
+    try {
+      await service.closeDatabase();
+      closed = true;
+      final RestoreInfo info = await service.restore(
+        snapshot: File(snapshotPath),
+        live: live,
+      );
+      message = info.backupPath == null
+          ? t.snapshotRestoreDone
+          : '${t.snapshotRestoreDone}  ${info.backupPath}';
+    } catch (error) {
+      message = '${t.snapshotFailed}  $error';
+    }
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _snapshotBusy = false;
+      _snapshotStatus = message;
+    });
+    if (closed) {
+      // 句柄已关且不重开：无论恢复成败都退出，别留一个写不进数据的进程。
+      await service.quit();
+    }
   }
 
   @override
@@ -442,7 +725,85 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               ),
             ),
           ),
+          const SizedBox(height: AppTokens.gapCard),
+
+          // ---------------- 数据快照（B72） ----------------
+          // 库路径与数据目录都取运行时真值（见 `_refreshSnapshots`）。
+          // 五项控件：备份 / 刷新 / 校验 / 恢复 / 打开目录。
+          _sectionTitle(t.sectionSnapshots),
+          _SettingRow(
+            label: t.snapshotBackupNow,
+            hint: t.snapshotBackupHint,
+            control: Align(
+              alignment: Alignment.centerLeft,
+              child: _ActionButton(
+                buttonKey: const ValueKey<String>('settings-snapshot-backup'),
+                label: t.snapshotBackupNow,
+                onTap: _snapshotBusy ? null : _backupNow,
+              ),
+            ),
+          ),
           const SizedBox(height: AppTokens.gapSec),
+          _SettingRow(
+            label: t.snapshotListLabel,
+            hint: t.snapshotListHint,
+            control: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: _ActionButton(
+                    buttonKey:
+                        const ValueKey<String>('settings-snapshot-refresh'),
+                    label: t.snapshotRefresh,
+                    onTap: _snapshotBusy ? null : _refreshSnapshots,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                ..._snapshotListWidgets(tokens, t),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    _ActionButton(
+                      buttonKey:
+                          const ValueKey<String>('settings-snapshot-verify'),
+                      label: t.snapshotVerify,
+                      onTap: _snapshotSelected == null || _snapshotBusy
+                          ? null
+                          : _verifySelected,
+                    ),
+                    _ActionButton(
+                      buttonKey:
+                          const ValueKey<String>('settings-snapshot-restore'),
+                      label: t.snapshotRestore,
+                      onTap: _snapshotSelected == null || _snapshotBusy
+                          ? null
+                          : _confirmRestore,
+                    ),
+                    _ActionButton(
+                      buttonKey:
+                          const ValueKey<String>('settings-snapshot-open-dir'),
+                      label: t.snapshotOpenDir,
+                      onTap: _snapshotBusy ? null : _openSnapshotsDir,
+                    ),
+                  ],
+                ),
+                if (_snapshotStatus != null) ...<Widget>[
+                  const SizedBox(height: 6),
+                  Text(
+                    _snapshotStatus!,
+                    key: const ValueKey<String>('settings-snapshot-status'),
+                    style: _monoStyle(tokens).copyWith(color: tokens.ink2),
+                  ),
+                ],
+              ],
+            ),
+          ),
+
+          const SizedBox(height: AppTokens.gapCard),
 
           // ---------------- 关于（Task 45 · G8 入口） ----------------
           // 关于页是低频页，不进左轨导航；入口只挂在设置页，复用壳里已注册的
@@ -465,6 +826,69 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         ],
       ),
     );
+  }
+
+  /// 快照列表的三态：报错 / 未读取 / 空态或可选项。
+  List<Widget> _snapshotListWidgets(ThemeTokens tokens, AppLocalizations t) {
+    final String? error = _snapshotError;
+    if (error != null) {
+      return <Widget>[
+        Text(
+          error,
+          key: const ValueKey<String>('settings-snapshot-error'),
+          style: _hintStyle(tokens),
+        ),
+      ];
+    }
+    final SnapshotListResult? result = _snapshotList;
+    if (result == null) {
+      return <Widget>[Text(t.snapshotNotLoaded, style: _hintStyle(tokens))];
+    }
+    if (result.snapshots.isEmpty) {
+      return <Widget>[
+        Text(
+          t.snapshotEmpty,
+          key: const ValueKey<String>('settings-snapshot-empty'),
+          style: _hintStyle(tokens),
+        ),
+      ];
+    }
+    return <Widget>[
+      Wrap(
+        key: const ValueKey<String>('settings-snapshot-list'),
+        spacing: 8,
+        runSpacing: 8,
+        children: <Widget>[
+          for (int i = 0; i < result.snapshots.length; i++)
+            _ChoiceChip(
+              chipKey: ValueKey<String>('settings-snapshot-entry-$i'),
+              label: _snapshotLabel(result.snapshots[i], t),
+              selected: _snapshotSelected == result.snapshots[i].path,
+              onTap: () => setState(() {
+                _snapshotSelected = result.snapshots[i].path;
+                _snapshotStatus = null;
+              }),
+            ),
+        ],
+      ),
+      if (result.skippedPaths.isNotEmpty) ...<Widget>[
+        const SizedBox(height: 4),
+        Text(
+          '${t.snapshotSkipped} ${result.skippedPaths.join(', ')}',
+          key: const ValueKey<String>('settings-snapshot-skipped'),
+          style: _hintStyle(tokens),
+        ),
+      ],
+    ];
+  }
+
+  /// 单个快照的展示文案：时间 · 字节数 · 是否完整。
+  String _snapshotLabel(SnapshotInfo info, AppLocalizations t) {
+    final String integrity = info.integrityOk
+        ? t.snapshotIntegrityOkShort
+        : t.snapshotIntegrityBadShort;
+    return '${_formatModified(info.modifiedAt)}  '
+        '${_formatBytes(info.byteLength)}  $integrity';
   }
 
   Widget _sectionTitle(String text) {
@@ -589,7 +1013,9 @@ class _ActionButton extends StatelessWidget {
 
   final Key buttonKey;
   final String label;
-  final VoidCallback onTap;
+
+  /// 传 null 表示当前不可用（`InkWell` 会吞掉点击，视觉上仍可读）。
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -691,3 +1117,26 @@ TextStyle _monoStyle(ThemeTokens tokens) => TextStyle(
       height: 1.4,
       color: tokens.meta,
     );
+
+/// 快照时间戳：本地时区的 `yyyy-MM-dd HH:mm`（读不到 mtime 时退成 `--`）。
+String _formatModified(DateTime? at) {
+  if (at == null) {
+    return '--';
+  }
+  final DateTime local = at.toLocal();
+  String two(int value) => value.toString().padLeft(2, '0');
+  return '${local.year}-${two(local.month)}-${two(local.day)} '
+      '${two(local.hour)}:${two(local.minute)}';
+}
+
+/// 字节数的人类可读形态（B / KB / MB）。
+String _formatBytes(int bytes) {
+  if (bytes < 1024) {
+    return '$bytes B';
+  }
+  final double kb = bytes / 1024;
+  if (kb < 1024) {
+    return '${kb.toStringAsFixed(1)} KB';
+  }
+  return '${(kb / 1024).toStringAsFixed(1)} MB';
+}
