@@ -535,7 +535,7 @@ void main() {
       await harness.mountHost(tester);
       await _settle(tester);
 
-      expect(kShellNavItems, hasLength(9), reason: 'B42 起导航 9 项');
+      expect(kShellNavItems, hasLength(10), reason: 'B42 起导航 9 项，B69 起 10 项');
       // 今日页自带「习惯」小节，全局 `find.text` 会命中多处 ⇒ 限定在导航条内。
       final Finder navHabit = find.descendant(
         of: find.byType(NavRail),
@@ -580,7 +580,7 @@ void main() {
       await _flushTimers(tester);
     });
 
-    testWidgets('导航行不渲染 01–09 序号，9 项文案齐全', (WidgetTester tester) async {
+    testWidgets('导航行不渲染 01–10 序号，10 项文案齐全', (WidgetTester tester) async {
       _useTallSurface(tester);
       final _Harness harness = _Harness.create();
       await harness.mountHost(tester);

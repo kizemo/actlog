@@ -99,21 +99,21 @@ void main() {
   group('契约行（纯函数）', () {
     test('mobileReadyLine 逐字格式', () {
       expect(
-        mobileReadyLine(screens: 5, tabs: kMobileTabIds, dbOk: true),
-        'b58.mobile.ready=OK screens=5 '
-        'tabs=today,habits,learning,todo,more db=ok',
+        mobileReadyLine(screens: 6, tabs: kMobileTabIds, dbOk: true),
+        'b58.mobile.ready=OK screens=6 '
+        'tabs=today,habits,learning,todo,sync,more db=ok',
       );
       expect(
-        mobileReadyLine(screens: 5, tabs: kMobileTabIds, dbOk: false),
-        'b58.mobile.ready=OK screens=5 '
-        'tabs=today,habits,learning,todo,more db=err',
+        mobileReadyLine(screens: 6, tabs: kMobileTabIds, dbOk: false),
+        'b58.mobile.ready=OK screens=6 '
+        'tabs=today,habits,learning,todo,sync,more db=err',
       );
     });
 
     test('probeMobileReadyLine 有鉴别力：好样本 ok / 坏样本 err', () async {
       expect(
         await probeMobileReadyLine(
-          screens: 5,
+          screens: 6,
           tabs: kMobileTabIds,
           dbCheck: () async {},
         ),
@@ -121,7 +121,7 @@ void main() {
       );
       expect(
         await probeMobileReadyLine(
-          screens: 5,
+          screens: 6,
           tabs: kMobileTabIds,
           dbCheck: () async => throw StateError('db down'),
         ),
@@ -233,7 +233,7 @@ void main() {
   });
 
   group('移动首屏（W1）', () {
-    testWidgets('五个 tab 可见；今日数据来自真库；探针恰好一行 db=ok', (
+    testWidgets('六个 tab 可见；今日数据来自真库；探针恰好一行 db=ok', (
       WidgetTester tester,
     ) async {
       final _Harness harness = _Harness.create();
@@ -273,8 +273,8 @@ void main() {
       expect(find.text('B58 习惯'), findsWidgets);
       expect(tester.takeException(), isNull);
       expect(probes, <String>[
-        'b58.mobile.ready=OK screens=5 '
-        'tabs=today,habits,learning,todo,more db=ok',
+        'b58.mobile.ready=OK screens=6 '
+        'tabs=today,habits,learning,todo,sync,more db=ok',
       ]);
     });
 

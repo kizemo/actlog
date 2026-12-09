@@ -50,12 +50,23 @@ void main() {
     });
 
     test('派生表 / 本机表不在白名单里', () {
-      expect(localOnlyTables, <String>{'habit_score', 'sync_state', 'snapshot_meta'});
+      expect(
+        localOnlyTables,
+        <String>{
+          'habit_score',
+          'sync_state',
+          'snapshot_meta',
+          'sync_peer',
+          'sync_conflict',
+        },
+      );
       expect(syncedTables.intersection(localOnlyTables), isEmpty);
-      expect(allTables.length, 18);
+      expect(allTables.length, 20);
       expect(isSyncedTable('habit_score'), isFalse);
       expect(isSyncedTable('sync_state'), isFalse);
       expect(isSyncedTable('snapshot_meta'), isFalse);
+      expect(isSyncedTable('sync_peer'), isFalse);
+      expect(isSyncedTable('sync_conflict'), isFalse);
       expect(isSyncedTable('todo'), isTrue);
     });
 

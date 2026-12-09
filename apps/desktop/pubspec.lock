@@ -182,6 +182,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  core_sync:
+    dependency: "direct main"
+    description:
+      path: "../../packages/core_sync"
+      relative: true
+    source: path
+    version: "0.1.0"
   crypto:
     dependency: transitive
     description:
@@ -190,6 +197,14 @@ packages:
       url: "https://pub.flutter-io.cn"
     source: hosted
     version: "3.0.8"
+  cryptography:
+    dependency: transitive
+    description:
+      name: cryptography
+      sha256: "3eda3029d34ec9095a27a198ac9785630fe525c0eb6a49f3d575272f8e792ef0"
+      url: "https://pub.flutter-io.cn"
+    source: hosted
+    version: "2.9.0"
   cupertino_icons:
     dependency: "direct main"
     description:

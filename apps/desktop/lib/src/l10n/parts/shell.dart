@@ -128,6 +128,71 @@ abstract class ShellL10n {
 
   /// 右轨面板：闭环提示。
   String get shellPanelLoopHint;
+
+  // --- 同步页 61 条（B69 W3-C1） ---------------------------------------------
+
+  /// 左导航：同步。
+  String get shellNavSync;
+  String get syncTitle;
+  String get syncSubtitle;
+  String get syncSectionIdentity;
+  String get syncDeviceIdLabel;
+  String get syncMachineCodeLabel;
+  String get syncMachineCodeUnset;
+  String get syncDisplayNameLabel;
+  String get syncSave;
+  String get syncSaved;
+  String get syncSectionPassword;
+  String get syncPasswordLabel;
+  String get syncPasswordHint;
+  String get syncPasswordSet;
+  String get syncPasswordUpdate;
+  String get syncPasswordNote;
+  String get syncPasswordEmpty;
+  String get syncPasswordDone;
+  String get syncSectionDiscover;
+  String get syncScan;
+  String get syncScanning;
+  String get syncScanEmpty;
+  String get syncScanTimeout;
+  String get syncScanFailed;
+  String get syncAddressLabel;
+  String get syncPairAction;
+  String get syncPairTitle;
+  String get syncPairMachineCode;
+  String get syncPairPassword;
+  String get syncPairConfirm;
+  String get syncCancel;
+  String get syncPairBadMachineCode;
+  String get syncPairBadPassword;
+  String get syncPairUnreachable;
+  String get syncPairFailed;
+  String get syncPairSuccess;
+  String get syncSectionPeers;
+  String get syncPeersEmpty;
+  String get syncNeverSynced;
+  String get syncSyncNow;
+  String get syncSyncing;
+  String get syncSyncOk;
+  String get syncAppliedLabel;
+  String get syncConflictsLabel;
+  String get syncRemove;
+  String get syncRemoveConfirm;
+  String get syncSectionServer;
+  String get syncServerOn;
+  String get syncServerOff;
+  String get syncServerRunning;
+  String get syncServerStopped;
+  String get syncServerPort;
+  String get syncServerPortInUse;
+  String get syncServerNeedPassword;
+  String get syncSectionConflicts;
+  String get syncConflictEmpty;
+  String get syncConflictTable;
+  String get syncConflictField;
+  String get syncConflictLocal;
+  String get syncConflictRemote;
+  String get syncLoadFailed;
 }
 
 /// 应用外壳文案：简体中文。
@@ -224,6 +289,129 @@ mixin ShellZhL10n implements ShellL10n {
 
   @override
   String get shellPanelLoopHint => '闭环提示';
+
+  @override
+  String get shellNavSync => '同步';
+  @override
+  String get syncTitle => '同步';
+  @override
+  String get syncSubtitle => '在本机与手机端之间通过局域网同步数据';
+  @override
+  String get syncSectionIdentity => '本机身份';
+  @override
+  String get syncDeviceIdLabel => '设备 ID';
+  @override
+  String get syncMachineCodeLabel => '机器码';
+  @override
+  String get syncMachineCodeUnset => '设置口令后生成机器码';
+  @override
+  String get syncDisplayNameLabel => '设备名称';
+  @override
+  String get syncSave => '保存';
+  @override
+  String get syncSaved => '已保存';
+  @override
+  String get syncSectionPassword => '本机口令';
+  @override
+  String get syncPasswordLabel => '口令';
+  @override
+  String get syncPasswordHint => '至少 6 位';
+  @override
+  String get syncPasswordSet => '设置口令';
+  @override
+  String get syncPasswordUpdate => '修改口令';
+  @override
+  String get syncPasswordNote => '口令只用于派生密钥，明文不会写入磁盘或日志';
+  @override
+  String get syncPasswordEmpty => '口令不能为空';
+  @override
+  String get syncPasswordDone => '口令已设置';
+  @override
+  String get syncSectionDiscover => '发现设备';
+  @override
+  String get syncScan => '扫描局域网';
+  @override
+  String get syncScanning => '扫描中…';
+  @override
+  String get syncScanEmpty => '未发现设备';
+  @override
+  String get syncScanTimeout => '扫描超时，请重试';
+  @override
+  String get syncScanFailed => '扫描失败';
+  @override
+  String get syncAddressLabel => '地址';
+  @override
+  String get syncPairAction => '配对';
+  @override
+  String get syncPairTitle => '配对设备';
+  @override
+  String get syncPairMachineCode => '对方机器码';
+  @override
+  String get syncPairPassword => '对方口令';
+  @override
+  String get syncPairConfirm => '配对';
+  @override
+  String get syncCancel => '取消';
+  @override
+  String get syncPairBadMachineCode => '机器码格式不对，应形如 ABCD-EFGH-IJKL-MNOP';
+  @override
+  String get syncPairBadPassword => '口令不正确';
+  @override
+  String get syncPairUnreachable => '连不上对方设备';
+  @override
+  String get syncPairFailed => '配对失败';
+  @override
+  String get syncPairSuccess => '配对成功';
+  @override
+  String get syncSectionPeers => '已配对设备';
+  @override
+  String get syncPeersEmpty => '还没有配对设备';
+  @override
+  String get syncNeverSynced => '从未同步';
+  @override
+  String get syncSyncNow => '立即同步';
+  @override
+  String get syncSyncing => '同步中…';
+  @override
+  String get syncSyncOk => '同步完成';
+  @override
+  String get syncAppliedLabel => '应用';
+  @override
+  String get syncConflictsLabel => '冲突';
+  @override
+  String get syncRemove => '移除';
+  @override
+  String get syncRemoveConfirm => '移除后需要重新配对才能再同步';
+  @override
+  String get syncSectionServer => '本机服务';
+  @override
+  String get syncServerOn => '启动服务';
+  @override
+  String get syncServerOff => '停止服务';
+  @override
+  String get syncServerRunning => '服务运行中';
+  @override
+  String get syncServerStopped => '服务已停止';
+  @override
+  String get syncServerPort => '端口';
+  @override
+  String get syncServerPortInUse => '端口被占用，请换一个端口';
+  @override
+  String get syncServerNeedPassword => '先设置口令再启动服务';
+  @override
+  String get syncSectionConflicts => '冲突箱';
+  @override
+  String get syncConflictEmpty => '无冲突';
+  @override
+  String get syncConflictTable => '表';
+  @override
+  String get syncConflictField => '字段';
+  @override
+  String get syncConflictLocal => '本地';
+  @override
+  String get syncConflictRemote => '远端';
+  @override
+  String get syncLoadFailed => '加载失败';
 }
 
 /// 应用外壳文案：English。
@@ -320,4 +508,129 @@ mixin ShellEnL10n implements ShellL10n {
 
   @override
   String get shellPanelLoopHint => 'Loop hint';
+
+  @override
+  String get shellNavSync => 'Sync';
+  @override
+  String get syncTitle => 'Sync';
+  @override
+  String get syncSubtitle => 'Sync data between this device and your phone over LAN';
+  @override
+  String get syncSectionIdentity => 'This device';
+  @override
+  String get syncDeviceIdLabel => 'Device ID';
+  @override
+  String get syncMachineCodeLabel => 'Machine code';
+  @override
+  String get syncMachineCodeUnset => 'Set a password to generate the machine code';
+  @override
+  String get syncDisplayNameLabel => 'Device name';
+  @override
+  String get syncSave => 'Save';
+  @override
+  String get syncSaved => 'Saved';
+  @override
+  String get syncSectionPassword => 'Device password';
+  @override
+  String get syncPasswordLabel => 'Password';
+  @override
+  String get syncPasswordHint => 'At least 6 characters';
+  @override
+  String get syncPasswordSet => 'Set password';
+  @override
+  String get syncPasswordUpdate => 'Change password';
+  @override
+  String get syncPasswordNote =>
+      'The password only derives a key; the plain text is never written to disk or logs';
+  @override
+  String get syncPasswordEmpty => 'Password cannot be empty';
+  @override
+  String get syncPasswordDone => 'Password set';
+  @override
+  String get syncSectionDiscover => 'Discover devices';
+  @override
+  String get syncScan => 'Scan local network';
+  @override
+  String get syncScanning => 'Scanning…';
+  @override
+  String get syncScanEmpty => 'No devices found';
+  @override
+  String get syncScanTimeout => 'Scan timed out, please retry';
+  @override
+  String get syncScanFailed => 'Scan failed';
+  @override
+  String get syncAddressLabel => 'Address';
+  @override
+  String get syncPairAction => 'Pair';
+  @override
+  String get syncPairTitle => 'Pair a device';
+  @override
+  String get syncPairMachineCode => 'Peer machine code';
+  @override
+  String get syncPairPassword => 'Peer password';
+  @override
+  String get syncPairConfirm => 'Pair';
+  @override
+  String get syncCancel => 'Cancel';
+  @override
+  String get syncPairBadMachineCode =>
+      'Machine code format is invalid, expected ABCD-EFGH-IJKL-MNOP';
+  @override
+  String get syncPairBadPassword => 'Incorrect password';
+  @override
+  String get syncPairUnreachable => 'Cannot reach the peer device';
+  @override
+  String get syncPairFailed => 'Pairing failed';
+  @override
+  String get syncPairSuccess => 'Paired';
+  @override
+  String get syncSectionPeers => 'Paired devices';
+  @override
+  String get syncPeersEmpty => 'No paired devices yet';
+  @override
+  String get syncNeverSynced => 'Never synced';
+  @override
+  String get syncSyncNow => 'Sync now';
+  @override
+  String get syncSyncing => 'Syncing…';
+  @override
+  String get syncSyncOk => 'Sync finished';
+  @override
+  String get syncAppliedLabel => 'Applied';
+  @override
+  String get syncConflictsLabel => 'Conflicts';
+  @override
+  String get syncRemove => 'Remove';
+  @override
+  String get syncRemoveConfirm => 'You will need to pair again before syncing';
+  @override
+  String get syncSectionServer => 'Local server';
+  @override
+  String get syncServerOn => 'Start server';
+  @override
+  String get syncServerOff => 'Stop server';
+  @override
+  String get syncServerRunning => 'Server running';
+  @override
+  String get syncServerStopped => 'Server stopped';
+  @override
+  String get syncServerPort => 'Port';
+  @override
+  String get syncServerPortInUse => 'Port is in use, please pick another one';
+  @override
+  String get syncServerNeedPassword => 'Set a password before starting the server';
+  @override
+  String get syncSectionConflicts => 'Conflicts';
+  @override
+  String get syncConflictEmpty => 'No conflicts';
+  @override
+  String get syncConflictTable => 'Table';
+  @override
+  String get syncConflictField => 'Field';
+  @override
+  String get syncConflictLocal => 'Local';
+  @override
+  String get syncConflictRemote => 'Remote';
+  @override
+  String get syncLoadFailed => 'Failed to load';
 }

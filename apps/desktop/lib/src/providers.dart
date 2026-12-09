@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:core_data/core_data.dart';
 import 'package:core_db/core_db.dart';
 import 'package:core_domain/core_domain.dart';
+import 'package:core_sync/core_sync.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
@@ -22,6 +24,117 @@ import 'widgets/timeline/timeline_store.dart';
 /// 静默回落到临时库会让用户以为数据丢了。
 final databaseProvider = Provider<FluxLogDatabase>(
   (ref) => throw UnimplementedError('databaseProvider 必须在 main() 中被覆盖'),
+);
+
+// ---------------------------------------------------------------------------
+// B69 · 局域网同步（F1–F9）
+//
+// 所有同步对象都**复用同一个 `databaseProvider` 实例**：另开连接会让
+// `sync_state` / `sync_peer` 的写入落到不同连接上，凭据与游标就分裂了。
+// ---------------------------------------------------------------------------
+
+/// 本机只写 oplog 账本；`SyncEngine` / `PairingService` 共用同一个实例。
+final oplogWriterProvider = Provider<OplogWriter>(
+  (ref) => OplogWriter(ref.watch(databaseProvider)),
+);
+
+/// `sync_peer` 仓储。
+final peerStoreProvider = Provider<PeerStore>(
+  (ref) => PeerStore(
+    ref.watch(databaseProvider),
+    oplogWriter: ref.watch(oplogWriterProvider),
+  ),
+);
+
+/// 配对服务（本机凭据的读取 / 首次创建）。
+final pairingServiceProvider = Provider<PairingService>(
+  (ref) => PairingService(
+    db: ref.watch(databaseProvider),
+    oplogWriter: ref.watch(oplogWriterProvider),
+    peerStore: ref.watch(peerStoreProvider),
+  ),
+);
+
+/// 同步引擎（拉取 / 推送 / 冲突箱）。
+final syncEngineProvider = Provider<SyncEngine>(
+  (ref) => SyncEngine(
+    db: ref.watch(databaseProvider),
+    oplogWriter: ref.watch(oplogWriterProvider),
+    peerStore: ref.watch(peerStoreProvider),
+  ),
+);
+
+/// 局域网扫描函数的签名；测试里 override 成固定返回，避免真的发广播。
+typedef SyncDeviceScanner = Future<List<DiscoveredDevice>> Function({
+  Duration? timeout,
+});
+
+/// 真机走 `discoverLanDevices`（UDP 广播）；测试 override 这个 provider。
+final syncDeviceScannerProvider = Provider<SyncDeviceScanner>(
+  (ref) => ({Duration? timeout}) => discoverLanDevices(
+        timeout: timeout ??
+            const Duration(milliseconds: defaultDiscoveryTimeoutMs),
+      ),
+);
+
+/// 同步页里**只属于本机**的少量设置（设备名）。
+///
+/// 写在 `sync_state` 表、不进 oplog：设备名是本地显示偏好，不需要跨设备传播；
+/// 而 `sync_state` 本来就是「本机侧的同步元数据」的落脚点（配对盐 / 会话密钥
+/// 也在同一张表里）。
+class SyncLocalSettings {
+  /// 绑定数据库。
+  SyncLocalSettings(this._db);
+
+  final FluxLogDatabase _db;
+
+  /// `sync_state` 里存设备名的 key。
+  static const String displayNameKey = 'sync_device_name';
+
+  /// 读本机设备名；从未设置过返回 `null`。
+  Future<String?> readDisplayName() async {
+    final SyncStateData? row = await (_db.select(_db.syncState)
+          ..where((SyncState t) => t.key.equals(displayNameKey)))
+        .getSingleOrNull();
+    final String? value = row?.value;
+    return (value == null || value.isEmpty) ? null : value;
+  }
+
+  /// 写本机设备名（存在则覆盖，不存在则插入）。
+  Future<void> writeDisplayName({
+    required String value,
+    required String deviceId,
+  }) async {
+    final int now = DateTime.now().millisecondsSinceEpoch;
+    await _db.into(_db.syncState).insertOnConflictUpdate(
+          SyncStateCompanion.insert(
+            id: displayNameKey,
+            key: displayNameKey,
+            value: Value<String>(value),
+            createdAt: now,
+            updatedAt: now,
+            originDeviceId: deviceId,
+          ),
+        );
+  }
+/// 丢弃本机配对凭据（盐 + 会话密钥）。
+  ///
+  /// 上游 `PairingService.ensureLocalCredential` 的语义是「有则原样返回」，
+  /// 因此「修改口令」只能由调用方先把这两行删掉再重新派生。删掉后旧对端
+  /// 手里的会话密钥即失效，需要重新配对 —— 这是改口令应有的代价。
+  Future<void> clearCredential() async {
+    await (_db.delete(_db.syncState)
+          ..where((SyncState t) => t.key.isIn(<String>[
+                'sync_pair_salt',
+                'sync_pair_key',
+              ])))
+        .go();
+  }
+}
+
+/// 本机同步设置入口。
+final syncLocalSettingsProvider = Provider<SyncLocalSettings>(
+  (ref) => SyncLocalSettings(ref.watch(databaseProvider)),
 );
 
 /// P1 全部仓储的入口（dayLog / planItem / habit / settings）。

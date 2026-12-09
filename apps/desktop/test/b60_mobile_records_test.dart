@@ -551,4 +551,50 @@ void main() {
           findsNothing);
     });
   });
+
+  // B70 W1：壳文件拆出兜底页 / 底栏 / 条目行三份。上面那条用例的 400 / 500
+  // 上限逐字不动（本组只**追加**更紧的壳文件上限与「拆出文件仍在」的判据）。
+  group('B70 壳拆分契约：mobile_home ≤ 250，拆出文件每个 ≤ 500', () {
+    test('mobile_home.dart 收敛到 ≤ 250 行，拆出的三个文件都存在且 ≤ 500 行', () {
+      // 取行数复用上面「行数约束」的同一条代码路径（readAsLinesSync），
+      // 免得两处判据对「什么算一行」有不同口径。
+      const List<String> splitFiles = <String>[
+        'mobile_bottom_bar.dart',
+        'mobile_offline_shell.dart',
+        'mobile_entry_row.dart',
+      ];
+
+      final File home = File('lib/src/mobile/mobile_home.dart');
+      expect(home.existsSync(), isTrue, reason: '缺少 mobile_home.dart');
+      final int homeLines = home.readAsLinesSync().length;
+      expect(
+        homeLines,
+        lessThanOrEqualTo(250),
+        reason: 'mobile_home.dart 有 $homeLines 行，超过 B70 上限 250',
+      );
+
+      for (final String name in splitFiles) {
+        final File file = File('lib/src/mobile/$name');
+        expect(file.existsSync(), isTrue, reason: '缺少 $name（搬走了但没建文件）');
+        final int lines = file.readAsLinesSync().length;
+        expect(
+          lines,
+          lessThanOrEqualTo(500),
+          reason: '$name 有 $lines 行，超过上限 500',
+        );
+      }
+    });
+
+    test('搬运后公开面不丢：三个拆出文件的公开类仍可从 mobile_home.dart 拿到', () {
+      // 本文件只 import mobile_home.dart；下面三行能编译通过，就说明
+      // export 'mobile_bottom_bar.dart' / 'mobile_offline_shell.dart' /
+      // 'mobile_entry_row.dart' 都还在（缺一个即本文件编译失败）。
+      expect(MobileBottomBar.new, isNotNull);
+      expect(MobileShellOffline.new, isNotNull);
+      expect(MobileEntryRow.new, isNotNull);
+
+      // 壳自己仍在原文件里。
+      expect(const MobileShellHome(), isA<Widget>());
+    });
+  });
 }

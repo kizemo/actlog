@@ -1,0 +1,19 @@
+name: core_sync
+description: FluxLog LAN sync transport, cryptography and discovery (pure Dart).
+publish_to: none
+version: 0.1.0
+resolution: workspace
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  core_db:
+    path: ../core_db
+  crypto: ^3.0.8
+  cryptography: ^2.9.0
+  drift: ^2.35.0
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.0

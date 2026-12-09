@@ -24,6 +24,9 @@ dependencies:
     path: ../../packages/core_db
   core_domain:
     path: ../../packages/core_domain
+  # B69：局域网同步（纯 Dart 包，传递依赖 crypto / cryptography / drift）。
+  core_sync:
+    path: ../../packages/core_sync
 
   cupertino_icons: ^1.0.8
   drift: ^2.35.0

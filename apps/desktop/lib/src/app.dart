@@ -17,6 +17,7 @@ import 'pages/learning_page.dart';
 import 'pages/mood_page.dart';
 import 'pages/projects_page.dart';
 import 'pages/settings_page.dart';
+import 'pages/sync_page.dart';
 import 'pages/today_page.dart';
 import 'pages/todo_pool_page.dart';
 import 'providers.dart';
@@ -394,6 +395,8 @@ class _ShellHostState extends State<ShellHost> {
       'learning' => const LearningPage(),
       // B42 / C7：「心态」是占位页（本轮只落地页面壳，设计下一轮做）。
       'mood' => const MoodPage(),
+      // B69 / W3-C1：局域网同步页（十项导航的最后一项，不吃 `Ctrl+N`）。
+      'sync' => const SyncPage(),
       _ => const TodayPage(),
     };
   }

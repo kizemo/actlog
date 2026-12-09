@@ -50,8 +50,9 @@ export 'learning_split.dart';
 ///             纯加列，**不加表、不改既有约束**）。
 /// schema v9 = v8 + `plan_item.origin_ref`（可空 TEXT，纯加列，
 ///             **不加表、不改既有约束与枚举**）。
+/// schema v10 = v9 + 2 张本机表（sync_peer / sync_conflict），纯新增表。
 /// 改动结构 = 版本号 +1 + 迁移分支，不允许原地改既有表的定义。
-const int currentSchemaVersion = 9;
+const int currentSchemaVersion = 10;
 
 /// v2 新增的 schema 实体（两张表 + 各自的索引）。
 ///
@@ -147,6 +148,24 @@ const Set<String> schemaV8ColumnNames = <String>{
 /// 迁移分支按名挑列，避免把「加列」误做成「重建表」。
 const Set<String> schemaV9ColumnNames = <String>{'origin_ref'};
 
+/// v10 增量：新增 `sync_peer` / `sync_conflict` 两张本机表（纯新增表）。
+///
+/// 与 v2 / v3 / v5 同款纪律：**索引名必须逐字**列在这里，否则升级后的库会缺索引
+/// （`Migrator.createTable` 不建索引，只有 `createAll` 才会遍历索引实体）。
+///
+/// 三个索引对应 `tables.dart` 里两张新表的 `@TableIndex`：
+///   · idx_sync_peer_machine      ON sync_peer (machine_code)
+///   · idx_sync_conflict_entity   ON sync_conflict (entity_table, entity_id)
+///   · idx_sync_conflict_peer     ON sync_conflict (peer_id)
+/// 两张表都没有 v1 那种「墓碑不进索引」的口径，因此**不带** WHERE 子句。
+const Set<String> schemaV10EntityNames = <String>{
+  'sync_peer',
+  'sync_conflict',
+  'idx_sync_peer_machine',
+  'idx_sync_conflict_entity',
+  'idx_sync_conflict_peer',
+};
+
 /// 权威 DDL 文件路径（仓库相对路径）。
 const String schemaV1SqlPath = 'docs/schema_v1.sql';
 
@@ -235,6 +254,11 @@ MigrationStrategy buildMigrationStrategy({
         await _addPlanItemOriginRefColumn(m);
         upgraded = true;
       }
+      if (from < 10 && to >= 10) {
+        // 纯新增表：两张本机同步表 + 三个索引，逐个按名字建。
+        await _createEntities(m, schemaV10EntityNames);
+        upgraded = true;
+      }
       if (!upgraded) {
         throw StateError('未实现的迁移路径：v$from → v$to');
       }
@@ -254,12 +278,36 @@ MigrationStrategy buildMigrationStrategy({
 ///
 /// 为什么必须显式列出索引：`Migrator.createTable` 只建表，
 /// 索引是独立的 schema 实体，漏掉就静默无索引（计划 §14 风险 R-A）。
+///
+/// 为什么先探一次 `sqlite_master`：`Migrator.createTable` 发出的是
+/// `CREATE TABLE IF NOT EXISTS`（天然幂等），但 `Migrator.createIndex`
+/// 发出的是**裸** `CREATE INDEX` —— 实体已存在时直接抛
+/// `index ... already exists`（SQLite 逻辑错误 code 1）。测试夹具常按
+/// 「当前 schema 建库 → 再把 `PRAGMA user_version` 改小」造旧库，
+/// 那条路径上实体已经在了，于是必须先判存在。统一改成「已存在就跳过」
+/// 后整条升级链（v2/v3/v5/v10）都幂等，重跑也不炸。
 Future<void> _createEntities(Migrator m, Set<String> entityNames) async {
+  final existing = await _existingEntityNames(m);
   for (final entity in m.database.allSchemaEntities) {
-    if (entityNames.contains(entity.entityName)) {
-      await m.create(entity);
+    if (!entityNames.contains(entity.entityName)) {
+      continue;
     }
+    if (existing.contains(entity.entityName)) {
+      continue;
+    }
+    await m.create(entity);
   }
+}
+
+/// 读当前库里已有的 schema 实体名（表 / 索引 / 触发器 / 视图）。
+Future<Set<String>> _existingEntityNames(Migrator m) async {
+  final rows = await m.database
+      .customSelect(
+        "SELECT name FROM sqlite_master WHERE type IN "
+        "('table', 'index', 'trigger', 'view')",
+      )
+      .get();
+  return rows.map((r) => r.data['name']! as String).toSet();
 }
 
 /// 按表名从已注册的 schema 实体里取出表定义（供 `Migrator` 的列级操作使用）。

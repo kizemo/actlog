@@ -1,18 +1,19 @@
 // =============================================================================
-// 移动端首屏（B58 W1）· 壳与共用组件（B60 W1 拆分）
+// 移动端首屏（B58 W1）· 壳与探针（B60 W1 / B70 W1 两次拆分后）
 // =============================================================================
-// 原 1,127 行单文件按职责拆成八份（B60 W1 拆五个，B63 W2 扩到 5 tab 再拆两个，
-// B63 W3 换掉第 2 / 3 位：记录页与快速记一条退出底栏，文件保留不删）：
-//   * mobile_home.dart  —— 本文件：壳 / 兜底页 / 底栏 / 共用行组件
-//   * mobile_today_tab.dart / mobile_habits_tab.dart / mobile_learning_tab.dart
-//     / mobile_todo_tab.dart / mobile_more_tab.dart —— 五个 tab，顺序即底栏顺序
-//   * mobile_brand_head.dart —— 手机端 AppBar 品牌头（图标 + 知行日志 / FluxLog）
+// 原 1,127 行单文件按职责拆分（B60 W1 拆五个；B63 W2 扩到 5 tab 再拆两个，
+// W3 换第 2 / 3 位；B69 W3-C2 在 todo 与 more 之间插入 sync，底栏 6 tab；
+// B70 W1 再把兜底页 / 底栏 / 条目行拆成三份，本文件只剩壳与探针）：
+//   * mobile_home.dart —— 本文件：壳 `MobileShellHome` / 启动探针 / 启动日志常量
+//   * mobile_offline_shell.dart —— 兜底页 `MobileShellOffline`（B70 W1 拆出）
+//   * mobile_bottom_bar.dart —— 底栏 `MobileBottomBar`（B70 W1 拆出）
+//   * mobile_entry_row.dart —— 共用行组件 `MobileEntryRow`（B70 W1 拆出）
+//   * mobile_today_tab / habits / learning / todo / sync / more_tab.dart —— 六个 tab，按序
+//   * mobile_brand_head.dart（手机端品牌头）/ mobile_entry_detail_sheet.dart（详情弹层）
 //   * mobile_records_tab.dart / mobile_capture_tab.dart —— 记录、快速记一条（不在底栏）
-//   * mobile_entry_detail_sheet.dart —— 条目详情弹层
 //
 // 本文件继续 `export` 拆出去的文件：`package:fluxlog/src/mobile/mobile_home.dart`
-// 这条 import 路径仍然能拿到全部公开符号，既有测试（b58 / b59）一行不用改。
-//
+// 这条 import 路径仍能拿到全部公开符号（b58 / b63 的 tab 数断言随 B69 接线更新）。
 // tab 顺序必须与 `kMobileTabIds`、`IndexedStack` children、底栏 `tabs` 完全一致，
 // 否则 `mobile-tab-<id>` 点到的位置和实际渲染的页会错位。
 //
@@ -25,30 +26,31 @@
 import 'dart:io';
 
 import 'package:core_data/core_data.dart';
-import 'package:core_db/core_db.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
-import '../l10n/app_localizations.dart';
-import '../l10n/l10n_scope.dart';
 import '../providers.dart';
 import 'mobile_brand_head.dart';
+import 'mobile_bottom_bar.dart';
 import 'mobile_data.dart';
 import 'mobile_habit_sheet.dart';
 import 'mobile_habits_tab.dart';
 import 'mobile_learning_tab.dart';
 import 'mobile_more_tab.dart';
-import 'mobile_strings.dart';
+import 'mobile_sync_tab.dart';
 import 'mobile_today_tab.dart';
 import 'mobile_todo_tab.dart';
 
+export 'mobile_bottom_bar.dart';
 export 'mobile_capture_tab.dart';
 export 'mobile_entry_detail_sheet.dart';
+export 'mobile_entry_row.dart';
 export 'mobile_habit_sheet.dart';
 export 'mobile_habits_tab.dart';
 export 'mobile_learning_tab.dart';
 export 'mobile_more_tab.dart';
+export 'mobile_offline_shell.dart';
 export 'mobile_records_range_sheet.dart';
 export 'mobile_records_tab.dart';
 export 'mobile_recurring_sheet.dart';
@@ -141,258 +143,17 @@ class _MobileShellHomeState extends ConsumerState<MobileShellHome> {
             MobileHabitsTab(),
             MobileLearningTab(),
             MobileTodoTab(),
+            MobileSyncTab(),
             MobileMoreTab(),
           ],
         ),
       ),
-      bottomNavigationBar: _MobileBottomBar(
+      bottomNavigationBar: MobileBottomBar(
         index: _index,
         onSelect: (int next) => setState(() => _index = next),
       ),
       // B63 W4b 诉求 1：习惯页底栏上方的 + 按钮（实现见 mobile_habit_sheet.dart）。
       floatingActionButton: mobileHabitsFab(context, _index),
-    );
-  }
-}
-
-// =============================================================================
-// 兜底界面：没有 ProviderScope（widget 测试直接 pump 根组件）时用
-// 生产链路永远有 `ProviderScope`（`main.dart` 的 startMobile 分支），这个界面
-// 只在「有人单独 pump MobileShellApp」时出现。它必须**不碰任何 provider**，
-// 否则整棵树崩在容器查找上；同时保留应用名与数据目录，B57 的断言继续成立。
-// =============================================================================
-
-/// 无数据容器的降级首屏。
-class MobileShellOffline extends StatelessWidget {
-  /// 构造。
-  const MobileShellOffline({super.key, this.dataDirPath});
-
-  /// 数据目录绝对路径（可见即可）。
-  final String? dataDirPath;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppLocalizations t = L10nScope.of(context);
-    final ThemeData theme = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(title: const MobileBrandHead()),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(24),
-          children: <Widget>[
-            Text(t.appName, style: theme.textTheme.headlineSmall),
-            const SizedBox(height: 8),
-            Text(t.mobileOfflineNotice, style: theme.textTheme.bodyMedium),
-            const SizedBox(height: 24),
-            ..._offlineRows(t),
-            if (dataDirPath != null) ...<Widget>[
-              const SizedBox(height: 24),
-              Text(t.mobileDataDirLabel, style: theme.textTheme.labelLarge),
-              const SizedBox(height: 4),
-              SelectableText(dataDirPath!, style: theme.textTheme.bodySmall),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// 兜底页的五行 tab 说明（顺序必须与 [kMobileTabIds] 一致）。
-List<Widget> _offlineRows(AppLocalizations t) => <Widget>[
-  _OfflineTabRow(icon: Icons.today_outlined, label: t.mobileNavToday),
-  _OfflineTabRow(icon: Icons.check_circle_outline, label: t.mobileNavHabits),
-  _OfflineTabRow(icon: Icons.menu_book_outlined, label: t.mobileNavLearning),
-  _OfflineTabRow(icon: Icons.checklist_outlined, label: t.mobileNavTodo),
-  _OfflineTabRow(icon: Icons.more_horiz, label: t.mobileNavMore),
-];
-
-class _OfflineTabRow extends StatelessWidget {
-  const _OfflineTabRow({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        children: <Widget>[
-          Icon(icon, size: 20, color: theme.colorScheme.outline),
-          const SizedBox(width: 12),
-          Expanded(child: Text(label, style: theme.textTheme.bodyLarge)),
-        ],
-      ),
-    );
-  }
-}
-
-// =============================================================================
-// 底部导航
-// =============================================================================
-class _TabSpec {
-  const _TabSpec(this.id, this.icon, this.activeIcon);
-
-  final String id;
-  final IconData icon;
-  final IconData activeIcon;
-}
-
-String _tabLabel(AppLocalizations t, String id) => switch (id) {
-      'today' => t.mobileNavToday,
-      'habits' => t.mobileNavHabits,
-      'learning' => t.mobileNavLearning,
-      'todo' => t.mobileNavTodo,
-      _ => t.mobileNavMore,
-    };
-
-class _MobileBottomBar extends StatelessWidget {
-  const _MobileBottomBar({required this.index, required this.onSelect});
-
-  final int index;
-  final ValueChanged<int> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppLocalizations t = L10nScope.of(context);
-    final ThemeData theme = Theme.of(context);
-    const List<_TabSpec> tabs = <_TabSpec>[
-      _TabSpec('today', Icons.today_outlined, Icons.today),
-      _TabSpec('habits', Icons.check_circle_outline, Icons.check_circle),
-      _TabSpec('learning', Icons.menu_book_outlined, Icons.menu_book),
-      _TabSpec('todo', Icons.checklist_outlined, Icons.checklist),
-      _TabSpec('more', Icons.more_horiz, Icons.more_horiz),
-    ];
-    return Material(
-      color: theme.colorScheme.surfaceContainerHighest,
-      child: SafeArea(
-        top: false,
-        child: Row(
-          children: <Widget>[
-            for (int i = 0; i < tabs.length; i++)
-              Expanded(
-                child: InkWell(
-                  key: ValueKey<String>('mobile-tab-${tabs[i].id}'),
-                  onTap: () => onSelect(i),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 8,
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        Icon(
-                          i == index ? tabs[i].activeIcon : tabs[i].icon,
-                          size: 22,
-                          color: i == index
-                              ? theme.colorScheme.primary
-                              : theme.colorScheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(height: 2),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            _tabLabel(t, tabs[i].id),
-                            maxLines: 1,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: i == index
-                                  ? theme.colorScheme.primary
-                                  : theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// =============================================================================
-// 条目行（今日概览与记录页共用）
-// =============================================================================
-
-/// 单条计划条目的行组件。
-///
-/// 两个 tab 共用：今日概览不传 [onTap]（只读），记录页传 [onTap] 打开详情弹层。
-/// `key` 由调用方给（中间记录页用 `mobile-records-entry-<id>`，与今日页区分）。
-class MobileEntryRow extends StatelessWidget {
-  /// 构造。
-  const MobileEntryRow({
-    super.key,
-    required this.entry,
-    this.onTap,
-    this.statusLabel,
-  });
-
-  /// 要展示的条目。
-  final PlanItemData entry;
-
-  /// 点击行为（记录页用来打开详情弹层）。今日概览不传，保持只读。
-  final VoidCallback? onTap;
-
-  /// 状态文案由调用方传入，目前记录页与今日页都走 [AppLocalizations.mobileStatusLabel]
-  /// 同一口径（`cancelled` → 「已取消」/`Cancelled`）。
-  final String? statusLabel;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppLocalizations t = L10nScope.of(context);
-    final ThemeData theme = Theme.of(context);
-    final bool done = entry.status == 'done';
-    final String status = statusLabel ?? t.mobileStatusLabel(entry.status);
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Icon(
-                done ? Icons.check_circle_outline : Icons.radio_button_unchecked,
-                size: 18,
-                color: done ? theme.colorScheme.primary : theme.colorScheme.outline,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    entry.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyLarge,
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    <String>[
-                      entry.date,
-                      status,
-                      if (entry.detail.isNotEmpty) entry.detail,
-                    ].join(' · '),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

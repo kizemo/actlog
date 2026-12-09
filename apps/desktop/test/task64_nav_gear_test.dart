@@ -57,19 +57,20 @@ Future<void> _pumpNav(
 }
 
 void main() {
-  testWidgets('左栏 9 项：07「学习」、08「日历」、09「心态」，「设置」不再是导航项',
+  testWidgets('左栏 10 项：07「学习」、08「日历」、09「心态」、10「同步」，「设置」不再是导航项',
       (WidgetTester tester) async {
     await _pumpNav(tester);
 
-    expect(kShellNavItems.length, 9, reason: '左栏总项数 9（B42 新增「心态」，id 为 mood）');
+    expect(kShellNavItems.length, 10, reason: '左栏总项数 10（B69 新增「同步」，id 为 sync）');
     expect(kShellNavItems[7].id, 'calendar');
-    expect(kShellNavItems.last.id, 'mood');
+    expect(kShellNavItems[8].id, 'mood');
+    expect(kShellNavItems.last.id, 'sync');
     // 常量清单是「中文快照」，必须与 l10n 的中文取值逐字一致。
     expect(kShellNavItems[7].label, AppLocalizations.zh.shellNavCalendar);
 
     final AppLocalizations zh = AppLocalizations.zh;
     final List<ShellNavItem> items = shellNavItemsFor(zh);
-    expect(items.length, 9);
+    expect(items.length, 10);
     expect(items[7].id, 'calendar');
     expect(items[7].label, zh.shellNavCalendar);
     // B41：序位 07 是「学习管理」，整序与常量清单一致。
@@ -87,8 +88,9 @@ void main() {
         'learning',
         'calendar',
         'mood',
+        'sync',
       ],
-      reason: 'B42 序位：01 日志 / 02 待办 / 03 习惯 / 04 蓝图 / 05 目标 / 06 项目 / 07 学习 / 08 日历 / 09 心态',
+      reason: 'B69 序位：01 日志 / 02 待办 / 03 习惯 / 04 蓝图 / 05 目标 / 06 项目 / 07 学习 / 08 日历 / 09 心态 / 10 同步',
     );
 
     // 界面上有「目标」这一行；「设置」不在导航清单里，而是沉底那行（B41 起
@@ -133,7 +135,7 @@ void main() {
     await _pumpNav(tester);
 
     // 导航项 9 个 InkWell + 齿轮 1 个 InkWell。
-    expect(find.byType(InkWell), findsNWidgets(10));
+    expect(find.byType(InkWell), findsNWidgets(11));
   });
 
   testWidgets('横排模式：齿轮挂在行末（导航项右侧），点击同样回调 settings',

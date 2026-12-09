@@ -110,8 +110,8 @@ void main() {
       await db.close();
     });
 
-    test('版本常量 = 9（v4 槽位已被 project_milestone.start_date 占用）', () {
-      expect(currentSchemaVersion, 9);
+    test('版本常量 = 10（v4 槽位已被 project_milestone.start_date 占用）', () {
+      expect(currentSchemaVersion, 10);
     });
 
     test('五张表都在，且列 / 类型 / 可空性 / 默认值 / 主键逐列符合 §3.2', () async {
@@ -318,7 +318,7 @@ void main() {
             "AND name NOT LIKE 'sqlite_%'",
           )
           .get();
-      expect(tables, hasLength(23), reason: 'v5 = 18 张旧表 + 5 张学习表');
+      expect(tables, hasLength(25), reason: 'v5 = 18 张旧表 + 5 张学习表，v10 再加 sync_peer / sync_conflict 2 张');
 
       expect(
         (await upgraded.select(upgraded.todo).get()).map((r) => r.title),
@@ -388,8 +388,8 @@ void main() {
 
       expect(
         first,
-        (23, 4, 2, 105),
-        reason: '首次打开：23 表 + 4 分类 + 2 资料（100小词 + fluxlog必读）+ 105 分片',
+        (25, 4, 2, 105),
+        reason: '首次打开：25 表 + 4 分类 + 2 资料（100小词 + fluxlog必读）+ 105 分片',
       );
       expect(second, first, reason: '第二次打开不应该任何东西翻倍');
       expect(third, first, reason: '第三次打开同理（幂等）');
@@ -590,14 +590,18 @@ void main() {
           .get();
       expect(categoryNames.first.data['name'], '语言');
 
-      // 其它 18 张表一行都不该被种子写入。
+      // 其它 20 张表一行都不该被种子写入。
       final otherTables = await db
           .customSelect(
             "SELECT name FROM sqlite_master WHERE type = 'table' "
             "AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'learning_%'",
           )
           .get();
-      expect(otherTables, hasLength(18), reason: 'v5 = 18 张非学习表');
+      expect(
+        otherTables,
+        hasLength(20),
+        reason: 'v5 = 18 张非学习表，v10 再加 sync_peer / sync_conflict 2 张',
+      );
       for (final row in otherTables) {
         final name = row.data['name']! as String;
         final count = await db

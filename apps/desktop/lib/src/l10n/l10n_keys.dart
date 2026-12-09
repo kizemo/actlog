@@ -3554,6 +3554,68 @@ abstract final class L10nKeys {
     // B43：右栏已完成分组 + 拖出删除（C3 / C5）
     'todoRailGroupDone': todoRailGroupDone,
     'planItemDeletedNotice': planItemDeletedNotice,
+    // 同步页 61 条（B69 W3-C1）
+    'shellNavSync': shellNavSync,
+    'syncTitle': syncTitle,
+    'syncSubtitle': syncSubtitle,
+    'syncSectionIdentity': syncSectionIdentity,
+    'syncDeviceIdLabel': syncDeviceIdLabel,
+    'syncMachineCodeLabel': syncMachineCodeLabel,
+    'syncMachineCodeUnset': syncMachineCodeUnset,
+    'syncDisplayNameLabel': syncDisplayNameLabel,
+    'syncSave': syncSave,
+    'syncSaved': syncSaved,
+    'syncSectionPassword': syncSectionPassword,
+    'syncPasswordLabel': syncPasswordLabel,
+    'syncPasswordHint': syncPasswordHint,
+    'syncPasswordSet': syncPasswordSet,
+    'syncPasswordUpdate': syncPasswordUpdate,
+    'syncPasswordNote': syncPasswordNote,
+    'syncPasswordEmpty': syncPasswordEmpty,
+    'syncPasswordDone': syncPasswordDone,
+    'syncSectionDiscover': syncSectionDiscover,
+    'syncScan': syncScan,
+    'syncScanning': syncScanning,
+    'syncScanEmpty': syncScanEmpty,
+    'syncScanTimeout': syncScanTimeout,
+    'syncScanFailed': syncScanFailed,
+    'syncAddressLabel': syncAddressLabel,
+    'syncPairAction': syncPairAction,
+    'syncPairTitle': syncPairTitle,
+    'syncPairMachineCode': syncPairMachineCode,
+    'syncPairPassword': syncPairPassword,
+    'syncPairConfirm': syncPairConfirm,
+    'syncCancel': syncCancel,
+    'syncPairBadMachineCode': syncPairBadMachineCode,
+    'syncPairBadPassword': syncPairBadPassword,
+    'syncPairUnreachable': syncPairUnreachable,
+    'syncPairFailed': syncPairFailed,
+    'syncPairSuccess': syncPairSuccess,
+    'syncSectionPeers': syncSectionPeers,
+    'syncPeersEmpty': syncPeersEmpty,
+    'syncNeverSynced': syncNeverSynced,
+    'syncSyncNow': syncSyncNow,
+    'syncSyncing': syncSyncing,
+    'syncSyncOk': syncSyncOk,
+    'syncAppliedLabel': syncAppliedLabel,
+    'syncConflictsLabel': syncConflictsLabel,
+    'syncRemove': syncRemove,
+    'syncRemoveConfirm': syncRemoveConfirm,
+    'syncSectionServer': syncSectionServer,
+    'syncServerOn': syncServerOn,
+    'syncServerOff': syncServerOff,
+    'syncServerRunning': syncServerRunning,
+    'syncServerStopped': syncServerStopped,
+    'syncServerPort': syncServerPort,
+    'syncServerPortInUse': syncServerPortInUse,
+    'syncServerNeedPassword': syncServerNeedPassword,
+    'syncSectionConflicts': syncSectionConflicts,
+    'syncConflictEmpty': syncConflictEmpty,
+    'syncConflictTable': syncConflictTable,
+    'syncConflictField': syncConflictField,
+    'syncConflictLocal': syncConflictLocal,
+    'syncConflictRemote': syncConflictRemote,
+    'syncLoadFailed': syncLoadFailed,
   };
 
   /// 列表型 getter 名 → 键（6 条；`byGetter` 只收 String getter）。
@@ -3647,4 +3709,71 @@ abstract final class L10nKeys {
     'learningMaterialProgress': learningMaterialProgress,
     'learningSectionIndex': learningSectionIndex,
   };
+
+  // ---------------------------------------------------------------------------
+  // 同步页（parts\shell.dart，61 条，B69 W3-C1）
+  // ---------------------------------------------------------------------------
+
+  /// 左导航：同步。
+  static const String shellNavSync = 'sync-nav';
+  static const String syncTitle = 'sync-title';
+  static const String syncSubtitle = 'sync-subtitle';
+  static const String syncSectionIdentity = 'sync-section-identity';
+  static const String syncDeviceIdLabel = 'sync-device-id-label';
+  static const String syncMachineCodeLabel = 'sync-machine-code-label';
+  static const String syncMachineCodeUnset = 'sync-machine-code-unset';
+  static const String syncDisplayNameLabel = 'sync-display-name-label';
+  static const String syncSave = 'sync-save';
+  static const String syncSaved = 'sync-saved';
+  static const String syncSectionPassword = 'sync-section-password';
+  static const String syncPasswordLabel = 'sync-password-label';
+  static const String syncPasswordHint = 'sync-password-hint';
+  static const String syncPasswordSet = 'sync-password-set';
+  static const String syncPasswordUpdate = 'sync-password-update';
+  static const String syncPasswordNote = 'sync-password-note';
+  static const String syncPasswordEmpty = 'sync-password-empty';
+  static const String syncPasswordDone = 'sync-password-done';
+  static const String syncSectionDiscover = 'sync-section-discover';
+  static const String syncScan = 'sync-scan';
+  static const String syncScanning = 'sync-scanning';
+  static const String syncScanEmpty = 'sync-scan-empty';
+  static const String syncScanTimeout = 'sync-scan-timeout';
+  static const String syncScanFailed = 'sync-scan-failed';
+  static const String syncAddressLabel = 'sync-address-label';
+  static const String syncPairAction = 'sync-pair-action';
+  static const String syncPairTitle = 'sync-pair-title';
+  static const String syncPairMachineCode = 'sync-pair-machine-code';
+  static const String syncPairPassword = 'sync-pair-password';
+  static const String syncPairConfirm = 'sync-pair-confirm';
+  static const String syncCancel = 'sync-cancel';
+  static const String syncPairBadMachineCode = 'sync-pair-bad-machine-code';
+  static const String syncPairBadPassword = 'sync-pair-bad-password';
+  static const String syncPairUnreachable = 'sync-pair-unreachable';
+  static const String syncPairFailed = 'sync-pair-failed';
+  static const String syncPairSuccess = 'sync-pair-success';
+  static const String syncSectionPeers = 'sync-section-peers';
+  static const String syncPeersEmpty = 'sync-peers-empty';
+  static const String syncNeverSynced = 'sync-never-synced';
+  static const String syncSyncNow = 'sync-sync-now';
+  static const String syncSyncing = 'sync-syncing';
+  static const String syncSyncOk = 'sync-sync-ok';
+  static const String syncAppliedLabel = 'sync-applied-label';
+  static const String syncConflictsLabel = 'sync-conflicts-label';
+  static const String syncRemove = 'sync-remove';
+  static const String syncRemoveConfirm = 'sync-remove-confirm';
+  static const String syncSectionServer = 'sync-section-server';
+  static const String syncServerOn = 'sync-server-on';
+  static const String syncServerOff = 'sync-server-off';
+  static const String syncServerRunning = 'sync-server-running';
+  static const String syncServerStopped = 'sync-server-stopped';
+  static const String syncServerPort = 'sync-server-port';
+  static const String syncServerPortInUse = 'sync-server-port-in-use';
+  static const String syncServerNeedPassword = 'sync-server-need-password';
+  static const String syncSectionConflicts = 'sync-section-conflicts';
+  static const String syncConflictEmpty = 'sync-conflict-empty';
+  static const String syncConflictTable = 'sync-conflict-table';
+  static const String syncConflictField = 'sync-conflict-field';
+  static const String syncConflictLocal = 'sync-conflict-local';
+  static const String syncConflictRemote = 'sync-conflict-remote';
+  static const String syncLoadFailed = 'sync-load-failed';
 }

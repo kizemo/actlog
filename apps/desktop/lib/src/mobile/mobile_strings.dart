@@ -979,3 +979,132 @@ extension MobileStrings on AppLocalizations {
       ? 'Morning standup plan (read-only) and evening review (writable)'
       : '晨定计划（只读）与晚复盘（可写）';
 }
+
+// =============================================================================
+// 同步（B69 W3-C2）
+// =============================================================================
+// 单独一个扩展：B69 只允许新增成员，不得改动既有 `MobileStrings` 的任何一行。
+// 自带一份 `_en`，不依赖 `MobileStrings` 的私有成员（跨扩展的私有成员不可见）。
+// =============================================================================
+
+/// 移动端「同步」tab 的中英文案。
+extension MobileSyncStrings on AppLocalizations {
+  bool get _en => language == AppLanguage.en;
+
+  /// 底栏 tab 名。
+  String get mobileNavSync => _en ? 'Sync' : '同步';
+
+  /// 页面标题。
+  String get mobileSyncTitle => _en ? 'Sync with desktop' : '与电脑同步';
+
+  /// 页面副标题。
+  String get mobileSyncSubtitle => _en
+      ? 'Find a desktop on the same Wi-Fi, then pair with its machine code.'
+      : '在同一 Wi-Fi 下扫描电脑，再用机器码配对。';
+
+  /// 扫描按钮。
+  String get mobileSyncScan => _en ? 'Scan' : '扫描';
+
+  /// 扫描中。
+  String get mobileSyncScanning => _en ? 'Scanning…' : '扫描中…';
+
+  /// 扫描失败。
+  String get mobileSyncScanFailed => _en
+      ? 'Scan failed. Check that Wi-Fi is on and try again.'
+      : '扫描失败。请确认 Wi-Fi 已打开后再试。';
+
+  /// 扫描结果为空。
+  String get mobileSyncScanEmpty => _en
+      ? 'No desktop found. Make sure it is running and on the same Wi-Fi.'
+      : '没有发现电脑。请确认电脑端已启动并在同一 Wi-Fi 下。';
+
+  /// 设备行：机器码 + 地址。
+  String mobileSyncDeviceLine(String code, String address) =>
+      _en ? '$code · $address' : '$code · $address';
+
+  /// 配对区标题。
+  String get mobileSyncPairTitle => _en ? 'Pair' : '配对';
+
+  /// 机器码输入框标签。
+  String get mobileSyncMachineCodeLabel =>
+      _en ? 'Machine code' : '机器码';
+
+  /// 口令输入框标签。
+  String get mobileSyncPasswordLabel => _en ? 'Password' : '口令';
+
+  /// 配对按钮。
+  String get mobileSyncPair => _en ? 'Pair' : '配对';
+
+  /// 配对中。
+  String get mobileSyncPairing => _en ? 'Pairing…' : '配对中…';
+
+  /// 还没选设备。
+  String get mobileSyncPickDevice =>
+      _en ? 'Pick a desktop from the scan result first.' : '请先从扫描结果里选一台电脑。';
+
+  /// 机器码格式非法（本地校验）。
+  String get mobileSyncBadMachineCode => _en
+      ? 'Machine code must be 16 letters/digits.'
+      : '机器码应为 16 位字母或数字。';
+
+  /// 对端说机器码不对。
+  String get mobileSyncPairBadMachineCode =>
+      _en ? 'That machine code is not accepted.' : '这台电脑不认这个机器码。';
+
+  /// 对端说口令不对。
+  String get mobileSyncPairBadPassword =>
+      _en ? 'Wrong password.' : '口令不正确。';
+
+  /// 版本不兼容。
+  String get mobileSyncPairBadVersion => _en
+      ? 'Versions are not compatible. Update both ends.'
+      : '两端版本不兼容，请都升级后再试。';
+
+  /// 连不上对端。
+  String get mobileSyncPairOffline => _en
+      ? 'Cannot reach the desktop. Check the Wi-Fi and try again.'
+      : '连不上电脑，请检查 Wi-Fi 后再试。';
+
+  /// 其它配对失败。
+  String get mobileSyncPairFailed =>
+      _en ? 'Pairing failed. Try again.' : '配对失败，请重试。';
+
+  /// 已配对设备区标题。
+  String get mobileSyncPeersTitle =>
+      _en ? 'Paired desktops' : '已配对的电脑';
+
+  /// 还没有已配对设备。
+  String get mobileSyncPeersEmpty => _en
+      ? 'No paired desktop yet. Scan and pair one above.'
+      : '还没有已配对的电脑，先在上面扫描并配对。';
+
+  /// 对端没起名字。
+  String get mobileSyncUnnamedPeer =>
+      _en ? 'Unnamed desktop' : '未命名的电脑';
+
+  /// 设备行：名称 + 机器码。
+  String mobileSyncPeerLine(String name, String code) => '$name · $code';
+
+  /// 上次同步时间。
+  String mobileSyncLastSync(String clock) =>
+      _en ? 'Last sync $clock' : '上次同步 $clock';
+
+  /// 从未同步过。
+  String get mobileSyncNeverSynced =>
+      _en ? 'Never synced' : '还没有同步过';
+
+  /// 立即同步按钮。
+  String get mobileSyncSyncNow => _en ? 'Sync now' : '立即同步';
+
+  /// 同步中。
+  String get mobileSyncSyncing => _en ? 'Syncing…' : '同步中…';
+
+  /// 本次应用条数。
+  String mobileSyncApplied(int applied) =>
+      _en ? '$applied records applied' : '本次应用 $applied 条';
+
+  /// 同步失败。
+  String get mobileSyncSyncFailed => _en
+      ? 'Sync failed. The desktop may be offline; try again later.'
+      : '同步失败。电脑可能已离线，请稍后再试。';
+}

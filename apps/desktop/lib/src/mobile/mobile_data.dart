@@ -26,14 +26,16 @@ import '../providers.dart';
 /// 界面上的中文名映射见 `mobile_strings.dart` 的 `mobileNav*`。
 ///
 /// B63 W3 把第 2 / 3 位换成 `habits` / `learning`（`records` / `capture`
-/// 退出底栏，文件保留、路由仍可达）；仍是 5 项，`b58.mobile.ready` 的
-/// `screens=5` 不变。列表顺序必须与 `mobile_home.dart` 的 `IndexedStack`
+/// 退出底栏，文件保留、路由仍可达）；B69 W3-C2 在 `todo` 与 `more` 之间插入
+/// `sync`（底栏第 6 键，`more` 仍留最右），故为 6 项、`screens=6`。
+/// 列表顺序必须与 `mobile_home.dart` 的 `IndexedStack`
 /// children、底栏 `_TabSpec` 顺序逐字一致，否则底栏点第 3 项会切到第 4 个屏。
 const List<String> kMobileTabIds = <String>[
   'today',
   'habits',
   'learning',
   'todo',
+  'sync',
   'more',
 ];
 

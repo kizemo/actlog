@@ -9,7 +9,7 @@ import 'package:fluxlog/src/widgets/shell/nav_rail.dart';
 /// 彼此不重复的 Material 图标」。
 ///
 /// 本文件只盯图标契约，不重复 `shell_nav_rail_test.dart` 的宽度/溢出几何用例：
-/// 1. 9 个 id 全部登记 + 值两两不同 + 不落在退化值上；
+/// 1. 10 个 id 全部登记 + 值两两不同 + 不落在退化值上；
 /// 2. id → IconData 逐项对照（C7 裁决表，改一处就红）；
 /// 3. 未登记 id 退化为 `circle_outlined`（不抛异常）；
 /// 4. 渲染期：每项文字左侧确实挂着一枚对应该项 id 的 Icon。
@@ -25,19 +25,20 @@ void main() {
     'learning': Icons.school,
     'calendar': Icons.calendar_month,
     'mood': Icons.self_improvement,
+    'sync': Icons.sync_alt,
   };
 
   group('B42 · C7 导航图标表', () {
-    test('9 个导航 id 全部登记图标，且值两两不同', () {
+    test('10 个导航 id 全部登记图标，且值两两不同', () {
       expect(
         kShellNavIcons.length,
-        9,
-        reason: 'B42 导航 9 项，每项都要有一枚图标',
+        10,
+        reason: 'B69 导航 10 项，每项都要有一枚图标',
       );
       expect(
         kShellNavItems.length,
-        9,
-        reason: 'kShellNavItems 也必须同步到 9 项',
+        10,
+        reason: 'kShellNavItems 也必须同步到 10 项',
       );
 
       // 每项都能查到自己的键。
@@ -49,12 +50,12 @@ void main() {
         );
       }
 
-      // 不重复：9 项图标值去重后仍是 9 个。
+      // 不重复：10 项图标值去重后仍是 10 个。
       final Set<IconData> distinct = kShellNavIcons.values.toSet();
       expect(
         distinct.length,
-        9,
-        reason: '9 项图标必须互不重复（语义对应各自导航项）',
+        10,
+        reason: '10 项图标必须互不重复（语义对应各自导航项）',
       );
 
       // 没有任何一项落到退化值上。
@@ -82,11 +83,14 @@ void main() {
       expect(shellNavIconFor(''), Icons.circle_outlined);
     });
 
-    test('「心态」是第 9 项，图标为 self_improvement', () {
-      expect(kShellNavItems.length, 9);
-      expect(kShellNavItems.last.id, 'mood');
-      expect(kShellNavItems.last.label, '心态');
-      expect(shellNavIconFor(kShellNavItems.last.id), Icons.self_improvement);
+    test('「心态」是第 9 项、图标 self_improvement；「同步」是第 10 项', () {
+      expect(kShellNavItems.length, 10);
+      expect(kShellNavItems[8].id, 'mood');
+      expect(kShellNavItems[8].label, '心态');
+      expect(shellNavIconFor(kShellNavItems[8].id), Icons.self_improvement);
+      expect(kShellNavItems.last.id, 'sync');
+      expect(kShellNavItems.last.label, '同步');
+      expect(shellNavIconFor(kShellNavItems.last.id), Icons.sync_alt);
       // 与第 8 项「日历」的图标不同。
       expect(
         shellNavIconFor('mood'),
@@ -165,7 +169,7 @@ void main() {
       }
     });
 
-    testWidgets('9 项图标左缘对齐同一条竖线（视觉成列）', (WidgetTester tester) async {
+    testWidgets('10 项图标左缘对齐同一条竖线（视觉成列）', (WidgetTester tester) async {
       await pumpNav(tester);
 
       final List<double> lefts = <double>[];
@@ -177,12 +181,12 @@ void main() {
         );
       }
 
-      expect(lefts, hasLength(9));
+      expect(lefts, hasLength(10));
       for (final double left in lefts) {
         expect(
           (left - lefts.first).abs(),
           lessThanOrEqualTo(1.0),
-          reason: '9 项图标左缘应在同一条竖线上（误差 ≤ 1px），实测：$lefts',
+          reason: '10 项图标左缘应在同一条竖线上（误差 ≤ 1px），实测：$lefts',
         );
       }
     });

@@ -17,8 +17,8 @@ import 'support/schema_source.dart';
 
 void main() {
   group('迁移框架', () {
-    test('schema 版本常量 = 9', () {
-      expect(currentSchemaVersion, 9);
+    test('schema 版本常量 = 10', () {
+      expect(currentSchemaVersion, 10);
     });
 
     test('空库建完后 user_version = currentSchemaVersion 且完整性检查通过', () async {
@@ -71,7 +71,7 @@ void main() {
             "AND name NOT LIKE 'sqlite_%'",
           )
           .get();
-      expect(tables, hasLength(23));
+      expect(tables, hasLength(25));
       expect(await second.select(second.todo).get(), hasLength(1));
 
       final userVersion = await second
@@ -107,7 +107,7 @@ void main() {
             "AND name NOT LIKE 'sqlite_%'",
           )
           .get();
-      expect(tables, hasLength(23));
+      expect(tables, hasLength(25));
       expect(await upgraded.select(upgraded.todo).get(), hasLength(1));
 
       final v2Tables = await upgraded
@@ -205,7 +205,7 @@ void main() {
             "AND name NOT LIKE 'sqlite_%'",
           )
           .get();
-      expect(tables, hasLength(23));
+      expect(tables, hasLength(25));
 
       // 循环任务那两张表**没被重建**（v2 → v3 只补目标表）。
       final v2Tables = await upgraded

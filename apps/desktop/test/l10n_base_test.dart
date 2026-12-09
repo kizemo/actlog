@@ -24,9 +24,9 @@ import 'l10n_harness.dart';
 
 void main() {
   group('键表结构', () {
-    test('739 条 getter 全部登记在对照表里', () {
-      expect(L10nKeys.byGetter.length, 751);
-      expect(l10nAccessors.length, 751);
+    test('812 条 getter 全部登记在对照表里', () {
+      expect(L10nKeys.byGetter.length, 812);
+      expect(l10nAccessors.length, 812);
       // `byGetter` 是「getter 名 → 键」，访问器表是「键 → 取值」，所以这里比
       // 的是 `byGetter` 的**值**集合（都是 kebab 键）。
       expect(l10nAccessors.keys.toSet(), L10nKeys.byGetter.values.toSet());
@@ -125,13 +125,13 @@ void main() {
       });
     });
 
-    test('全部键值不重复（751 + 6 + 68 = 825）', () {
+    test('全部键值不重复（812 + 6 + 68 = 886）', () {
       final Set<String> all = <String>{
         ...L10nKeys.byGetter.values,
         ...L10nKeys.byListGetter.values,
         ...L10nKeys.byMethod.values,
       };
-      expect(all.length, 825);
+      expect(all.length, 886);
     });
 
     test('键一律 kebab-case（小写字母数字，单横线分隔）', () {
@@ -166,7 +166,8 @@ void main() {
               key.startsWith('mood-') ||
               key.startsWith('priority-') ||
               key.startsWith('dialog-') ||
-              key.startsWith('learning-'),
+              key.startsWith('learning-') ||
+              key.startsWith('sync-'),
           isTrue,
           reason: 'getter 键必须以模块前缀开头：$key',
         );

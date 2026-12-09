@@ -54,14 +54,20 @@ const Set<String> syncedTables = <String>{
   TableNames.goalLink,
 };
 
-/// 本机表（派生 / 游标 / 快照）—— **绝不入 oplog**。
+/// 本机表（派生 / 游标 / 快照 / 对端 / 冲突箱）—— **绝不入 oplog**。
 const Set<String> localOnlyTables = <String>{
   TableNames.habitScore,
   TableNames.syncState,
   TableNames.snapshotMeta,
+  TableNames.syncPeer,
+  TableNames.syncConflict,
 };
 
-/// 全部 18 张表。
+/// 全部 20 张表。
+///
+/// 口径：14 张同步表 + 5 张本机表（habit_score / sync_state / snapshot_meta /
+/// sync_peer / sync_conflict）+ oplog 自身。**学习五表不在此集合内**
+/// （它们既不参与同步，也不是本机派生表，历史口径未纳入 `allTables`）。
 const Set<String> allTables = <String>{
   ...syncedTables,
   ...localOnlyTables,

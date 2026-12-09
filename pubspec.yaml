@@ -19,6 +19,7 @@ workspace:
   - packages/core_data
   - packages/core_domain
   - packages/core_db
+  - packages/core_sync
   # core_sync / core_backup 是纯 Dart 包，P5 再建
   # core_ui 与 apps/* 依赖 Flutter，**不进 workspace** ——
   #   Flutter 包由各自 pubspec 独立解析，用 path 依赖指向 core_domain/core_db。

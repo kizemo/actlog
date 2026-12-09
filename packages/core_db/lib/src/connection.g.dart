@@ -17472,6 +17472,1960 @@ class LearningSessionCompanion extends UpdateCompanion<LearningSessionData> {
   }
 }
 
+class $SyncPeerTable extends SyncPeer
+    with TableInfo<$SyncPeerTable, SyncPeerData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SyncPeerTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _displayNameMeta = const VerificationMeta(
+    'displayName',
+  );
+  @override
+  late final GeneratedColumn<String> displayName = GeneratedColumn<String>(
+    'display_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _machineCodeMeta = const VerificationMeta(
+    'machineCode',
+  );
+  @override
+  late final GeneratedColumn<String> machineCode = GeneratedColumn<String>(
+    'machine_code',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _secretHashMeta = const VerificationMeta(
+    'secretHash',
+  );
+  @override
+  late final GeneratedColumn<String> secretHash = GeneratedColumn<String>(
+    'secret_hash',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _secretSaltMeta = const VerificationMeta(
+    'secretSalt',
+  );
+  @override
+  late final GeneratedColumn<String> secretSalt = GeneratedColumn<String>(
+    'secret_salt',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _transportMeta = const VerificationMeta(
+    'transport',
+  );
+  @override
+  late final GeneratedColumn<String> transport = GeneratedColumn<String>(
+    'transport',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('lan'),
+  );
+  static const VerificationMeta _lastHostMeta = const VerificationMeta(
+    'lastHost',
+  );
+  @override
+  late final GeneratedColumn<String> lastHost = GeneratedColumn<String>(
+    'last_host',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _lastPortMeta = const VerificationMeta(
+    'lastPort',
+  );
+  @override
+  late final GeneratedColumn<int> lastPort = GeneratedColumn<int>(
+    'last_port',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _cursorLamportMeta = const VerificationMeta(
+    'cursorLamport',
+  );
+  @override
+  late final GeneratedColumn<int> cursorLamport = GeneratedColumn<int>(
+    'cursor_lamport',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _cursorDeviceIdMeta = const VerificationMeta(
+    'cursorDeviceId',
+  );
+  @override
+  late final GeneratedColumn<String> cursorDeviceId = GeneratedColumn<String>(
+    'cursor_device_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _lastSyncAtMeta = const VerificationMeta(
+    'lastSyncAt',
+  );
+  @override
+  late final GeneratedColumn<int> lastSyncAt = GeneratedColumn<int>(
+    'last_sync_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<int> deletedAt = GeneratedColumn<int>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _originDeviceIdMeta = const VerificationMeta(
+    'originDeviceId',
+  );
+  @override
+  late final GeneratedColumn<String> originDeviceId = GeneratedColumn<String>(
+    'origin_device_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _revMeta = const VerificationMeta('rev');
+  @override
+  late final GeneratedColumn<int> rev = GeneratedColumn<int>(
+    'rev',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    displayName,
+    machineCode,
+    secretHash,
+    secretSalt,
+    transport,
+    lastHost,
+    lastPort,
+    cursorLamport,
+    cursorDeviceId,
+    lastSyncAt,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    originDeviceId,
+    rev,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sync_peer';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SyncPeerData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('display_name')) {
+      context.handle(
+        _displayNameMeta,
+        displayName.isAcceptableOrUnknown(
+          data['display_name']!,
+          _displayNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('machine_code')) {
+      context.handle(
+        _machineCodeMeta,
+        machineCode.isAcceptableOrUnknown(
+          data['machine_code']!,
+          _machineCodeMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_machineCodeMeta);
+    }
+    if (data.containsKey('secret_hash')) {
+      context.handle(
+        _secretHashMeta,
+        secretHash.isAcceptableOrUnknown(data['secret_hash']!, _secretHashMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_secretHashMeta);
+    }
+    if (data.containsKey('secret_salt')) {
+      context.handle(
+        _secretSaltMeta,
+        secretSalt.isAcceptableOrUnknown(data['secret_salt']!, _secretSaltMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_secretSaltMeta);
+    }
+    if (data.containsKey('transport')) {
+      context.handle(
+        _transportMeta,
+        transport.isAcceptableOrUnknown(data['transport']!, _transportMeta),
+      );
+    }
+    if (data.containsKey('last_host')) {
+      context.handle(
+        _lastHostMeta,
+        lastHost.isAcceptableOrUnknown(data['last_host']!, _lastHostMeta),
+      );
+    }
+    if (data.containsKey('last_port')) {
+      context.handle(
+        _lastPortMeta,
+        lastPort.isAcceptableOrUnknown(data['last_port']!, _lastPortMeta),
+      );
+    }
+    if (data.containsKey('cursor_lamport')) {
+      context.handle(
+        _cursorLamportMeta,
+        cursorLamport.isAcceptableOrUnknown(
+          data['cursor_lamport']!,
+          _cursorLamportMeta,
+        ),
+      );
+    }
+    if (data.containsKey('cursor_device_id')) {
+      context.handle(
+        _cursorDeviceIdMeta,
+        cursorDeviceId.isAcceptableOrUnknown(
+          data['cursor_device_id']!,
+          _cursorDeviceIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_sync_at')) {
+      context.handle(
+        _lastSyncAtMeta,
+        lastSyncAt.isAcceptableOrUnknown(
+          data['last_sync_at']!,
+          _lastSyncAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('origin_device_id')) {
+      context.handle(
+        _originDeviceIdMeta,
+        originDeviceId.isAcceptableOrUnknown(
+          data['origin_device_id']!,
+          _originDeviceIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_originDeviceIdMeta);
+    }
+    if (data.containsKey('rev')) {
+      context.handle(
+        _revMeta,
+        rev.isAcceptableOrUnknown(data['rev']!, _revMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SyncPeerData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncPeerData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      displayName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}display_name'],
+      )!,
+      machineCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}machine_code'],
+      )!,
+      secretHash: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}secret_hash'],
+      )!,
+      secretSalt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}secret_salt'],
+      )!,
+      transport: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}transport'],
+      )!,
+      lastHost: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_host'],
+      )!,
+      lastPort: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_port'],
+      )!,
+      cursorLamport: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}cursor_lamport'],
+      )!,
+      cursorDeviceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cursor_device_id'],
+      )!,
+      lastSyncAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_sync_at'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      originDeviceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}origin_device_id'],
+      )!,
+      rev: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rev'],
+      )!,
+    );
+  }
+
+  @override
+  $SyncPeerTable createAlias(String alias) {
+    return $SyncPeerTable(attachedDatabase, alias);
+  }
+}
+
+class SyncPeerData extends DataClass implements Insertable<SyncPeerData> {
+  /// 对端设备 ID（= 对端 `sync_state` 的 'device_id' 值）。
+  final String id;
+
+  /// 对端显示名；空串 = 用户未命名。
+  final String displayName;
+
+  /// 对端机器码（配对时核对用；全库唯一）。
+  final String machineCode;
+
+  /// 配对口令的派生摘要（**不存明文口令**）。
+  final String secretHash;
+
+  /// 配对时生成的随机 salt（与 [secretHash] 一起校验）。
+  final String secretSalt;
+
+  /// 传输方式；目前只允许 'lan'。
+  final String transport;
+
+  /// 最近一次成功连接的 host；空串 = 从未连过。
+  final String lastHost;
+
+  /// 最近一次成功连接的端口；0 = 从未连过。
+  final int lastPort;
+
+  /// 已从该对端拉到的 lamport 上界（per-peer 增量游标）。
+  final int cursorLamport;
+
+  /// [cursorLamport] 所属的设备 ID；空串 = 游标尚未初始化。
+  final String cursorDeviceId;
+
+  /// 最近一次同步成功时刻（Unix 毫秒）；0 = 从未同步过。
+  final int lastSyncAt;
+
+  /// 创建时刻（Unix 毫秒）。
+  final int createdAt;
+
+  /// 最后更新时刻（Unix 毫秒）。
+  final int updatedAt;
+
+  /// 删除时刻（Unix 毫秒）；非空 = 墓碑。
+  final int? deletedAt;
+
+  /// 最后写入本行的设备 ID。
+  final String originDeviceId;
+
+  /// 本地修订号。
+  final int rev;
+  const SyncPeerData({
+    required this.id,
+    required this.displayName,
+    required this.machineCode,
+    required this.secretHash,
+    required this.secretSalt,
+    required this.transport,
+    required this.lastHost,
+    required this.lastPort,
+    required this.cursorLamport,
+    required this.cursorDeviceId,
+    required this.lastSyncAt,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.originDeviceId,
+    required this.rev,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['display_name'] = Variable<String>(displayName);
+    map['machine_code'] = Variable<String>(machineCode);
+    map['secret_hash'] = Variable<String>(secretHash);
+    map['secret_salt'] = Variable<String>(secretSalt);
+    map['transport'] = Variable<String>(transport);
+    map['last_host'] = Variable<String>(lastHost);
+    map['last_port'] = Variable<int>(lastPort);
+    map['cursor_lamport'] = Variable<int>(cursorLamport);
+    map['cursor_device_id'] = Variable<String>(cursorDeviceId);
+    map['last_sync_at'] = Variable<int>(lastSyncAt);
+    map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(deletedAt);
+    }
+    map['origin_device_id'] = Variable<String>(originDeviceId);
+    map['rev'] = Variable<int>(rev);
+    return map;
+  }
+
+  SyncPeerCompanion toCompanion(bool nullToAbsent) {
+    return SyncPeerCompanion(
+      id: Value(id),
+      displayName: Value(displayName),
+      machineCode: Value(machineCode),
+      secretHash: Value(secretHash),
+      secretSalt: Value(secretSalt),
+      transport: Value(transport),
+      lastHost: Value(lastHost),
+      lastPort: Value(lastPort),
+      cursorLamport: Value(cursorLamport),
+      cursorDeviceId: Value(cursorDeviceId),
+      lastSyncAt: Value(lastSyncAt),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      originDeviceId: Value(originDeviceId),
+      rev: Value(rev),
+    );
+  }
+
+  factory SyncPeerData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncPeerData(
+      id: serializer.fromJson<String>(json['id']),
+      displayName: serializer.fromJson<String>(json['displayName']),
+      machineCode: serializer.fromJson<String>(json['machineCode']),
+      secretHash: serializer.fromJson<String>(json['secretHash']),
+      secretSalt: serializer.fromJson<String>(json['secretSalt']),
+      transport: serializer.fromJson<String>(json['transport']),
+      lastHost: serializer.fromJson<String>(json['lastHost']),
+      lastPort: serializer.fromJson<int>(json['lastPort']),
+      cursorLamport: serializer.fromJson<int>(json['cursorLamport']),
+      cursorDeviceId: serializer.fromJson<String>(json['cursorDeviceId']),
+      lastSyncAt: serializer.fromJson<int>(json['lastSyncAt']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+      deletedAt: serializer.fromJson<int?>(json['deletedAt']),
+      originDeviceId: serializer.fromJson<String>(json['originDeviceId']),
+      rev: serializer.fromJson<int>(json['rev']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'displayName': serializer.toJson<String>(displayName),
+      'machineCode': serializer.toJson<String>(machineCode),
+      'secretHash': serializer.toJson<String>(secretHash),
+      'secretSalt': serializer.toJson<String>(secretSalt),
+      'transport': serializer.toJson<String>(transport),
+      'lastHost': serializer.toJson<String>(lastHost),
+      'lastPort': serializer.toJson<int>(lastPort),
+      'cursorLamport': serializer.toJson<int>(cursorLamport),
+      'cursorDeviceId': serializer.toJson<String>(cursorDeviceId),
+      'lastSyncAt': serializer.toJson<int>(lastSyncAt),
+      'createdAt': serializer.toJson<int>(createdAt),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+      'deletedAt': serializer.toJson<int?>(deletedAt),
+      'originDeviceId': serializer.toJson<String>(originDeviceId),
+      'rev': serializer.toJson<int>(rev),
+    };
+  }
+
+  SyncPeerData copyWith({
+    String? id,
+    String? displayName,
+    String? machineCode,
+    String? secretHash,
+    String? secretSalt,
+    String? transport,
+    String? lastHost,
+    int? lastPort,
+    int? cursorLamport,
+    String? cursorDeviceId,
+    int? lastSyncAt,
+    int? createdAt,
+    int? updatedAt,
+    Value<int?> deletedAt = const Value.absent(),
+    String? originDeviceId,
+    int? rev,
+  }) => SyncPeerData(
+    id: id ?? this.id,
+    displayName: displayName ?? this.displayName,
+    machineCode: machineCode ?? this.machineCode,
+    secretHash: secretHash ?? this.secretHash,
+    secretSalt: secretSalt ?? this.secretSalt,
+    transport: transport ?? this.transport,
+    lastHost: lastHost ?? this.lastHost,
+    lastPort: lastPort ?? this.lastPort,
+    cursorLamport: cursorLamport ?? this.cursorLamport,
+    cursorDeviceId: cursorDeviceId ?? this.cursorDeviceId,
+    lastSyncAt: lastSyncAt ?? this.lastSyncAt,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    originDeviceId: originDeviceId ?? this.originDeviceId,
+    rev: rev ?? this.rev,
+  );
+  SyncPeerData copyWithCompanion(SyncPeerCompanion data) {
+    return SyncPeerData(
+      id: data.id.present ? data.id.value : this.id,
+      displayName: data.displayName.present
+          ? data.displayName.value
+          : this.displayName,
+      machineCode: data.machineCode.present
+          ? data.machineCode.value
+          : this.machineCode,
+      secretHash: data.secretHash.present
+          ? data.secretHash.value
+          : this.secretHash,
+      secretSalt: data.secretSalt.present
+          ? data.secretSalt.value
+          : this.secretSalt,
+      transport: data.transport.present ? data.transport.value : this.transport,
+      lastHost: data.lastHost.present ? data.lastHost.value : this.lastHost,
+      lastPort: data.lastPort.present ? data.lastPort.value : this.lastPort,
+      cursorLamport: data.cursorLamport.present
+          ? data.cursorLamport.value
+          : this.cursorLamport,
+      cursorDeviceId: data.cursorDeviceId.present
+          ? data.cursorDeviceId.value
+          : this.cursorDeviceId,
+      lastSyncAt: data.lastSyncAt.present
+          ? data.lastSyncAt.value
+          : this.lastSyncAt,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      originDeviceId: data.originDeviceId.present
+          ? data.originDeviceId.value
+          : this.originDeviceId,
+      rev: data.rev.present ? data.rev.value : this.rev,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncPeerData(')
+          ..write('id: $id, ')
+          ..write('displayName: $displayName, ')
+          ..write('machineCode: $machineCode, ')
+          ..write('secretHash: $secretHash, ')
+          ..write('secretSalt: $secretSalt, ')
+          ..write('transport: $transport, ')
+          ..write('lastHost: $lastHost, ')
+          ..write('lastPort: $lastPort, ')
+          ..write('cursorLamport: $cursorLamport, ')
+          ..write('cursorDeviceId: $cursorDeviceId, ')
+          ..write('lastSyncAt: $lastSyncAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('originDeviceId: $originDeviceId, ')
+          ..write('rev: $rev')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    displayName,
+    machineCode,
+    secretHash,
+    secretSalt,
+    transport,
+    lastHost,
+    lastPort,
+    cursorLamport,
+    cursorDeviceId,
+    lastSyncAt,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    originDeviceId,
+    rev,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncPeerData &&
+          other.id == this.id &&
+          other.displayName == this.displayName &&
+          other.machineCode == this.machineCode &&
+          other.secretHash == this.secretHash &&
+          other.secretSalt == this.secretSalt &&
+          other.transport == this.transport &&
+          other.lastHost == this.lastHost &&
+          other.lastPort == this.lastPort &&
+          other.cursorLamport == this.cursorLamport &&
+          other.cursorDeviceId == this.cursorDeviceId &&
+          other.lastSyncAt == this.lastSyncAt &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.originDeviceId == this.originDeviceId &&
+          other.rev == this.rev);
+}
+
+class SyncPeerCompanion extends UpdateCompanion<SyncPeerData> {
+  final Value<String> id;
+  final Value<String> displayName;
+  final Value<String> machineCode;
+  final Value<String> secretHash;
+  final Value<String> secretSalt;
+  final Value<String> transport;
+  final Value<String> lastHost;
+  final Value<int> lastPort;
+  final Value<int> cursorLamport;
+  final Value<String> cursorDeviceId;
+  final Value<int> lastSyncAt;
+  final Value<int> createdAt;
+  final Value<int> updatedAt;
+  final Value<int?> deletedAt;
+  final Value<String> originDeviceId;
+  final Value<int> rev;
+  final Value<int> rowid;
+  const SyncPeerCompanion({
+    this.id = const Value.absent(),
+    this.displayName = const Value.absent(),
+    this.machineCode = const Value.absent(),
+    this.secretHash = const Value.absent(),
+    this.secretSalt = const Value.absent(),
+    this.transport = const Value.absent(),
+    this.lastHost = const Value.absent(),
+    this.lastPort = const Value.absent(),
+    this.cursorLamport = const Value.absent(),
+    this.cursorDeviceId = const Value.absent(),
+    this.lastSyncAt = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.originDeviceId = const Value.absent(),
+    this.rev = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SyncPeerCompanion.insert({
+    required String id,
+    this.displayName = const Value.absent(),
+    required String machineCode,
+    required String secretHash,
+    required String secretSalt,
+    this.transport = const Value.absent(),
+    this.lastHost = const Value.absent(),
+    this.lastPort = const Value.absent(),
+    this.cursorLamport = const Value.absent(),
+    this.cursorDeviceId = const Value.absent(),
+    this.lastSyncAt = const Value.absent(),
+    required int createdAt,
+    required int updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String originDeviceId,
+    this.rev = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       machineCode = Value(machineCode),
+       secretHash = Value(secretHash),
+       secretSalt = Value(secretSalt),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       originDeviceId = Value(originDeviceId);
+  static Insertable<SyncPeerData> custom({
+    Expression<String>? id,
+    Expression<String>? displayName,
+    Expression<String>? machineCode,
+    Expression<String>? secretHash,
+    Expression<String>? secretSalt,
+    Expression<String>? transport,
+    Expression<String>? lastHost,
+    Expression<int>? lastPort,
+    Expression<int>? cursorLamport,
+    Expression<String>? cursorDeviceId,
+    Expression<int>? lastSyncAt,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
+    Expression<String>? originDeviceId,
+    Expression<int>? rev,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (displayName != null) 'display_name': displayName,
+      if (machineCode != null) 'machine_code': machineCode,
+      if (secretHash != null) 'secret_hash': secretHash,
+      if (secretSalt != null) 'secret_salt': secretSalt,
+      if (transport != null) 'transport': transport,
+      if (lastHost != null) 'last_host': lastHost,
+      if (lastPort != null) 'last_port': lastPort,
+      if (cursorLamport != null) 'cursor_lamport': cursorLamport,
+      if (cursorDeviceId != null) 'cursor_device_id': cursorDeviceId,
+      if (lastSyncAt != null) 'last_sync_at': lastSyncAt,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (originDeviceId != null) 'origin_device_id': originDeviceId,
+      if (rev != null) 'rev': rev,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SyncPeerCompanion copyWith({
+    Value<String>? id,
+    Value<String>? displayName,
+    Value<String>? machineCode,
+    Value<String>? secretHash,
+    Value<String>? secretSalt,
+    Value<String>? transport,
+    Value<String>? lastHost,
+    Value<int>? lastPort,
+    Value<int>? cursorLamport,
+    Value<String>? cursorDeviceId,
+    Value<int>? lastSyncAt,
+    Value<int>? createdAt,
+    Value<int>? updatedAt,
+    Value<int?>? deletedAt,
+    Value<String>? originDeviceId,
+    Value<int>? rev,
+    Value<int>? rowid,
+  }) {
+    return SyncPeerCompanion(
+      id: id ?? this.id,
+      displayName: displayName ?? this.displayName,
+      machineCode: machineCode ?? this.machineCode,
+      secretHash: secretHash ?? this.secretHash,
+      secretSalt: secretSalt ?? this.secretSalt,
+      transport: transport ?? this.transport,
+      lastHost: lastHost ?? this.lastHost,
+      lastPort: lastPort ?? this.lastPort,
+      cursorLamport: cursorLamport ?? this.cursorLamport,
+      cursorDeviceId: cursorDeviceId ?? this.cursorDeviceId,
+      lastSyncAt: lastSyncAt ?? this.lastSyncAt,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      originDeviceId: originDeviceId ?? this.originDeviceId,
+      rev: rev ?? this.rev,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (displayName.present) {
+      map['display_name'] = Variable<String>(displayName.value);
+    }
+    if (machineCode.present) {
+      map['machine_code'] = Variable<String>(machineCode.value);
+    }
+    if (secretHash.present) {
+      map['secret_hash'] = Variable<String>(secretHash.value);
+    }
+    if (secretSalt.present) {
+      map['secret_salt'] = Variable<String>(secretSalt.value);
+    }
+    if (transport.present) {
+      map['transport'] = Variable<String>(transport.value);
+    }
+    if (lastHost.present) {
+      map['last_host'] = Variable<String>(lastHost.value);
+    }
+    if (lastPort.present) {
+      map['last_port'] = Variable<int>(lastPort.value);
+    }
+    if (cursorLamport.present) {
+      map['cursor_lamport'] = Variable<int>(cursorLamport.value);
+    }
+    if (cursorDeviceId.present) {
+      map['cursor_device_id'] = Variable<String>(cursorDeviceId.value);
+    }
+    if (lastSyncAt.present) {
+      map['last_sync_at'] = Variable<int>(lastSyncAt.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(deletedAt.value);
+    }
+    if (originDeviceId.present) {
+      map['origin_device_id'] = Variable<String>(originDeviceId.value);
+    }
+    if (rev.present) {
+      map['rev'] = Variable<int>(rev.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncPeerCompanion(')
+          ..write('id: $id, ')
+          ..write('displayName: $displayName, ')
+          ..write('machineCode: $machineCode, ')
+          ..write('secretHash: $secretHash, ')
+          ..write('secretSalt: $secretSalt, ')
+          ..write('transport: $transport, ')
+          ..write('lastHost: $lastHost, ')
+          ..write('lastPort: $lastPort, ')
+          ..write('cursorLamport: $cursorLamport, ')
+          ..write('cursorDeviceId: $cursorDeviceId, ')
+          ..write('lastSyncAt: $lastSyncAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('originDeviceId: $originDeviceId, ')
+          ..write('rev: $rev, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SyncConflictTable extends SyncConflict
+    with TableInfo<$SyncConflictTable, SyncConflictData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SyncConflictTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _peerIdMeta = const VerificationMeta('peerId');
+  @override
+  late final GeneratedColumn<String> peerId = GeneratedColumn<String>(
+    'peer_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _entityTableMeta = const VerificationMeta(
+    'entityTable',
+  );
+  @override
+  late final GeneratedColumn<String> entityTable = GeneratedColumn<String>(
+    'entity_table',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _entityIdMeta = const VerificationMeta(
+    'entityId',
+  );
+  @override
+  late final GeneratedColumn<String> entityId = GeneratedColumn<String>(
+    'entity_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fieldNameMeta = const VerificationMeta(
+    'fieldName',
+  );
+  @override
+  late final GeneratedColumn<String> fieldName = GeneratedColumn<String>(
+    'field_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _localValueMeta = const VerificationMeta(
+    'localValue',
+  );
+  @override
+  late final GeneratedColumn<String> localValue = GeneratedColumn<String>(
+    'local_value',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _remoteValueMeta = const VerificationMeta(
+    'remoteValue',
+  );
+  @override
+  late final GeneratedColumn<String> remoteValue = GeneratedColumn<String>(
+    'remote_value',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _localUpdatedAtMeta = const VerificationMeta(
+    'localUpdatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> localUpdatedAt = GeneratedColumn<int>(
+    'local_updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _remoteUpdatedAtMeta = const VerificationMeta(
+    'remoteUpdatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> remoteUpdatedAt = GeneratedColumn<int>(
+    'remote_updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _localDeviceIdMeta = const VerificationMeta(
+    'localDeviceId',
+  );
+  @override
+  late final GeneratedColumn<String> localDeviceId = GeneratedColumn<String>(
+    'local_device_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _remoteDeviceIdMeta = const VerificationMeta(
+    'remoteDeviceId',
+  );
+  @override
+  late final GeneratedColumn<String> remoteDeviceId = GeneratedColumn<String>(
+    'remote_device_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _resolvedMeta = const VerificationMeta(
+    'resolved',
+  );
+  @override
+  late final GeneratedColumn<int> resolved = GeneratedColumn<int>(
+    'resolved',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<int> deletedAt = GeneratedColumn<int>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _originDeviceIdMeta = const VerificationMeta(
+    'originDeviceId',
+  );
+  @override
+  late final GeneratedColumn<String> originDeviceId = GeneratedColumn<String>(
+    'origin_device_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _revMeta = const VerificationMeta('rev');
+  @override
+  late final GeneratedColumn<int> rev = GeneratedColumn<int>(
+    'rev',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    peerId,
+    entityTable,
+    entityId,
+    fieldName,
+    localValue,
+    remoteValue,
+    localUpdatedAt,
+    remoteUpdatedAt,
+    localDeviceId,
+    remoteDeviceId,
+    resolved,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    originDeviceId,
+    rev,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sync_conflict';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SyncConflictData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('peer_id')) {
+      context.handle(
+        _peerIdMeta,
+        peerId.isAcceptableOrUnknown(data['peer_id']!, _peerIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_peerIdMeta);
+    }
+    if (data.containsKey('entity_table')) {
+      context.handle(
+        _entityTableMeta,
+        entityTable.isAcceptableOrUnknown(
+          data['entity_table']!,
+          _entityTableMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_entityTableMeta);
+    }
+    if (data.containsKey('entity_id')) {
+      context.handle(
+        _entityIdMeta,
+        entityId.isAcceptableOrUnknown(data['entity_id']!, _entityIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_entityIdMeta);
+    }
+    if (data.containsKey('field_name')) {
+      context.handle(
+        _fieldNameMeta,
+        fieldName.isAcceptableOrUnknown(data['field_name']!, _fieldNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fieldNameMeta);
+    }
+    if (data.containsKey('local_value')) {
+      context.handle(
+        _localValueMeta,
+        localValue.isAcceptableOrUnknown(data['local_value']!, _localValueMeta),
+      );
+    }
+    if (data.containsKey('remote_value')) {
+      context.handle(
+        _remoteValueMeta,
+        remoteValue.isAcceptableOrUnknown(
+          data['remote_value']!,
+          _remoteValueMeta,
+        ),
+      );
+    }
+    if (data.containsKey('local_updated_at')) {
+      context.handle(
+        _localUpdatedAtMeta,
+        localUpdatedAt.isAcceptableOrUnknown(
+          data['local_updated_at']!,
+          _localUpdatedAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_localUpdatedAtMeta);
+    }
+    if (data.containsKey('remote_updated_at')) {
+      context.handle(
+        _remoteUpdatedAtMeta,
+        remoteUpdatedAt.isAcceptableOrUnknown(
+          data['remote_updated_at']!,
+          _remoteUpdatedAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_remoteUpdatedAtMeta);
+    }
+    if (data.containsKey('local_device_id')) {
+      context.handle(
+        _localDeviceIdMeta,
+        localDeviceId.isAcceptableOrUnknown(
+          data['local_device_id']!,
+          _localDeviceIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_localDeviceIdMeta);
+    }
+    if (data.containsKey('remote_device_id')) {
+      context.handle(
+        _remoteDeviceIdMeta,
+        remoteDeviceId.isAcceptableOrUnknown(
+          data['remote_device_id']!,
+          _remoteDeviceIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_remoteDeviceIdMeta);
+    }
+    if (data.containsKey('resolved')) {
+      context.handle(
+        _resolvedMeta,
+        resolved.isAcceptableOrUnknown(data['resolved']!, _resolvedMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('origin_device_id')) {
+      context.handle(
+        _originDeviceIdMeta,
+        originDeviceId.isAcceptableOrUnknown(
+          data['origin_device_id']!,
+          _originDeviceIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_originDeviceIdMeta);
+    }
+    if (data.containsKey('rev')) {
+      context.handle(
+        _revMeta,
+        rev.isAcceptableOrUnknown(data['rev']!, _revMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SyncConflictData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncConflictData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      peerId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}peer_id'],
+      )!,
+      entityTable: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}entity_table'],
+      )!,
+      entityId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}entity_id'],
+      )!,
+      fieldName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}field_name'],
+      )!,
+      localValue: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}local_value'],
+      ),
+      remoteValue: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}remote_value'],
+      ),
+      localUpdatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}local_updated_at'],
+      )!,
+      remoteUpdatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}remote_updated_at'],
+      )!,
+      localDeviceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}local_device_id'],
+      )!,
+      remoteDeviceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}remote_device_id'],
+      )!,
+      resolved: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}resolved'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      originDeviceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}origin_device_id'],
+      )!,
+      rev: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rev'],
+      )!,
+    );
+  }
+
+  @override
+  $SyncConflictTable createAlias(String alias) {
+    return $SyncConflictTable(attachedDatabase, alias);
+  }
+}
+
+class SyncConflictData extends DataClass
+    implements Insertable<SyncConflictData> {
+  /// 冲突记录 ID。
+  final String id;
+
+  /// 冲突来自哪个对端（对应 [SyncPeer] 的 id；不建外键）。
+  final String peerId;
+
+  /// 冲突字段所属的实体表名；只允许 14 张同步表。
+  final String entityTable;
+
+  /// 冲突字段所属的实体 ID。
+  final String entityId;
+
+  /// 冲突字段名。
+  final String fieldName;
+
+  /// 本机一侧的值（序列化后的文本；可空 —— 原值可能就是 null）。
+  final String? localValue;
+
+  /// 对端一侧的值（序列化后的文本；可空 —— 原值可能就是 null）。
+  final String? remoteValue;
+
+  /// 本机一侧的 `updated_at`（Unix 毫秒；LWW 的比较依据）。
+  final int localUpdatedAt;
+
+  /// 对端一侧的 `updated_at`（Unix 毫秒；LWW 的比较依据）。
+  final int remoteUpdatedAt;
+
+  /// 本机一侧的最后写入设备 ID。
+  final String localDeviceId;
+
+  /// 对端一侧的最后写入设备 ID。
+  final String remoteDeviceId;
+
+  /// 是否已裁决（0 = 待处理，1 = 已处理）。
+  final int resolved;
+
+  /// 创建时刻（Unix 毫秒）。
+  final int createdAt;
+
+  /// 最后更新时刻（Unix 毫秒）。
+  final int updatedAt;
+
+  /// 删除时刻（Unix 毫秒）；非空 = 墓碑。
+  final int? deletedAt;
+
+  /// 最后写入本行的设备 ID。
+  final String originDeviceId;
+
+  /// 本地修订号。
+  final int rev;
+  const SyncConflictData({
+    required this.id,
+    required this.peerId,
+    required this.entityTable,
+    required this.entityId,
+    required this.fieldName,
+    this.localValue,
+    this.remoteValue,
+    required this.localUpdatedAt,
+    required this.remoteUpdatedAt,
+    required this.localDeviceId,
+    required this.remoteDeviceId,
+    required this.resolved,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.originDeviceId,
+    required this.rev,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['peer_id'] = Variable<String>(peerId);
+    map['entity_table'] = Variable<String>(entityTable);
+    map['entity_id'] = Variable<String>(entityId);
+    map['field_name'] = Variable<String>(fieldName);
+    if (!nullToAbsent || localValue != null) {
+      map['local_value'] = Variable<String>(localValue);
+    }
+    if (!nullToAbsent || remoteValue != null) {
+      map['remote_value'] = Variable<String>(remoteValue);
+    }
+    map['local_updated_at'] = Variable<int>(localUpdatedAt);
+    map['remote_updated_at'] = Variable<int>(remoteUpdatedAt);
+    map['local_device_id'] = Variable<String>(localDeviceId);
+    map['remote_device_id'] = Variable<String>(remoteDeviceId);
+    map['resolved'] = Variable<int>(resolved);
+    map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(deletedAt);
+    }
+    map['origin_device_id'] = Variable<String>(originDeviceId);
+    map['rev'] = Variable<int>(rev);
+    return map;
+  }
+
+  SyncConflictCompanion toCompanion(bool nullToAbsent) {
+    return SyncConflictCompanion(
+      id: Value(id),
+      peerId: Value(peerId),
+      entityTable: Value(entityTable),
+      entityId: Value(entityId),
+      fieldName: Value(fieldName),
+      localValue: localValue == null && nullToAbsent
+          ? const Value.absent()
+          : Value(localValue),
+      remoteValue: remoteValue == null && nullToAbsent
+          ? const Value.absent()
+          : Value(remoteValue),
+      localUpdatedAt: Value(localUpdatedAt),
+      remoteUpdatedAt: Value(remoteUpdatedAt),
+      localDeviceId: Value(localDeviceId),
+      remoteDeviceId: Value(remoteDeviceId),
+      resolved: Value(resolved),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      originDeviceId: Value(originDeviceId),
+      rev: Value(rev),
+    );
+  }
+
+  factory SyncConflictData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncConflictData(
+      id: serializer.fromJson<String>(json['id']),
+      peerId: serializer.fromJson<String>(json['peerId']),
+      entityTable: serializer.fromJson<String>(json['entityTable']),
+      entityId: serializer.fromJson<String>(json['entityId']),
+      fieldName: serializer.fromJson<String>(json['fieldName']),
+      localValue: serializer.fromJson<String?>(json['localValue']),
+      remoteValue: serializer.fromJson<String?>(json['remoteValue']),
+      localUpdatedAt: serializer.fromJson<int>(json['localUpdatedAt']),
+      remoteUpdatedAt: serializer.fromJson<int>(json['remoteUpdatedAt']),
+      localDeviceId: serializer.fromJson<String>(json['localDeviceId']),
+      remoteDeviceId: serializer.fromJson<String>(json['remoteDeviceId']),
+      resolved: serializer.fromJson<int>(json['resolved']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+      deletedAt: serializer.fromJson<int?>(json['deletedAt']),
+      originDeviceId: serializer.fromJson<String>(json['originDeviceId']),
+      rev: serializer.fromJson<int>(json['rev']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'peerId': serializer.toJson<String>(peerId),
+      'entityTable': serializer.toJson<String>(entityTable),
+      'entityId': serializer.toJson<String>(entityId),
+      'fieldName': serializer.toJson<String>(fieldName),
+      'localValue': serializer.toJson<String?>(localValue),
+      'remoteValue': serializer.toJson<String?>(remoteValue),
+      'localUpdatedAt': serializer.toJson<int>(localUpdatedAt),
+      'remoteUpdatedAt': serializer.toJson<int>(remoteUpdatedAt),
+      'localDeviceId': serializer.toJson<String>(localDeviceId),
+      'remoteDeviceId': serializer.toJson<String>(remoteDeviceId),
+      'resolved': serializer.toJson<int>(resolved),
+      'createdAt': serializer.toJson<int>(createdAt),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+      'deletedAt': serializer.toJson<int?>(deletedAt),
+      'originDeviceId': serializer.toJson<String>(originDeviceId),
+      'rev': serializer.toJson<int>(rev),
+    };
+  }
+
+  SyncConflictData copyWith({
+    String? id,
+    String? peerId,
+    String? entityTable,
+    String? entityId,
+    String? fieldName,
+    Value<String?> localValue = const Value.absent(),
+    Value<String?> remoteValue = const Value.absent(),
+    int? localUpdatedAt,
+    int? remoteUpdatedAt,
+    String? localDeviceId,
+    String? remoteDeviceId,
+    int? resolved,
+    int? createdAt,
+    int? updatedAt,
+    Value<int?> deletedAt = const Value.absent(),
+    String? originDeviceId,
+    int? rev,
+  }) => SyncConflictData(
+    id: id ?? this.id,
+    peerId: peerId ?? this.peerId,
+    entityTable: entityTable ?? this.entityTable,
+    entityId: entityId ?? this.entityId,
+    fieldName: fieldName ?? this.fieldName,
+    localValue: localValue.present ? localValue.value : this.localValue,
+    remoteValue: remoteValue.present ? remoteValue.value : this.remoteValue,
+    localUpdatedAt: localUpdatedAt ?? this.localUpdatedAt,
+    remoteUpdatedAt: remoteUpdatedAt ?? this.remoteUpdatedAt,
+    localDeviceId: localDeviceId ?? this.localDeviceId,
+    remoteDeviceId: remoteDeviceId ?? this.remoteDeviceId,
+    resolved: resolved ?? this.resolved,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    originDeviceId: originDeviceId ?? this.originDeviceId,
+    rev: rev ?? this.rev,
+  );
+  SyncConflictData copyWithCompanion(SyncConflictCompanion data) {
+    return SyncConflictData(
+      id: data.id.present ? data.id.value : this.id,
+      peerId: data.peerId.present ? data.peerId.value : this.peerId,
+      entityTable: data.entityTable.present
+          ? data.entityTable.value
+          : this.entityTable,
+      entityId: data.entityId.present ? data.entityId.value : this.entityId,
+      fieldName: data.fieldName.present ? data.fieldName.value : this.fieldName,
+      localValue: data.localValue.present
+          ? data.localValue.value
+          : this.localValue,
+      remoteValue: data.remoteValue.present
+          ? data.remoteValue.value
+          : this.remoteValue,
+      localUpdatedAt: data.localUpdatedAt.present
+          ? data.localUpdatedAt.value
+          : this.localUpdatedAt,
+      remoteUpdatedAt: data.remoteUpdatedAt.present
+          ? data.remoteUpdatedAt.value
+          : this.remoteUpdatedAt,
+      localDeviceId: data.localDeviceId.present
+          ? data.localDeviceId.value
+          : this.localDeviceId,
+      remoteDeviceId: data.remoteDeviceId.present
+          ? data.remoteDeviceId.value
+          : this.remoteDeviceId,
+      resolved: data.resolved.present ? data.resolved.value : this.resolved,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      originDeviceId: data.originDeviceId.present
+          ? data.originDeviceId.value
+          : this.originDeviceId,
+      rev: data.rev.present ? data.rev.value : this.rev,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncConflictData(')
+          ..write('id: $id, ')
+          ..write('peerId: $peerId, ')
+          ..write('entityTable: $entityTable, ')
+          ..write('entityId: $entityId, ')
+          ..write('fieldName: $fieldName, ')
+          ..write('localValue: $localValue, ')
+          ..write('remoteValue: $remoteValue, ')
+          ..write('localUpdatedAt: $localUpdatedAt, ')
+          ..write('remoteUpdatedAt: $remoteUpdatedAt, ')
+          ..write('localDeviceId: $localDeviceId, ')
+          ..write('remoteDeviceId: $remoteDeviceId, ')
+          ..write('resolved: $resolved, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('originDeviceId: $originDeviceId, ')
+          ..write('rev: $rev')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    peerId,
+    entityTable,
+    entityId,
+    fieldName,
+    localValue,
+    remoteValue,
+    localUpdatedAt,
+    remoteUpdatedAt,
+    localDeviceId,
+    remoteDeviceId,
+    resolved,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    originDeviceId,
+    rev,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncConflictData &&
+          other.id == this.id &&
+          other.peerId == this.peerId &&
+          other.entityTable == this.entityTable &&
+          other.entityId == this.entityId &&
+          other.fieldName == this.fieldName &&
+          other.localValue == this.localValue &&
+          other.remoteValue == this.remoteValue &&
+          other.localUpdatedAt == this.localUpdatedAt &&
+          other.remoteUpdatedAt == this.remoteUpdatedAt &&
+          other.localDeviceId == this.localDeviceId &&
+          other.remoteDeviceId == this.remoteDeviceId &&
+          other.resolved == this.resolved &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.originDeviceId == this.originDeviceId &&
+          other.rev == this.rev);
+}
+
+class SyncConflictCompanion extends UpdateCompanion<SyncConflictData> {
+  final Value<String> id;
+  final Value<String> peerId;
+  final Value<String> entityTable;
+  final Value<String> entityId;
+  final Value<String> fieldName;
+  final Value<String?> localValue;
+  final Value<String?> remoteValue;
+  final Value<int> localUpdatedAt;
+  final Value<int> remoteUpdatedAt;
+  final Value<String> localDeviceId;
+  final Value<String> remoteDeviceId;
+  final Value<int> resolved;
+  final Value<int> createdAt;
+  final Value<int> updatedAt;
+  final Value<int?> deletedAt;
+  final Value<String> originDeviceId;
+  final Value<int> rev;
+  final Value<int> rowid;
+  const SyncConflictCompanion({
+    this.id = const Value.absent(),
+    this.peerId = const Value.absent(),
+    this.entityTable = const Value.absent(),
+    this.entityId = const Value.absent(),
+    this.fieldName = const Value.absent(),
+    this.localValue = const Value.absent(),
+    this.remoteValue = const Value.absent(),
+    this.localUpdatedAt = const Value.absent(),
+    this.remoteUpdatedAt = const Value.absent(),
+    this.localDeviceId = const Value.absent(),
+    this.remoteDeviceId = const Value.absent(),
+    this.resolved = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.originDeviceId = const Value.absent(),
+    this.rev = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SyncConflictCompanion.insert({
+    required String id,
+    required String peerId,
+    required String entityTable,
+    required String entityId,
+    required String fieldName,
+    this.localValue = const Value.absent(),
+    this.remoteValue = const Value.absent(),
+    required int localUpdatedAt,
+    required int remoteUpdatedAt,
+    required String localDeviceId,
+    required String remoteDeviceId,
+    this.resolved = const Value.absent(),
+    required int createdAt,
+    required int updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String originDeviceId,
+    this.rev = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       peerId = Value(peerId),
+       entityTable = Value(entityTable),
+       entityId = Value(entityId),
+       fieldName = Value(fieldName),
+       localUpdatedAt = Value(localUpdatedAt),
+       remoteUpdatedAt = Value(remoteUpdatedAt),
+       localDeviceId = Value(localDeviceId),
+       remoteDeviceId = Value(remoteDeviceId),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       originDeviceId = Value(originDeviceId);
+  static Insertable<SyncConflictData> custom({
+    Expression<String>? id,
+    Expression<String>? peerId,
+    Expression<String>? entityTable,
+    Expression<String>? entityId,
+    Expression<String>? fieldName,
+    Expression<String>? localValue,
+    Expression<String>? remoteValue,
+    Expression<int>? localUpdatedAt,
+    Expression<int>? remoteUpdatedAt,
+    Expression<String>? localDeviceId,
+    Expression<String>? remoteDeviceId,
+    Expression<int>? resolved,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
+    Expression<String>? originDeviceId,
+    Expression<int>? rev,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (peerId != null) 'peer_id': peerId,
+      if (entityTable != null) 'entity_table': entityTable,
+      if (entityId != null) 'entity_id': entityId,
+      if (fieldName != null) 'field_name': fieldName,
+      if (localValue != null) 'local_value': localValue,
+      if (remoteValue != null) 'remote_value': remoteValue,
+      if (localUpdatedAt != null) 'local_updated_at': localUpdatedAt,
+      if (remoteUpdatedAt != null) 'remote_updated_at': remoteUpdatedAt,
+      if (localDeviceId != null) 'local_device_id': localDeviceId,
+      if (remoteDeviceId != null) 'remote_device_id': remoteDeviceId,
+      if (resolved != null) 'resolved': resolved,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (originDeviceId != null) 'origin_device_id': originDeviceId,
+      if (rev != null) 'rev': rev,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SyncConflictCompanion copyWith({
+    Value<String>? id,
+    Value<String>? peerId,
+    Value<String>? entityTable,
+    Value<String>? entityId,
+    Value<String>? fieldName,
+    Value<String?>? localValue,
+    Value<String?>? remoteValue,
+    Value<int>? localUpdatedAt,
+    Value<int>? remoteUpdatedAt,
+    Value<String>? localDeviceId,
+    Value<String>? remoteDeviceId,
+    Value<int>? resolved,
+    Value<int>? createdAt,
+    Value<int>? updatedAt,
+    Value<int?>? deletedAt,
+    Value<String>? originDeviceId,
+    Value<int>? rev,
+    Value<int>? rowid,
+  }) {
+    return SyncConflictCompanion(
+      id: id ?? this.id,
+      peerId: peerId ?? this.peerId,
+      entityTable: entityTable ?? this.entityTable,
+      entityId: entityId ?? this.entityId,
+      fieldName: fieldName ?? this.fieldName,
+      localValue: localValue ?? this.localValue,
+      remoteValue: remoteValue ?? this.remoteValue,
+      localUpdatedAt: localUpdatedAt ?? this.localUpdatedAt,
+      remoteUpdatedAt: remoteUpdatedAt ?? this.remoteUpdatedAt,
+      localDeviceId: localDeviceId ?? this.localDeviceId,
+      remoteDeviceId: remoteDeviceId ?? this.remoteDeviceId,
+      resolved: resolved ?? this.resolved,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      originDeviceId: originDeviceId ?? this.originDeviceId,
+      rev: rev ?? this.rev,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (peerId.present) {
+      map['peer_id'] = Variable<String>(peerId.value);
+    }
+    if (entityTable.present) {
+      map['entity_table'] = Variable<String>(entityTable.value);
+    }
+    if (entityId.present) {
+      map['entity_id'] = Variable<String>(entityId.value);
+    }
+    if (fieldName.present) {
+      map['field_name'] = Variable<String>(fieldName.value);
+    }
+    if (localValue.present) {
+      map['local_value'] = Variable<String>(localValue.value);
+    }
+    if (remoteValue.present) {
+      map['remote_value'] = Variable<String>(remoteValue.value);
+    }
+    if (localUpdatedAt.present) {
+      map['local_updated_at'] = Variable<int>(localUpdatedAt.value);
+    }
+    if (remoteUpdatedAt.present) {
+      map['remote_updated_at'] = Variable<int>(remoteUpdatedAt.value);
+    }
+    if (localDeviceId.present) {
+      map['local_device_id'] = Variable<String>(localDeviceId.value);
+    }
+    if (remoteDeviceId.present) {
+      map['remote_device_id'] = Variable<String>(remoteDeviceId.value);
+    }
+    if (resolved.present) {
+      map['resolved'] = Variable<int>(resolved.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(deletedAt.value);
+    }
+    if (originDeviceId.present) {
+      map['origin_device_id'] = Variable<String>(originDeviceId.value);
+    }
+    if (rev.present) {
+      map['rev'] = Variable<int>(rev.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncConflictCompanion(')
+          ..write('id: $id, ')
+          ..write('peerId: $peerId, ')
+          ..write('entityTable: $entityTable, ')
+          ..write('entityId: $entityId, ')
+          ..write('fieldName: $fieldName, ')
+          ..write('localValue: $localValue, ')
+          ..write('remoteValue: $remoteValue, ')
+          ..write('localUpdatedAt: $localUpdatedAt, ')
+          ..write('remoteUpdatedAt: $remoteUpdatedAt, ')
+          ..write('localDeviceId: $localDeviceId, ')
+          ..write('remoteDeviceId: $remoteDeviceId, ')
+          ..write('resolved: $resolved, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('originDeviceId: $originDeviceId, ')
+          ..write('rev: $rev, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$FluxLogDatabase extends GeneratedDatabase {
   _$FluxLogDatabase(QueryExecutor e) : super(e);
   $FluxLogDatabaseManager get managers => $FluxLogDatabaseManager(this);
@@ -17511,6 +19465,8 @@ abstract class _$FluxLogDatabase extends GeneratedDatabase {
   late final $LearningSessionTable learningSession = $LearningSessionTable(
     this,
   );
+  late final $SyncPeerTable syncPeer = $SyncPeerTable(this);
+  late final $SyncConflictTable syncConflict = $SyncConflictTable(this);
   late final Index idxSettingsUpdatedAt = Index(
     'idx_settings_updated_at',
     'CREATE INDEX idx_settings_updated_at ON settings (updated_at)',
@@ -17691,6 +19647,18 @@ abstract class _$FluxLogDatabase extends GeneratedDatabase {
     'idx_learning_session_day_status',
     'CREATE INDEX idx_learning_session_day_status ON learning_session (day, status)',
   );
+  late final Index idxSyncPeerMachine = Index(
+    'idx_sync_peer_machine',
+    'CREATE INDEX idx_sync_peer_machine ON sync_peer (machine_code)',
+  );
+  late final Index idxSyncConflictEntity = Index(
+    'idx_sync_conflict_entity',
+    'CREATE INDEX idx_sync_conflict_entity ON sync_conflict (entity_table, entity_id)',
+  );
+  late final Index idxSyncConflictPeer = Index(
+    'idx_sync_conflict_peer',
+    'CREATE INDEX idx_sync_conflict_peer ON sync_conflict (peer_id)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -17719,6 +19687,8 @@ abstract class _$FluxLogDatabase extends GeneratedDatabase {
     learningSection,
     learningPlan,
     learningSession,
+    syncPeer,
+    syncConflict,
     idxSettingsUpdatedAt,
     idxDayLogUpdatedAt,
     idxPlanItemDate,
@@ -17764,6 +19734,9 @@ abstract class _$FluxLogDatabase extends GeneratedDatabase {
     idxLearningPlanStatus,
     idxLearningSessionPlanDay,
     idxLearningSessionDayStatus,
+    idxSyncPeerMachine,
+    idxSyncConflictEntity,
+    idxSyncConflictPeer,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -27930,6 +29903,897 @@ typedef $$LearningSessionTableProcessedTableManager =
       LearningSessionData,
       PrefetchHooks Function()
     >;
+typedef $$SyncPeerTableCreateCompanionBuilder = SyncPeerCompanion Function({
+  required String id,
+  Value<String> displayName,
+  required String machineCode,
+  required String secretHash,
+  required String secretSalt,
+  Value<String> transport,
+  Value<String> lastHost,
+  Value<int> lastPort,
+  Value<int> cursorLamport,
+  Value<String> cursorDeviceId,
+  Value<int> lastSyncAt,
+  required int createdAt,
+  required int updatedAt,
+  Value<int?> deletedAt,
+  required String originDeviceId,
+  Value<int> rev,
+  Value<int> rowid,
+});
+typedef $$SyncPeerTableUpdateCompanionBuilder = SyncPeerCompanion Function({
+  Value<String> id,
+  Value<String> displayName,
+  Value<String> machineCode,
+  Value<String> secretHash,
+  Value<String> secretSalt,
+  Value<String> transport,
+  Value<String> lastHost,
+  Value<int> lastPort,
+  Value<int> cursorLamport,
+  Value<String> cursorDeviceId,
+  Value<int> lastSyncAt,
+  Value<int> createdAt,
+  Value<int> updatedAt,
+  Value<int?> deletedAt,
+  Value<String> originDeviceId,
+  Value<int> rev,
+  Value<int> rowid,
+});
+
+class $$SyncPeerTableFilterComposer
+    extends Composer<_$FluxLogDatabase, $SyncPeerTable> {
+  $$SyncPeerTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get machineCode => $composableBuilder(
+    column: $table.machineCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get secretHash => $composableBuilder(
+    column: $table.secretHash,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get secretSalt => $composableBuilder(
+    column: $table.secretSalt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get transport => $composableBuilder(
+    column: $table.transport,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastHost => $composableBuilder(
+    column: $table.lastHost,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lastPort => $composableBuilder(
+    column: $table.lastPort,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get cursorLamport => $composableBuilder(
+    column: $table.cursorLamport,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get cursorDeviceId => $composableBuilder(
+    column: $table.cursorDeviceId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lastSyncAt => $composableBuilder(
+    column: $table.lastSyncAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get originDeviceId => $composableBuilder(
+    column: $table.originDeviceId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get rev => $composableBuilder(
+    column: $table.rev,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SyncPeerTableOrderingComposer
+    extends Composer<_$FluxLogDatabase, $SyncPeerTable> {
+  $$SyncPeerTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get machineCode => $composableBuilder(
+    column: $table.machineCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get secretHash => $composableBuilder(
+    column: $table.secretHash,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get secretSalt => $composableBuilder(
+    column: $table.secretSalt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get transport => $composableBuilder(
+    column: $table.transport,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastHost => $composableBuilder(
+    column: $table.lastHost,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lastPort => $composableBuilder(
+    column: $table.lastPort,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get cursorLamport => $composableBuilder(
+    column: $table.cursorLamport,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get cursorDeviceId => $composableBuilder(
+    column: $table.cursorDeviceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lastSyncAt => $composableBuilder(
+    column: $table.lastSyncAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get originDeviceId => $composableBuilder(
+    column: $table.originDeviceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get rev => $composableBuilder(
+    column: $table.rev,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SyncPeerTableAnnotationComposer
+    extends Composer<_$FluxLogDatabase, $SyncPeerTable> {
+  $$SyncPeerTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get machineCode => $composableBuilder(
+    column: $table.machineCode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get secretHash => $composableBuilder(
+    column: $table.secretHash,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get secretSalt => $composableBuilder(
+    column: $table.secretSalt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get transport =>
+      $composableBuilder(column: $table.transport, builder: (column) => column);
+
+  GeneratedColumn<String> get lastHost =>
+      $composableBuilder(column: $table.lastHost, builder: (column) => column);
+
+  GeneratedColumn<int> get lastPort =>
+      $composableBuilder(column: $table.lastPort, builder: (column) => column);
+
+  GeneratedColumn<int> get cursorLamport => $composableBuilder(
+    column: $table.cursorLamport,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get cursorDeviceId => $composableBuilder(
+    column: $table.cursorDeviceId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get lastSyncAt => $composableBuilder(
+    column: $table.lastSyncAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get originDeviceId => $composableBuilder(
+    column: $table.originDeviceId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get rev =>
+      $composableBuilder(column: $table.rev, builder: (column) => column);
+}
+
+class $$SyncPeerTableTableManager
+    extends
+        RootTableManager<
+          _$FluxLogDatabase,
+          $SyncPeerTable,
+          SyncPeerData,
+          $$SyncPeerTableFilterComposer,
+          $$SyncPeerTableOrderingComposer,
+          $$SyncPeerTableAnnotationComposer,
+          $$SyncPeerTableCreateCompanionBuilder,
+          $$SyncPeerTableUpdateCompanionBuilder,
+          (
+            SyncPeerData,
+            BaseReferences<_$FluxLogDatabase, $SyncPeerTable, SyncPeerData>,
+          ),
+          SyncPeerData,
+          PrefetchHooks Function()
+        > {
+  $$SyncPeerTableTableManager(_$FluxLogDatabase db, $SyncPeerTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SyncPeerTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SyncPeerTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SyncPeerTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> displayName = const Value.absent(),
+                Value<String> machineCode = const Value.absent(),
+                Value<String> secretHash = const Value.absent(),
+                Value<String> secretSalt = const Value.absent(),
+                Value<String> transport = const Value.absent(),
+                Value<String> lastHost = const Value.absent(),
+                Value<int> lastPort = const Value.absent(),
+                Value<int> cursorLamport = const Value.absent(),
+                Value<String> cursorDeviceId = const Value.absent(),
+                Value<int> lastSyncAt = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+                Value<int?> deletedAt = const Value.absent(),
+                Value<String> originDeviceId = const Value.absent(),
+                Value<int> rev = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SyncPeerCompanion(
+                id: id,
+                displayName: displayName,
+                machineCode: machineCode,
+                secretHash: secretHash,
+                secretSalt: secretSalt,
+                transport: transport,
+                lastHost: lastHost,
+                lastPort: lastPort,
+                cursorLamport: cursorLamport,
+                cursorDeviceId: cursorDeviceId,
+                lastSyncAt: lastSyncAt,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                originDeviceId: originDeviceId,
+                rev: rev,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String> displayName = const Value.absent(),
+                required String machineCode,
+                required String secretHash,
+                required String secretSalt,
+                Value<String> transport = const Value.absent(),
+                Value<String> lastHost = const Value.absent(),
+                Value<int> lastPort = const Value.absent(),
+                Value<int> cursorLamport = const Value.absent(),
+                Value<String> cursorDeviceId = const Value.absent(),
+                Value<int> lastSyncAt = const Value.absent(),
+                required int createdAt,
+                required int updatedAt,
+                Value<int?> deletedAt = const Value.absent(),
+                required String originDeviceId,
+                Value<int> rev = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SyncPeerCompanion.insert(
+                id: id,
+                displayName: displayName,
+                machineCode: machineCode,
+                secretHash: secretHash,
+                secretSalt: secretSalt,
+                transport: transport,
+                lastHost: lastHost,
+                lastPort: lastPort,
+                cursorLamport: cursorLamport,
+                cursorDeviceId: cursorDeviceId,
+                lastSyncAt: lastSyncAt,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                originDeviceId: originDeviceId,
+                rev: rev,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SyncPeerTable, SyncPeerData>(table),
+                  BaseReferences<
+                    _$FluxLogDatabase,
+                    $SyncPeerTable,
+                    SyncPeerData
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SyncPeerTableProcessedTableManager =
+    ProcessedTableManager<
+      _$FluxLogDatabase,
+      $SyncPeerTable,
+      SyncPeerData,
+      $$SyncPeerTableFilterComposer,
+      $$SyncPeerTableOrderingComposer,
+      $$SyncPeerTableAnnotationComposer,
+      $$SyncPeerTableCreateCompanionBuilder,
+      $$SyncPeerTableUpdateCompanionBuilder,
+      (
+        SyncPeerData,
+        BaseReferences<_$FluxLogDatabase, $SyncPeerTable, SyncPeerData>,
+      ),
+      SyncPeerData,
+      PrefetchHooks Function()
+    >;
+typedef $$SyncConflictTableCreateCompanionBuilder =
+    SyncConflictCompanion Function({
+      required String id,
+      required String peerId,
+      required String entityTable,
+      required String entityId,
+      required String fieldName,
+      Value<String?> localValue,
+      Value<String?> remoteValue,
+      required int localUpdatedAt,
+      required int remoteUpdatedAt,
+      required String localDeviceId,
+      required String remoteDeviceId,
+      Value<int> resolved,
+      required int createdAt,
+      required int updatedAt,
+      Value<int?> deletedAt,
+      required String originDeviceId,
+      Value<int> rev,
+      Value<int> rowid,
+    });
+typedef $$SyncConflictTableUpdateCompanionBuilder =
+    SyncConflictCompanion Function({
+      Value<String> id,
+      Value<String> peerId,
+      Value<String> entityTable,
+      Value<String> entityId,
+      Value<String> fieldName,
+      Value<String?> localValue,
+      Value<String?> remoteValue,
+      Value<int> localUpdatedAt,
+      Value<int> remoteUpdatedAt,
+      Value<String> localDeviceId,
+      Value<String> remoteDeviceId,
+      Value<int> resolved,
+      Value<int> createdAt,
+      Value<int> updatedAt,
+      Value<int?> deletedAt,
+      Value<String> originDeviceId,
+      Value<int> rev,
+      Value<int> rowid,
+    });
+
+class $$SyncConflictTableFilterComposer
+    extends Composer<_$FluxLogDatabase, $SyncConflictTable> {
+  $$SyncConflictTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get peerId => $composableBuilder(
+    column: $table.peerId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get entityTable => $composableBuilder(
+    column: $table.entityTable,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get entityId => $composableBuilder(
+    column: $table.entityId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fieldName => $composableBuilder(
+    column: $table.fieldName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get localValue => $composableBuilder(
+    column: $table.localValue,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get remoteValue => $composableBuilder(
+    column: $table.remoteValue,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get localUpdatedAt => $composableBuilder(
+    column: $table.localUpdatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get remoteUpdatedAt => $composableBuilder(
+    column: $table.remoteUpdatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get localDeviceId => $composableBuilder(
+    column: $table.localDeviceId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get remoteDeviceId => $composableBuilder(
+    column: $table.remoteDeviceId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get resolved => $composableBuilder(
+    column: $table.resolved,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get originDeviceId => $composableBuilder(
+    column: $table.originDeviceId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get rev => $composableBuilder(
+    column: $table.rev,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SyncConflictTableOrderingComposer
+    extends Composer<_$FluxLogDatabase, $SyncConflictTable> {
+  $$SyncConflictTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get peerId => $composableBuilder(
+    column: $table.peerId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get entityTable => $composableBuilder(
+    column: $table.entityTable,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get entityId => $composableBuilder(
+    column: $table.entityId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fieldName => $composableBuilder(
+    column: $table.fieldName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get localValue => $composableBuilder(
+    column: $table.localValue,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get remoteValue => $composableBuilder(
+    column: $table.remoteValue,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get localUpdatedAt => $composableBuilder(
+    column: $table.localUpdatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get remoteUpdatedAt => $composableBuilder(
+    column: $table.remoteUpdatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get localDeviceId => $composableBuilder(
+    column: $table.localDeviceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get remoteDeviceId => $composableBuilder(
+    column: $table.remoteDeviceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get resolved => $composableBuilder(
+    column: $table.resolved,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get originDeviceId => $composableBuilder(
+    column: $table.originDeviceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get rev => $composableBuilder(
+    column: $table.rev,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SyncConflictTableAnnotationComposer
+    extends Composer<_$FluxLogDatabase, $SyncConflictTable> {
+  $$SyncConflictTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get peerId =>
+      $composableBuilder(column: $table.peerId, builder: (column) => column);
+
+  GeneratedColumn<String> get entityTable => $composableBuilder(
+    column: $table.entityTable,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get entityId =>
+      $composableBuilder(column: $table.entityId, builder: (column) => column);
+
+  GeneratedColumn<String> get fieldName =>
+      $composableBuilder(column: $table.fieldName, builder: (column) => column);
+
+  GeneratedColumn<String> get localValue => $composableBuilder(
+    column: $table.localValue,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get remoteValue => $composableBuilder(
+    column: $table.remoteValue,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get localUpdatedAt => $composableBuilder(
+    column: $table.localUpdatedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get remoteUpdatedAt => $composableBuilder(
+    column: $table.remoteUpdatedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get localDeviceId => $composableBuilder(
+    column: $table.localDeviceId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get remoteDeviceId => $composableBuilder(
+    column: $table.remoteDeviceId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get resolved =>
+      $composableBuilder(column: $table.resolved, builder: (column) => column);
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get originDeviceId => $composableBuilder(
+    column: $table.originDeviceId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get rev =>
+      $composableBuilder(column: $table.rev, builder: (column) => column);
+}
+
+class $$SyncConflictTableTableManager
+    extends
+        RootTableManager<
+          _$FluxLogDatabase,
+          $SyncConflictTable,
+          SyncConflictData,
+          $$SyncConflictTableFilterComposer,
+          $$SyncConflictTableOrderingComposer,
+          $$SyncConflictTableAnnotationComposer,
+          $$SyncConflictTableCreateCompanionBuilder,
+          $$SyncConflictTableUpdateCompanionBuilder,
+          (
+            SyncConflictData,
+            BaseReferences<
+              _$FluxLogDatabase,
+              $SyncConflictTable,
+              SyncConflictData
+            >,
+          ),
+          SyncConflictData,
+          PrefetchHooks Function()
+        > {
+  $$SyncConflictTableTableManager(
+    _$FluxLogDatabase db,
+    $SyncConflictTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SyncConflictTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SyncConflictTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SyncConflictTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> peerId = const Value.absent(),
+                Value<String> entityTable = const Value.absent(),
+                Value<String> entityId = const Value.absent(),
+                Value<String> fieldName = const Value.absent(),
+                Value<String?> localValue = const Value.absent(),
+                Value<String?> remoteValue = const Value.absent(),
+                Value<int> localUpdatedAt = const Value.absent(),
+                Value<int> remoteUpdatedAt = const Value.absent(),
+                Value<String> localDeviceId = const Value.absent(),
+                Value<String> remoteDeviceId = const Value.absent(),
+                Value<int> resolved = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+                Value<int?> deletedAt = const Value.absent(),
+                Value<String> originDeviceId = const Value.absent(),
+                Value<int> rev = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SyncConflictCompanion(
+                id: id,
+                peerId: peerId,
+                entityTable: entityTable,
+                entityId: entityId,
+                fieldName: fieldName,
+                localValue: localValue,
+                remoteValue: remoteValue,
+                localUpdatedAt: localUpdatedAt,
+                remoteUpdatedAt: remoteUpdatedAt,
+                localDeviceId: localDeviceId,
+                remoteDeviceId: remoteDeviceId,
+                resolved: resolved,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                originDeviceId: originDeviceId,
+                rev: rev,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String peerId,
+                required String entityTable,
+                required String entityId,
+                required String fieldName,
+                Value<String?> localValue = const Value.absent(),
+                Value<String?> remoteValue = const Value.absent(),
+                required int localUpdatedAt,
+                required int remoteUpdatedAt,
+                required String localDeviceId,
+                required String remoteDeviceId,
+                Value<int> resolved = const Value.absent(),
+                required int createdAt,
+                required int updatedAt,
+                Value<int?> deletedAt = const Value.absent(),
+                required String originDeviceId,
+                Value<int> rev = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SyncConflictCompanion.insert(
+                id: id,
+                peerId: peerId,
+                entityTable: entityTable,
+                entityId: entityId,
+                fieldName: fieldName,
+                localValue: localValue,
+                remoteValue: remoteValue,
+                localUpdatedAt: localUpdatedAt,
+                remoteUpdatedAt: remoteUpdatedAt,
+                localDeviceId: localDeviceId,
+                remoteDeviceId: remoteDeviceId,
+                resolved: resolved,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                originDeviceId: originDeviceId,
+                rev: rev,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SyncConflictTable, SyncConflictData>(table),
+                  BaseReferences<
+                    _$FluxLogDatabase,
+                    $SyncConflictTable,
+                    SyncConflictData
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SyncConflictTableProcessedTableManager =
+    ProcessedTableManager<
+      _$FluxLogDatabase,
+      $SyncConflictTable,
+      SyncConflictData,
+      $$SyncConflictTableFilterComposer,
+      $$SyncConflictTableOrderingComposer,
+      $$SyncConflictTableAnnotationComposer,
+      $$SyncConflictTableCreateCompanionBuilder,
+      $$SyncConflictTableUpdateCompanionBuilder,
+      (
+        SyncConflictData,
+        BaseReferences<_$FluxLogDatabase, $SyncConflictTable, SyncConflictData>,
+      ),
+      SyncConflictData,
+      PrefetchHooks Function()
+    >;
 
 class $FluxLogDatabaseManager {
   final _$FluxLogDatabase _db;
@@ -27978,4 +30842,8 @@ class $FluxLogDatabaseManager {
       $$LearningPlanTableTableManager(_db, _db.learningPlan);
   $$LearningSessionTableTableManager get learningSession =>
       $$LearningSessionTableTableManager(_db, _db.learningSession);
+  $$SyncPeerTableTableManager get syncPeer =>
+      $$SyncPeerTableTableManager(_db, _db.syncPeer);
+  $$SyncConflictTableTableManager get syncConflict =>
+      $$SyncConflictTableTableManager(_db, _db.syncConflict);
 }

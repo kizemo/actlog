@@ -24,9 +24,10 @@ part 'connection.g.dart';
 
 /// FluxLog 数据库。
 ///
-/// 23 张表（schema v1 的 14 张 + v2 新增 2 张循环任务表 + v3 新增 2 张目标表
-/// + v5 新增 5 张学习表；v4 只给 project_milestone 加了一列、v6 只给
-/// learning_material 加了 4 列，都不新增表），
+/// 25 张表（schema v1 的 14 张 + v2 新增 2 张循环任务表 + v3 新增 2 张目标表
+/// + v5 新增 5 张学习表 + v10 新增 2 张本机同步表；v4 只给 project_milestone
+/// 加了一列、v6 只给 learning_material 加了 4 列，v7 / v8 / v9 只改行内容或加列，
+/// 都不新增表），
 /// schema 版本见 [currentSchemaVersion]。
 @DriftDatabase(
   tables: [
@@ -53,6 +54,8 @@ part 'connection.g.dart';
     LearningSection,
     LearningPlan,
     LearningSession,
+    SyncPeer,
+    SyncConflict,
   ],
 )
 class FluxLogDatabase extends _$FluxLogDatabase {

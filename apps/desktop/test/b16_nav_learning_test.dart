@@ -50,6 +50,7 @@ const List<String> _ids = <String>[
   'learning',
   'calendar',
   'mood',
+  'sync',
 ];
 const List<String> _zhLabels = <String>[
   '日志',
@@ -61,6 +62,7 @@ const List<String> _zhLabels = <String>[
   '学习',
   '日历',
   '心态',
+  '同步',
 ];
 
 /// 内存真库 + 真仓储 + 固定今天（与 `nav_shortcut_test.dart` 同一形状）。
@@ -162,8 +164,8 @@ Future<void> _pumpRail(
 
 void main() {
   group('B16 左导航「学习」占位项', () {
-    test('常量九项逐字序：日志 / 待办 / 习惯 / 蓝图 / 目标 / 项目 / 学习 / 日历 / 心态', () {
-      expect(kShellNavItems.length, _ids.length, reason: 'B42 起是 9 项（新增「心态」）');
+    test('常量十项逐字序：日志 / 待办 / 习惯 / 蓝图 / 目标 / 项目 / 学习 / 日历 / 心态 / 同步', () {
+      expect(kShellNavItems.length, _ids.length, reason: 'B69 起是 10 项（新增「同步」）');
       expect(
         kShellNavItems.map((ShellNavItem i) => i.id).toList(growable: false),
         _ids,
@@ -177,7 +179,7 @@ void main() {
       expect(
         kShellNavItems.where((ShellNavItem i) => !i.enabled).toList(),
         isEmpty,
-        reason: '九项都必须启用；「学习」也不许退化成禁用占位',
+        reason: '十项都必须启用；「学习」也不许退化成禁用占位',
       );
     });
 

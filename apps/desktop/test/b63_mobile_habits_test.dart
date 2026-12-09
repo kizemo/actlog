@@ -124,7 +124,7 @@ Future<String> _seedHabit(WidgetTester tester, _Harness harness) async {
 
 void main() {
   group('B63 W3 底栏改版', () {
-    testWidgets('五 tab 键集合 + 水平顺序 = kMobileTabIds；记录/记一条已退出', (
+    testWidgets('六 tab 键集合 + 水平顺序 = kMobileTabIds；记录/记一条已退出', (
       WidgetTester tester,
     ) async {
       final _Harness harness = _Harness.create();
@@ -133,7 +133,7 @@ void main() {
 
       expect(
         kMobileTabIds,
-        <String>['today', 'habits', 'learning', 'todo', 'more'],
+        <String>['today', 'habits', 'learning', 'todo', 'sync', 'more'],
       );
 
       double lastX = -1;

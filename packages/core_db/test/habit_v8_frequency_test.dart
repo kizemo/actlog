@@ -41,8 +41,8 @@ const String seedHabitId = 'habit-v7-legacy';
 
 void main() {
   group('schema v8 · 版本与列定义', () {
-    test('currentSchemaVersion = 9', () {
-      expect(currentSchemaVersion, 9);
+    test('currentSchemaVersion = 10', () {
+      expect(currentSchemaVersion, 10);
     });
 
     test('空库：habit 在既有列之后追加两列频率（可空）', () async {
@@ -63,7 +63,7 @@ void main() {
       );
     });
 
-    test('空库：表数仍是 23（v8 只加列，不加表）', () async {
+    test('空库：表数仍是 25（v8 只加列，不加表）', () async {
       final db = openInMemoryFluxLogDatabase();
       addTearDown(db.close);
       await db.customSelect('SELECT 1').get();
@@ -74,12 +74,12 @@ void main() {
             "AND name NOT LIKE 'sqlite_%'",
           )
           .get();
-      expect(tables, hasLength(23));
+      expect(tables, hasLength(25));
     });
   });
 
   group('v7 老库 → v8', () {
-    test('升级后 user_version = 9，两列存在且可空，既有行存活、新列为 NULL', () async {
+    test('升级后 user_version = 10，两列存在且可空，既有行存活、新列为 NULL', () async {
       final file = await _buildV7Fixture();
       final before = _rawSnapshot(file);
       expect(before.userVersion, 7, reason: '夹具必须是真 v7 库');
@@ -90,7 +90,7 @@ void main() {
       await db.customSelect('SELECT 1').get();
 
       final after = _rawSnapshot(file);
-      expect(after.userVersion, 9, reason: '升级后 user_version 必须落到 9');
+      expect(after.userVersion, 10, reason: '升级后 user_version 必须落到 10');
       expect(
         after.signatures.sublist(0, 19),
         before.signatures,
@@ -173,8 +173,8 @@ void main() {
       final first = await _openAndSnapshot(file);
       final second = await _openAndSnapshot(file);
 
-      expect(first.userVersion, 9);
-      expect(second.userVersion, 9);
+      expect(first.userVersion, 10);
+      expect(second.userVersion, 10);
       expect(first.signatures, hasLength(21));
       expect(second.signatures, first.signatures, reason: '第二次打开不许改结构');
       expect(second.rows, hasLength(1), reason: '第二次打开不许丢行/加行');

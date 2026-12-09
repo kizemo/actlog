@@ -69,8 +69,8 @@ const String languageCategoryId = 'lcat-seed-language';
 
 void main() {
   group('schema v6 · 版本与列定义', () {
-    test('currentSchemaVersion = 9', () {
-      expect(currentSchemaVersion, 9);
+    test('currentSchemaVersion = 10', () {
+      expect(currentSchemaVersion, 10);
     });
 
     test('空库：learning_material = v5 的 10 列 + v6 新增的 4 列（逐列签名）', () async {
@@ -96,7 +96,7 @@ void main() {
       );
     });
 
-    test('空库：表数仍是 23（v6 只加列，不加表）', () async {
+    test('空库：表数仍是 25（v6 只加列，不加表）', () async {
       final db = openInMemoryFluxLogDatabase();
       addTearDown(db.close);
       await db.customSelect('SELECT 1').get();
@@ -107,7 +107,7 @@ void main() {
             "AND name NOT LIKE 'sqlite_%'",
           )
           .get();
-      expect(tables, hasLength(23));
+      expect(tables, hasLength(25));
     });
 
     test('坏样本：favorite 真的是 NOT NULL（显式写 NULL 必须被拒）', () async {
@@ -176,7 +176,7 @@ void main() {
       );
       expect(after.signatures.sublist(0, 10), v5MaterialColumnSignatures);
       expect(after.signatures.sublist(10), v6MaterialColumnSignatures);
-      expect(after.userVersion, 9, reason: 'user_version 必须落 9');
+      expect(after.userVersion, 10, reason: 'user_version 必须落 10');
 
       // 行数不变。
       expect(after.rows, hasLength(2), reason: '加列不许丢行也不许加行');
@@ -318,7 +318,7 @@ void main() {
 
       expect(first.signatures.length, 14);
       expect(second.signatures, first.signatures, reason: '第二次打开不许改结构');
-      expect(second.userVersion, 9);
+      expect(second.userVersion, 10);
       expect(second.rows, hasLength(3), reason: '第二次打开不许丢行/加行');
       expect(
         second.rows.map((r) => r['source_url']).toList(),

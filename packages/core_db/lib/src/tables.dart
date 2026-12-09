@@ -96,6 +96,12 @@ abstract final class TableNames {
 
   /// 学习日程 / 打钩记录（计划物化到某天的分节；schema v5 新增）。
   static const String learningSession = 'learning_session';
+
+  /// 局域网同步对端身份 + per-peer 游标（schema v10 新增；本机）。
+  static const String syncPeer = 'sync_peer';
+
+  /// 同步冲突箱（schema v10 新增；本机）。
+  static const String syncConflict = 'sync_conflict';
 }
 
 /// 用户配置（键值对，同步）。
@@ -1635,6 +1641,164 @@ class LearningSession extends Table {
         "CHECK (status IN ('planned','done','skipped'))",
     'CONSTRAINT learning_session_slot_unique '
         'UNIQUE (plan_id, day, section_id)',
+  ];
+}
+
+/// 局域网同步对端（schema v10 新增；**本机表，绝不入 oplog**）。
+///
+/// 一行 = 一个**持续关联**的对端：身份（= 对端 `sync_state.device_id`）、
+/// 配对凭据的摘要（**不存明文口令**）、以及**per-peer 增量游标**
+/// （`cursor_lamport` / `cursor_device_id`）—— 换台机器重连时不必从头全量拉。
+///
+/// 本机表而非同步表的理由：这张表记录的是「我这台机器和谁同步过」，
+/// 每台设备各自不同；同步出去会互相覆盖对方的游标，属于**必然写坏**的那类数据。
+@TableIndex(name: 'idx_sync_peer_machine', columns: {#machineCode})
+class SyncPeer extends Table {
+  /// 表名。
+  @override
+  String get tableName => 'sync_peer';
+
+  /// 主键（= 对端 device_id）。
+  @override
+  Set<Column> get primaryKey => {id};
+
+  /// 对端设备 ID（= 对端 `sync_state` 的 'device_id' 值）。
+  TextColumn get id => text()();
+
+  /// 对端显示名；空串 = 用户未命名。
+  TextColumn get displayName => text().withDefault(const Constant(''))();
+
+  /// 对端机器码（配对时核对用；全库唯一）。
+  TextColumn get machineCode => text()();
+
+  /// 配对口令的派生摘要（**不存明文口令**）。
+  TextColumn get secretHash => text()();
+
+  /// 配对时生成的随机 salt（与 [secretHash] 一起校验）。
+  TextColumn get secretSalt => text()();
+
+  /// 传输方式；目前只允许 'lan'。
+  TextColumn get transport => text().withDefault(const Constant('lan'))();
+
+  /// 最近一次成功连接的 host；空串 = 从未连过。
+  TextColumn get lastHost => text().withDefault(const Constant(''))();
+
+  /// 最近一次成功连接的端口；0 = 从未连过。
+  IntColumn get lastPort => integer().withDefault(const Constant(0))();
+
+  /// 已从该对端拉到的 lamport 上界（per-peer 增量游标）。
+  IntColumn get cursorLamport => integer().withDefault(const Constant(0))();
+
+  /// [cursorLamport] 所属的设备 ID；空串 = 游标尚未初始化。
+  TextColumn get cursorDeviceId => text().withDefault(const Constant(''))();
+
+  /// 最近一次同步成功时刻（Unix 毫秒）；0 = 从未同步过。
+  IntColumn get lastSyncAt => integer().withDefault(const Constant(0))();
+
+  /// 创建时刻（Unix 毫秒）。
+  IntColumn get createdAt => integer()();
+
+  /// 最后更新时刻（Unix 毫秒）。
+  IntColumn get updatedAt => integer()();
+
+  /// 删除时刻（Unix 毫秒）；非空 = 墓碑。
+  IntColumn get deletedAt => integer().nullable()();
+
+  /// 最后写入本行的设备 ID。
+  TextColumn get originDeviceId => text()();
+
+  /// 本地修订号。
+  IntColumn get rev => integer().withDefault(const Constant(1))();
+
+  /// 具名约束（v10 新增）：机器码全库唯一 + 传输方式目前只允许 lan。
+  @override
+  List<String> get customConstraints => const [
+    'CONSTRAINT sync_peer_machine_code_unique UNIQUE (machine_code)',
+    "CONSTRAINT sync_peer_transport_check CHECK (transport IN ('lan'))",
+  ];
+}
+
+/// 同步冲突箱（schema v10 新增；**本机表，绝不入 oplog**）。
+///
+/// 字段级 LWW 判「本地胜但值不同」时留证：一行 = 一个
+/// `(对端, 表, 实体, 字段)` 的冲突快照，两侧的旧值、更新时刻与设备 ID 都留着，
+/// 用户可在界面上追溯或手工裁决。
+///
+/// 本机表而非同步表的理由：冲突是**本机这次同步过程**的产物，
+/// 同步出去等于把「我这边发生过冲突」当成业务数据传播给对端。
+@TableIndex(name: 'idx_sync_conflict_entity', columns: {#entityTable, #entityId})
+@TableIndex(name: 'idx_sync_conflict_peer', columns: {#peerId})
+class SyncConflict extends Table {
+  /// 表名。
+  @override
+  String get tableName => 'sync_conflict';
+
+  /// 主键。
+  @override
+  Set<Column> get primaryKey => {id};
+
+  /// 冲突记录 ID。
+  TextColumn get id => text()();
+
+  /// 冲突来自哪个对端（对应 [SyncPeer] 的 id；不建外键）。
+  TextColumn get peerId => text()();
+
+  /// 冲突字段所属的实体表名；只允许 14 张同步表。
+  TextColumn get entityTable => text()();
+
+  /// 冲突字段所属的实体 ID。
+  TextColumn get entityId => text()();
+
+  /// 冲突字段名。
+  TextColumn get fieldName => text()();
+
+  /// 本机一侧的值（序列化后的文本；可空 —— 原值可能就是 null）。
+  TextColumn get localValue => text().nullable()();
+
+  /// 对端一侧的值（序列化后的文本；可空 —— 原值可能就是 null）。
+  TextColumn get remoteValue => text().nullable()();
+
+  /// 本机一侧的 `updated_at`（Unix 毫秒；LWW 的比较依据）。
+  IntColumn get localUpdatedAt => integer()();
+
+  /// 对端一侧的 `updated_at`（Unix 毫秒；LWW 的比较依据）。
+  IntColumn get remoteUpdatedAt => integer()();
+
+  /// 本机一侧的最后写入设备 ID。
+  TextColumn get localDeviceId => text()();
+
+  /// 对端一侧的最后写入设备 ID。
+  TextColumn get remoteDeviceId => text()();
+
+  /// 是否已裁决（0 = 待处理，1 = 已处理）。
+  IntColumn get resolved => integer().withDefault(const Constant(0))();
+
+  /// 创建时刻（Unix 毫秒）。
+  IntColumn get createdAt => integer()();
+
+  /// 最后更新时刻（Unix 毫秒）。
+  IntColumn get updatedAt => integer()();
+
+  /// 删除时刻（Unix 毫秒）；非空 = 墓碑。
+  IntColumn get deletedAt => integer().nullable()();
+
+  /// 最后写入本行的设备 ID。
+  TextColumn get originDeviceId => text()();
+
+  /// 本地修订号。
+  IntColumn get rev => integer().withDefault(const Constant(1))();
+
+  /// 具名约束（v10 新增）：`entity_table` 只允许 14 张同步表。
+  ///
+  /// 取值逐字写死，**不** import `oplog_writer.dart` 的 `syncedTables`
+  /// （那会造成 tables ← oplog_writer 的循环依赖）。
+  @override
+  List<String> get customConstraints => const [
+    'CONSTRAINT sync_conflict_entity_table_check '
+        "CHECK (entity_table IN ('settings','day_log','plan_item','todo',"
+        "'habit','habit_checkin','project','project_milestone',"
+        "'project_increment','reminder','recurring_task',"
+        "'recurring_occurrence','goal','goal_link'))",
   ];
 }
 
