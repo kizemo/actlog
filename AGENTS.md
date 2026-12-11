@@ -570,6 +570,7 @@ practilog/
 201. **`release\` 顶层 exe 多一个就让站点校验红**（2026-12-11 实测）：`SITE_PKG_COUNT` 不变量 = 1。**正确做法**：旧包 `Move-Item` 改名归档 `release\_archive\`，**不删**（R4）；且 `Copy-Item` / `Move-Item` / `Rename-Item` 必须**单独成一次调用**（与别的语句混写会被本地硬安全策略拦）。
 202. **APK 文件名带 `-arm64` 但 zip 内可能有 3 个 ABI**（2026-12-11 实测）：`flutter build apk --release --target-platform android-arm64` 仍会带 `armeabi-v7a` / `x86_64` 单文件桩（81,600 B / 116,792 B）。**正确做法**：真实 native 负载只在 `arm64-v8a`（5 文件 / 26 MB）；核验用 `ZipFile.OpenRead` 列 `lib/*`，别信文件名。
 203. **上传后不必下载即可回读校验**（2026-12-11 实测）：`gh release view <tag> --json assets` 的每个资产带服务端 `digest: sha256:…`。**正确做法**：用服务端 digest 与盘上 `Get-FileHash` 对拍（本次 exe 与 APK 两个资产逐字一致）。
+204. **`git fetch --tags` 会因本地同名 tag 被拒**（2026-12-11 实测）：本地 `v1.2.4` 与远端指向不同 commit ⇒ fetch 报 `! [rejected] v1.2.4 -> v1.2.4 (would clobber existing tag)`；**但其余分支/标签照常更新**，不阻塞 push 后核对。**正确做法**：核对发布状态用 `git fetch origin main` + `git rev-parse origin/main`；**不要**为消警告强推或删本地 tag（R4，tag 不可变），**远端 tag 才是 GitHub Release 的真源**。
 
 ## 6. 权威文档导航（哪件事以谁为准）
 
