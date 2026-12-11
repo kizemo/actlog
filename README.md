@@ -379,7 +379,7 @@ The gate scripts run on Windows PowerShell 5.1 and PowerShell 7, and also run di
 
 ## Packaging and distribution
 
-The installer is produced with NSIS: double-click to install, no administrator rights required, installs into `%PROGRAMFILES%\actlog`, and creates Start menu and desktop shortcuts named `actlog`.
+The installer is produced with NSIS: double-click to install, no administrator rights required, installs into `fluxlog` (`D:\Program Files\fluxlog` when a D: drive exists, otherwise `%PROGRAMFILES64%\fluxlog`), and creates Start menu and desktop shortcuts named `fluxlog`.
 
 ```powershell
 pwsh -File tools/build/make_installer.ps1
@@ -388,20 +388,33 @@ pwsh -File tools/build/make_installer.ps1
 **The one package that may be distributed right now**:
 
 ```
-release\actlog-Setup-1.2.15_20261204-124550.exe     23,077,075 B
-version = 1.2.15 (build 12)
-sha16 (first 16 hex digits) = 7A953D5D1194CDC1
-sha256 = 7A953D5D1194CDC11669DF232CADDE1090638DE64EF980971704220F7B65F60E
-built  = 2026-12-04 12:46:20
+release\fluxlog-Setup-1.2.21.exe     23,411,201 B
+version = 1.2.21 (build 19)
+sha16 (first 16 hex digits) = 1C9F73B64DC56376
+sha256 = 1C9F73B64DC56376BBD1FA22CE1BBBDA042CE7BE7F867A6625E844C3ACB3D2FB
+built  = 2026-12-11 10:09:00
 ```
 
-> `release\` holds **exactly one executable — the one above**. The immediately previous package, `actlog-Setup-1.2.14_20261203-230110.exe`, was renamed into `reports\_release_archive_b52\`; older ones live in `reports\_release_archive_b47\`, `reports\_release_archive_b23\` and the matching `reports\_release_archive_*\` folders. **Superseded packages must no longer be distributed.**
+**The one Android package that may be distributed right now** (GitHub Release asset only - the official site has no APK channel):
+
+```
+release\fluxlog-android-1.2.21-arm64.apk     41,755,536 B
+version = 1.2.21 (build 19)
+abi = arm64-v8a
+sha16 (first 16 hex digits) = C6F0FB639E7142FB
+sha256 = C6F0FB639E7142FBFB2099B5E34B35135357F78232256D9E4BF6C8539802ECBB
+built  = 2026-12-11 14:28:50
+```
+
+> The APK targets arm64-v8a. The `armeabi-v7a` and `x86_64` folders inside it are stub libraries carried over from earlier builds - the real native payload is arm64-v8a only.
+
+> `release\` holds **exactly one executable — the one above**. The immediately previous package, `fluxlog-Setup-1.2.20.exe`, was renamed into `release\_archive\`; every older package lives in that same archive folder. **Superseded packages must no longer be distributed.**
 >
-> The official site already serves this release: both `version.json` copies (root and `study/software/`) report version 1.2.15 with the byte size and sha256 of the package above, and `download.php` redirects to it. Every gate run now re-checks this automatically - the site manifest is compared against the single package in `release\` and the gate fails if the two drift apart.
+> The official site already serves this release: both `version.json` copies (root and `study/software/`) report version 1.2.21 with the byte size and sha256 of the package above, and `download.php` redirects to it. Every gate run now re-checks this automatically - the site manifest is compared against the single package in `release\` and the gate fails if the two drift apart.
 
 The install check is not "it opens after installing" but **binary identity**: the sha16 of `data\app.so` in the install directory must equal the build artifact's, and every user data file must hash identically (zero loss). The scripts live in `tools/verify/`, and the running record is [the acceptance record](docs/B1_%E9%AA%8C%E6%94%B6%E8%AE%B0%E5%BD%95.md).
 
-The package cleared for distribution is published on the official site: the download page is <https://www.aiec.fun/actlog/study/software/>, the always-latest direct link is <https://www.aiec.fun/actlog/download.php>, and <https://www.aiec.fun/actlog/version.json> carries the machine-readable record of it (version, byte size, sha256 and release notes). The same cleared package is additionally mirrored as a GitHub Release asset under `v<version>` tags (first one: v1.2.15); the official site remains the primary download channel. Each round's state is recorded in this README's package block, the gate results below and the roadmap.
+The package cleared for distribution is published on the official site: the download page is <https://www.aiec.fun/fluxlog/study/software/>, the always-latest direct link is <https://www.aiec.fun/fluxlog/download.php>, and <https://www.aiec.fun/fluxlog/version.json> carries the machine-readable record of it (version, byte size, sha256 and release notes). The same cleared package is additionally mirrored as a GitHub Release asset under `v<version>` tags (first one: v1.2.15; latest: v1.2.21); the official site remains the primary download channel. The Android package ships as a second asset of the same GitHub release; the official site has no APK channel. The APK is built from the same Flutter codebase as the Windows installer (the separate `apps/android` project is still P6, not started). Each round's state is recorded in this README's package block, the gate results below and the roadmap.
 
 ---
 

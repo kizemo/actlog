@@ -377,7 +377,7 @@ node tools/gates/bad-fixtures/self_test.mjs
 
 ## 打包与分发
 
-安装包由 NSIS 生成，双击即装、免管理员，装到 `%PROGRAMFILES%\actlog`，建开始菜单与桌面快捷方式；中文显示名保留「知行日志」。
+安装包由 NSIS 生成，双击即装、免管理员，装到 `fluxlog`（有 D: 盘时为 `D:\Program Files\fluxlog`，否则 `%PROGRAMFILES64%\fluxlog`），建开始菜单与桌面快捷方式；中文显示名保留「知行日志」。
 
 ```powershell
 pwsh -File tools/build/make_installer.ps1
@@ -386,17 +386,31 @@ pwsh -File tools/build/make_installer.ps1
 **当前唯一可分发包**：
 
 ```
-release\actlog-Setup-1.2.12_20261203-204720.exe     23,075,749 B
-version = 1.2.12（构建号 9）
-sha16（前 16 位）= 457AC6D74442603A
-sha256 = 457AC6D74442603A69D351367536D8C37E34B42A512002E3CEAD60D54BEC204E
+release\fluxlog-Setup-1.2.21.exe     23,411,201 B
+version = 1.2.21（构建号 19）
+sha16（前 16 位）= 1C9F73B64DC56376
+sha256 = 1C9F73B64DC56376BBD1FA22CE1BBBDA042CE7BE7F867A6625E844C3ACB3D2FB
+built  = 2026-12-11 10:09:00
 ```
 
-> `release\` 下现共 **1 个 exe，仅此 1 个可分发**。紧邻的上一个包 `actlog-Setup-1.2.11_20261203-173440.exe` 已改名归档进 `reports\_release_archive_b47\`；最早的那批在 `reports\_release_archive_b23\`，两者之间的每个包各有自己的 `reports\_release_archive_*\` 目录。**被取代的包一律不可再分发**。
+**当前唯一可分发的安卓包**（只作为 GitHub Release 资产分发，官方站点没有 APK 通道）：
+
+```
+release\fluxlog-android-1.2.21-arm64.apk     41,755,536 B
+版本 = 1.2.21（构建号 19）
+abi = arm64-v8a
+sha16（前 16 位）= C6F0FB639E7142FB
+sha256 = C6F0FB639E7142FBFB2099B5E34B35135357F78232256D9E4BF6C8539802ECBB
+built  = 2026-12-11 14:28:50
+```
+
+> APK 面向 arm64-v8a；包内的 `armeabi-v7a` 与 `x86_64` 目录是早期构建残留的桩库，真实 native 负载只有 arm64-v8a。
+
+> `release\` 下现共 **1 个 exe，仅此 1 个可分发**。紧邻的上一个包 `fluxlog-Setup-1.2.20.exe` 已改名归档进 `release\_archive\`，更早的包也在同一归档目录里。**被取代的包一律不可再分发**。
 
 装机核对的判据不是「装完能点开」，而是**二进制一致**：装机目录 `data\app.so` 与构建产物的 sha16 必须相等，且用户数据文件逐一哈希一致（零丢失）。脚本见 `tools/verify/`，流水记录见 [`docs/B1_验收记录.md`](docs/B1_验收记录.md)。
 
-放行的安装包发布在官方站点：下载页为 <https://www.aiec.fun/actlog/study/software/>，始终指向最新版的直链为 <https://www.aiec.fun/actlog/download.php>，机器可读记录在 <https://www.aiec.fun/actlog/version.json>（版本、字节数、sha256 与更新说明）。同一个放行包会以 `v<版本号>` 标签镜像发布为 GitHub Release 资产（首个为 v1.2.15）；官方站点仍是主下载渠道。每一轮的状态记在本 README 的安装包块、下面的门禁结果和路线图里。
+放行的安装包发布在官方站点：下载页为 <https://www.aiec.fun/fluxlog/study/software/>，始终指向最新版的直链为 <https://www.aiec.fun/fluxlog/download.php>，机器可读记录在 <https://www.aiec.fun/fluxlog/version.json>（版本、字节数、sha256 与更新说明）。同一个放行包会以 `v<版本号>` 标签镜像发布为 GitHub Release 资产（首个为 v1.2.15，最新为 v1.2.21）；官方站点仍是主下载渠道。安卓包作为同一次 GitHub Release 的第二个资产分发，官方站点没有 APK 通道；该 APK 与 Windows 安装包来自同一套 Flutter 代码库（独立的 `apps/android` 项目仍属 P6，未开工）。每一轮的状态记在本 README 的安装包块、下面的门禁结果和路线图里。
 
 ---
 
