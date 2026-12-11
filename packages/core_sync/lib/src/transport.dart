@@ -9,6 +9,14 @@ import 'protocol.dart';
 /// Default number of milliseconds any client request may take.
 const int defaultRequestTimeoutMs = 5000;
 
+/// Default number of milliseconds a pairing request may take.
+///
+/// Pairing is the only request whose cost is dominated by cryptography: the
+/// peer answers it only after deriving a key (100k PBKDF2 rounds). The generic
+/// [defaultRequestTimeoutMs] budget is sized for ordinary requests and is too
+/// tight for that on a loaded machine, so pairing gets its own, wider budget.
+const int defaultPairTimeoutMs = 20000;
+
 /// Number of anti-replay nonces a server remembers per session.
 const int rememberedNonceCapacity = 1024;
 
@@ -229,6 +237,8 @@ class SyncServer {
   HttpServer? _server;
   Uint8List? _sessionKey;
   String? _saltBase64;
+  Uint8List? _expectedKey;
+  String? _expectedKeySalt;
   final List<String> _seenNonces = <String>[];
 
   /// Port actually bound, or `0` when not running.
@@ -259,6 +269,8 @@ class SyncServer {
     final HttpServer? server = _server;
     _server = null;
     _sessionKey = null;
+    _expectedKey = null;
+    _expectedKeySalt = null;
     _seenNonces.clear();
     if (server != null) {
       await server.close(force: true);
@@ -347,8 +359,7 @@ class SyncServer {
       return;
     }
     final String salt = _saltBase64 ??= saltBase64 ?? generateSaltBase64();
-    final Uint8List expected =
-        sessionKey ?? await deriveKey(password ?? '', base64Decode(salt));
+    final Uint8List expected = await _expectedSessionKey(salt);
     final Uint8List presented =
         await deriveKey(pair.password, base64Decode(salt));
     if (!constantTimeEquals(base64Encode(presented), base64Encode(expected))) {
@@ -365,6 +376,30 @@ class SyncServer {
         salt: salt,
       ).toJson(),
     );
+  }
+
+  /// Returns the key a peer has to present to pair with this server.
+  ///
+  /// Deriving it costs 100k PBKDF2 rounds, so the result is cached: the salt
+  /// and this server's password never change while the server runs, therefore
+  /// the derived key never changes either. The cache is keyed by the salt so a
+  /// server that was restarted with a fresh salt re-derives instead of
+  /// answering with a stale key. A persisted [sessionKey] is used as is and
+  /// never re-derived.
+  Future<Uint8List> _expectedSessionKey(String salt) async {
+    final Uint8List? persisted = sessionKey;
+    if (persisted != null) {
+      return persisted;
+    }
+    final Uint8List? cached = _expectedKey;
+    if (cached != null && _expectedKeySalt == salt) {
+      return cached;
+    }
+    final Uint8List derived =
+        await deriveKey(password ?? '', base64Decode(salt));
+    _expectedKey = derived;
+    _expectedKeySalt = salt;
+    return derived;
   }
 
   Future<void> _handleSync(HttpRequest request) async {
@@ -491,10 +526,23 @@ class SyncServer {
 /// HTTP sync client: every request is bounded by [timeout].
 class SyncClient {
   /// Creates a client.
-  SyncClient({this.timeout = const Duration(milliseconds: defaultRequestTimeoutMs)});
+  ///
+  /// [timeout] bounds ordinary requests, [pairTimeout] bounds pairing. The
+  /// two are separate because pairing makes the peer run a key derivation and
+  /// therefore needs a much wider budget than an ordinary request.
+  SyncClient({
+    this.timeout = const Duration(milliseconds: defaultRequestTimeoutMs),
+    this.pairTimeout = const Duration(milliseconds: defaultPairTimeoutMs),
+  });
 
   /// Maximum duration of a single request.
   final Duration timeout;
+
+  /// Maximum duration of a single pairing request.
+  ///
+  /// Defaults to [defaultPairTimeoutMs]. Pass [timeout] here to give pairing
+  /// the same budget as an ordinary request.
+  final Duration pairTimeout;
 
   late final HttpClient _client = HttpClient()..connectionTimeout = timeout;
 
@@ -545,6 +593,7 @@ class SyncClient {
       port: port,
       path: pairPath,
       body: utf8.encode(jsonEncode(request.toJson())),
+      timeout: pairTimeout,
     );
     final PairResponse response = PairResponse.fromJson(reply.json);
     if (!response.ok) {
@@ -628,7 +677,9 @@ class SyncClient {
     required String path,
     List<int>? body,
     Map<String, String> headers = const <String, String>{},
+    Duration? timeout,
   }) async {
+    final Duration budget = timeout ?? this.timeout;
     try {
       return await _perform(
         method: method,
@@ -637,11 +688,11 @@ class SyncClient {
         path: path,
         body: body,
         headers: headers,
-      ).timeout(timeout);
+      ).timeout(budget);
     } on TimeoutException catch (error) {
       throw SyncTimeoutException(
         '$method $path to $host:$port exceeded '
-        '${timeout.inMilliseconds} ms',
+        '${budget.inMilliseconds} ms',
         error,
       );
     } on SocketException catch (error) {

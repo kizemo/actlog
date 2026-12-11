@@ -443,7 +443,7 @@ void main() {
     expect(find.text('Data & privacy'), findsWidgets);
   });
 
-  testWidgets('设置页有「关于」入口，点击进入关于页', (WidgetTester tester) async {
+  testWidgets('设置页「关于」入口就地切标签，不再跳壳外裸页', (WidgetTester tester) async {
     _useTallSurface(tester);
     final db = openInMemoryFluxLogDatabase();
     final repos = FluxLogRepositories(db, deviceId: 'task45-about-entry');
@@ -463,14 +463,10 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: MaterialApp(
-          // 入口复用壳里注册的 `/about` 深链，不新增路由名字。
-          routes: <String, WidgetBuilder>{
-            '/about': (_) => const Scaffold(
-                  body: SingleChildScrollView(child: AboutPage()),
-                ),
-          },
-          home: const Scaffold(
+        child: const MaterialApp(
+          // B75：不再注册 `/about` 路由 —— 入口只是设置页内的标签切换，
+          // 真 push 到未注册路由会直接抛，故这里能当判据。
+          home: Scaffold(
             body: SingleChildScrollView(child: SettingsPage()),
           ),
         ),
@@ -478,14 +474,24 @@ void main() {
     );
     await _settle(tester);
 
+    // 入口在「其它」标签下。
+    await tester.tap(find.byKey(_key('settings-tab-other')));
+    await _settle(tester);
     expect(find.byKey(_key('settings-open-about')), findsOneWidget);
-    expect(find.text(zh.aboutTitle), findsWidgets);
 
     await tester.tap(find.byKey(_key('settings-open-about')));
     await _settle(tester);
 
     expect(find.byKey(_key('about-page')), findsOneWidget);
     expect(find.byKey(_key('about-version')), findsOneWidget);
+    // 就地切换：设置页没被顶走，标签栏还在 ⇒ 随时能切回去。
+    expect(find.byKey(_key('settings-page')), findsOneWidget);
+    expect(find.byKey(_key('settings-tabs')), findsOneWidget);
+
+    await tester.tap(find.byKey(_key('settings-tab-appearance')));
+    await _settle(tester);
+    expect(find.byKey(_key('about-page')), findsNothing);
+    expect(find.byKey(_key('settings-theme-system')), findsOneWidget);
   });
 
   // Task 46 · G4：检查结果可复制 —— 与其它按钮同构（key 在按钮上、可用可聚焦）。

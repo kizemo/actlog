@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
 import '../providers.dart';
+import '../theme/app_tokens.dart';
 
 /// 单次局域网扫描的**硬上限**。
 ///
@@ -474,210 +475,330 @@ class _SyncPageState extends ConsumerState<SyncPage> {
     final ThemeData theme = Theme.of(context);
 
     if (_loading) {
-      return const Center(child: CircularProgressIndicator());
-    }
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-      children: <Widget>[
-        Text(t.syncTitle, style: theme.textTheme.headlineSmall),
-        const SizedBox(height: 4),
-        Text(t.syncSubtitle, style: theme.textTheme.bodySmall),
-        if (_loadError != null) ...<Widget>[
-          const SizedBox(height: 8),
-          Text(_loadError!, style: TextStyle(color: theme.colorScheme.error)),
-        ],
-        _card(theme, t.syncSectionIdentity, <Widget>[
-          Text('${t.syncDeviceIdLabel}: $_deviceId'),
-          const SizedBox(height: 4),
-          Text(
-            '${t.syncMachineCodeLabel}: '
-            '${_machineCode.isEmpty ? t.syncMachineCodeUnset : _machineCode}',
-            key: const ValueKey<String>('sync-machine-code'),
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            key: const ValueKey<String>('sync-display-name'),
-            controller: _nameController,
-            decoration: InputDecoration(labelText: t.syncDisplayNameLabel),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: <Widget>[
-              FilledButton(
-                onPressed: _saveDisplayName,
-                child: Text(t.syncSave),
-              ),
-              if (_peerNotices['__saved__'] != null)
-                Text(_peerNotices['__saved__']!),
-            ],
-          ),
-        ]),
-        _card(theme, t.syncSectionPassword, <Widget>[
-          TextField(
-            key: const ValueKey<String>('sync-password'),
-            controller: _passwordController,
-            obscureText: true,
-            decoration: InputDecoration(
-              labelText: t.syncPasswordLabel,
-              helperText: t.syncPasswordHint,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(t.syncPasswordNote, style: theme.textTheme.bodySmall),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: <Widget>[
-              FilledButton(
-                onPressed: () => _hasCredential
-                    ? _setPassword(replace: true)
-                    : _setPassword(),
-                child: Text(
-                  _hasCredential ? t.syncPasswordUpdate : t.syncPasswordSet,
-                ),
-              ),
-              if (_peerNotices['__password__'] != null)
-                Text(_peerNotices['__password__']!),
-            ],
-          ),
-        ]),
-        _card(theme, t.syncSectionDiscover, <Widget>[
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: <Widget>[
-              OutlinedButton(
-                key: const ValueKey<String>('sync-scan'),
-                onPressed: _scanning ? null : _scan,
-                child: Text(_scanning ? t.syncScanning : t.syncScan),
-              ),
-              OutlinedButton(
-                onPressed: () => _openPairDialog(),
-                child: Text(t.syncPairTitle),
-              ),
-            ],
-          ),
-          if (_scanNotice != null) ...<Widget>[
-            const SizedBox(height: 8),
-            Text(
-              _scanNotice!,
-              key: const ValueKey<String>('sync-scan-notice'),
-            ),
-          ],
-          if (_pairNotice != null) ...<Widget>[
-            const SizedBox(height: 8),
-            Text(
-              _pairNotice!,
-              key: const ValueKey<String>('sync-pair-notice'),
-            ),
-          ],
-          for (final DiscoveredDevice device in _discovered) ...<Widget>[
-            const Divider(height: 20),
-            Text(device.displayName.isEmpty
-                ? device.deviceId
-                : device.displayName),
-            Text('${t.syncMachineCodeLabel}: ${device.machineCode}'),
-            Text('${t.syncAddressLabel}: ${device.address}:${device.httpPort}'),
+      // B80：加载态也要有内容 —— 标题 / 副标题 / 进度条 / 概览条占位，
+      // 而不是一个孤零零的转圈（否则用户看不到这是哪一页、在等什么）。
+      //
+      // 根节点用 `mainAxisSize: min` 的 `Column` 而不是 `ListView`：壳的
+      // `LedgerPaper` 把正文塞进 `SingleChildScrollView`，正文拿到的是
+      // **无界高度**；垂直 `ListView` 拿到无界高度后 viewport 布局异常，
+      // 整棵子树一个像素都不画（与 `settings_page.dart` 同一个坑、同一个解法）。
+      // `CrossAxisAlignment.stretch` 复刻原 `ListView` 给子节点的「撑满列宽」
+      // 约束，保证留白与左对齐跟现在一致。
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Text(t.syncTitle, style: theme.textTheme.headlineSmall),
             const SizedBox(height: 4),
-            FilledButton(
-              onPressed: () => _openPairDialog(device: device),
-              child: Text(t.syncPairAction),
+            Text(t.syncSubtitle, style: theme.textTheme.bodySmall),
+            const SizedBox(height: 12),
+            const LinearProgressIndicator(
+              key: ValueKey<String>('sync-loading'),
             ),
+            const SizedBox(height: 8),
+            Text(t.syncOverviewLoading, style: theme.textTheme.bodySmall),
+            const SizedBox(height: 8),
+            _overview(t, theme, loading: true),
           ],
-        ]),
-        _card(theme, t.syncSectionPeers, <Widget>[
-          if (_peers.isEmpty)
-            Text(t.syncPeersEmpty)
-          else
-            for (final SyncPeerRow peer in _peers) ...<Widget>[
-              Text(
-                peer.displayName.isEmpty ? peer.id : peer.displayName,
-                style: theme.textTheme.titleSmall,
-              ),
-              Text('${t.syncMachineCodeLabel}: ${peer.machineCode}'),
-              Text(
-                peer.lastSyncAt == 0
-                    ? t.syncNeverSynced
-                    : _formatTime(peer.lastSyncAt),
-              ),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: <Widget>[
-                  FilledButton(
-                    key: ValueKey<String>('sync-now-${peer.id}'),
-                    onPressed: _syncingPeerId.isEmpty
-                        ? () => _syncPeer(t, peer)
-                        : null,
-                    child: Text(
-                      _syncingPeerId == peer.id
-                          ? t.syncSyncing
-                          : t.syncSyncNow,
-                    ),
-                  ),
-                  OutlinedButton(
-                    key: ValueKey<String>('sync-remove-${peer.id}'),
-                    onPressed: () => _removePeer(peer),
-                    child: Text(t.syncRemove),
-                  ),
-                ],
-              ),
-              if (_peerNotices[peer.id] != null)
-                Text(
-                  _peerNotices[peer.id]!,
-                  key: ValueKey<String>('sync-peer-notice-${peer.id}'),
-                ),
-              const Divider(height: 24),
-            ],
-        ]),
-        _card(theme, t.syncSectionServer, <Widget>[
-          Text(
-            _serverRunning ? t.syncServerRunning : t.syncServerStopped,
-            key: const ValueKey<String>('sync-server-state'),
-          ),
-          if (_serverRunning)
-            Text('${t.syncServerPort}: $_serverPort'),
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(t.syncTitle, style: theme.textTheme.headlineSmall),
+          const SizedBox(height: 4),
+          Text(t.syncSubtitle, style: theme.textTheme.bodySmall),
           const SizedBox(height: 8),
-          SizedBox(
-            width: 140,
-            child: TextField(
-              key: const ValueKey<String>('sync-server-port'),
-              controller: _portController,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(labelText: t.syncServerPort),
+          _overview(t, theme),
+          if (_loadError != null) ...<Widget>[
+            const SizedBox(height: 8),
+            Text(_loadError!, style: TextStyle(color: theme.colorScheme.error)),
+          ],
+          _card(theme, t.syncSectionIdentity, <Widget>[
+            Text('${t.syncDeviceIdLabel}: $_deviceId'),
+            const SizedBox(height: 4),
+            Text(
+              '${t.syncMachineCodeLabel}: '
+              '${_machineCode.isEmpty ? t.syncMachineCodeUnset : _machineCode}',
+              key: const ValueKey<String>('sync-machine-code'),
             ),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: <Widget>[
-              FilledButton(
-                key: const ValueKey<String>('sync-server-toggle'),
-                onPressed: _serverRunning ? _stopServer : _startServer,
-                child: Text(
-                  _serverRunning ? t.syncServerOff : t.syncServerOn,
+            const SizedBox(height: 8),
+            TextField(
+              key: const ValueKey<String>('sync-display-name'),
+              controller: _nameController,
+              decoration: InputDecoration(labelText: t.syncDisplayNameLabel),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: <Widget>[
+                FilledButton(
+                  onPressed: _saveDisplayName,
+                  child: Text(t.syncSave),
                 ),
+                if (_peerNotices['__saved__'] != null)
+                  Text(_peerNotices['__saved__']!),
+              ],
+            ),
+          ]),
+          _card(theme, t.syncSectionPassword, <Widget>[
+            TextField(
+              key: const ValueKey<String>('sync-password'),
+              controller: _passwordController,
+              obscureText: true,
+              decoration: InputDecoration(
+                labelText: t.syncPasswordLabel,
+                helperText: t.syncPasswordHint,
               ),
-              if (_serverNotice != null)
-                Text(
-                  _serverNotice!,
-                  key: const ValueKey<String>('sync-server-notice'),
+            ),
+            const SizedBox(height: 8),
+            Text(t.syncPasswordNote, style: theme.textTheme.bodySmall),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: <Widget>[
+                FilledButton(
+                  onPressed: () => _hasCredential
+                      ? _setPassword(replace: true)
+                      : _setPassword(),
+                  child: Text(
+                    _hasCredential ? t.syncPasswordUpdate : t.syncPasswordSet,
+                  ),
                 ),
+                if (_peerNotices['__password__'] != null)
+                  Text(_peerNotices['__password__']!),
+              ],
+            ),
+          ]),
+          _card(theme, t.syncSectionDiscover, <Widget>[
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
+                OutlinedButton(
+                  key: const ValueKey<String>('sync-scan'),
+                  onPressed: _scanning ? null : _scan,
+                  child: Text(_scanning ? t.syncScanning : t.syncScan),
+                ),
+                OutlinedButton(
+                  onPressed: () => _openPairDialog(),
+                  child: Text(t.syncPairTitle),
+                ),
+              ],
+            ),
+            if (_scanNotice != null) ...<Widget>[
+              const SizedBox(height: 8),
+              Text(
+                _scanNotice!,
+                key: const ValueKey<String>('sync-scan-notice'),
+              ),
             ],
-          ),
-        ]),
-        _card(theme, t.syncSectionConflicts, <Widget>[
-          SyncConflictList(rows: _conflicts),
-        ]),
+            if (_pairNotice != null) ...<Widget>[
+              const SizedBox(height: 8),
+              Text(
+                _pairNotice!,
+                key: const ValueKey<String>('sync-pair-notice'),
+              ),
+            ],
+            for (final DiscoveredDevice device in _discovered) ...<Widget>[
+              const Divider(height: 20),
+              Text(device.displayName.isEmpty
+                  ? device.deviceId
+                  : device.displayName),
+              Text('${t.syncMachineCodeLabel}: ${device.machineCode}'),
+              Text('${t.syncAddressLabel}: ${device.address}:${device.httpPort}'),
+              const SizedBox(height: 4),
+              FilledButton(
+                onPressed: () => _openPairDialog(device: device),
+                child: Text(t.syncPairAction),
+              ),
+            ],
+          ]),
+          _card(theme, t.syncSectionPeers, <Widget>[
+            if (_peers.isEmpty)
+              Text(t.syncPeersEmpty)
+            else
+              for (final SyncPeerRow peer in _peers) ...<Widget>[
+                Text(
+                  peer.displayName.isEmpty ? peer.id : peer.displayName,
+                  style: theme.textTheme.titleSmall,
+                ),
+                Text('${t.syncMachineCodeLabel}: ${peer.machineCode}'),
+                Text(
+                  peer.lastSyncAt == 0
+                      ? t.syncNeverSynced
+                      : _formatTime(peer.lastSyncAt),
+                ),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: <Widget>[
+                    FilledButton(
+                      key: ValueKey<String>('sync-now-${peer.id}'),
+                      onPressed: _syncingPeerId.isEmpty
+                          ? () => _syncPeer(t, peer)
+                          : null,
+                      child: Text(
+                        _syncingPeerId == peer.id
+                            ? t.syncSyncing
+                            : t.syncSyncNow,
+                      ),
+                    ),
+                    OutlinedButton(
+                      key: ValueKey<String>('sync-remove-${peer.id}'),
+                      onPressed: () => _removePeer(peer),
+                      child: Text(t.syncRemove),
+                    ),
+                  ],
+                ),
+                if (_peerNotices[peer.id] != null)
+                  Text(
+                    _peerNotices[peer.id]!,
+                    key: ValueKey<String>('sync-peer-notice-${peer.id}'),
+                  ),
+                const Divider(height: 24),
+              ],
+          ]),
+          _card(theme, t.syncSectionServer, <Widget>[
+            Text(
+              _serverRunning ? t.syncServerRunning : t.syncServerStopped,
+              key: const ValueKey<String>('sync-server-state'),
+            ),
+            if (_serverRunning)
+              Text('${t.syncServerPort}: $_serverPort'),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: 140,
+              child: TextField(
+                key: const ValueKey<String>('sync-server-port'),
+                controller: _portController,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(labelText: t.syncServerPort),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: <Widget>[
+                FilledButton(
+                  key: const ValueKey<String>('sync-server-toggle'),
+                  onPressed: _serverRunning ? _stopServer : _startServer,
+                  child: Text(
+                    _serverRunning ? t.syncServerOff : t.syncServerOn,
+                  ),
+                ),
+                if (_serverNotice != null)
+                  Text(
+                    _serverNotice!,
+                    key: const ValueKey<String>('sync-server-notice'),
+                  ),
+              ],
+            ),
+          ]),
+          _card(theme, t.syncSectionConflicts, <Widget>[
+            SyncConflictList(rows: _conflicts),
+          ]),
+        ],
+      ),
+    );
+  }
+
+  /// 顶部概览条：设备 / 口令 / 服务端 / 对端 / 冲突 五项一眼可见。
+  ///
+  /// 取值**全部来自本页已有 state** —— 不新开 provider、不额外查库，
+  /// 所以概览条不会和下面的卡片说出两个不同的数。
+  ///
+  /// [loading] 时所有取值都显示占位符：此时 `_hasCredential` 等还是初值
+  /// `false`，照直渲染会把「还没读到」说成「未设置」。
+  Widget _overview(
+    AppLocalizations t,
+    ThemeData theme, {
+    bool loading = false,
+  }) {
+    final String device = loading || _deviceId.isEmpty ? '—' : _deviceId;
+    final String credential = loading
+        ? '—'
+        : (_hasCredential ? t.syncOverviewReady : t.syncOverviewNotSet);
+    final String server = loading
+        ? '—'
+        : (_serverRunning ? t.syncServerRunning : t.syncServerStopped);
+    final String peers = loading ? '—' : '${_peers.length}';
+    final String conflicts = loading ? '—' : '${_conflicts.length}';
+    return Wrap(
+      spacing: 8,
+      runSpacing: 6,
+      children: <Widget>[
+        _overviewItem(
+          keyName: 'sync-overview-device',
+          label: t.syncOverviewDevice,
+          value: device,
+          theme: theme,
+        ),
+        _overviewItem(
+          keyName: 'sync-overview-credential',
+          label: t.syncOverviewCredential,
+          value: credential,
+          theme: theme,
+        ),
+        _overviewItem(
+          keyName: 'sync-overview-server',
+          label: t.syncOverviewServer,
+          value: server,
+          theme: theme,
+        ),
+        _overviewItem(
+          keyName: 'sync-overview-peers',
+          label: t.syncOverviewPeers,
+          value: peers,
+          theme: theme,
+        ),
+        _overviewItem(
+          keyName: 'sync-overview-conflicts',
+          label: t.syncOverviewConflicts,
+          value: conflicts,
+          theme: theme,
+        ),
       ],
+    );
+  }
+
+  /// 概览条的一项：`标签 值`，细边框、圆角走 token。
+  Widget _overviewItem({
+    required String keyName,
+    required String label,
+    required String value,
+    required ThemeData theme,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+        borderRadius: BorderRadius.circular(AppTokens.radius),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text('$label ', style: theme.textTheme.bodySmall),
+          Text(
+            value,
+            key: ValueKey<String>(keyName),
+            style: theme.textTheme.bodySmall,
+          ),
+        ],
+      ),
     );
   }
 

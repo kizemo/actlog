@@ -496,6 +496,16 @@ abstract final class L10nKeys {
   /// 周数单位。
   static const String commonUnitWeek = 'common-unit-week';
 
+  /// B79：提醒通道——电脑（右下角气泡）。
+  static const String commonReminderPc = 'common-reminder-pc';
+
+  /// B79：提醒通道——手机（本地通知）。
+  static const String commonReminderMobile = 'common-reminder-mobile';
+
+  /// B79：没有开始时刻时，提醒勾选框的说明文案。
+  static const String commonReminderNoStartTime =
+      'common-reminder-no-start-time';
+
   // ---------------------------------------------------------------------------
   // 插值方法（parts\domain.dart，4 条；不是 getter，单列一张表）
   // ---------------------------------------------------------------------------
@@ -3311,6 +3321,10 @@ abstract final class L10nKeys {
     'commonUnitTimes': commonUnitTimes,
     'commonUnitDay': commonUnitDay,
     'commonUnitWeek': commonUnitWeek,
+    // B79 · 提醒勾选 3 条
+    'commonReminderPc': commonReminderPc,
+    'commonReminderMobile': commonReminderMobile,
+    'commonReminderNoStartTime': commonReminderNoStartTime,
     // domain 9 条（Task 63 轮二）
     'domainConclusionLabel': domainConclusionLabel,
     'domainReasonLabel': domainReasonLabel,
@@ -3712,6 +3726,23 @@ abstract final class L10nKeys {
     'syncConflictLocal': syncConflictLocal,
     'syncConflictRemote': syncConflictRemote,
     'syncLoadFailed': syncLoadFailed,
+    'timelinePickHour': timelinePickHour,
+    'timelinePickMinute': timelinePickMinute,
+    'dialogPoolEditTitleHint': dialogPoolEditTitleHint,
+    'dialogPoolPickDue': dialogPoolPickDue,
+    'dialogPoolChangeImportant': dialogPoolChangeImportant,
+    'dialogPoolChangeUrgent': dialogPoolChangeUrgent,
+    'todayReviewSaveToDay': todayReviewSaveToDay,
+    'todayReviewSavedToDay': todayReviewSavedToDay,
+    'todayReviewSaveToDayHint': todayReviewSaveToDayHint,
+    'syncOverviewDevice': syncOverviewDevice,
+    'syncOverviewCredential': syncOverviewCredential,
+    'syncOverviewServer': syncOverviewServer,
+    'syncOverviewPeers': syncOverviewPeers,
+    'syncOverviewConflicts': syncOverviewConflicts,
+    'syncOverviewReady': syncOverviewReady,
+    'syncOverviewNotSet': syncOverviewNotSet,
+    'syncOverviewLoading': syncOverviewLoading,
   };
 
   /// 列表型 getter 名 → 键（6 条；`byGetter` 只收 String getter）。
@@ -3872,4 +3903,27 @@ abstract final class L10nKeys {
   static const String syncConflictLocal = 'sync-conflict-local';
   static const String syncConflictRemote = 'sync-conflict-remote';
   static const String syncLoadFailed = 'sync-load-failed';
+
+  // ---------------------------------------------------------------------------
+  // B80：待办池行内就地编辑 / 手填弹窗选时选分 / 复盘保存到当日 / 同步页概览
+  // ---------------------------------------------------------------------------
+  static const String timelinePickHour = 'timeline-pick-hour';
+  static const String timelinePickMinute = 'timeline-pick-minute';
+  static const String dialogPoolEditTitleHint = 'dialog-pool-edit-title-hint';
+  static const String dialogPoolPickDue = 'dialog-pool-pick-due';
+  static const String dialogPoolChangeImportant =
+      'dialog-pool-change-important';
+  static const String dialogPoolChangeUrgent = 'dialog-pool-change-urgent';
+  static const String todayReviewSaveToDay = 'today-review-save-to-day';
+  static const String todayReviewSavedToDay = 'today-review-saved-to-day';
+  static const String todayReviewSaveToDayHint =
+      'today-review-save-to-day-hint';
+  static const String syncOverviewDevice = 'sync-overview-device';
+  static const String syncOverviewCredential = 'sync-overview-credential';
+  static const String syncOverviewServer = 'sync-overview-server';
+  static const String syncOverviewPeers = 'sync-overview-peers';
+  static const String syncOverviewConflicts = 'sync-overview-conflicts';
+  static const String syncOverviewReady = 'sync-overview-ready';
+  static const String syncOverviewNotSet = 'sync-overview-not-set';
+  static const String syncOverviewLoading = 'sync-overview-loading';
 }

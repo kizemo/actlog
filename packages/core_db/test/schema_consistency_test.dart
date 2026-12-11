@@ -39,6 +39,21 @@ const Map<String, List<String>> _schemaV4AllowedColumnAdditions =
       'habit': <String>['frequency_unit', 'frequency_times'],
       // v9：plan_item 的来源引用列（追加在最后一列）。
       'plan_item': <String>['origin_ref'],
+      // v11：reminder 的两通道开关列（追加在 rev 之后）。
+      'reminder': <String>['notify_pc', 'notify_mobile'],
+    };
+
+/// v11 相对 schema_v1.sql 多出来的**具名约束**：表名 → 约束名。
+///
+/// 与列白名单同款纪律：比对时先摘掉清单里的名字，且要求**清单全部命中**；
+/// 未登记的额外约束、缺失约束仍然报红。
+const Map<String, Set<String>> _schemaV11AllowedNamedConstraintAdditions =
+    <String, Set<String>>{
+      // SQLite 不能 ALTER 追加 CHECK，两条约束只存在于新建库路径。
+      'reminder': <String>{
+        'reminder_notify_pc_check',
+        'reminder_notify_mobile_check',
+      },
     };
 
 void main() {
@@ -269,7 +284,23 @@ void main() {
         final expected = await _namedConstraints(referenceDb, table);
         final actual = await _namedConstraints(driftDb, table);
 
-        expect(actual, expected, reason: '表 $table 的具名约束与 schema_v1.sql 不一致');
+        // v11 增量约束按精确清单放行：先摘掉清单里的名字，再逐项比对。
+        final allowed =
+            _schemaV11AllowedNamedConstraintAdditions[table] ??
+                const <String>{};
+        final actualWithoutAdditions = Map<String, String>.of(actual)
+          ..removeWhere((name, _) => allowed.contains(name));
+        expect(
+          actual.length - actualWithoutAdditions.length,
+          allowed.length,
+          reason: '表 $table 的 v11 增量约束白名单没有全部命中',
+        );
+
+        expect(
+          actualWithoutAdditions,
+          expected,
+          reason: '表 $table 的具名约束与 schema_v1.sql 不一致',
+        );
         total += expected.length;
       }
       expect(total, greaterThanOrEqualTo(40), reason: '具名约束总数不应这么少');

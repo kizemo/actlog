@@ -1361,7 +1361,7 @@ class _DayGridState extends ConsumerState<DayGrid> {
         // 连带撤销回填行的来源记录（打卡 / 学习进度）：网格里这一行是
         // 打卡或学习回填出来的，删掉它就得把那次打卡、那次学习一起撤回，
         // 否则库里留着的记录和用户看到的网格会长期对不上（B48）。
-        await planItem.softDeleteWithSource(row.id);
+        await _storeOf.deletePlanItem(row.id);
         return;
       }
       if (result.title != null && result.title != row.title) {
@@ -1460,9 +1460,8 @@ class _DayGridState extends ConsumerState<DayGrid> {
       return;
     }
     // Delete / Backspace 与右键菜单删除都落到这里：连带撤销来源记录，理由
-    // 同上（B48）。用 softDeleteWithSource 而不是 softDelete，别改回去。
-    final planItem = ref.read(repositoriesProvider).planItem;
-    await _write(() => planItem.softDeleteWithSource(row.id));
+    // 同上（B48）；提醒一并落墓碑（B79，在 deletePlanItem 里）。
+    await _write(() => _storeOf.deletePlanItem(row.id));
     if (!mounted) {
       return;
     }
@@ -1478,9 +1477,9 @@ class _DayGridState extends ConsumerState<DayGrid> {
     if (_busy || !mounted) {
       return;
     }
-    // 拖出即删同样是「用户认为这一行被删了」：来源记录一并撤销（B48）。
-    final planItem = ref.read(repositoriesProvider).planItem;
-    await _write(() => planItem.softDeleteWithSource(entry.id));
+    // 拖出即删同样是「用户认为这一行被删了」：来源记录一并撤销（B48），
+    // 提醒一并落墓碑（B79）。
+    await _write(() => _storeOf.deletePlanItem(entry.id));
     if (!mounted) {
       return;
     }
@@ -2343,6 +2342,7 @@ class _DayGridState extends ConsumerState<DayGrid> {
             endMinute: range.endMinute,
             todayIso: _todayIso,
             nowMinute: _nowMinute(),
+            reminder: range.reminder,
           );
         });
       case SlotMenuTodo(:final todo):
@@ -2354,6 +2354,7 @@ class _DayGridState extends ConsumerState<DayGrid> {
             endMinute: range.endMinute,
             todayIso: _todayIso,
             nowMinute: _nowMinute(),
+            reminder: range.reminder,
           );
         });
       case SlotMenuHabit(:final habit):
@@ -2365,6 +2366,7 @@ class _DayGridState extends ConsumerState<DayGrid> {
             habit: habit,
             startMinute: range.startMinute,
             endMinute: range.endMinute,
+            reminder: range.reminder,
           );
         });
       }
@@ -2432,6 +2434,7 @@ class _DayGridState extends ConsumerState<DayGrid> {
               endMinute: range.endMinute,
               todayIso: _todayIso,
               nowMinute: _nowMinute(),
+              reminder: range.reminder,
             );
           });
           return;
@@ -2457,6 +2460,7 @@ class _DayGridState extends ConsumerState<DayGrid> {
               habit: habit,
               startMinute: range.startMinute,
               endMinute: range.endMinute,
+              reminder: range.reminder,
             );
           });
           return;
@@ -2473,6 +2477,8 @@ class _DayGridState extends ConsumerState<DayGrid> {
       date: widget.date,
       initialStart: entry.startMinute,
       initialEnd: entry.endMinute,
+      // 只改起止：本批不做「改时刻联动提醒」（派工书 §8），不摆勾选框。
+      showReminder: false,
     );
     if (range == null || !mounted) {
       return;

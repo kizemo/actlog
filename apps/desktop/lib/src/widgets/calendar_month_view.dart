@@ -4,10 +4,21 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/l10n_scope.dart';
 import '../theme/app_tokens.dart';
+import '../theme/density_profile.dart';
+
+/// 完成度洗底的最大不透明度。
+///
+/// 洗底只做「一眼看出这天做了几成」的提示，不铺大面积色块。上限取 0.35
+/// 而不是更低，是因为 `inkWash` 与 `paper` 只差 7/11/17 个色阶：压到 0.12
+/// 后每通道只差 1–2、肉眼完全看不出来，等于「改了数值、观感没变」。0.35
+/// 在浅色档叠出 `#F3F0E9`（对 `paper` Δ≈2.5/4/6）、深色档叠出 `#201C18`
+/// （Δ≈6/5/4）—— 能看出层次，又不会把格子涂成色块。
+const double _kMaxWashOpacity = 0.35;
 
 /// 月历网格（spec §8.1）。
 ///
-/// 每格三层信息：完成度底色 · 打卡热力点 · 心态迷你条 + 形状徽标。
+/// 每格两层信息：完成度淡洗底 + 形状徽标；今天另叠一个 `ink` 实心标记。
+/// 格子之间**不画网格线**，只靠留白与格高分隔（B80 W3）。
 class CalendarMonthView extends StatelessWidget {
   /// 创建月历。
   const CalendarMonthView({
@@ -24,7 +35,7 @@ class CalendarMonthView extends StatelessWidget {
   /// 逐日摘要。
   final List<CalendarDaySummary> days;
 
-  /// 今天（用于描边）。
+  /// 今天（用于实心标记）。
   final String? today;
 
   /// 点某天的回调。
@@ -34,6 +45,7 @@ class CalendarMonthView extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final AppLocalizations l10n = _l10nOf(context);
+    final DensityProfile density = _densityOf(theme);
     final byDate = <String, CalendarDaySummary>{
       for (final day in days) day.date: day,
     };
@@ -44,7 +56,7 @@ class CalendarMonthView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(l10n.calendarMonthLabel(month), style: theme.textTheme.titleLarge),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppTokens.gapCard),
         Row(
           children: [
             for (final label in l10n.calendarWeekdaysShort)
@@ -58,7 +70,7 @@ class CalendarMonthView extends StatelessWidget {
         GridView.count(
           key: const ValueKey('month-grid'),
           crossAxisCount: 7,
-          mainAxisExtent: 52,
+          mainAxisExtent: density.calendarCellExtent,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           children: [
@@ -74,6 +86,22 @@ class CalendarMonthView extends StatelessWidget {
       ],
     );
   }
+}
+
+/// 从主题反查密度档。
+///
+/// [DensityProfile] 只经 `AppTheme` 落成 `TextTheme` 字号，没有独立的读取
+/// 入口（`app_theme.dart` 不在本单元写集内）。口径与 `widgets\section_card.dart`
+/// 一致：按正文字号反查，查不到回退舒适档（测试里用的 Material 默认主题
+/// 就是这样落进舒适档的）。
+DensityProfile _densityOf(ThemeData theme) {
+  final size = theme.textTheme.bodyLarge?.fontSize;
+  for (final density in DensityProfile.values) {
+    if (density.bodySize == size) {
+      return density;
+    }
+  }
+  return DensityProfile.comfortable;
 }
 
 /// 取当前语言的文案表。
@@ -93,10 +121,11 @@ String _dayNumber(String date) {
 
 /// 单日格：今天与周末各走一条**互不抢**的通道。
 ///
-/// - **今天**走「强调」：2px 墨边 + 「今」角标 + w600 字重；
-/// - **周末**走「弱化」：`sunken` 静态底 + `meta` 字色（边仍 1px `hairStrong`）；
-/// - 今天恰逢周末时两条同时成立：边框/角标/字重压住底色/字色，
-///   今天不会被周末的弱化吞掉。
+/// - **今天**走「标记」：`ink` 实心方块 + `paper` 反白日号（颜色 × 形状双通道），
+///   日号 w600，并在日号**下方**单独一行写「今 / Today」；
+/// - **周末**走「弱化」：与工作日同底（不再铺 `sunken`），只把日号降成 `meta`
+///   中性灰 —— 赭石只承载「缺口 / 警示」，周末不标红；
+/// - 今天恰逢周末时两条同时成立：反白日号压在实心方块上，不会被灰字吞掉。
 ///
 /// 判定直接复用 `packages/core_data` 的 `CalendarCell.isToday` / `isWeekend`，
 /// 不在这里重算星期 —— 单一真源在 `buildMonthGrid`。
@@ -112,39 +141,37 @@ class _DayCell extends StatelessWidget {
   final CalendarDaySummary? summary;
   final VoidCallback? onTap;
 
-  /// 今天：三条强调通道同时成立，可用 `calendar-cell-today` 定位。
+  /// 今天：可用 `calendar-cell-today` 定位，方块本身是 `calendar-today-marker`。
   bool get _isToday => cell.isToday;
 
   /// 周末弱化只作用在本月格；补白格已用 `faint` 日号降权，不再叠底色。
   bool get _isWeekend => cell.isWeekend && cell.inMonth;
 
-  /// 完成度洗底。
+  /// 完成度洗底：只在「有数据且真的做了一点」时铺，封顶 [_kMaxWashOpacity]。
   ///
-  /// 周末先铺静态 `sunken` 底，再按完成度叠 `inkWash`。叠色用
-  /// `Color.alphaBlend` 出实色，避免半透明洗底透出纸色把弱化抹平。
+  /// 低完成度按比例加深，0% / 无数据一律不铺底 —— 空白格保持纸色，网格才
+  /// 不会被一堆浅色块填满。
   Color? _fill(ThemeTokens t) {
     final day = summary;
-    final double ratio = (day == null || day.planTotal == 0)
-        ? 0.0
-        : day.planDone / day.planTotal;
-    if (_isWeekend) {
-      if (ratio <= 0) {
-        return t.sunken;
-      }
-      return Color.alphaBlend(
-        t.inkWash.withValues(alpha: ratio),
-        t.sunken,
-      );
+    if (day == null || day.planTotal <= 0 || day.planDone <= 0) {
+      return null;
     }
-    return day == null ? null : t.inkWash.withValues(alpha: ratio);
+    final double raw = day.planDone / day.planTotal;
+    final double ratio = raw <= 0 ? 0 : (raw >= 1 ? 1 : raw);
+    return t.inkWash.withValues(alpha: ratio * _kMaxWashOpacity);
   }
 
-  /// 日号颜色：今天的墨色不被周末弱化顶掉；补白格恒 `faint`（沿用原口径）。
+  /// 日号颜色。
+  ///
+  /// 今天反白（压在实心块上）；补白格恒 `faint`；周末 `meta` 中性灰；其余 `ink`。
   Color _dayNumberColor(ThemeTokens t) {
+    if (_isToday) {
+      return t.paper;
+    }
     if (!cell.inMonth) {
       return t.faint;
     }
-    if (!_isToday && _isWeekend) {
+    if (_isWeekend) {
       return t.meta;
     }
     return t.ink;
@@ -154,68 +181,41 @@ class _DayCell extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final t = context.tokens;
+    final density = _densityOf(theme);
     final AppLocalizations l10n = _l10nOf(context);
     final day = summary;
+    final String number = _dayNumber(cell.date);
 
-    // 英文态的「今天」角标是**单词** `Today`（5 字符），中文态是单字 `今`。
-    //
-    // 角标贴在格内**右上角**、而日号**居中** ⇒ 两者落在同一条竖直带上：
-    // 单字角标（11.5px）与日号（28.2px）只在极窄格子里擦边，单词角标
-    // （57.5px）则必然与日号相交（实测 420 / 600 / 800 三档都相交，
-    // 见 `reports\task61-f6-today-badge.md`）。
-    //
-    // 中文态**原样保留**（逐像素不变）；英文态把角标挪到日号**下方**单独一行，
-    // 竖直方向彻底错开 —— 与形状徽标同行，格高仍是两行（不引入 RenderFlex 溢出）。
-    final bool todayOnOwnLine = _isToday && l10n.language == AppLanguage.en;
-
+    // 无边框、无外 margin：格子之间只靠留白分隔。日号与角标是 Column 的两行，
+    // 竖直错开由**结构**保证，不靠 Positioned 微调，也不会互相重叠。
     Widget content = Container(
-      constraints: const BoxConstraints(minHeight: 38),
-      margin: const EdgeInsets.all(1),
-      padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
+      padding: EdgeInsets.symmetric(
+        horizontal: density.calendarCellPadH,
+        vertical: density.calendarCellPadV,
+      ),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppTokens.radius),
-        border: Border.all(
-          color: _isToday ? t.ink : t.hairStrong,
-          width: _isToday ? 2 : 1,
-        ),
         color: _fill(t),
       ),
-      // `StackFit.expand`：让非定位的 Column 拿到紧约束好保持横向居中；
-      // 「今」用 Positioned 贴右上角，不占 Column 的行高（52px 格高塞不下三行）。
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Column(
-            children: [
-              Text(
-                _dayNumber(cell.date),
-                style: theme.textTheme.labelLarge?.copyWith(
-                  color: _dayNumberColor(t),
-                  fontWeight: _isToday ? FontWeight.w600 : null,
-                ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: <Widget>[
+          if (_isToday)
+            _todayMarker(theme, t, density, number)
+          else
+            Text(
+              number,
+              style: theme.textTheme.labelLarge?.copyWith(
+                fontSize: density.calendarDaySize,
+                color: _dayNumberColor(t),
               ),
-              if (todayOnOwnLine)
-                _todayLabelLine(theme, t, l10n, day?.badge)
-              else if (day != null)
-                Text(
-                  day.badge,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: t.meta,
-                  ),
-                ),
-            ],
-          ),
-          if (_isToday && !todayOnOwnLine)
-            Positioned(
-              top: 0,
-              right: 0,
-              child: Text(
-                l10n.calendarTodayBadge,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: t.ink,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+            ),
+          if (_isToday)
+            _todayLabelLine(theme, t, l10n, day?.badge)
+          else if (day != null)
+            Text(
+              day.badge,
+              style: theme.textTheme.labelSmall?.copyWith(color: t.meta),
             ),
         ],
       ),
@@ -242,11 +242,47 @@ class _DayCell extends StatelessWidget {
     );
   }
 
-  /// 英文态的「今天」角标：日号**下方**单独一行（与形状徽标同行）。
+  /// 今天：`ink` 实心方块 + `paper` 反白日号。
+  ///
+  /// 颜色（反白）× 形状（方块）双通道，不依赖单一线条粗细；边长走
+  /// [DensityProfile.todayMarkSize]，不在控件里写死像素。用 `width` / `height`
+  /// 定死方块尺寸（而不是只给 `minWidth`）：`Container` 带 `alignment` 时会
+  /// 撑满可用宽，方块就会变成一条横贯整格的色带。
+  Widget _todayMarker(
+    ThemeData theme,
+    ThemeTokens t,
+    DensityProfile density,
+    String number,
+  ) {
+    return Container(
+      key: const ValueKey('calendar-today-marker'),
+      width: density.todayMarkSize,
+      height: density.todayMarkSize,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: t.ink,
+        borderRadius: BorderRadius.circular(AppTokens.radius),
+      ),
+      child: Text(
+        number,
+        style: theme.textTheme.labelLarge?.copyWith(
+          fontSize: density.calendarDaySize,
+          color: t.paper,
+          fontWeight: FontWeight.w600,
+          height: 1,
+        ),
+      ),
+    );
+  }
+
+  /// 「今 / Today」角标：日号**下方**单独一行（与形状徽标同行）。
+  ///
+  /// 中英统一走这一行 —— 中文单字与英文单词因此不会一个贴角、一个换行，
+  /// 排版只有一种行为。
   ///
   /// - `softWrap: false` + `overflow: ellipsis`：单词比格宽还长时**不折行** ——
-  ///   折行会把这一行撑成两行，格高（46px 可用）随即不够，第三行直接 RenderFlex
-  ///   溢出；单行 + 省略号则最多一行、绝不溢出；
+  ///   折行会把这一行撑成两行，格高随即不够，第三行直接 RenderFlex 溢出；
+  ///   单行 + 省略号则最多一行、绝不溢出；
   /// - `Flexible` + `TextAlign.center`：单词在剩余宽度里居中，且永远不越出格子。
   Widget _todayLabelLine(
     ThemeData theme,
@@ -259,9 +295,7 @@ class _DayCell extends StatelessWidget {
         if (shapeBadge != null)
           Text(
             shapeBadge,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: t.meta,
-            ),
+            style: theme.textTheme.labelSmall?.copyWith(color: t.meta),
           ),
         Flexible(
           child: Text(
@@ -270,8 +304,8 @@ class _DayCell extends StatelessWidget {
             softWrap: false,
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.labelSmall?.copyWith(
-              color: t.ink,
-              fontWeight: FontWeight.w700,
+              color: t.meta,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ),

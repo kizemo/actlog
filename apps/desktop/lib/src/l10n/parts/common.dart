@@ -74,6 +74,15 @@ abstract class CommonL10n {
 
   /// 周数单位。
   String get commonUnitWeek;
+
+  /// B79：提醒通道——电脑（右下角气泡）。
+  String get commonReminderPc;
+
+  /// B79：提醒通道——手机（本地通知）。
+  String get commonReminderMobile;
+
+  /// B79：没有开始时刻时，提醒勾选框的说明文案。
+  String get commonReminderNoStartTime;
 }
 
 /// 跨页共用文案：简体中文。
@@ -137,6 +146,15 @@ mixin CommonZhL10n implements CommonL10n {
 
   @override
   String get commonUnitWeek => '周';
+
+  @override
+  String get commonReminderPc => '电脑提醒';
+
+  @override
+  String get commonReminderMobile => '手机提醒';
+
+  @override
+  String get commonReminderNoStartTime => '未设置开始时刻，无法设置提醒';
 }
 
 /// 跨页共用文案：English。
@@ -200,4 +218,14 @@ mixin CommonEnL10n implements CommonL10n {
 
   @override
   String get commonUnitWeek => 'weeks';
+
+  @override
+  String get commonReminderPc => 'Desktop reminder';
+
+  @override
+  String get commonReminderMobile => 'Phone reminder';
+
+  @override
+  String get commonReminderNoStartTime =>
+      'Set a start time first to add a reminder';
 }

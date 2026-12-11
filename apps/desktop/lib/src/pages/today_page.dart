@@ -11,6 +11,9 @@ import '../data/project_store.dart';
 import '../l10n/app_localizations.dart';
 import '../providers.dart';
 import '../providers_p1.dart';
+import '../reminders/plan_item_reminder.dart';
+import '../reminders/reminder_checkboxes.dart';
+import '../reminders/reminder_selection.dart';
 import '../theme/app_fonts.dart';
 import '../theme/app_tokens.dart';
 import '../widgets/date_picker_sheet.dart';
@@ -534,6 +537,11 @@ class _AddPlanItemBarState extends ConsumerState<_AddPlanItemBar> {
   /// 结束时刻不由用户填，恒为 `_startMinute + kSlotMinutes`（方格 15 分钟一档）。
   int? _startMinute;
 
+  /// 本次「添加到计划」勾选的提醒通道；默认不提醒。
+  ///
+  /// 与 `_startMinute` 同生共死：没有开始时刻时勾选框禁用，提交也不会写提醒。
+  ReminderSelection _reminder = ReminderSelection.none;
+
   @override
   void dispose() {
     _controller.dispose();
@@ -570,6 +578,15 @@ class _AddPlanItemBarState extends ConsumerState<_AddPlanItemBar> {
           startMinute: start,
           endMinute: end,
         );
+        // 提醒依赖开始时刻：没有 `plannedStart` 就没有 `remind_at`，所以只在
+        // `start != null` 分支里写（勾选框同条件禁用）。
+        await savePlanItemReminder(
+          repos: ref.read(repositoriesProvider),
+          planItemId: id,
+          date: _date ?? widget.date,
+          startMinute: start,
+          selection: _reminder,
+        );
       }
       _controller.clear();
       if (mounted) {
@@ -577,6 +594,7 @@ class _AddPlanItemBarState extends ConsumerState<_AddPlanItemBar> {
           _quadrant = null;
           _date = null;
           _startMinute = null;
+          _reminder = ReminderSelection.none;
         });
       }
     } finally {
@@ -692,7 +710,11 @@ class _AddPlanItemBarState extends ConsumerState<_AddPlanItemBar> {
                 enabled: !_submitting,
                 onPickDate: _pickDate,
                 onPickTime: _pickTime,
-                onClearTime: () => setState(() => _startMinute = null),
+                onClearTime: () => setState(() {
+                  // 时刻被清掉后提醒无处可落，勾选态一并复位，避免「看不见的勾」。
+                  _startMinute = null;
+                  _reminder = ReminderSelection.none;
+                }),
               ),
             ),
             const SizedBox(width: 8),
@@ -704,6 +726,15 @@ class _AddPlanItemBarState extends ConsumerState<_AddPlanItemBar> {
               ),
             ),
           ],
+        ),
+        const SizedBox(height: 8),
+        // 提醒勾选：默认都不勾。没有开始时刻时禁用并显示说明文案 ——
+        // 不能让用户勾了却被静默丢弃（B79 §3.4）。
+        ReminderCheckboxes(
+          value: _reminder,
+          enabled: !_submitting && _startMinute != null,
+          onChanged: (ReminderSelection next) =>
+              setState(() => _reminder = next),
         ),
       ],
     );

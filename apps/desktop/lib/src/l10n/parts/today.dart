@@ -168,6 +168,15 @@ abstract class TodayL10n {
   /// 「记到项目」按钮文案。
   String get todayReviewFileToProject;
 
+  /// 「保存到当日」按钮文案。
+  String get todayReviewSaveToDay;
+
+  /// 保存到当日的成功提示。
+  String get todayReviewSavedToDay;
+
+  /// 「保存到当日」口径说明：只写日志，不追加到项目。
+  String get todayReviewSaveToDayHint;
+
   /// 已记到某项目。
   String todayReviewFiledTo(String project);
 
@@ -429,6 +438,15 @@ mixin TodayZhL10n implements TodayL10n {
   @override
   String get todayReviewFileToProject => '→ 记到项目';
 
+  @override
+  String get todayReviewSaveToDay => '保存到当日';
+
+  @override
+  String get todayReviewSavedToDay => '已保存到当日日志';
+
+  @override
+  String get todayReviewSaveToDayHint => '只写入今天的日志，不追加到任何项目';
+
   /// 旧代码：`widgets\review_section.dart:198` —— `'已记到「${chosen.name}」'`。
   @override
   String todayReviewFiledTo(String project) => '已记到「$project」';
@@ -651,6 +669,16 @@ mixin TodayEnL10n implements TodayL10n {
 
   @override
   String get todayReviewFileToProject => '→ File to project';
+
+  @override
+  String get todayReviewSaveToDay => 'Save to today';
+
+  @override
+  String get todayReviewSavedToDay => "Saved to today's log";
+
+  @override
+  String get todayReviewSaveToDayHint =>
+      "Writes to today's log only; nothing is added to a project";
 
   @override
   String todayReviewFiledTo(String project) => 'Filed to "$project"';

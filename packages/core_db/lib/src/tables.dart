@@ -891,7 +891,23 @@ class Reminder extends Table {
   /// 本地修订号。
   IntColumn get rev => integer().withDefault(const Constant(1))();
 
+  /// PC 端是否提醒（0 / 1，schema v11 起）。
+  ///
+  /// **必须声明在最后一列**：升级路径用 `ALTER TABLE ADD COLUMN`（只能追加），
+  /// 新建库若排在中间，两条路径物理列序不一致，会被
+  /// `schema_consistency_test.dart` 的末列断言拦下（同 `plan_item.origin_ref`）。
+  IntColumn get notifyPc => integer().withDefault(const Constant(0))();
+
+  /// 移动端是否提醒（0 / 1，schema v11 起）。
+  ///
+  /// 与 [notifyPc] 一样**必须排在最后一列**，且两条路径顺序固定为
+  /// `notify_pc` → `notify_mobile`。
+  IntColumn get notifyMobile => integer().withDefault(const Constant(0))();
+
   /// 具名约束（与 schema_v1.sql 一致）。
+  ///
+  /// v11 的两条 CHECK 只出现在**新建库**路径：SQLite 的
+  /// `ALTER TABLE ADD COLUMN` 无法追加 CHECK，升级路径只补列不加约束。
   @override
   List<String> get customConstraints => const [
     "CONSTRAINT reminder_target_type_check CHECK (target_type IN "
@@ -899,6 +915,8 @@ class Reminder extends Table {
     "CONSTRAINT reminder_repeat_rule_check CHECK (repeat_rule IN ('none', "
         "'daily', 'weekly', 'monthly', 'yearly'))",
     'CONSTRAINT reminder_enabled_check CHECK (enabled IN (0, 1))',
+    'CONSTRAINT reminder_notify_pc_check CHECK (notify_pc IN (0, 1))',
+    'CONSTRAINT reminder_notify_mobile_check CHECK (notify_mobile IN (0, 1))',
   ];
 }
 

@@ -18,6 +18,9 @@ import 'package:core_db/core_db.dart' hide Todo, nowMillis;
 import 'package:core_domain/core_domain.dart';
 import 'package:drift/drift.dart';
 
+import '../../reminders/plan_item_reminder.dart';
+import '../../reminders/reminder_selection.dart';
+
 import 'slot_state.dart';
 
 /// 一条待办在网格里的排期事实（待办池徽标 `已排期 09:15` 用）。
@@ -61,7 +64,8 @@ class TimelineStore {
     String detail = '',
     String? todayIso,
     int? nowMinute,
-  }) {
+    ReminderSelection reminder = ReminderSelection.none,
+  }) async {
     final String trimmed = title.trim();
     if (trimmed.isEmpty) {
       throw ArgumentError.value(title, 'title', 'title must not be empty');
@@ -74,7 +78,7 @@ class TimelineStore {
           todayIso: todayIso,
           nowMinute: nowMinute,
         );
-    return _insertPlanItem(
+    final String id = await _insertPlanItem(
       date: date,
       title: trimmed,
       detail: detail,
@@ -88,6 +92,14 @@ class TimelineStore {
       isHabitRef: 0,
       status: backfill ? PlanStatus.done.code : PlanStatus.pending.code,
     );
+    await savePlanItemReminder(
+      repos: repos,
+      planItemId: id,
+      date: date,
+      startMinute: startMinute,
+      selection: reminder,
+    );
+    return id;
   }
 
   /// 待办入格：新建计划行（快照标题）+ 同事务把待办置 `done`。
@@ -106,6 +118,7 @@ class TimelineStore {
     required int endMinute,
     String? todayIso,
     int? nowMinute,
+    ReminderSelection reminder = ReminderSelection.none,
   }) async {
     final String planItemId = uuidV7();
     final int ts = nowMillis();
@@ -140,6 +153,13 @@ class TimelineStore {
       );
       await _markTodoDone(todo: todo, deviceId: deviceId, ts: ts);
     });
+    await savePlanItemReminder(
+      repos: repos,
+      planItemId: planItemId,
+      date: date,
+      startMinute: startMinute,
+      selection: reminder,
+    );
     return planItemId;
   }
 
@@ -152,6 +172,7 @@ class TimelineStore {
     required HabitData habit,
     required int startMinute,
     required int endMinute,
+    ReminderSelection reminder = ReminderSelection.none,
   }) async {
     final String planItemId = uuidV7();
     final int ts = nowMillis();
@@ -180,7 +201,24 @@ class TimelineStore {
         ts: ts,
       );
     });
+    await savePlanItemReminder(
+      repos: repos,
+      planItemId: planItemId,
+      date: date,
+      startMinute: startMinute,
+      selection: reminder,
+    );
     return planItemId;
+  }
+
+  /// 删除一条计划条目，并同步清掉它的提醒。
+  ///
+  /// 网格的三条删除路径（详情窗删除、`Delete` 键二次确认、拖出格子）都收敛到
+  /// 这里：`softDeleteWithSource` 负责条目本身与来源记录（B48），提醒落墓碑只是
+  /// 搭同一趟车 —— 否则库里会留一条指向已删条目的活提醒，进程重启后再弹一次。
+  Future<void> deletePlanItem(String planItemId) async {
+    await repos.planItem.softDeleteWithSource(planItemId);
+    await clearPlanItemReminder(repos: repos, planItemId: planItemId);
   }
 
   /// 只改起止，**id 不变**（条目拖动改时间用这个，不新建行）。

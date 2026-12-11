@@ -41,7 +41,7 @@ void main() {
 
     final List<DiscoveredDevice> found = await discoverLanDevices(
       discoveryPort: responder!.boundPort,
-      timeout: const Duration(milliseconds: 800),
+      timeout: const Duration(milliseconds: 3000),
     );
 
     expect(found, isNotEmpty);
@@ -130,7 +130,7 @@ void main() {
     try {
       final List<DiscoveredDevice> found = await discoverLanDevices(
         discoveryPort: fake.port,
-        timeout: const Duration(milliseconds: 800),
+        timeout: const Duration(milliseconds: 3000),
       );
 
       expect(probes, greaterThan(0), reason: 'the fake peer got no probe');

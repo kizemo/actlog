@@ -1,34 +1,34 @@
 // apps/desktop/test/task61_calendar_today_badge_test.dart
 //
-// Task 61 W2 · F6 疑点判定与回归锁定：英文态「今天」角标 `Today`（5 字符单词）
-// 与月历格里的**日号**是否视觉重叠。
+// Task 61 W2 曾用「逐像素基线」钉死「今天」格的两个矩形；B80 W3 把该格从
+// 「居中日号 + 右上角角标」重做成「墨色实心方块 + 反白日号 + 下方角标」，
+// 逐像素基线随之作废。本文件保留当年真正要守的**意图**，并改成几何断言：
 //
-// 装置口径：
-//   - 固定月份 `2026-11` + 固定「今天」`2026-11-24` ⇒ **不依赖** `DateTime.now()`，
-//     每次跑出来的数字完全一致；
-//   - 四个容器宽度 420 / 600 / 800 / 1680 逻辑像素；用 `tester.view.physicalSize`
-//     把测试视口撑到同样宽（否则 1680 会被 800 宽的默认视口夹回来）；
-//   - 每种语言各渲染一遍，用 `tester.getRect` 取「日号 Text」与「角标 Text」
-//     两个矩形，算相交与否。
+//   1. 今天标记四边都严格内嵌于本格（不是贴在边上、也没有越界）；
+//   2. 标记与上下左右的邻格都不相交（原缺陷的核心）；
+//   3. 日号内嵌于标记（反白日号不会漏到方块外）；
+//   4. 「今 / Today」角标落在标记下方，且不越出本格；
+//   5. 中英两态几何一致（英文单词更长也不许把版式挤歪）；
+//   6. 当天带形状徽标（`●`）时不重叠、不溢出。
 //
-// 断言一律断**字面量**：日号断 `'24'`、英文角标断 `'Today'`、中文角标断 `'今'`；
-// 绝不用 `find.text(t.xxx)`（同义反复，见计划 §47.3 铁律 1）。英文态另有
-// **阴性对照**（英文态 `今` 一处都找不到 / 中文态 `Today` 一处都找不到）。
+// 断的都是**布局矩形**，不断字形：desktop 测试不预载字体（坑 51），
+// 所以这里只比相对关系（内嵌 / 相交 / 上下），不比任何绝对像素基线。
 //
-// 结论、12 行原始几何与修复归属见 `reports\task61-f6-today-badge.md`。
-import 'package:fluxlog/src/l10n/app_localizations.dart';
-import 'package:fluxlog/src/theme/app_tokens.dart';
-import 'package:fluxlog/src/widgets/calendar_month_view.dart';
+// 判别力由文件末尾的 `_OverflowingMarkerCell` 提供：同一套断言作用在
+// 「标记故意画到格宽 3 倍」的复刻件上必须判红。
 import 'package:core_data/core_data.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fluxlog/src/l10n/app_localizations.dart';
+import 'package:fluxlog/src/theme/app_tokens.dart';
+import 'package:fluxlog/src/widgets/calendar_month_view.dart';
 
 import 'l10n_harness.dart';
 
 /// 固定月份。
 const String _month = '2026-11';
 
-/// 固定「今天」（本轮真实日期 2026-11-24）。
+/// 固定「今天」（2026-11-24 是周二）。
 const String _today = '2026-11-24';
 
 /// 「今天」格的日号字面量（`2026-11-24` → `24`，不补零）。
@@ -37,90 +37,93 @@ const String _dayNumberText = '24';
 /// 扫描用的容器宽度（逻辑像素）。
 const List<int> _widths = <int>[420, 600, 800, 1680];
 
-/// 矩形四元组（左、上、右、下）。
-typedef _Rect4 = (double, double, double, double);
+/// 邻格：昨天、明天、上周同一天（周历首列为周日，2026-11-24 在第三列）。
+const List<String> _neighborDates = <String>[
+  '2026-11-23',
+  '2026-11-25',
+  '2026-11-17',
+];
 
-/// **中文态基线**：实测的「今天」格两个矩形 —— 日号 + 「今」角标。
-///
-/// 中文态的排版**不得**被英文态的修复带动（日号 Rect 逐像素不变是硬约束），
-/// 所以这组数字是硬基线：逐个相等才算过。容差 0.05px 只吃 double 的舍入。
-const Map<int, (_Rect4, _Rect4)> _zhBaseline = <int, (_Rect4, _Rect4)>{
-  420: (
-    (75.90, 265.00, 104.10, 285.00),
-    (102.50, 265.00, 114.00, 281.00),
-  ),
-  600: (
-    (114.47, 265.00, 142.67, 285.00),
-    (153.93, 265.00, 165.43, 281.00),
-  ),
-  800: (
-    (157.33, 265.00, 185.53, 285.00),
-    (211.07, 265.00, 222.57, 281.00),
-  ),
-  1680: (
-    (345.90, 265.00, 374.10, 285.00),
-    (462.50, 265.00, 474.00, 281.00),
-  ),
-};
+/// 那天带形状徽标（`●`）时用的摘要。
+const List<CalendarDaySummary> _withShapeBadge = <CalendarDaySummary>[
+  CalendarDaySummary(date: '2026-11-24', planDone: 1, planTotal: 2),
+];
 
-/// 一格「今天」的实测几何。
+/// 一格「今天」的实测几何（全部是布局矩形，不含字形信息）。
 class _Geometry {
   const _Geometry({
+    required this.language,
     required this.containerWidth,
-    required this.cellWidth,
-    required this.innerWidth,
+    required this.cell,
+    required this.marker,
     required this.dayNumber,
     required this.badge,
+    required this.neighbors,
   });
+
+  /// 语言（中 / 英）。
+  final AppLanguage language;
 
   /// 容器宽度（逻辑像素）。
   final double containerWidth;
 
-  /// 格宽（网格一列的宽度，含格内 1px margin）。
-  final double cellWidth;
+  /// 「今天」格本身。
+  final Rect cell;
 
-  /// 格内可用宽（Stack 的宽度 = 格宽 − 2×margin 1 − 2×padding 3 − 2×border 2）。
-  final double innerWidth;
+  /// 今天标记（实心方块）。
+  final Rect marker;
 
-  /// 日号 Text 的矩形。
+  /// 格内日号。
   final Rect dayNumber;
 
-  /// 「今天」角标 Text 的矩形。
+  /// 格内「今 / Today」角标。
   final Rect badge;
 
-  /// 两个矩形的交集（空 ⇒ 不相交）。
-  Rect get overlap => dayNumber.intersect(badge);
+  /// 三个邻格。
+  final List<Rect> neighbors;
 
-  /// 是否视觉重叠。
-  bool get overlaps => dayNumber.overlaps(badge);
+  /// 标记是否越出本格（任一方向超出即 true）。
+  bool get markerEscapesCell => !_contains(cell, marker);
+
+  /// 日号是否落在标记外。
+  bool get dayNumberEscapesMarker => !_contains(marker, dayNumber);
+
+  /// 标记与任一邻格相交。
+  bool get markerHitsNeighbor => neighbors.any(marker.overlaps);
 
   /// 单行摘要（写进断言失败信息里）。
   String describe(String label) {
-    return '$label W=${containerWidth.toStringAsFixed(1)} '
-        'cellW=${cellWidth.toStringAsFixed(2)} '
-        'innerW=${innerWidth.toStringAsFixed(2)} '
-        'day=[${dayNumber.left.toStringAsFixed(2)},'
-        '${dayNumber.top.toStringAsFixed(2)},'
-        '${dayNumber.right.toStringAsFixed(2)},'
-        '${dayNumber.bottom.toStringAsFixed(2)}] '
-        'badge=[${badge.left.toStringAsFixed(2)},'
-        '${badge.top.toStringAsFixed(2)},'
-        '${badge.right.toStringAsFixed(2)},'
-        '${badge.bottom.toStringAsFixed(2)}] '
-        'overlapW=${overlap.width.toStringAsFixed(2)} '
-        'overlapH=${overlap.height.toStringAsFixed(2)} '
-        'overlaps=$overlaps';
+    String r(Rect rect) =>
+        '[${rect.left.toStringAsFixed(2)},${rect.top.toStringAsFixed(2)},'
+        '${rect.right.toStringAsFixed(2)},${rect.bottom.toStringAsFixed(2)}]';
+    return '$label ${language.name} W=${containerWidth.toStringAsFixed(0)} '
+        'cell=${r(cell)} marker=${r(marker)} day=${r(dayNumber)} '
+        'badge=${r(badge)} neighbors=${neighbors.map(r).join(',')} '
+        'escapes=$markerEscapesCell hitsNeighbor=$markerHitsNeighbor';
   }
 }
 
-/// 以指定宽度 + 语言渲染月视图并量出「今天」格的几何。
+/// [inner] 是否完整落在 [outer] 内（含边界，容差 0.01px）。
+bool _contains(Rect outer, Rect inner) {
+  const double eps = 0.01;
+  return inner.left >= outer.left - eps &&
+      inner.top >= outer.top - eps &&
+      inner.right <= outer.right + eps &&
+      inner.bottom <= outer.bottom + eps;
+}
+
+/// 以指定宽度 + 语言渲染月视图并量出「今天」格及其邻格的几何。
 Future<_Geometry> _measure(
   WidgetTester tester,
   AppLanguage language,
   double width, {
-  String badgeText = 'Today',
+  String? badgeText,
   List<CalendarDaySummary> days = const <CalendarDaySummary>[],
 }) async {
+  // 角标文案由语言决定：中文态是「今」，英文态是 `Today`。缺省按语言推导，
+  // 避免调用方漏传时量到一个不存在的文本（会以 `Found 0 widgets` 失败）。
+  final String badgeLabel =
+      badgeText ?? (language == AppLanguage.en ? 'Today' : '今');
   tester.view.devicePixelRatio = 1.0;
   tester.view.physicalSize = Size(width, 600);
   addTearDown(tester.view.resetPhysicalSize);
@@ -149,257 +152,253 @@ Future<_Geometry> _measure(
   await tester.pump();
 
   final Finder cell = find.byKey(const ValueKey<String>('day-$_today'));
-  final double cellWidth = tester.getRect(cell).width;
-  final double innerWidth = tester.getRect(
-    find.descendant(of: cell, matching: find.byType(Stack)),
-  ).width;
-  final Rect dayNumber = tester.getRect(
-    find.descendant(of: cell, matching: find.text(_dayNumberText)),
+  final Finder marker = find.descendant(
+    of: cell,
+    matching: find.byKey(const ValueKey<String>('calendar-today-marker')),
   );
-  final Rect badge = tester.getRect(
-    find.descendant(of: cell, matching: find.text(badgeText)),
-  );
+  expect(marker, findsOneWidget, reason: '今天格必须有且只有一个实心标记');
 
   return _Geometry(
+    language: language,
     containerWidth: width,
-    cellWidth: cellWidth,
-    innerWidth: innerWidth,
-    dayNumber: dayNumber,
-    badge: badge,
+    cell: tester.getRect(cell),
+    marker: tester.getRect(marker),
+    dayNumber: tester.getRect(
+      find.descendant(of: cell, matching: find.text(_dayNumberText)),
+    ),
+    badge: tester.getRect(
+      find.descendant(of: cell, matching: find.text(badgeLabel)),
+    ),
+    neighbors: <Rect>[
+      for (final date in _neighborDates)
+        tester.getRect(find.byKey(ValueKey<String>('day-$date'))),
+    ],
   );
 }
 
-/// 断言一个矩形与基线四元组逐个相等（容差 0.05px）。
-void _expectRect(Rect actual, _Rect4 baseline, String label) {
-  expect(actual.left, closeTo(baseline.$1, 0.05), reason: '$label left');
-  expect(actual.top, closeTo(baseline.$2, 0.05), reason: '$label top');
-  expect(actual.right, closeTo(baseline.$3, 0.05), reason: '$label right');
-  expect(actual.bottom, closeTo(baseline.$4, 0.05), reason: '$label bottom');
+void main() {
+  testWidgets('四个容器宽度下：今天标记内嵌于本格，且不与任何邻格相交', (tester) async {
+    for (final int width in _widths) {
+      final _Geometry zh = await _measure(tester, AppLanguage.zh, width.toDouble());
+
+      expect(
+        zh.markerEscapesCell,
+        isFalse,
+        reason: '标记四边都必须严格内嵌于本格：${zh.describe('ZH')}',
+      );
+      expect(
+        zh.marker.width,
+        closeTo(zh.marker.height, 0.01),
+        reason: '标记是正方形：${zh.describe('ZH')}',
+      );
+      expect(
+        zh.marker.width,
+        lessThan(zh.cell.width / 2),
+        reason: '标记是格内方块，不是横贯整格的色带：${zh.describe('ZH')}',
+      );
+      expect(
+        zh.markerHitsNeighbor,
+        isFalse,
+        reason: '标记不得碰到上下左右的邻格：${zh.describe('ZH')}',
+      );
+      expect(
+        zh.dayNumberEscapesMarker,
+        isFalse,
+        reason: '反白日号必须落在标记内：${zh.describe('ZH')}',
+      );
+
+      // 角标在标记下方独立一行，且水平不越出本格。
+      expect(
+        zh.badge.top,
+        greaterThanOrEqualTo(zh.marker.bottom - 0.01),
+        reason: '角标必须在标记下方：${zh.describe('ZH')}',
+      );
+      expect(
+        zh.badge.overlaps(zh.marker),
+        isFalse,
+        reason: '角标不得与标记重叠：${zh.describe('ZH')}',
+      );
+      expect(
+        zh.badge.left,
+        greaterThanOrEqualTo(zh.cell.left - 0.01),
+        reason: '角标左边不得越出本格：${zh.describe('ZH')}',
+      );
+      expect(
+        zh.badge.right,
+        lessThanOrEqualTo(zh.cell.right + 0.01),
+        reason: '角标右边不得越出本格：${zh.describe('ZH')}',
+      );
+    }
+  });
+
+  testWidgets('英文态「Today」与中文态「今」几何一致：只在角标行体现，不动方块', (tester) async {
+    for (final int width in _widths) {
+      final _Geometry en = await _measure(
+        tester,
+        AppLanguage.en,
+        width.toDouble(),
+      );
+      final _Geometry zh = await _measure(
+        tester,
+        AppLanguage.zh,
+        width.toDouble(),
+        badgeText: '今',
+      );
+
+      // 标记与日号由固定尺寸 + 居中布局决定，两态必须逐边相同。
+      expect(en.marker.left, closeTo(zh.marker.left, 0.05),
+          reason: 'W=$width 标记左边：EN=${en.describe('EN')} ZH=${zh.describe('ZH')}');
+      expect(en.marker.top, closeTo(zh.marker.top, 0.05),
+          reason: 'W=$width 标记上边：EN=${en.describe('EN')} ZH=${zh.describe('ZH')}');
+      expect(en.marker.width, closeTo(zh.marker.width, 0.05),
+          reason: 'W=$width 标记宽度：EN=${en.describe('EN')} ZH=${zh.describe('ZH')}');
+      expect(en.marker.height, closeTo(zh.marker.height, 0.05),
+          reason: 'W=$width 标记高度：EN=${en.describe('EN')} ZH=${zh.describe('ZH')}');
+      expect(en.dayNumber.left, closeTo(zh.dayNumber.left, 0.05),
+          reason: 'W=$width 日号左边两态必须相同：'
+              'EN=${en.describe('EN')} ZH=${zh.describe('ZH')}');
+      expect(en.dayNumber.top, closeTo(zh.dayNumber.top, 0.05),
+          reason: 'W=$width 日号上边两态必须相同：'
+              'EN=${en.describe('EN')} ZH=${zh.describe('ZH')}');
+      expect(en.dayNumber.width, closeTo(zh.dayNumber.width, 0.05),
+          reason: 'W=$width 日号宽度两态必须相同：'
+              'EN=${en.describe('EN')} ZH=${zh.describe('ZH')}');
+      expect(en.dayNumber.height, closeTo(zh.dayNumber.height, 0.05),
+          reason: 'W=$width 日号高度两态必须相同：'
+              'EN=${en.describe('EN')} ZH=${zh.describe('ZH')}');
+
+      // 英文角标更长，但仍是同一行、同样不越界、同样不与标记重叠。
+      for (final _Geometry g in <_Geometry>[en, zh]) {
+        expect(g.badge.overlaps(g.marker), isFalse,
+            reason: 'W=$width 角标不得重叠：${g.describe('BADGE')}');
+        expect(g.badge.right, lessThanOrEqualTo(g.cell.right + 0.01),
+            reason: 'W=$width 角标不得越界：${g.describe('BADGE')}');
+        expect(g.badge.top, greaterThanOrEqualTo(g.marker.bottom - 0.01),
+            reason: 'W=$width 角标必须在标记下方：${g.describe('BADGE')}');
+      }
+    }
+  });
+
+  testWidgets('当天带形状徽标时不重叠、不溢出、方标记仍内嵌', (tester) async {
+    for (final int width in _widths) {
+      final _Geometry en = await _measure(
+        tester,
+        AppLanguage.en,
+        width.toDouble(),
+        days: _withShapeBadge,
+      );
+
+      // RenderFlex 溢出会直接让本用例红；这里再显式钉一遍几何关系。
+      expect(en.markerEscapesCell, isFalse,
+          reason: '带徽标时标记仍须内嵌：${en.describe('EN+SHAPE')}');
+      expect(en.markerHitsNeighbor, isFalse,
+          reason: '带徽标时不得碰邻格：${en.describe('EN+SHAPE')}');
+      expect(en.dayNumberEscapesMarker, isFalse,
+          reason: '带徽标时日号仍在标记内：${en.describe('EN+SHAPE')}');
+      expect(en.badge.overlaps(en.marker), isFalse,
+          reason: '带徽标时角标仍不与标记重叠：${en.describe('EN+SHAPE')}');
+      expect(en.badge.right, lessThanOrEqualTo(en.cell.right + 0.01),
+          reason: '带徽标时角标不越界：${en.describe('EN+SHAPE')}');
+
+      // 形状徽标真的渲染出来了，且落在本格内。
+      final Finder cell = find.byKey(const ValueKey<String>('day-$_today'));
+      final Finder shape = find.descendant(of: cell, matching: find.text('●'));
+      expect(shape, findsOneWidget, reason: 'W=$width 当天应带形状徽标');
+      expect(_contains(en.cell, tester.getRect(shape)), isTrue,
+          reason: 'W=$width 形状徽标不得越出本格');
+    }
+  });
+
+  testWidgets('阴性对照：英文态没有「今」，中文态没有「Today」', (tester) async {
+    await _measure(tester, AppLanguage.en, 800);
+    expect(find.text('今'), findsNothing, reason: '英文态不该残留中文角标');
+    expect(find.text('Today'), findsOneWidget);
+
+    await _measure(tester, AppLanguage.zh, 800, badgeText: '今');
+    expect(find.text('Today'), findsNothing, reason: '中文态不该残留英文角标');
+    expect(find.text('今'), findsOneWidget);
+  });
+
+  testWidgets('装置判别力：标记画到格宽 3 倍时「内嵌」断言必须判红', (tester) async {
+    // 先量生产控件在同一宽度下的格宽，保证复刻件用的是同一尺寸。
+    final _Geometry en = await _measure(tester, AppLanguage.en, 420);
+    expect(en.markerEscapesCell, isFalse, reason: '生产控件本身必须通过');
+
+    await tester.pumpWidget(
+      l10nScope(
+        MaterialApp(
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: en.cell.width,
+                child: _OverflowingMarkerCell(width: en.cell.width * 3),
+              ),
+            ),
+          ),
+        ),
+        language: AppLanguage.en,
+      ),
+    );
+    await tester.pump();
+
+    final Rect fakeCell =
+        tester.getRect(find.byKey(const ValueKey<String>('fake-cell')));
+    final Rect fakeMarker =
+        tester.getRect(find.byKey(const ValueKey<String>('fake-marker')));
+
+    expect(
+      _contains(fakeCell, fakeMarker),
+      isFalse,
+      reason: '越界样本必须被判为「不内嵌」，否则本装置没有判别力：'
+          'cell=${fakeCell.toString()} marker=${fakeMarker.toString()}',
+    );
+    expect(
+      fakeMarker.width,
+      greaterThan(fakeCell.width),
+      reason: '样本标记确实比格宽更宽',
+    );
+  });
 }
 
-/// 那天带形状徽标（`●`）时用的摘要。
-const List<CalendarDaySummary> _withShapeBadge = <CalendarDaySummary>[
-  CalendarDaySummary(date: '2026-11-24', planDone: 1, planTotal: 2),
-];
+/// 反例：标记故意画到格宽 3 倍（复刻「标记越界」这类缺陷）。
+///
+/// 只用于证明 [main] 里的内嵌断言有判别力，**不碰**生产控件。
+class _OverflowingMarkerCell extends StatelessWidget {
+  const _OverflowingMarkerCell({required this.width});
 
-/// 「改动前」版式的**测试内复刻**：居中日号 + 右上角 `Positioned` 角标。
-///
-/// 用途：证明本装置有判别力 —— 同一套字体、同一套格内几何下，复刻版必然
-/// 与 `Today` 相交（角标宽 57.5px ≫ 单字角标），而现行控件不相交。
-///
-/// 注意：这是**测试内**的复刻件，**不碰** `widgets\calendar_month_view.dart`。
-class _LegacyTodayCell extends StatelessWidget {
-  const _LegacyTodayCell();
+  /// 故意越界的标记宽度（比格宽更宽）。
+  final double width;
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ThemeTokens t = context.tokens;
     return Container(
-      height: 52,
-      margin: const EdgeInsets.all(1),
-      padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
+      key: const ValueKey<String>('fake-cell'),
+      padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 3),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppTokens.radius),
-        border: Border.all(color: t.ink, width: 2),
       ),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Column(
-            children: [
-              Text(
-                _dayNumberText,
-                style: theme.textTheme.labelLarge?.copyWith(
-                  color: t.ink,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-          Positioned(
-            top: 0,
-            right: 0,
+      child: Center(
+        child: OverflowBox(
+          maxWidth: width,
+          child: Container(
+            key: const ValueKey<String>('fake-marker'),
+            width: width,
+            height: 22,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: t.ink,
+              borderRadius: BorderRadius.circular(AppTokens.radius),
+            ),
             child: Text(
-              'Today',
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: t.ink,
-                fontWeight: FontWeight.w700,
-              ),
+              _dayNumberText,
+              style: theme.textTheme.labelLarge?.copyWith(color: t.paper),
             ),
           ),
-        ],
+        ),
       ),
     );
   }
-}
-
-void main() {
-  testWidgets('英文态：日号与「Today」角标在四个容器宽度下都不相交', (tester) async {
-    for (final int width in _widths) {
-      final _Geometry en = await _measure(tester, AppLanguage.en, width.toDouble());
-
-      expect(
-        en.overlaps,
-        isFalse,
-        reason: '英文态角标不得与日号重叠：${en.describe('EN')}',
-      );
-      expect(
-        en.overlap.height,
-        0,
-        reason: '竖直方向必须彻底错开（overlapH 恒为 0）：${en.describe('EN')}',
-      );
-      expect(
-        en.badge.top >= en.dayNumber.bottom,
-        isTrue,
-        reason: '角标必须在日号下一行：${en.describe('EN')}',
-      );
-
-      // 同一天带形状徽标（`●`）时同样不许重叠，也不许把格高撑爆
-      // （RenderFlex 溢出会直接让本用例红）。
-      final _Geometry enShape = await _measure(
-        tester,
-        AppLanguage.en,
-        width.toDouble(),
-        days: _withShapeBadge,
-      );
-      expect(
-        enShape.overlaps,
-        isFalse,
-        reason: '带形状徽标时也不得重叠：${enShape.describe('EN+SHAPE')}',
-      );
-      expect(
-        enShape.overlap.height,
-        0,
-        reason: '带形状徽标时竖直方向仍须错开：${enShape.describe('EN+SHAPE')}',
-      );
-    }
-  });
-
-  testWidgets('中文态：日号与「今」角标的矩形与基线逐像素相同', (tester) async {
-    for (final int width in _widths) {
-      final _Geometry zh = await _measure(
-        tester,
-        AppLanguage.zh,
-        width.toDouble(),
-        badgeText: '今',
-      );
-      final (_Rect4, _Rect4) baseline = _zhBaseline[width]!;
-
-      _expectRect(zh.dayNumber, baseline.$1, 'W=$width 日号');
-      _expectRect(zh.badge, baseline.$2, 'W=$width「今」角标');
-
-      // 格内可用宽也跟着钉住：格宽 − 2×margin(1) − 2×padding(3) − 2×border(2)。
-      expect(
-        zh.innerWidth,
-        closeTo(zh.cellWidth - 12, 0.05),
-        reason: 'W=$width 格内可用宽：${zh.describe('ZH')}',
-      );
-    }
-  });
-
-  testWidgets('英文态：日号仍在原位（与中文态逐像素相同），只有角标挪了行', (tester) async {
-    for (final int width in _widths) {
-      final _Geometry en = await _measure(tester, AppLanguage.en, width.toDouble());
-      final _Geometry zh = await _measure(
-        tester,
-        AppLanguage.zh,
-        width.toDouble(),
-        badgeText: '今',
-      );
-
-      _expectRect(en.dayNumber, _zhBaseline[width]!.$1, 'W=$width 英文态日号');
-      expect(
-        en.badge.top,
-        greaterThan(zh.badge.top),
-        reason: '英文态角标必须落到日号下方一行：EN=${en.describe('EN')} '
-            'ZH=${zh.describe('ZH')}',
-      );
-    }
-  });
-
-  testWidgets('阴性对照：英文态没有「今」，中文态没有「Today」', (tester) async {
-    await _measure(tester, AppLanguage.en, 800);
-    expect(
-      find.text('今'),
-      findsNothing,
-      reason: '英文态不该残留中文角标',
-    );
-    expect(find.text('Today'), findsOneWidget);
-
-    await _measure(tester, AppLanguage.zh, 800, badgeText: '今');
-    expect(
-      find.text('Today'),
-      findsNothing,
-      reason: '中文态不该残留英文角标',
-    );
-    expect(find.text('今'), findsOneWidget);
-  });
-
-  testWidgets('装置判别力：复刻「改动前」版式时英文角标与日号相交', (tester) async {
-    // 改动前（角标贴右上角、日号居中）的重叠宽度：420 → 28.20、600 → 28.20、
-    // 800 → 20.46；1680 够宽 ⇒ 本来就不相交（交集宽为负）。
-    const Map<int, double> legacyOverlapWidth = <int, double>{
-      420: 28.20,
-      600: 28.20,
-      800: 20.46,
-      1680: -42.40,
-    };
-
-    // 改动前哪些宽度真的相交（F6 的触发宽度集合）。
-    const Map<int, bool> legacyOverlaps = <int, bool>{
-      420: true,
-      600: true,
-      800: true,
-      1680: false,
-    };
-
-    for (final int width in _widths) {
-      final _Geometry en = await _measure(tester, AppLanguage.en, width.toDouble());
-
-      // 复刻版：与生产控件同样的格宽、同样的格内几何，只是角标回到右上角。
-      await tester.pumpWidget(
-        l10nScope(
-          MaterialApp(
-            home: Scaffold(
-              body: Align(
-                alignment: Alignment.topLeft,
-                child: SizedBox(
-                  width: en.cellWidth,
-                  child: const _LegacyTodayCell(),
-                ),
-              ),
-            ),
-          ),
-          language: AppLanguage.en,
-        ),
-      );
-      await tester.pump();
-
-      final Rect legacyDay = tester.getRect(find.text(_dayNumberText));
-      final Rect legacyBadge = tester.getRect(find.text('Today'));
-      final double legacyOverlap =
-          legacyDay.intersect(legacyBadge).width;
-
-      expect(
-        legacyOverlap,
-        closeTo(legacyOverlapWidth[width]!, 0.05),
-        reason: 'W=$width 复刻版重叠宽度应与改动前实测一致：'
-            'day=${legacyDay.toString()} badge=${legacyBadge.toString()} '
-            'overlapW=${legacyOverlap.toStringAsFixed(2)}',
-      );
-      expect(
-        legacyDay.overlaps(legacyBadge),
-        legacyOverlaps[width]!,
-        reason: 'W=$width 复刻版的相交判定应与改动前实测一致：'
-            'day=${legacyDay.toString()} badge=${legacyBadge.toString()} '
-            'overlapW=${legacyOverlap.toStringAsFixed(2)}',
-      );
-      expect(
-        en.overlaps,
-        isFalse,
-        reason: '现行控件在 W=$width 必须不相交：${en.describe('EN')}',
-      );
-    }
-  });
 }

@@ -51,8 +51,11 @@ export 'learning_split.dart';
 /// schema v9 = v8 + `plan_item.origin_ref`（可空 TEXT，纯加列，
 ///             **不加表、不改既有约束与枚举**）。
 /// schema v10 = v9 + 2 张本机表（sync_peer / sync_conflict），纯新增表。
+/// schema v11 = v10 + `reminder` 的 2 列（notify_pc / notify_mobile，
+///             `INTEGER NOT NULL DEFAULT 0`，纯加列，追加在 `rev` 之后；
+///             迁移路径**不加** CHECK —— SQLite 不能 ALTER 追加约束）。
 /// 改动结构 = 版本号 +1 + 迁移分支，不允许原地改既有表的定义。
-const int currentSchemaVersion = 10;
+const int currentSchemaVersion = 11;
 
 /// v2 新增的 schema 实体（两张表 + 各自的索引）。
 ///
@@ -147,6 +150,12 @@ const Set<String> schemaV8ColumnNames = <String>{
 /// 实体集合与 v8 逐字相同。这里登记「v9 要给 `plan_item` 加哪几列」，
 /// 迁移分支按名挑列，避免把「加列」误做成「重建表」。
 const Set<String> schemaV9ColumnNames = <String>{'origin_ref'};
+
+/// v11 增量列：`reminder` 的两通道开关（**顺序即物理列序**，追加在 `rev` 之后）。
+///
+/// 升级路径只补列；两条 CHECK 只存在于新建库路径（见 `tables.dart` 的
+/// `Reminder.customConstraints`）。
+const Set<String> schemaV11ColumnNames = <String>{'notify_pc', 'notify_mobile'};
 
 /// v10 增量：新增 `sync_peer` / `sync_conflict` 两张本机表（纯新增表）。
 ///
@@ -257,6 +266,11 @@ MigrationStrategy buildMigrationStrategy({
       if (from < 10 && to >= 10) {
         // 纯新增表：两张本机同步表 + 三个索引，逐个按名字建。
         await _createEntities(m, schemaV10EntityNames);
+        upgraded = true;
+      }
+      if (from < 11 && to >= 11) {
+        // 纯加列：给 `reminder` 补 2 列（ALTER TABLE ADD COLUMN，不加 CHECK）。
+        await _addReminderNotifyColumns(m);
         upgraded = true;
       }
       if (!upgraded) {
@@ -379,6 +393,33 @@ Future<void> _addPlanItemOriginRefColumn(Migrator m) async {
   final existing = await _existingColumnNames(m, 'plan_item');
   for (final column in table.$columns) {
     if (!schemaV9ColumnNames.contains(column.$name)) {
+      continue;
+    }
+    if (existing.contains(column.$name)) {
+      continue;
+    }
+    await m.addColumn(table, column);
+  }
+}
+
+/// v11 增量：给 `reminder` 加 2 列 `notify_pc` / `notify_mobile`
+/// （纯 `ALTER TABLE ... ADD COLUMN`，`INTEGER NOT NULL DEFAULT 0`）。
+///
+/// 纪律：
+///   · **不重建表** —— 与 v4 / v6 / v8 / v9 同款，只走 `Migrator.addColumn`。
+///   · **不加约束** —— SQLite 的 ADD COLUMN 不能追加 CHECK，因此
+///     `reminder_notify_pc_check` / `reminder_notify_mobile_check` 只出现在
+///     新建库路径；升级库的两列取值由应用层保证（与 `plan_item.origin_ref`
+///     的「列优先、约束后置」先例一致）。
+///   · **幂等** —— 已存在的列跳过，于是「列加了但 `user_version` 还没落 11」的
+///     库再开一次不会炸在 "duplicate column name"。
+///   · **顺序固定** —— 物理列序取 `Reminder` 的声明顺序（`notifyPc` →
+///     `notifyMobile`），与新建库一致，满足末两列断言。
+Future<void> _addReminderNotifyColumns(Migrator m) async {
+  final table = _schemaTable(m, 'reminder');
+  final existing = await _existingColumnNames(m, 'reminder');
+  for (final column in table.$columns) {
+    if (!schemaV11ColumnNames.contains(column.$name)) {
       continue;
     }
     if (existing.contains(column.$name)) {

@@ -8975,6 +8975,30 @@ class $ReminderTable extends Reminder
     requiredDuringInsert: false,
     defaultValue: const Constant(1),
   );
+  static const VerificationMeta _notifyPcMeta = const VerificationMeta(
+    'notifyPc',
+  );
+  @override
+  late final GeneratedColumn<int> notifyPc = GeneratedColumn<int>(
+    'notify_pc',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _notifyMobileMeta = const VerificationMeta(
+    'notifyMobile',
+  );
+  @override
+  late final GeneratedColumn<int> notifyMobile = GeneratedColumn<int>(
+    'notify_mobile',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -8990,6 +9014,8 @@ class $ReminderTable extends Reminder
     deletedAt,
     originDeviceId,
     rev,
+    notifyPc,
+    notifyMobile,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -9101,6 +9127,21 @@ class $ReminderTable extends Reminder
         rev.isAcceptableOrUnknown(data['rev']!, _revMeta),
       );
     }
+    if (data.containsKey('notify_pc')) {
+      context.handle(
+        _notifyPcMeta,
+        notifyPc.isAcceptableOrUnknown(data['notify_pc']!, _notifyPcMeta),
+      );
+    }
+    if (data.containsKey('notify_mobile')) {
+      context.handle(
+        _notifyMobileMeta,
+        notifyMobile.isAcceptableOrUnknown(
+          data['notify_mobile']!,
+          _notifyMobileMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -9162,6 +9203,14 @@ class $ReminderTable extends Reminder
         DriftSqlType.int,
         data['${effectivePrefix}rev'],
       )!,
+      notifyPc: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}notify_pc'],
+      )!,
+      notifyMobile: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}notify_mobile'],
+      )!,
     );
   }
 
@@ -9210,6 +9259,19 @@ class ReminderData extends DataClass implements Insertable<ReminderData> {
 
   /// 本地修订号。
   final int rev;
+
+  /// PC 端是否提醒（0 / 1，schema v11 起）。
+  ///
+  /// **必须声明在最后一列**：升级路径用 `ALTER TABLE ADD COLUMN`（只能追加），
+  /// 新建库若排在中间，两条路径物理列序不一致，会被
+  /// `schema_consistency_test.dart` 的末列断言拦下（同 `plan_item.origin_ref`）。
+  final int notifyPc;
+
+  /// 移动端是否提醒（0 / 1，schema v11 起）。
+  ///
+  /// 与 [notifyPc] 一样**必须排在最后一列**，且两条路径顺序固定为
+  /// `notify_pc` → `notify_mobile`。
+  final int notifyMobile;
   const ReminderData({
     required this.id,
     required this.targetType,
@@ -9224,6 +9286,8 @@ class ReminderData extends DataClass implements Insertable<ReminderData> {
     this.deletedAt,
     required this.originDeviceId,
     required this.rev,
+    required this.notifyPc,
+    required this.notifyMobile,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -9245,6 +9309,8 @@ class ReminderData extends DataClass implements Insertable<ReminderData> {
     }
     map['origin_device_id'] = Variable<String>(originDeviceId);
     map['rev'] = Variable<int>(rev);
+    map['notify_pc'] = Variable<int>(notifyPc);
+    map['notify_mobile'] = Variable<int>(notifyMobile);
     return map;
   }
 
@@ -9267,6 +9333,8 @@ class ReminderData extends DataClass implements Insertable<ReminderData> {
           : Value(deletedAt),
       originDeviceId: Value(originDeviceId),
       rev: Value(rev),
+      notifyPc: Value(notifyPc),
+      notifyMobile: Value(notifyMobile),
     );
   }
 
@@ -9289,6 +9357,8 @@ class ReminderData extends DataClass implements Insertable<ReminderData> {
       deletedAt: serializer.fromJson<int?>(json['deletedAt']),
       originDeviceId: serializer.fromJson<String>(json['originDeviceId']),
       rev: serializer.fromJson<int>(json['rev']),
+      notifyPc: serializer.fromJson<int>(json['notifyPc']),
+      notifyMobile: serializer.fromJson<int>(json['notifyMobile']),
     );
   }
   @override
@@ -9308,6 +9378,8 @@ class ReminderData extends DataClass implements Insertable<ReminderData> {
       'deletedAt': serializer.toJson<int?>(deletedAt),
       'originDeviceId': serializer.toJson<String>(originDeviceId),
       'rev': serializer.toJson<int>(rev),
+      'notifyPc': serializer.toJson<int>(notifyPc),
+      'notifyMobile': serializer.toJson<int>(notifyMobile),
     };
   }
 
@@ -9325,6 +9397,8 @@ class ReminderData extends DataClass implements Insertable<ReminderData> {
     Value<int?> deletedAt = const Value.absent(),
     String? originDeviceId,
     int? rev,
+    int? notifyPc,
+    int? notifyMobile,
   }) => ReminderData(
     id: id ?? this.id,
     targetType: targetType ?? this.targetType,
@@ -9339,6 +9413,8 @@ class ReminderData extends DataClass implements Insertable<ReminderData> {
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
     originDeviceId: originDeviceId ?? this.originDeviceId,
     rev: rev ?? this.rev,
+    notifyPc: notifyPc ?? this.notifyPc,
+    notifyMobile: notifyMobile ?? this.notifyMobile,
   );
   ReminderData copyWithCompanion(ReminderCompanion data) {
     return ReminderData(
@@ -9365,6 +9441,10 @@ class ReminderData extends DataClass implements Insertable<ReminderData> {
           ? data.originDeviceId.value
           : this.originDeviceId,
       rev: data.rev.present ? data.rev.value : this.rev,
+      notifyPc: data.notifyPc.present ? data.notifyPc.value : this.notifyPc,
+      notifyMobile: data.notifyMobile.present
+          ? data.notifyMobile.value
+          : this.notifyMobile,
     );
   }
 
@@ -9383,7 +9463,9 @@ class ReminderData extends DataClass implements Insertable<ReminderData> {
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
           ..write('originDeviceId: $originDeviceId, ')
-          ..write('rev: $rev')
+          ..write('rev: $rev, ')
+          ..write('notifyPc: $notifyPc, ')
+          ..write('notifyMobile: $notifyMobile')
           ..write(')'))
         .toString();
   }
@@ -9403,6 +9485,8 @@ class ReminderData extends DataClass implements Insertable<ReminderData> {
     deletedAt,
     originDeviceId,
     rev,
+    notifyPc,
+    notifyMobile,
   );
   @override
   bool operator ==(Object other) =>
@@ -9420,7 +9504,9 @@ class ReminderData extends DataClass implements Insertable<ReminderData> {
           other.updatedAt == this.updatedAt &&
           other.deletedAt == this.deletedAt &&
           other.originDeviceId == this.originDeviceId &&
-          other.rev == this.rev);
+          other.rev == this.rev &&
+          other.notifyPc == this.notifyPc &&
+          other.notifyMobile == this.notifyMobile);
 }
 
 class ReminderCompanion extends UpdateCompanion<ReminderData> {
@@ -9437,6 +9523,8 @@ class ReminderCompanion extends UpdateCompanion<ReminderData> {
   final Value<int?> deletedAt;
   final Value<String> originDeviceId;
   final Value<int> rev;
+  final Value<int> notifyPc;
+  final Value<int> notifyMobile;
   final Value<int> rowid;
   const ReminderCompanion({
     this.id = const Value.absent(),
@@ -9452,6 +9540,8 @@ class ReminderCompanion extends UpdateCompanion<ReminderData> {
     this.deletedAt = const Value.absent(),
     this.originDeviceId = const Value.absent(),
     this.rev = const Value.absent(),
+    this.notifyPc = const Value.absent(),
+    this.notifyMobile = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ReminderCompanion.insert({
@@ -9468,6 +9558,8 @@ class ReminderCompanion extends UpdateCompanion<ReminderData> {
     this.deletedAt = const Value.absent(),
     required String originDeviceId,
     this.rev = const Value.absent(),
+    this.notifyPc = const Value.absent(),
+    this.notifyMobile = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        targetType = Value(targetType),
@@ -9490,6 +9582,8 @@ class ReminderCompanion extends UpdateCompanion<ReminderData> {
     Expression<int>? deletedAt,
     Expression<String>? originDeviceId,
     Expression<int>? rev,
+    Expression<int>? notifyPc,
+    Expression<int>? notifyMobile,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -9506,6 +9600,8 @@ class ReminderCompanion extends UpdateCompanion<ReminderData> {
       if (deletedAt != null) 'deleted_at': deletedAt,
       if (originDeviceId != null) 'origin_device_id': originDeviceId,
       if (rev != null) 'rev': rev,
+      if (notifyPc != null) 'notify_pc': notifyPc,
+      if (notifyMobile != null) 'notify_mobile': notifyMobile,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -9524,6 +9620,8 @@ class ReminderCompanion extends UpdateCompanion<ReminderData> {
     Value<int?>? deletedAt,
     Value<String>? originDeviceId,
     Value<int>? rev,
+    Value<int>? notifyPc,
+    Value<int>? notifyMobile,
     Value<int>? rowid,
   }) {
     return ReminderCompanion(
@@ -9540,6 +9638,8 @@ class ReminderCompanion extends UpdateCompanion<ReminderData> {
       deletedAt: deletedAt ?? this.deletedAt,
       originDeviceId: originDeviceId ?? this.originDeviceId,
       rev: rev ?? this.rev,
+      notifyPc: notifyPc ?? this.notifyPc,
+      notifyMobile: notifyMobile ?? this.notifyMobile,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -9586,6 +9686,12 @@ class ReminderCompanion extends UpdateCompanion<ReminderData> {
     if (rev.present) {
       map['rev'] = Variable<int>(rev.value);
     }
+    if (notifyPc.present) {
+      map['notify_pc'] = Variable<int>(notifyPc.value);
+    }
+    if (notifyMobile.present) {
+      map['notify_mobile'] = Variable<int>(notifyMobile.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -9608,6 +9714,8 @@ class ReminderCompanion extends UpdateCompanion<ReminderData> {
           ..write('deletedAt: $deletedAt, ')
           ..write('originDeviceId: $originDeviceId, ')
           ..write('rev: $rev, ')
+          ..write('notifyPc: $notifyPc, ')
+          ..write('notifyMobile: $notifyMobile, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -25375,6 +25483,8 @@ typedef $$ReminderTableCreateCompanionBuilder = ReminderCompanion Function({
   Value<int?> deletedAt,
   required String originDeviceId,
   Value<int> rev,
+  Value<int> notifyPc,
+  Value<int> notifyMobile,
   Value<int> rowid,
 });
 typedef $$ReminderTableUpdateCompanionBuilder = ReminderCompanion Function({
@@ -25391,6 +25501,8 @@ typedef $$ReminderTableUpdateCompanionBuilder = ReminderCompanion Function({
   Value<int?> deletedAt,
   Value<String> originDeviceId,
   Value<int> rev,
+  Value<int> notifyPc,
+  Value<int> notifyMobile,
   Value<int> rowid,
 });
 
@@ -25465,6 +25577,16 @@ class $$ReminderTableFilterComposer
 
   ColumnFilters<int> get rev => $composableBuilder(
     column: $table.rev,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get notifyPc => $composableBuilder(
+    column: $table.notifyPc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get notifyMobile => $composableBuilder(
+    column: $table.notifyMobile,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -25542,6 +25664,16 @@ class $$ReminderTableOrderingComposer
     column: $table.rev,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get notifyPc => $composableBuilder(
+    column: $table.notifyPc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get notifyMobile => $composableBuilder(
+    column: $table.notifyMobile,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ReminderTableAnnotationComposer
@@ -25601,6 +25733,14 @@ class $$ReminderTableAnnotationComposer
 
   GeneratedColumn<int> get rev =>
       $composableBuilder(column: $table.rev, builder: (column) => column);
+
+  GeneratedColumn<int> get notifyPc =>
+      $composableBuilder(column: $table.notifyPc, builder: (column) => column);
+
+  GeneratedColumn<int> get notifyMobile => $composableBuilder(
+    column: $table.notifyMobile,
+    builder: (column) => column,
+  );
 }
 
 class $$ReminderTableTableManager
@@ -25647,6 +25787,8 @@ class $$ReminderTableTableManager
                 Value<int?> deletedAt = const Value.absent(),
                 Value<String> originDeviceId = const Value.absent(),
                 Value<int> rev = const Value.absent(),
+                Value<int> notifyPc = const Value.absent(),
+                Value<int> notifyMobile = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ReminderCompanion(
                 id: id,
@@ -25662,6 +25804,8 @@ class $$ReminderTableTableManager
                 deletedAt: deletedAt,
                 originDeviceId: originDeviceId,
                 rev: rev,
+                notifyPc: notifyPc,
+                notifyMobile: notifyMobile,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -25679,6 +25823,8 @@ class $$ReminderTableTableManager
                 Value<int?> deletedAt = const Value.absent(),
                 required String originDeviceId,
                 Value<int> rev = const Value.absent(),
+                Value<int> notifyPc = const Value.absent(),
+                Value<int> notifyMobile = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ReminderCompanion.insert(
                 id: id,
@@ -25694,6 +25840,8 @@ class $$ReminderTableTableManager
                 deletedAt: deletedAt,
                 originDeviceId: originDeviceId,
                 rev: rev,
+                notifyPc: notifyPc,
+                notifyMobile: notifyMobile,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

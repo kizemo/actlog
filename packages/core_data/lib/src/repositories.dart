@@ -1216,6 +1216,87 @@ final class TodoRepository {
     return id;
   }
 
+  /// 改标题（`todo.title`），落库值取去空白后的结果。
+  ///
+  /// 与 [create] 同口径：空串 / 全空白抛 [ArgumentError]，不留下任何写入；
+  /// 正常值一律 `trim()` 后落库。
+  ///
+  /// 走 [_patch] 的唯一通道 —— 只改 `title` 一列，`detail` / `quadrant` /
+  /// `due_date` / `status` / 完成标记 / 墓碑一律不动，同步侧看到的也只是
+  /// 一列 `title` 的变更。
+  ///
+  /// 幂等：标题已经是目标值时直接返回，**不写第二笔** oplog、不动
+  /// `updated_at` / `rev`（与 [markDone] 的幂等口径一致）。
+  ///
+  /// 错误约定与 [markDone] 一致（`StateError`）：id 不存在、已软删时抛出，
+  /// 且**不留下任何写入**。
+  Future<void> setTitle(String todoId, String title) async {
+    final trimmed = title.trim();
+    if (trimmed.isEmpty) {
+      throw ArgumentError.value(title, 'title', '待办标题不能为空');
+    }
+    await _patch(
+      todoId,
+      changedFields: <String, Object?>{'title': trimmed},
+      isNoop: (row) => row.title == trimmed,
+      build: (deviceId, ts, rev) => TodoCompanion(
+        title: Value(trimmed),
+        updatedAt: Value(ts),
+        originDeviceId: Value(deviceId),
+        rev: Value(rev),
+      ),
+    );
+  }
+
+  /// 改四象限（`todo.quadrant`）。
+  ///
+  /// 表里**没有** important / urgent 冗余列：重要 / 紧急只是 [Quadrant] 的
+  /// 派生属性（`isImportant` / `isUrgent`），所以只写 `quadrant` 一列就够，
+  /// 不存在「两处列不一致」的问题。落库值取 [Quadrant.code]，`Q1`–`Q4`
+  /// 与表的 `todo_quadrant_check` 约束一致。
+  ///
+  /// 幂等与错误约定同 [setTitle]。
+  Future<void> setQuadrant(String todoId, Quadrant quadrant) async {
+    final code = quadrant.code;
+    await _patch(
+      todoId,
+      changedFields: <String, Object?>{'quadrant': code},
+      isNoop: (row) => row.quadrant == code,
+      build: (deviceId, ts, rev) => TodoCompanion(
+        quadrant: Value<String?>(code),
+        updatedAt: Value(ts),
+        originDeviceId: Value(deviceId),
+        rev: Value(rev),
+      ),
+    );
+  }
+
+  /// 改到期时间（`todo.due_date`，纯日期 `YYYY-MM-DD`）。
+  ///
+  /// [dueDate] 传 `null` 表示**清除**到期时间：列置 SQL NULL，不写空串 ——
+  /// 表里 `due_date` 可空，空串会让「没设到期」与「设了个空日期」两义混淆。
+  ///
+  /// 非 null 时先过 [_requireCalendarDate]，与 [create] 同口径；非法日期抛
+  /// [ArgumentError] 且不留下任何写入。写入值不做本地化 / 格式改写。
+  ///
+  /// 幂等与错误约定同 [setTitle]。
+  Future<void> setDueDate(String todoId, String? dueDate) async {
+    if (dueDate != null) {
+      _requireCalendarDate(dueDate, 'dueDate');
+    }
+    await _patch(
+      todoId,
+      changedFields: <String, Object?>{'due_date': dueDate},
+      isNoop: (row) => row.dueDate == dueDate,
+      build: (deviceId, ts, rev) => TodoCompanion(
+        dueDate: Value<String?>(dueDate),
+        updatedAt: Value(ts),
+        originDeviceId: Value(deviceId),
+        rev: Value(rev),
+      ),
+    );
+  }
+
   /// 把待办 [todoId] 勾成**已完成**：`status='done'` + `completed_at=<now>`。
   ///
   /// 只写 `todo` 表自己的两列 —— **不碰** `plan_item`（也不碰
@@ -1447,6 +1528,44 @@ final class TodoRepository {
   Future<TodoData?> _rowOf(String id) {
     return (_db.select(_db.todo)..where((t) => t.id.equals(id)))
         .getSingleOrNull();
+  }
+
+  /// 字段级更新的公共通道（口径照 `PlanItemRepository._patch`）。
+  ///
+  /// 只改 [changedFields] 里列出的业务列，另外统一补写 `updated_at` /
+  /// `origin_device_id` / `rev + 1`；`changedFields` 不掺时间戳，同步侧只会
+  /// 看到真正的业务变更。
+  ///
+  /// 顺序是「先读行判前置条件 → 再判幂等 → 最后进事务」：id 不存在或已软删
+  /// 抛 [StateError]；[isNoop] 命中直接返回，不落 oplog、不动时间戳 / `rev`。
+  /// 主表写入与 oplog 记账由 `writeWithOplog` 包在同一个事务里，`write` 抛错
+  /// 即整条回滚，不留半写状态。
+  Future<void> _patch(
+    String id, {
+    required Map<String, Object?> changedFields,
+    required TodoCompanion Function(String deviceId, int ts, int rev) build,
+    bool Function(TodoData row)? isNoop,
+  }) async {
+    final row = await _rowOf(id);
+    if (row == null) {
+      throw StateError('todo $id 不存在');
+    }
+    if (row.deletedAt != null) {
+      throw StateError('todo $id 已删除，不能就地修改');
+    }
+    if (isNoop != null && isNoop(row)) {
+      return;
+    }
+
+    final deviceId = await _oplog.resolveDeviceId();
+    final ts = nowMillis();
+    await _oplog.writeWithOplog<void>(
+      table: 'todo',
+      id: id,
+      changedFields: changedFields,
+      write: () => (_db.update(_db.todo)..where((t) => t.id.equals(id)))
+          .write(build(deviceId, ts, row.rev + 1)),
+    );
   }
 
   /// drift 数据行 → 领域实体。
@@ -2566,6 +2685,251 @@ List<PlanItemData> sortPlanItemsForDisplay(
   return sorted;
 }
 
+/// 提醒仓储（schema v11 起带 PC / 移动端两通道开关）。
+///
+/// 职责边界：**只存取**，不调度、不弹窗。何时调用 [dueAt]、触发后怎么展示
+/// 由上层（原生 / UI）决定；本仓储只保证每次写都留 oplog、删除一律墓碑。
+///
+/// 一个计划条目的「设置提醒」入口对应**至多一行**活动提醒：
+/// [upsertForPlanItem] 有则更新、无则新建；两通道都关 = 撤销（落墓碑）。
+/// 「一个实体挂 N 条提醒」的其它入口不在本仓储的这一组方法里。
+final class ReminderRepository {
+  /// 创建提醒仓储。
+  ReminderRepository(this._db, this._oplog);
+
+  final FluxLogDatabase _db;
+  final OplogWriter _oplog;
+
+  /// 列出某个目标的全部**活动**提醒（墓碑不计），按触发时刻升序。
+  Future<List<domain.Reminder>> listForTarget(
+    domain.ReminderTargetType type,
+    String targetId,
+  ) async {
+    final rows = await (_db.select(_db.reminder)
+          ..where(
+            (t) =>
+                t.targetType.equals(type.code) &
+                t.targetId.equals(targetId) &
+                t.deletedAt.isNull(),
+          )
+          ..orderBy([
+            (t) => OrderingTerm.asc(t.remindAt),
+            (t) => OrderingTerm.asc(t.id),
+          ]))
+        .get();
+    return rows.map(_toEntity).toList(growable: false);
+  }
+
+  /// 给计划条目设置（或更新）一条提醒，返回落库后的实体。
+  ///
+  /// 语义：
+  ///   · 没有活动行 + 至少一个通道开着 ⇒ 新建（`repeat_rule='none'`、
+  ///     `enabled=1`、`rev=1`）；
+  ///   · 已有活动行 + 至少一个通道开着 ⇒ 更新 `remind_at` / 两通道 /
+  ///     `updated_at`，`rev + 1`（`enabled` 与 `repeat_rule` 不动）；
+  ///   · 两通道都关 ⇒ 已有活动行**落墓碑**（`deleted_at` 非空 + `rev + 1`）
+  ///     并返回 null；本来就没有行则什么都不做、返回 null。
+  Future<domain.Reminder?> upsertForPlanItem({
+    required String planItemId,
+    required int remindAt,
+    required bool notifyPc,
+    required bool notifyMobile,
+  }) async {
+    final existing = await (_db.select(_db.reminder)
+          ..where(
+            (t) =>
+                t.targetType.equals(domain.ReminderTargetType.planItem.code) &
+                t.targetId.equals(planItemId) &
+                t.deletedAt.isNull(),
+          )
+          ..orderBy([
+            (t) => OrderingTerm.asc(t.createdAt),
+            (t) => OrderingTerm.asc(t.id),
+          ])
+          ..limit(1))
+        .getSingleOrNull();
+
+    final now = nowMillis();
+    final pc = notifyPc ? 1 : 0;
+    final mobile = notifyMobile ? 1 : 0;
+
+    if (existing == null) {
+      if (!notifyPc && !notifyMobile) {
+        return null;
+      }
+      final id = uuidV7();
+      final deviceId = await _oplog.resolveDeviceId();
+      await _oplog.writeWithOplog<void>(
+        table: TableNames.reminder,
+        id: id,
+        changedFields: <String, Object?>{
+          'target_type': domain.ReminderTargetType.planItem.code,
+          'target_id': planItemId,
+          'remind_at': remindAt,
+          'repeat_rule': domain.RepeatRule.none.code,
+          'repeat_detail': '',
+          'enabled': 1,
+          'notify_pc': pc,
+          'notify_mobile': mobile,
+          'created_at': now,
+          'updated_at': now,
+          'origin_device_id': deviceId,
+          'rev': 1,
+        },
+        write: () => _db.into(_db.reminder).insert(
+              ReminderCompanion.insert(
+                id: id,
+                targetType: domain.ReminderTargetType.planItem.code,
+                targetId: planItemId,
+                remindAt: remindAt,
+                createdAt: now,
+                updatedAt: now,
+                originDeviceId: deviceId,
+                notifyPc: Value(pc),
+                notifyMobile: Value(mobile),
+              ),
+            ),
+      );
+      final created = await _rowOf(id);
+      return created == null ? null : _toEntity(created);
+    }
+
+    if (!notifyPc && !notifyMobile) {
+      await _markDeleted(existing, now);
+      return null;
+    }
+
+    final nextRev = existing.rev + 1;
+    await _oplog.writeWithOplog<void>(
+      table: TableNames.reminder,
+      id: existing.id,
+      changedFields: <String, Object?>{
+        'remind_at': remindAt,
+        'notify_pc': pc,
+        'notify_mobile': mobile,
+        'updated_at': now,
+        'rev': nextRev,
+      },
+      write: () => (_db.update(_db.reminder)
+            ..where((t) => t.id.equals(existing.id)))
+          .write(
+        ReminderCompanion(
+          remindAt: Value(remindAt),
+          notifyPc: Value(pc),
+          notifyMobile: Value(mobile),
+          updatedAt: Value(now),
+          rev: Value(nextRev),
+        ),
+      ),
+    );
+    final updated = await _rowOf(existing.id);
+    return updated == null ? null : _toEntity(updated);
+  }
+
+  /// 取所有「到点该触发」的活动提醒。
+  ///
+  /// 判据：`enabled = 1` 且未墓碑 且 `last_fired_at IS NULL`（**没触发过**）
+  /// 且 `remind_at <= atMs` 且**至少一个通道开着**。
+  /// 「没触发过」让幂等不只靠进程内存：重启后已弹出的条目不会重弹、也不会重复
+  /// `markFired` 徒增 `rev` 与 oplog。
+  /// 边界是闭区间：`remind_at == atMs` 命中，`atMs - 1` 不命中。
+  Future<List<domain.Reminder>> dueAt(int atMs) async {
+    final rows = await (_db.select(_db.reminder)
+          ..where(
+            (t) =>
+                t.enabled.equals(1) &
+                t.deletedAt.isNull() &
+                t.lastFiredAt.isNull() &
+                t.remindAt.isSmallerOrEqualValue(atMs) &
+                (t.notifyPc.equals(1) | t.notifyMobile.equals(1)),
+          )
+          ..orderBy([
+            (t) => OrderingTerm.asc(t.remindAt),
+            (t) => OrderingTerm.asc(t.id),
+          ]))
+        .get();
+    return rows.map(_toEntity).toList(growable: false);
+  }
+
+  /// 记一次触发：写 `last_fired_at` / `updated_at`，`rev + 1`。
+  Future<void> markFired(String reminderId, int firedAt) async {
+    final row = await _rowOf(reminderId);
+    if (row == null) {
+      throw StateError('提醒不存在：$reminderId');
+    }
+    final nextRev = row.rev + 1;
+    await _oplog.writeWithOplog<void>(
+      table: TableNames.reminder,
+      id: reminderId,
+      changedFields: <String, Object?>{
+        'last_fired_at': firedAt,
+        'updated_at': firedAt,
+        'rev': nextRev,
+      },
+      write: () => (_db.update(_db.reminder)
+            ..where((t) => t.id.equals(reminderId)))
+          .write(
+        ReminderCompanion(
+          lastFiredAt: Value(firedAt),
+          updatedAt: Value(firedAt),
+          rev: Value(nextRev),
+        ),
+      ),
+    );
+  }
+
+  /// 逻辑删除一行（墓碑）：`deleted_at` 落时刻、`rev + 1`、oplog 记 delete。
+  Future<void> _markDeleted(ReminderData row, int now) {
+    final nextRev = row.rev + 1;
+    return _oplog.writeWithOplog<void>(
+      table: TableNames.reminder,
+      id: row.id,
+      changedFields: <String, Object?>{
+        'deleted_at': now,
+        'updated_at': now,
+        'rev': nextRev,
+      },
+      isDelete: true,
+      deletedAt: now,
+      write: () => (_db.update(_db.reminder)..where((t) => t.id.equals(row.id)))
+          .write(
+        ReminderCompanion(
+          deletedAt: Value(now),
+          updatedAt: Value(now),
+          rev: Value(nextRev),
+        ),
+      ),
+    );
+  }
+
+  Future<ReminderData?> _rowOf(String id) {
+    return (_db.select(_db.reminder)..where((t) => t.id.equals(id)))
+        .getSingleOrNull();
+  }
+
+  domain.Reminder _toEntity(ReminderData row) {
+    return domain.Reminder(
+      id: row.id,
+      targetType: domain.ReminderTargetType.fromCode(row.targetType) ??
+          domain.ReminderTargetType.planItem,
+      targetId: row.targetId,
+      remindAt: row.remindAt,
+      repeatRule: domain.RepeatRule.fromCode(row.repeatRule) ??
+          domain.RepeatRule.none,
+      repeatDetail: row.repeatDetail,
+      enabled: row.enabled != 0,
+      lastFiredAt: row.lastFiredAt,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+      deletedAt: row.deletedAt,
+      originDeviceId: row.originDeviceId,
+      rev: row.rev,
+      notifyPc: row.notifyPc != 0,
+      notifyMobile: row.notifyMobile != 0,
+    );
+  }
+}
+
 /// 一个数据库句柄上的全部仓储。
 final class FluxLogRepositories {
   /// 创建仓储集合。
@@ -2578,6 +2942,7 @@ final class FluxLogRepositories {
     settings = SettingsRepository(db, oplog);
     recurring = RecurringTaskRepository(db, oplog, planItem);
     learning = LearningRepository(db);
+    reminder = ReminderRepository(db, oplog);
   }
 
   /// 数据库句柄。
@@ -2613,4 +2978,7 @@ final class FluxLogRepositories {
   /// 学习五表**不在同步白名单**，没有 `origin_device_id` / `rev` /
   /// `deleted_at`，因此该仓储不走 oplog，详见 `learning.dart` 顶部注释。
   late final LearningRepository learning;
+
+  /// 提醒仓储（schema v11：带 PC / 移动端两通道开关）。
+  late final ReminderRepository reminder;
 }

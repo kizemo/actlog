@@ -14,6 +14,7 @@ import 'package:fluxlog/src/l10n/app_localizations.dart';
 import 'package:fluxlog/src/pages/settings_page.dart';
 import 'package:fluxlog/src/providers.dart';
 import 'package:fluxlog/src/theme/theme_tokens.dart';
+import 'package:fluxlog/src/widgets/shell/nav_rail.dart';
 import 'package:fluxlog/src/widgets/timeline/day_grid.dart';
 import 'package:fluxlog/src/widgets/timeline/slot_state.dart';
 import 'package:core_data/core_data.dart';
@@ -144,7 +145,7 @@ void main() {
   final AppLocalizations zh = AppLocalizations.forLanguage(AppLanguage.zh);
   final AppLocalizations en = AppLocalizations.forLanguage(AppLanguage.en);
 
-  testWidgets('B1/B3 设置页六个区块与全部控件都在', (WidgetTester tester) async {
+  testWidgets('B1/B3/B75 设置页六个标签与全部控件都在', (WidgetTester tester) async {
     _useTallSurface(tester);
     final _Harness h = _Harness.create();
     await h.mount(tester, _settingsHost());
@@ -152,12 +153,23 @@ void main() {
 
     expect(find.byKey(_key('settings-page')), findsOneWidget);
 
-    // 外观 / 语言 / 系统集成 / 计划窗口 / 其它 —— 五个区块标题各一份。
-    // 其中「外观」与「其它」的区块标题同时是行标题，故只断言至少一份。
-    expect(find.text(zh.sectionLanguage), findsWidgets);
-    expect(find.text(zh.sectionSystem), findsWidgets);
-    expect(find.text(zh.sectionPlanWindow), findsWidgets);
-    expect(find.text(zh.sectionOther), findsWidgets);
+    // B75：内容区拆成六个标签，标签栏必须常驻。
+    for (final String key in <String>[
+      'settings-tabs',
+      'settings-tab-appearance',
+      'settings-tab-system',
+      'settings-tab-plan',
+      'settings-tab-other',
+      'settings-tab-snapshots',
+      'settings-tab-about',
+    ]) {
+      expect(find.byKey(_key(key)), findsOneWidget, reason: '缺少标签 $key');
+    }
+
+    // 默认落在「外观」；未激活标签的内容不建出来（条件渲染，不是
+    // IndexedStack），否则隐藏标签的 initState 会照样跑。
+    expect(find.byKey(_key('settings-theme-system')), findsOneWidget);
+    expect(find.byKey(_key('settings-launch-on-boot')), findsNothing);
 
     for (final String key in <String>[
       'settings-theme-system',
@@ -165,27 +177,51 @@ void main() {
       'settings-theme-dark',
       'settings-lang-zh',
       'settings-lang-en',
+    ]) {
+      expect(find.byKey(_key(key)), findsOneWidget, reason: '外观标签缺少控件 $key');
+    }
+
+    // 系统集成
+    await tester.tap(find.byKey(_key('settings-tab-system')));
+    await _settle(tester);
+    for (final String key in <String>[
       'settings-launch-on-boot',
       'settings-shortcut-button',
       'settings-executable-path',
+    ]) {
+      expect(find.byKey(_key(key)), findsOneWidget, reason: '系统标签缺少控件 $key');
+    }
+    // 可执行文件路径来自注入的系统集成，不是猜的。
+    expect(
+      tester.widget<Text>(find.byKey(_key('settings-executable-path'))).data,
+      '${zh.executablePath}  ${r'C:\fake\fluxlog.exe'}',
+    );
+
+    // 计划窗口
+    await tester.tap(find.byKey(_key('settings-tab-plan')));
+    await _settle(tester);
+    for (final String key in <String>[
       'settings-plan-start',
       'settings-plan-end',
       'settings-plan-window-hint',
+    ]) {
+      expect(find.byKey(_key(key)), findsOneWidget, reason: '计划标签缺少控件 $key');
+    }
+
+    // 其它
+    await tester.tap(find.byKey(_key('settings-tab-other')));
+    await _settle(tester);
+    for (final String key in <String>[
       'settings-density-compact',
       'settings-density-comfortable',
       'settings-density-roomy',
       'settings-priority-quadrant',
       'settings-priority-abc',
       'settings-reset-button',
+      'settings-open-about',
     ]) {
-      expect(find.byKey(_key(key)), findsOneWidget, reason: '缺少控件 $key');
+      expect(find.byKey(_key(key)), findsOneWidget, reason: '其它标签缺少控件 $key');
     }
-
-    // 可执行文件路径来自注入的系统集成，不是猜的。
-    expect(
-      tester.widget<Text>(find.byKey(_key('settings-executable-path'))).data,
-      '${zh.executablePath}  ${r'C:\fake\fluxlog.exe'}',
-    );
   });
 
   testWidgets('B4 主题档落库，并真的把 MaterialApp.themeMode 切过去',
@@ -277,6 +313,9 @@ void main() {
     final _Harness h = _Harness.create();
     await h.mount(tester, _settingsHost());
     await _settle(tester);
+    // B75：系统集成在自己的标签下。
+    await tester.tap(find.byKey(_key('settings-tab-system')));
+    await _settle(tester);
 
     // 首帧后读过注册表，开关才可操作。
     expect(h.system.calls, contains('readLaunchOnBoot'));
@@ -293,6 +332,8 @@ void main() {
     final _Harness h = _Harness.create();
     h.system.bootOk = false;
     await h.mount(tester, _settingsHost());
+    await _settle(tester);
+    await tester.tap(find.byKey(_key('settings-tab-system')));
     await _settle(tester);
 
     await tester.tap(find.byKey(_key('settings-launch-on-boot')));
@@ -313,6 +354,8 @@ void main() {
     await h.mount(tester, _settingsHost());
     await _settle(tester);
 
+    await tester.tap(find.byKey(_key('settings-tab-system')));
+    await _settle(tester);
     await tester.tap(find.byKey(_key('settings-shortcut-button')));
     await _settle(tester);
 
@@ -329,6 +372,8 @@ void main() {
     await h.mount(tester, _settingsHost());
     await _settle(tester);
 
+    await tester.tap(find.byKey(_key('settings-tab-plan')));
+    await _settle(tester);
     await tester.tap(find.byKey(_key('settings-plan-end')));
     await _settle(tester);
     await tester.tap(find.byKey(_key('settings-hour-option-18')));
@@ -394,6 +439,9 @@ void main() {
     await _settle(tester);
     expect(await h.repos.settings.get(settingsKeyThemeMode), 'dark');
 
+    // B75：「恢复默认」在「其它」标签下；反馈行在条件块之外，切了标签也看得到。
+    await tester.tap(find.byKey(_key('settings-tab-other')));
+    await _settle(tester);
     await tester.tap(find.byKey(_key('settings-reset-button')));
     await _settle(tester);
     await tester.tap(find.byKey(_key('settings-reset-confirm')));
@@ -404,5 +452,76 @@ void main() {
       tester.widget<Text>(find.byKey(_key('settings-status'))).data,
       zh.resetDone,
     );
+  });
+
+  // ---------------- B75：设置页标签化（判别性回归） ----------------
+
+  testWidgets('B75 默认标签是外观，其它标签内容不预先构建',
+      (WidgetTester tester) async {
+    _useTallSurface(tester);
+    final _Harness h = _Harness.create();
+    await h.mount(tester, _settingsHost());
+    await _settle(tester);
+
+    // 标签栏常驻，默认选中「外观」。
+    expect(find.byKey(_key('settings-tabs')), findsOneWidget);
+    expect(find.byKey(_key('settings-theme-system')), findsOneWidget);
+    expect(find.byKey(_key('settings-lang-zh')), findsOneWidget);
+    // 条件渲染而非 IndexedStack：未激活标签的控件根本不存在（连 initState 都不跑）。
+    expect(find.byKey(_key('settings-launch-on-boot')), findsNothing);
+    expect(find.byKey(_key('settings-density-compact')), findsNothing);
+    expect(find.byKey(_key('about-page')), findsNothing);
+  });
+
+  testWidgets('B75 壳内切到关于后左导航仍在，且能切回外观',
+      (WidgetTester tester) async {
+    _useTallSurface(tester);
+    final _Harness h = _Harness.create();
+    // 挂真壳：左导航（`NavRail`）只有壳里才有，这是「不再是死路」的判据。
+    await h.mount(
+      tester,
+      const MaterialApp(home: ShellHost(initialNavId: 'settings')),
+    );
+    await _settle(tester);
+
+    expect(find.byType(NavRail), findsOneWidget);
+    expect(find.byKey(_key('settings-tabs')), findsOneWidget);
+    expect(find.byKey(_key('about-page')), findsNothing);
+
+    await tester.tap(find.byKey(_key('settings-tab-other')));
+    await _settle(tester);
+    await tester.tap(find.byKey(_key('settings-open-about')));
+    await _settle(tester);
+
+    // 关于页在壳内渲出来，左导航没被顶掉 —— 旧实现就死在这里。
+    expect(find.byKey(_key('about-page')), findsOneWidget);
+    expect(find.byType(NavRail), findsOneWidget);
+
+    // 进来还能出去：切回外观标签，关于页消失。
+    await tester.tap(find.byKey(_key('settings-tab-appearance')));
+    await _settle(tester);
+    expect(find.byKey(_key('about-page')), findsNothing);
+    expect(find.byKey(_key('settings-theme-system')), findsOneWidget);
+  });
+
+  testWidgets('B75 /about 深链落点是壳内设置页的关于标签',
+      (WidgetTester tester) async {
+    _useTallSurface(tester);
+    final _Harness h = _Harness.create();
+    // 走真 `FluxLogApp`：`/about` 只注册在它的 `routes` 里。
+    await h.mount(tester, const FluxLogApp());
+    await _settle(tester);
+
+    expect(find.byKey(_key('about-page')), findsNothing);
+
+    final BuildContext ctx = tester.element(find.byType(ShellHost).first);
+    Navigator.of(ctx).pushNamed('/about');
+    await _settle(tester);
+
+    // 落点是「壳内设置页 + 关于标签」，不是壳外裸 Scaffold。
+    expect(find.byKey(_key('settings-page')), findsOneWidget);
+    expect(find.byKey(_key('settings-tabs')), findsOneWidget);
+    expect(find.byKey(_key('about-page')), findsOneWidget);
+    expect(find.byType(NavRail), findsWidgets);
   });
 }

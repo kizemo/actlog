@@ -9,7 +9,8 @@
 //   3. 表头六列 —— 最左「完成」是 B39 新增，其余五列仍是
 //      标题 / 重要性 / 紧急性 / 到期；「领域」列不存在（`todo` 表没有 `domain`）。
 import 'package:core_data/core_data.dart';
-import 'package:core_db/core_db.dart';
+// `Todo` 在 core_db 里是 drift 表类、在 core_domain 里是实体，本文件只取实体。
+import 'package:core_db/core_db.dart' hide Todo;
 import 'package:core_domain/core_domain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,6 +19,7 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fluxlog/src/pages/todo_pool_page.dart';
 import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/widgets/date_picker_sheet.dart';
 import 'package:fluxlog/src/widgets/shell/ledger_shell.dart';
 
 import 'l10n_harness.dart';
@@ -231,6 +233,173 @@ void main() {
       find.byKey(ValueKey<String>('todo-done-$todoId')),
       findsOneWidget,
     );
+
+    await _flushTimers(tester);
+  });
+
+  // ---------------------------------------------------------------------------
+  // B80 ③：列表项就地编辑（标题 / 两条轴 / 到期）。
+  // ---------------------------------------------------------------------------
+
+  testWidgets('标题就地改：回车提交落库且只动 title 一列；清空提交被拦下不写库', (tester) async {
+    _useTallSurface(tester);
+    final harness = _Harness.create();
+    final String todoId = (await tester.runAsync(
+      () => harness.repos.todo.create(
+        title: '旧标题',
+        quadrant: 'Q1',
+        dueDate: '2026-11-20',
+      ),
+    ))!;
+    await harness.mount(tester);
+    await _settle(tester);
+
+    final ValueKey<String> field = ValueKey<String>('todo-title-$todoId');
+    await tester.enterText(find.byKey(field), '新标题');
+    // 就地提交是回车（`onSubmitted`），不是点任何按钮。
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await _settle(tester);
+
+    final List<Todo> open =
+        (await tester.runAsync(() => harness.repos.todo.listOpen()))!;
+    expect(open, hasLength(1));
+    expect(open.single.id, todoId);
+    expect(open.single.title, '新标题');
+    // 「就地改标题」只准改 title：象限 / 到期 / 状态一列都不许被顺带改掉。
+    expect(open.single.quadrant, Quadrant.q1);
+    expect(open.single.dueDate, '2026-11-20');
+    expect(open.single.status, TodoStatus.open);
+    expect(find.byKey(_kError), findsNothing);
+    expect(find.text('新标题'), findsOneWidget);
+
+    // 清空再回车 ⇒ 行内报错，且库里一个字都不动（不许把标题写成空串）。
+    await tester.enterText(find.byKey(field), '   ');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await _settle(tester);
+    expect(find.byKey(_kError), findsOneWidget);
+    expect(find.text('标题不能为空'), findsOneWidget);
+    final List<Todo> after =
+        (await tester.runAsync(() => harness.repos.todo.listOpen()))!;
+    expect(after.single.title, '新标题');
+
+    await _flushTimers(tester);
+  });
+
+  testWidgets('两条轴是真下拉：菜单两项同屏、未选中不改库，选中后落成 Q3 / Q4', (tester) async {
+    _useTallSurface(tester);
+    final harness = _Harness.create();
+    final String todoId = (await tester.runAsync(
+      () => harness.repos.todo.create(title: '一条待办', quadrant: 'Q1'),
+    ))!;
+    await harness.mount(tester);
+    await _settle(tester);
+
+    final ValueKey<String> important = ValueKey<String>(
+      'todo-important-$todoId',
+    );
+    await tester.tap(find.byKey(important));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 120));
+
+    // 真下拉：两项**同时**在菜单里，而不是「点一下就地翻转」。
+    expect(
+      tester
+          .widgetList<PopupMenuItem<bool>>(find.byType(PopupMenuItem<bool>))
+          .map((PopupMenuItem<bool> item) => (item.child! as Text).data)
+          .toList(growable: false),
+      <String>['重要', '不重要'],
+    );
+    expect(
+      ((await tester.runAsync(() => harness.repos.todo.listOpen()))!).single
+          .quadrant,
+      Quadrant.q1,
+    );
+
+    // 点遮罩关掉菜单 ⇒ 一个字都不写。
+    // PopupMenuRoute 退场约 300ms，pump 一两次不足以把它从树里摘掉。
+    await tester.tapAt(const Offset(1300, 2900));
+    await tester.pumpAndSettle();
+    expect(find.byType(PopupMenuItem<bool>), findsNothing);
+    expect(
+      ((await tester.runAsync(() => harness.repos.todo.listOpen()))!).single
+          .quadrant,
+      Quadrant.q1,
+    );
+
+    // 选「不重要」⇒ 重要 false，紧急沿用现值 true ⇒ Q3。
+    await tester.tap(find.byKey(important));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 120));
+    await tester.tap(find.widgetWithText(PopupMenuItem<bool>, '不重要'));
+    await _settle(tester);
+    expect(
+      ((await tester.runAsync(() => harness.repos.todo.listOpen()))!).single
+          .quadrant,
+      Quadrant.q3,
+    );
+
+    // 再把紧急改成「不紧急」⇒ 两轴皆否 ⇒ Q4。
+    await tester.tap(find.byKey(ValueKey<String>('todo-urgent-$todoId')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 120));
+    await tester.tap(find.widgetWithText(PopupMenuItem<bool>, '不紧急'));
+    await _settle(tester);
+    expect(
+      ((await tester.runAsync(() => harness.repos.todo.listOpen()))!).single
+          .quadrant,
+      Quadrant.q4,
+    );
+    expect(find.byKey(_kError), findsNothing);
+
+    await _flushTimers(tester);
+  });
+
+  testWidgets('到期走纯日期弹层且只落 YYYY-MM-DD；墓碑上的就地编辑必须把原因显示出来',
+      (tester) async {
+    _useTallSurface(tester);
+    final harness = _Harness.create();
+    final String todoId = (await tester.runAsync(
+      () => harness.repos.todo.create(title: '有期限的待办', quadrant: 'Q2'),
+    ))!;
+    await harness.mount(tester);
+    await _settle(tester);
+
+    // 无到期时弹层落在「今天」（2026-11-09）那一月。
+    await tester.tap(find.byKey(ValueKey<String>('todo-due-$todoId')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.byKey(const ValueKey<String>('month-grid')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey<String>('day-2026-11-20')));
+    await tester.pump();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(DatePickerSheet),
+        matching: find.byType(FilledButton),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    await _settle(tester);
+
+    final String? dueDate =
+        ((await tester.runAsync(() => harness.repos.todo.listOpen()))!).single
+            .dueDate;
+    // 纯日期：只有 YYYY-MM-DD，本批不引入时分、不做 schema 迁移。
+    expect(dueDate, '2026-11-20');
+    expect(RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(dueDate!), isTrue);
+
+    // 墓碑：另一处已把这条软删，本页屏幕上还是旧行。
+    final ValueKey<String> field = ValueKey<String>('todo-title-$todoId');
+    await tester.tap(find.byKey(field));
+    await tester.pump();
+    await tester.enterText(find.byKey(field), '墓碑上再改');
+    await tester.runAsync(() => harness.repos.todo.softDelete(todoId));
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await _settle(tester);
+
+    // 失败必须可见：页面级错误条 + 仓储给的原话，不许静默吞。
+    expect(find.byKey(_kError), findsOneWidget);
+    expect(find.text('todo $todoId 已删除，不能就地修改'), findsOneWidget);
 
     await _flushTimers(tester);
   });

@@ -572,21 +572,21 @@ void main() {
     });
   });
 
-  group('B38 W1 T6 · 版本抬到 1.2.18+15', () {
+  group('B38 W1 T6 · 版本抬到 1.2.21+19', () {
     test('::B38-T6:: 常量三项 + pubspec version 行逐字一致', () {
       // B43 抬版 1.2.7+8 → 1.2.8+9（docs\b43-plan.md §216 / §334 由 A 组统一改），
-      // Task 46 / D-46-g 再抬 1.2.8+9（构建号不动）；B49 出包前抬版 1.2.13+10；B50 出包前抬版 1.2.14+11；B52 出包前抬版 1.2.15+12；B66 出包前抬版 1.2.16+13；本轮出包前抬版 1.2.18+15；
+      // Task 46 / D-46-g 再抬 1.2.8+9（构建号不动）；B49 出包前抬版 1.2.13+10；B50 出包前抬版 1.2.14+11；B52 出包前抬版 1.2.15+12；B66 出包前抬版 1.2.16+13；B74 出包前抬版 1.2.19+16；B75 抬构建号 1.2.19+17（关于页并入设置标签，营销号不变）；本轮抬版 1.2.21+19（营销号 1.2.20→1.2.21，构建号 18→19）；
       // 断言跟着盘上真实值同步，仍是「常量三项 + pubspec 行」逐字一致，判别力不变。
-      expect(kAppVersion, '1.2.18');
-      expect(kAppBuildNumber, '15');
-      expect(kAppVersionFull, '1.2.18+15');
+      expect(kAppVersion, '1.2.21');
+      expect(kAppBuildNumber, '19');
+      expect(kAppVersionFull, '1.2.21+19');
 
       final Directory root = _packageRoot();
       final String pubspec = File('${root.path}/pubspec.yaml').readAsStringSync();
       expect(
-        RegExp(r'^version:\s*1\.2\.18\+15\s*$', multiLine: true).hasMatch(pubspec),
+        RegExp(r'^version:\s*1\.2\.21\+19\s*$', multiLine: true).hasMatch(pubspec),
         isTrue,
-        reason: 'pubspec.yaml 的 version 行必须逐字是 `version: 1.2.18+15`',
+        reason: 'pubspec.yaml 的 version 行必须逐字是 `version: 1.2.21+19`',
       );
     });
   });

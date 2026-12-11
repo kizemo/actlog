@@ -224,6 +224,14 @@ Widget _settingsHost() {
   );
 }
 
+/// 挂起设置页并切到「数据快照」标签（B75 起快照控件只在该标签下渲染）。
+Future<void> _mountWithSnapshots(WidgetTester tester, _Harness h) async {
+  await h.mount(tester);
+  await _settle(tester);
+  await tester.tap(find.byKey(_key('settings-tab-snapshots')));
+  await _settle(tester);
+}
+
 void _useTallSurface(WidgetTester tester) {
   // 本页是竖排长表，新增分组落在下半截：默认 800x600 会让按钮落到视口外，
   // `tap` 就变成「点不到」。
@@ -285,10 +293,10 @@ void main() {
       (WidgetTester tester) async {
     _useTallSurface(tester);
     final _Harness h = _Harness.create();
-    await h.mount(tester);
-    await _settle(tester);
+    await _mountWithSnapshots(tester, h);
 
-    expect(find.text(zh.sectionSnapshots), findsOneWidget);
+    // B75 起「数据快照」既是标签文案也是区块标题 ⇒ 两份。
+    expect(find.text(zh.sectionSnapshots), findsWidgets);
     for (final String key in <String>[
       'settings-snapshot-backup',
       'settings-snapshot-refresh',
@@ -325,8 +333,7 @@ void main() {
       directoryMissing: false,
     );
     final _Harness h = _Harness.create(snapshots: fake);
-    await h.mount(tester);
-    await _settle(tester);
+    await _mountWithSnapshots(tester, h);
 
     expect(find.byKey(_key('settings-snapshot-empty')), findsNothing);
     expect(find.byKey(_key('settings-snapshot-list')), findsOneWidget);
@@ -359,8 +366,7 @@ void main() {
     _useTallSurface(tester);
     final fake = _FakeSnapshotService();
     final _Harness h = _Harness.create(snapshots: fake);
-    await h.mount(tester);
-    await _settle(tester);
+    await _mountWithSnapshots(tester, h);
 
     await tester.tap(find.byKey(_key('settings-snapshot-backup')));
     await _settle(tester);
@@ -409,8 +415,7 @@ void main() {
       userVersion: 7,
     );
     final _Harness h = _Harness.create(snapshots: fake);
-    await h.mount(tester);
-    await _settle(tester);
+    await _mountWithSnapshots(tester, h);
 
     await tester.tap(find.byKey(_key('settings-snapshot-entry-0')));
     await tester.pump();
@@ -439,8 +444,7 @@ void main() {
       directoryMissing: false,
     );
     final _Harness h = _Harness.create(snapshots: fake);
-    await h.mount(tester);
-    await _settle(tester);
+    await _mountWithSnapshots(tester, h);
 
     await tester.tap(find.byKey(_key('settings-snapshot-entry-0')));
     await tester.pump();
@@ -484,8 +488,7 @@ void main() {
       sidecarsRemoved: true,
     );
     final _Harness h = _Harness.create(snapshots: fake);
-    await h.mount(tester);
-    await _settle(tester);
+    await _mountWithSnapshots(tester, h);
 
     await tester.tap(find.byKey(_key('settings-snapshot-entry-0')));
     await tester.pump();
@@ -533,8 +536,7 @@ void main() {
     );
     fake.restoreError = const FileSystemException('被占用');
     final _Harness h = _Harness.create(snapshots: fake);
-    await h.mount(tester);
-    await _settle(tester);
+    await _mountWithSnapshots(tester, h);
 
     await tester.tap(find.byKey(_key('settings-snapshot-entry-0')));
     await tester.pump();
@@ -555,8 +557,7 @@ void main() {
     _useTallSurface(tester);
     final fake = _FakeSnapshotService.withoutDataDir();
     final _Harness h = _Harness.create(snapshots: fake);
-    await h.mount(tester);
-    await _settle(tester);
+    await _mountWithSnapshots(tester, h);
 
     final Text error =
         tester.widget<Text>(find.byKey(_key('settings-snapshot-error')));

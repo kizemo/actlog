@@ -811,4 +811,198 @@ void main() {
       );
     });
   });
+
+  // ===========================================================================
+  // setTitle（B80 W1：待办池就地编辑标题）
+  // ===========================================================================
+  group('TodoRepository.setTitle', () {
+    test('改标题后 listOpen / listWithDone 读到的都是新标题，oplog +1', () async {
+      final todoId = await seedTodo(id: 't-set-title', title: '旧标题', rev: 3);
+
+      await repos.todo.setTitle(todoId, '  新标题  ');
+
+      final row = await todoRow(todoId);
+      expect(row.title, '新标题', reason: '落库值取 trim() 后的结果，与 create 同口径');
+      expect(row.rev, 4, reason: '字段级更新也是一次写入，rev 必须 +1');
+      expect((await repos.todo.listOpen()).single.title, '新标题');
+      expect((await repos.todo.listWithDone()).single.title, '新标题');
+      expect(
+        await scalar(
+          "SELECT COUNT(*) FROM oplog WHERE entity_table = 'todo' "
+          "AND entity_id = '$todoId' AND op = 'upsert'",
+        ),
+        1,
+      );
+      final payload = await scalar(
+        "SELECT payload FROM oplog WHERE entity_table = 'todo' "
+        "AND entity_id = '$todoId'",
+      );
+      expect(payload, contains('title'), reason: '只有标题这一列进 payload');
+    });
+
+    test('空串 / 全空白标题被拒，库中标题保持原值且不落 oplog', () async {
+      final todoId = await seedTodo(id: 't-title-empty', title: '原样', rev: 2);
+
+      for (final bad in <String>['', '   ', '\t\n']) {
+        await expectLater(
+          () => repos.todo.setTitle(todoId, bad),
+          throwsA(isA<ArgumentError>()),
+          reason: '空标题必须被拒：${bad.codeUnits}',
+        );
+      }
+
+      final row = await todoRow(todoId);
+      expect(row.title, '原样', reason: '被拒的调用不留下任何写入');
+      expect(row.rev, 2);
+      expect(await scalar('SELECT COUNT(*) FROM oplog'), 0);
+    });
+
+    test('重复设为同一标题幂等：不写第二笔，也不动 rev / updated_at', () async {
+      final todoId = await seedTodo(id: 't-title-twice', title: '同值');
+      await repos.todo.setTitle(todoId, '同值');
+      final first = await todoRow(todoId);
+      expect(await scalar('SELECT COUNT(*) FROM oplog'), 0,
+          reason: '值没变 = 没有变更，不写脏日志');
+
+      await repos.todo.setTitle(todoId, '  同值  ');
+
+      final after = await todoRow(todoId);
+      expect(after.rev, first.rev);
+      expect(after.updatedAt, first.updatedAt);
+    });
+  });
+
+  // ===========================================================================
+  // setQuadrant（B80 W1：重要 / 紧急由象限派生，只落一列）
+  // ===========================================================================
+  group('TodoRepository.setQuadrant', () {
+    test('四个象限逐一切换：quadrant 列与派生 isImportant / isUrgent 一致', () async {
+      final todoId = await seedTodo(id: 't-set-quad', title: '切象限');
+
+      for (final q in Quadrant.values) {
+        await repos.todo.setQuadrant(todoId, q);
+
+        final row = await todoRow(todoId);
+        expect(row.quadrant, q.code, reason: '落库值必须是 ${q.code}');
+        final todo = (await repos.todo.listOpen()).single;
+        expect(todo.quadrant, q);
+        final parsed = todo.quadrant!;
+        expect(parsed.isImportant, q.isImportant);
+        expect(parsed.isUrgent, q.isUrgent);
+      }
+
+      expect(
+        await scalar('SELECT COUNT(*) FROM oplog'),
+        Quadrant.values.length,
+        reason: '每次切换都留一笔 oplog',
+      );
+    });
+  });
+
+  // ===========================================================================
+  // setDueDate（B80 W1：到期时间维持纯日期，null = 清除）
+  // ===========================================================================
+  group('TodoRepository.setDueDate', () {
+    test('写入日期后能读回，传 null 后到期时间被清成 NULL（不是空串）', () async {
+      final todoId = await seedTodo(id: 't-set-due', title: '设到期');
+
+      await repos.todo.setDueDate(todoId, '2026-03-01');
+      expect((await todoRow(todoId)).dueDate, '2026-03-01');
+      expect((await repos.todo.listOpen()).single.dueDate, '2026-03-01');
+
+      await repos.todo.setDueDate(todoId, null);
+      expect((await todoRow(todoId)).dueDate, isNull);
+      expect(
+        await scalar("SELECT COUNT(*) FROM todo WHERE due_date = ''"),
+        0,
+        reason: '清除是置 NULL，不是写空串',
+      );
+    });
+
+    test('非法日期抛 ArgumentError，到期时间保持原值且不落 oplog', () async {
+      final todoId = await seedTodo(
+        id: 't-due-bad',
+        title: '非法日期',
+        dueDate: '2026-01-02',
+      );
+
+      await expectLater(
+        () => repos.todo.setDueDate(todoId, '2026-13-01'),
+        throwsA(isA<ArgumentError>()),
+      );
+
+      expect((await todoRow(todoId)).dueDate, '2026-01-02');
+      expect(await scalar('SELECT COUNT(*) FROM oplog'), 0);
+    });
+  });
+
+  // ===========================================================================
+  // 字段级更新的越界与错误约定
+  // ===========================================================================
+  group('TodoRepository 字段级更新 · 边界', () {
+    test('三个 setter 都不动 status / completed_at / deleted_at', () async {
+      final todoId = await seedTodo(id: 't-no-touch', title: '别碰其它列');
+      await repos.todo.markDone(todoId);
+      final done = await todoRow(todoId);
+
+      await repos.todo.setTitle(todoId, '改了标题');
+      await repos.todo.setQuadrant(todoId, Quadrant.q1);
+      await repos.todo.setDueDate(todoId, '2026-05-06');
+
+      final after = await todoRow(todoId);
+      expect(after.title, '改了标题');
+      expect(after.quadrant, Quadrant.q1.code);
+      expect(after.dueDate, '2026-05-06');
+      expect(after.status, TodoStatus.done.code);
+      expect(after.completedAt, done.completedAt, reason: '完成时刻不该被编辑改写');
+      expect(after.deletedAt, isNull, reason: '编辑 ≠ 删除，不写墓碑');
+      expect(
+        await scalar("SELECT COUNT(*) FROM oplog WHERE entity_table = 'todo'"),
+        4,
+        reason: 'markDone 一笔 + 三个 setter 各一笔',
+      );
+    });
+
+    test('不存在 / 已软删的 todo 一律 StateError，且不写任何行', () async {
+      await expectLater(
+        () => repos.todo.setTitle('t-missing', 'x'),
+        throwsA(isA<StateError>()),
+      );
+      await expectLater(
+        () => repos.todo.setQuadrant('t-missing', Quadrant.q2),
+        throwsA(isA<StateError>()),
+      );
+      await expectLater(
+        () => repos.todo.setDueDate('t-missing', '2026-01-01'),
+        throwsA(isA<StateError>()),
+      );
+
+      final gone = await seedTodo(
+        id: 't-gone-field',
+        title: '墓碑',
+        deletedAt: 4242,
+        createdAt: 10,
+        rev: 5,
+      );
+      await expectLater(
+        () => repos.todo.setTitle(gone, 'x'),
+        throwsA(isA<StateError>()),
+      );
+      await expectLater(
+        () => repos.todo.setQuadrant(gone, Quadrant.q3),
+        throwsA(isA<StateError>()),
+      );
+      await expectLater(
+        () => repos.todo.setDueDate(gone, null),
+        throwsA(isA<StateError>()),
+      );
+
+      final row = await todoRow(gone);
+      expect(row.title, '墓碑');
+      expect(row.quadrant, isNull);
+      expect(row.dueDate, isNull);
+      expect(row.rev, 5, reason: '被拒的调用不动 rev');
+      expect(await scalar('SELECT COUNT(*) FROM oplog'), 0);
+    });
+  });
 }

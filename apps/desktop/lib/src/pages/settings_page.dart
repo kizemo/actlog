@@ -13,6 +13,7 @@ import '../providers.dart';
 import '../theme/app_fonts.dart';
 import '../theme/app_tokens.dart';
 import '../theme/density_profile.dart';
+import 'about_page.dart';
 
 /// 设置页：`kShellNavItems` 里「设置」项的真实落点（B1 / B2）。
 ///
@@ -27,15 +28,40 @@ import '../theme/density_profile.dart';
 ///
 /// 持久化口径：一律走既有 `SettingsRepository` 的通用 KV（键见
 /// `providers.dart` 的 `settingsKey*` 常量），**不新增仓库方法、不改 schema**。
+///
+/// B75：本页按内容区拆成六个标签（外观 / 系统集成 / 每天计划 / 其它 / 数据快照 /
+/// 关于），只渲染选中的那一区。为什么用 `Wrap` + 条件渲染而不用 `TabBar` 家族：
+/// 壳的滚动容器给的是**无界高度**，`TabBarView` / `ListView` 拿到会抛
+/// `RenderBox was not laid out`；条件渲染也避免隐藏标签的 `initState` 副作用
+/// （关于页会起网络请求、快照区会读库）。
 class SettingsPage extends ConsumerStatefulWidget {
   /// 创建设置页。
-  const SettingsPage({super.key});
+  ///
+  /// [initialTab] 只给深链用：`/about` 落成「壳内设置页 + 关于标签」
+  /// （见 `app.dart` 的 routes）。非法 id 在 `initState` 里回落到 `appearance`。
+  const SettingsPage({super.key, this.initialTab = 'appearance'});
+
+  /// 初始选中的标签 id（取值见 `_SettingsPageState.kTabIds`）。
+  final String initialTab;
 
   @override
   ConsumerState<SettingsPage> createState() => _SettingsPageState();
 }
 
 class _SettingsPageState extends ConsumerState<SettingsPage> {
+  /// 六个标签的 id，顺序即标签栏呈现顺序（B75）。
+  static const List<String> kTabIds = <String>[
+    'appearance',
+    'system',
+    'plan',
+    'other',
+    'snapshots',
+    'about',
+  ];
+
+  /// 当前选中的标签 id。
+  String _tab = 'appearance';
+
   /// 上一次操作的反馈文案（创建快捷方式 / 开机启动失败等）。
   ///
   /// 为什么不用 `SnackBar`：本页是壳内内容体，没有自己的 `Scaffold`，拿不到
@@ -79,12 +105,28 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   @override
   void initState() {
     super.initState();
+    // 深链给的初始标签：只认已知 id，其余回落第一个标签。
+    if (kTabIds.contains(widget.initialTab)) {
+      _tab = widget.initialTab;
+    }
     // 首帧之后再读注册表：`readLaunchOnBoot` 起子进程，不能在 `initState`
     // 里同步等；同时避免在 build 阶段触发 `setState`。
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadBootState();
       _refreshSnapshots();
     });
+  }
+
+  /// 切到指定标签。
+  ///
+  /// B75：「关于」不再是壳外路由 —— `settings-open-about` 按钮走这里就地切标签，
+  /// 左导航始终本壳的，用户随时能切回别的页（旧实现 push 进无导航的裸 Scaffold，
+  /// 进去就退不出来）。
+  void _selectTab(String id) {
+    if (_tab == id) {
+      return;
+    }
+    setState(() => _tab = id);
   }
 
   Future<void> _loadBootState() async {
@@ -463,145 +505,202 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           Text(t.settingsSubtitle, style: _hintStyle(tokens)),
           const SizedBox(height: AppTokens.gapCard),
 
-          // ---------------- 外观 ----------------
-          _sectionTitle(t.sectionAppearance),
-          _SettingRow(
-            label: t.sectionAppearance,
-            hint: null,
-            control: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: <Widget>[
-                _ChoiceChip(
-                  chipKey: const ValueKey<String>('settings-theme-system'),
-                  label: t.themeSystem,
-                  selected: prefs.themeMode == ThemeMode.system,
-                  onTap: () => ref
-                      .read(preferencesStoreProvider)
-                      .setThemeMode(ThemeMode.system),
-                ),
-                _ChoiceChip(
-                  chipKey: const ValueKey<String>('settings-theme-light'),
-                  label: t.themeLight,
-                  selected: prefs.themeMode == ThemeMode.light,
-                  onTap: () => ref
-                      .read(preferencesStoreProvider)
-                      .setThemeMode(ThemeMode.light),
-                ),
-                _ChoiceChip(
-                  chipKey: const ValueKey<String>('settings-theme-dark'),
-                  label: t.themeDark,
-                  selected: prefs.themeMode == ThemeMode.dark,
-                  onTap: () => ref
-                      .read(preferencesStoreProvider)
-                      .setThemeMode(ThemeMode.dark),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppTokens.gapSec),
-
-          // 配色（B14 第 4 条）：只换纸面与中性阶，赭石语义三档恒定。
-          _SettingRow(
-            label: t.settingsAccentLabel,
-            hint: null,
-            control: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: <Widget>[
-                _ChoiceChip(
-                  chipKey: const ValueKey<String>('settings-accent-ink'),
-                  label: t.settingsAccentInk,
-                  selected: prefs.accent == AppAccent.ink,
-                  onTap: () => ref
-                      .read(preferencesStoreProvider)
-                      .setAccent(AppAccent.ink),
-                ),
-                _ChoiceChip(
-                  chipKey: const ValueKey<String>('settings-accent-green'),
-                  label: t.settingsAccentGreen,
-                  selected: prefs.accent == AppAccent.green,
-                  onTap: () => ref
-                      .read(preferencesStoreProvider)
-                      .setAccent(AppAccent.green),
-                ),
-                _ChoiceChip(
-                  chipKey: const ValueKey<String>('settings-accent-blue'),
-                  label: t.settingsAccentBlue,
-                  selected: prefs.accent == AppAccent.blue,
-                  onTap: () => ref
-                      .read(preferencesStoreProvider)
-                      .setAccent(AppAccent.blue),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppTokens.gapSec),
-
-          // ---------------- 语言 ----------------
-          _SettingRow(
-            label: t.sectionLanguage,
-            hint: null,
-            control: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: <Widget>[
-                _ChoiceChip(
-                  chipKey: const ValueKey<String>('settings-lang-zh'),
-                  label: t.languageChinese,
-                  selected: prefs.language == AppLanguage.zh,
-                  onTap: () => ref
-                      .read(preferencesStoreProvider)
-                      .setLanguage(AppLanguage.zh),
-                ),
-                _ChoiceChip(
-                  chipKey: const ValueKey<String>('settings-lang-en'),
-                  label: t.languageEnglish,
-                  selected: prefs.language == AppLanguage.en,
-                  onTap: () => ref
-                      .read(preferencesStoreProvider)
-                      .setLanguage(AppLanguage.en),
-                ),
-              ],
-            ),
+          // ---------------- 标签栏（B75） ----------------
+          // 六个标签复用 `_ChoiceChip` 的观感（选中 ink 底）；用 `Wrap` 而不是
+          // `TabBar`：壳给的是无界高度，`TabBarView` 会抛
+          // `RenderBox was not laid out`（见类注释）。
+          Wrap(
+            key: const ValueKey<String>('settings-tabs'),
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              _ChoiceChip(
+                chipKey: const ValueKey<String>('settings-tab-appearance'),
+                label: t.sectionAppearance,
+                selected: _tab == 'appearance',
+                onTap: () => _selectTab('appearance'),
+              ),
+              _ChoiceChip(
+                chipKey: const ValueKey<String>('settings-tab-system'),
+                label: t.sectionSystem,
+                selected: _tab == 'system',
+                onTap: () => _selectTab('system'),
+              ),
+              _ChoiceChip(
+                chipKey: const ValueKey<String>('settings-tab-plan'),
+                label: t.sectionPlanWindow,
+                selected: _tab == 'plan',
+                onTap: () => _selectTab('plan'),
+              ),
+              _ChoiceChip(
+                chipKey: const ValueKey<String>('settings-tab-other'),
+                label: t.sectionOther,
+                selected: _tab == 'other',
+                onTap: () => _selectTab('other'),
+              ),
+              _ChoiceChip(
+                chipKey: const ValueKey<String>('settings-tab-snapshots'),
+                label: t.sectionSnapshots,
+                selected: _tab == 'snapshots',
+                onTap: () => _selectTab('snapshots'),
+              ),
+              _ChoiceChip(
+                chipKey: const ValueKey<String>('settings-tab-about'),
+                label: t.aboutTitle,
+                selected: _tab == 'about',
+                onTap: () => _selectTab('about'),
+              ),
+            ],
           ),
           const SizedBox(height: AppTokens.gapCard),
 
-          // ---------------- 系统集成 ----------------
-          _sectionTitle(t.sectionSystem),
-          _SettingRow(
-            label: t.launchOnBoot,
-            hint: t.launchOnBootHint,
-            control: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Switch(
-                  key: const ValueKey<String>('settings-launch-on-boot'),
-                  value: _bootOn,
-                  onChanged: _bootLoaded ? _toggleBoot : null,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppTokens.gapSec),
-          _SettingRow(
-            label: t.desktopShortcut,
-            hint: t.desktopShortcutHint,
-            control: Align(
-              alignment: Alignment.centerLeft,
-              child: _ActionButton(
-                buttonKey: const ValueKey<String>('settings-shortcut-button'),
-                label: t.desktopShortcut,
-                onTap: _createShortcut,
+          // ---------------- 外观 ----------------
+          if (_tab == 'appearance') ...<Widget>[
+            _sectionTitle(t.sectionAppearance),
+            _SettingRow(
+              label: t.sectionAppearance,
+              hint: null,
+              control: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: <Widget>[
+                  _ChoiceChip(
+                    chipKey: const ValueKey<String>('settings-theme-system'),
+                    label: t.themeSystem,
+                    selected: prefs.themeMode == ThemeMode.system,
+                    onTap: () => ref
+                        .read(preferencesStoreProvider)
+                        .setThemeMode(ThemeMode.system),
+                  ),
+                  _ChoiceChip(
+                    chipKey: const ValueKey<String>('settings-theme-light'),
+                    label: t.themeLight,
+                    selected: prefs.themeMode == ThemeMode.light,
+                    onTap: () => ref
+                        .read(preferencesStoreProvider)
+                        .setThemeMode(ThemeMode.light),
+                  ),
+                  _ChoiceChip(
+                    chipKey: const ValueKey<String>('settings-theme-dark'),
+                    label: t.themeDark,
+                    selected: prefs.themeMode == ThemeMode.dark,
+                    onTap: () => ref
+                        .read(preferencesStoreProvider)
+                        .setThemeMode(ThemeMode.dark),
+                  ),
+                ],
               ),
             ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            '${t.executablePath}  $exePath',
-            key: const ValueKey<String>('settings-executable-path'),
-            style: _monoStyle(tokens),
-          ),
+            const SizedBox(height: AppTokens.gapSec),
+
+            // 配色（B14 第 4 条）：只换纸面与中性阶，赭石语义三档恒定。
+            _SettingRow(
+              label: t.settingsAccentLabel,
+              hint: null,
+              control: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: <Widget>[
+                  _ChoiceChip(
+                    chipKey: const ValueKey<String>('settings-accent-ink'),
+                    label: t.settingsAccentInk,
+                    selected: prefs.accent == AppAccent.ink,
+                    onTap: () => ref
+                        .read(preferencesStoreProvider)
+                        .setAccent(AppAccent.ink),
+                  ),
+                  _ChoiceChip(
+                    chipKey: const ValueKey<String>('settings-accent-green'),
+                    label: t.settingsAccentGreen,
+                    selected: prefs.accent == AppAccent.green,
+                    onTap: () => ref
+                        .read(preferencesStoreProvider)
+                        .setAccent(AppAccent.green),
+                  ),
+                  _ChoiceChip(
+                    chipKey: const ValueKey<String>('settings-accent-blue'),
+                    label: t.settingsAccentBlue,
+                    selected: prefs.accent == AppAccent.blue,
+                    onTap: () => ref
+                        .read(preferencesStoreProvider)
+                        .setAccent(AppAccent.blue),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppTokens.gapSec),
+
+            // ---------------- 语言 ----------------
+            _SettingRow(
+              label: t.sectionLanguage,
+              hint: null,
+              control: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: <Widget>[
+                  _ChoiceChip(
+                    chipKey: const ValueKey<String>('settings-lang-zh'),
+                    label: t.languageChinese,
+                    selected: prefs.language == AppLanguage.zh,
+                    onTap: () => ref
+                        .read(preferencesStoreProvider)
+                        .setLanguage(AppLanguage.zh),
+                  ),
+                  _ChoiceChip(
+                    chipKey: const ValueKey<String>('settings-lang-en'),
+                    label: t.languageEnglish,
+                    selected: prefs.language == AppLanguage.en,
+                    onTap: () => ref
+                        .read(preferencesStoreProvider)
+                        .setLanguage(AppLanguage.en),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppTokens.gapCard),
+          ],
+
+          // ---------------- 系统集成 ----------------
+          if (_tab == 'system') ...<Widget>[
+            _sectionTitle(t.sectionSystem),
+            _SettingRow(
+              label: t.launchOnBoot,
+              hint: t.launchOnBootHint,
+              control: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Switch(
+                    key: const ValueKey<String>('settings-launch-on-boot'),
+                    value: _bootOn,
+                    onChanged: _bootLoaded ? _toggleBoot : null,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppTokens.gapSec),
+            _SettingRow(
+              label: t.desktopShortcut,
+              hint: t.desktopShortcutHint,
+              control: Align(
+                alignment: Alignment.centerLeft,
+                child: _ActionButton(
+                  buttonKey: const ValueKey<String>('settings-shortcut-button'),
+                  label: t.desktopShortcut,
+                  onTap: _createShortcut,
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              '${t.executablePath}  $exePath',
+              key: const ValueKey<String>('settings-executable-path'),
+              style: _monoStyle(tokens),
+            ),
+            const SizedBox(height: AppTokens.gapCard),
+          ],
+
+          // 操作反馈（B75）：这段原先渲染在「系统集成」块内部，标签化之后切到其它
+          // 标签就看不见了 —— 移到条件块之外，任何标签下都可见。
           if (_status != null) ...<Widget>[
             const SizedBox(height: 6),
             Text(
@@ -611,217 +710,227 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             ),
           ],
 
-          const SizedBox(height: AppTokens.gapCard),
-
           // ---------------- 每天计划窗口（驱动网格裁剪，B8） ----------------
-          _sectionTitle(t.sectionPlanWindow),
-          _SettingRow(
-            label: t.planStart,
-            hint: null,
-            control: _HourDropdown(
-              dropdownKey: const ValueKey<String>('settings-plan-start'),
-              value: prefs.dailyStartHour,
-              first: 0,
-              last: 23,
-              onChanged: (int hour) => ref
-                  .read(preferencesStoreProvider)
-                  .setDailyWindow(hour, prefs.dailyEndHour),
+          if (_tab == 'plan') ...<Widget>[
+            _sectionTitle(t.sectionPlanWindow),
+            _SettingRow(
+              label: t.planStart,
+              hint: null,
+              control: _HourDropdown(
+                dropdownKey: const ValueKey<String>('settings-plan-start'),
+                value: prefs.dailyStartHour,
+                first: 0,
+                last: 23,
+                onChanged: (int hour) => ref
+                    .read(preferencesStoreProvider)
+                    .setDailyWindow(hour, prefs.dailyEndHour),
+              ),
             ),
-          ),
-          const SizedBox(height: AppTokens.gapSec),
-          _SettingRow(
-            label: t.planEnd,
-            hint: null,
-            control: _HourDropdown(
-              dropdownKey: const ValueKey<String>('settings-plan-end'),
-              value: prefs.dailyEndHour,
-              first: 1,
-              last: 24,
-              onChanged: (int hour) => ref
-                  .read(preferencesStoreProvider)
-                  .setDailyWindow(prefs.dailyStartHour, hour),
+            const SizedBox(height: AppTokens.gapSec),
+            _SettingRow(
+              label: t.planEnd,
+              hint: null,
+              control: _HourDropdown(
+                dropdownKey: const ValueKey<String>('settings-plan-end'),
+                value: prefs.dailyEndHour,
+                first: 1,
+                last: 24,
+                onChanged: (int hour) => ref
+                    .read(preferencesStoreProvider)
+                    .setDailyWindow(prefs.dailyStartHour, hour),
+              ),
             ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            t.planWindowHint,
-            key: const ValueKey<String>('settings-plan-window-hint'),
-            style: _hintStyle(tokens),
-          ),
+            const SizedBox(height: 6),
+            Text(
+              t.planWindowHint,
+              key: const ValueKey<String>('settings-plan-window-hint'),
+              style: _hintStyle(tokens),
+            ),
 
-          const SizedBox(height: AppTokens.gapCard),
+            const SizedBox(height: AppTokens.gapCard),
+          ],
 
           // ---------------- 其它（自选项） ----------------
-          _sectionTitle(t.sectionOther),
-          _SettingRow(
-            label: t.density,
-            hint: null,
-            control: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: <Widget>[
-                _ChoiceChip(
-                  chipKey: const ValueKey<String>('settings-density-compact'),
-                  label: t.densityCompact,
-                  selected: prefs.density == DensityProfile.compact,
-                  onTap: () => ref
-                      .read(preferencesStoreProvider)
-                      .setDensity(DensityProfile.compact),
-                ),
-                _ChoiceChip(
-                  chipKey: const ValueKey<String>(
-                    'settings-density-comfortable',
+          if (_tab == 'other') ...<Widget>[
+            _sectionTitle(t.sectionOther),
+            _SettingRow(
+              label: t.density,
+              hint: null,
+              control: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: <Widget>[
+                  _ChoiceChip(
+                    chipKey: const ValueKey<String>('settings-density-compact'),
+                    label: t.densityCompact,
+                    selected: prefs.density == DensityProfile.compact,
+                    onTap: () => ref
+                        .read(preferencesStoreProvider)
+                        .setDensity(DensityProfile.compact),
                   ),
-                  label: t.densityComfortable,
-                  selected: prefs.density == DensityProfile.comfortable,
-                  onTap: () => ref
-                      .read(preferencesStoreProvider)
-                      .setDensity(DensityProfile.comfortable),
-                ),
-                _ChoiceChip(
-                  chipKey: const ValueKey<String>('settings-density-roomy'),
-                  label: t.densityRoomy,
-                  selected: prefs.density == DensityProfile.roomy,
-                  onTap: () => ref
-                      .read(preferencesStoreProvider)
-                      .setDensity(DensityProfile.roomy),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppTokens.gapSec),
-          _SettingRow(
-            label: t.priorityDisplayMode,
-            hint: null,
-            control: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: <Widget>[
-                _ChoiceChip(
-                  chipKey: const ValueKey<String>('settings-priority-quadrant'),
-                  label: t.priorityQuadrant,
-                  selected: priorityMode == PriorityDisplayMode.quadrant,
-                  onTap: () => _setPriorityMode(PriorityDisplayMode.quadrant),
-                ),
-                _ChoiceChip(
-                  chipKey: const ValueKey<String>('settings-priority-abc'),
-                  label: t.priorityAbc,
-                  selected: priorityMode == PriorityDisplayMode.abc,
-                  onTap: () => _setPriorityMode(PriorityDisplayMode.abc),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppTokens.gapSec),
-          _SettingRow(
-            label: t.resetPreferences,
-            hint: t.resetPreferencesHint,
-            control: Align(
-              alignment: Alignment.centerLeft,
-              child: _ActionButton(
-                buttonKey: const ValueKey<String>('settings-reset-button'),
-                label: t.resetPreferences,
-                onTap: _confirmReset,
-              ),
-            ),
-          ),
-          const SizedBox(height: AppTokens.gapCard),
-
-          // ---------------- 数据快照（B72） ----------------
-          // 库路径与数据目录都取运行时真值（见 `_refreshSnapshots`）。
-          // 五项控件：备份 / 刷新 / 校验 / 恢复 / 打开目录。
-          _sectionTitle(t.sectionSnapshots),
-          _SettingRow(
-            label: t.snapshotBackupNow,
-            hint: t.snapshotBackupHint,
-            control: Align(
-              alignment: Alignment.centerLeft,
-              child: _ActionButton(
-                buttonKey: const ValueKey<String>('settings-snapshot-backup'),
-                label: t.snapshotBackupNow,
-                onTap: _snapshotBusy ? null : _backupNow,
-              ),
-            ),
-          ),
-          const SizedBox(height: AppTokens.gapSec),
-          _SettingRow(
-            label: t.snapshotListLabel,
-            hint: t.snapshotListHint,
-            control: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: _ActionButton(
-                    buttonKey:
-                        const ValueKey<String>('settings-snapshot-refresh'),
-                    label: t.snapshotRefresh,
-                    onTap: _snapshotBusy ? null : _refreshSnapshots,
+                  _ChoiceChip(
+                    chipKey: const ValueKey<String>(
+                      'settings-density-comfortable',
+                    ),
+                    label: t.densityComfortable,
+                    selected: prefs.density == DensityProfile.comfortable,
+                    onTap: () => ref
+                        .read(preferencesStoreProvider)
+                        .setDensity(DensityProfile.comfortable),
                   ),
-                ),
-                const SizedBox(height: 6),
-                ..._snapshotListWidgets(tokens, t),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: <Widget>[
-                    _ActionButton(
-                      buttonKey:
-                          const ValueKey<String>('settings-snapshot-verify'),
-                      label: t.snapshotVerify,
-                      onTap: _snapshotSelected == null || _snapshotBusy
-                          ? null
-                          : _verifySelected,
-                    ),
-                    _ActionButton(
-                      buttonKey:
-                          const ValueKey<String>('settings-snapshot-restore'),
-                      label: t.snapshotRestore,
-                      onTap: _snapshotSelected == null || _snapshotBusy
-                          ? null
-                          : _confirmRestore,
-                    ),
-                    _ActionButton(
-                      buttonKey:
-                          const ValueKey<String>('settings-snapshot-open-dir'),
-                      label: t.snapshotOpenDir,
-                      onTap: _snapshotBusy ? null : _openSnapshotsDir,
-                    ),
-                  ],
-                ),
-                if (_snapshotStatus != null) ...<Widget>[
-                  const SizedBox(height: 6),
-                  Text(
-                    _snapshotStatus!,
-                    key: const ValueKey<String>('settings-snapshot-status'),
-                    style: _monoStyle(tokens).copyWith(color: tokens.ink2),
+                  _ChoiceChip(
+                    chipKey: const ValueKey<String>('settings-density-roomy'),
+                    label: t.densityRoomy,
+                    selected: prefs.density == DensityProfile.roomy,
+                    onTap: () => ref
+                        .read(preferencesStoreProvider)
+                        .setDensity(DensityProfile.roomy),
                   ),
                 ],
-              ],
-            ),
-          ),
-
-          const SizedBox(height: AppTokens.gapCard),
-
-          // ---------------- 关于（Task 45 · G8 入口） ----------------
-          // 关于页是低频页，不进左轨导航；入口只挂在设置页，复用壳里已注册的
-          // `/about` 深链（`app.dart` 的 routes），不新增路由、不改 nav_rail。
-          _SettingRow(
-            label: t.aboutTitle,
-            hint: null,
-            control: Align(
-              alignment: Alignment.centerLeft,
-              child: _ActionButton(
-                buttonKey: const ValueKey<String>('settings-open-about'),
-                label: t.open,
-                onTap: () => Navigator.of(context).pushNamed('/about'),
               ),
             ),
-          ),
+            const SizedBox(height: AppTokens.gapSec),
+            _SettingRow(
+              label: t.priorityDisplayMode,
+              hint: null,
+              control: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: <Widget>[
+                  _ChoiceChip(
+                    chipKey: const ValueKey<String>('settings-priority-quadrant'),
+                    label: t.priorityQuadrant,
+                    selected: priorityMode == PriorityDisplayMode.quadrant,
+                    onTap: () => _setPriorityMode(PriorityDisplayMode.quadrant),
+                  ),
+                  _ChoiceChip(
+                    chipKey: const ValueKey<String>('settings-priority-abc'),
+                    label: t.priorityAbc,
+                    selected: priorityMode == PriorityDisplayMode.abc,
+                    onTap: () => _setPriorityMode(PriorityDisplayMode.abc),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppTokens.gapSec),
+            _SettingRow(
+              label: t.resetPreferences,
+              hint: t.resetPreferencesHint,
+              control: Align(
+                alignment: Alignment.centerLeft,
+                child: _ActionButton(
+                  buttonKey: const ValueKey<String>('settings-reset-button'),
+                  label: t.resetPreferences,
+                  onTap: _confirmReset,
+                ),
+              ),
+            ),
+            const SizedBox(height: AppTokens.gapSec),
+            // 关于入口（B75）：就地切到「关于」标签，不再 push 壳外路由 —— 旧实现
+            // `pushNamed('/about')` 把人送进无左导航的裸 Scaffold，进去就退不出来。
+            _SettingRow(
+              label: t.aboutTitle,
+              hint: null,
+              control: Align(
+                alignment: Alignment.centerLeft,
+                child: _ActionButton(
+                  buttonKey: const ValueKey<String>('settings-open-about'),
+                  label: t.open,
+                  onTap: () => _selectTab('about'),
+                ),
+              ),
+            ),
+            const SizedBox(height: AppTokens.gapCard),
+          ],
 
-          const SizedBox(height: AppTokens.gapCard),
+          // ---------------- 数据快照（B72） ----------------
+          if (_tab == 'snapshots') ...<Widget>[
+            // 库路径与数据目录都取运行时真值（见 `_refreshSnapshots`）。
+            // 五项控件：备份 / 刷新 / 校验 / 恢复 / 打开目录。
+            _sectionTitle(t.sectionSnapshots),
+            _SettingRow(
+              label: t.snapshotBackupNow,
+              hint: t.snapshotBackupHint,
+              control: Align(
+                alignment: Alignment.centerLeft,
+                child: _ActionButton(
+                  buttonKey: const ValueKey<String>('settings-snapshot-backup'),
+                  label: t.snapshotBackupNow,
+                  onTap: _snapshotBusy ? null : _backupNow,
+                ),
+              ),
+            ),
+            const SizedBox(height: AppTokens.gapSec),
+            _SettingRow(
+              label: t.snapshotListLabel,
+              hint: t.snapshotListHint,
+              control: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: _ActionButton(
+                      buttonKey:
+                          const ValueKey<String>('settings-snapshot-refresh'),
+                      label: t.snapshotRefresh,
+                      onTap: _snapshotBusy ? null : _refreshSnapshots,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  ..._snapshotListWidgets(tokens, t),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: <Widget>[
+                      _ActionButton(
+                        buttonKey:
+                            const ValueKey<String>('settings-snapshot-verify'),
+                        label: t.snapshotVerify,
+                        onTap: _snapshotSelected == null || _snapshotBusy
+                            ? null
+                            : _verifySelected,
+                      ),
+                      _ActionButton(
+                        buttonKey:
+                            const ValueKey<String>('settings-snapshot-restore'),
+                        label: t.snapshotRestore,
+                        onTap: _snapshotSelected == null || _snapshotBusy
+                            ? null
+                            : _confirmRestore,
+                      ),
+                      _ActionButton(
+                        buttonKey:
+                            const ValueKey<String>('settings-snapshot-open-dir'),
+                        label: t.snapshotOpenDir,
+                        onTap: _snapshotBusy ? null : _openSnapshotsDir,
+                      ),
+                    ],
+                  ),
+                  if (_snapshotStatus != null) ...<Widget>[
+                    const SizedBox(height: 6),
+                    Text(
+                      _snapshotStatus!,
+                      key: const ValueKey<String>('settings-snapshot-status'),
+                      style: _monoStyle(tokens).copyWith(color: tokens.ink2),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+
+            const SizedBox(height: AppTokens.gapCard),
+          ],
+
+          // ---------------- 关于（B75：并入设置标签） ----------------
+          // 关于页本体原样复用：公共 API 与根 key `about-page` 都不变，只是宿主
+          // 从壳外裸 Scaffold 换成设置页标签 ⇒ 左导航恒在，随时可退出。
+          if (_tab == 'about') ...<Widget>[
+            const AboutPage(),
+            const SizedBox(height: AppTokens.gapCard),
+          ],
+
           Text(t.settingsFootnote, style: _hintStyle(tokens)),
         ],
       ),

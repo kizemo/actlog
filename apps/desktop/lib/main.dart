@@ -15,6 +15,7 @@ import 'src/l10n/app_localizations.dart';
 import 'src/mobile_shell.dart';
 import 'src/notification_init.dart';
 import 'src/providers.dart';
+import 'src/reminders/reminder_scheduler.dart';
 import 'src/selftest.dart';
 import 'src/toast_probe.dart';
 
@@ -253,6 +254,9 @@ Future<void> main(List<String> args) async {
         debugPrint(line);
         await logStartupLine(dataDir, line);
       }
+      // B79：计划条目提醒调度。Android 侧负责未来 7 天内的
+      // `notify.schedule/cancel` 排期与重排；桌面侧不碰 `notify` 通道。
+      await ReminderScheduler(repos: FluxLogRepositories(db)).start();
     },
     // 窗口与托盘（标题、关闭隐藏到托盘、托盘切换窗口）：仅桌面分支可达。
     startDesktop: () async {
@@ -271,6 +275,9 @@ Future<void> main(List<String> args) async {
           ),
         ),
       );
+      // B79：桌面侧的到点检查（PC 右下角气泡），与 Android 分支同一个实现。
+      // 原生未就绪时内部捕获 `MissingPluginException` 并降级为 debugPrint。
+      await ReminderScheduler(repos: FluxLogRepositories(db)).start();
     },
   );
 }

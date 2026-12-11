@@ -7,6 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/learning_store.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
+import '../../reminders/reminder_checkboxes.dart';
+import '../../reminders/reminder_selection.dart';
 import '../../theme/app_fonts.dart';
 import '../../theme/app_tokens.dart';
 import 'learning_button_style.dart';
@@ -146,6 +148,14 @@ class _AddLearningPlanDialogState extends ConsumerState<AddLearningPlanDialog> {
                   onChanged: (int? value) => setState(() => _minutes = value),
                 ),
               ),
+            ),
+            const SizedBox(height: 8),
+            // 「加入学习计划」只写 `learning_session`（按天/时长），不落具体
+            // `plannedStart` ⇒ 没有提醒时刻。禁用态 + 说明文案，避免静默丢弃。
+            const ReminderCheckboxes(
+              value: ReminderSelection.none,
+              onChanged: null,
+              enabled: false,
             ),
           ],
         ),

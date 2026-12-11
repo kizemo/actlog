@@ -39,7 +39,7 @@ function Test-Ps1Format {
   return $true
 }
 
-Out-Line ('[' + $GateName + '] schema parity: migrated v9 fixture vs fresh v10 database')
+Out-Line ('[' + $GateName + '] schema parity: migrated v9 fixture vs fresh current-version database')
 
 $selfPath = $PSCommandPath
 if ([string]::IsNullOrEmpty($selfPath)) { $selfPath = $MyInvocation.MyCommand.Path }

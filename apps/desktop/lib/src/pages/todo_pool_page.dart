@@ -7,6 +7,8 @@ import '../providers.dart';
 import '../providers_p1.dart';
 import '../theme/app_fonts.dart';
 import '../theme/app_tokens.dart';
+import '../reminders/reminder_checkboxes.dart';
+import '../reminders/reminder_selection.dart';
 import '../widgets/chip_row.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/date_bar.dart';
@@ -65,6 +67,9 @@ class _TodoPoolPageState extends ConsumerState<TodoPoolPage> {
 
   /// 正在软删的待办 id（只禁用那一行的按钮，不冻整页）。
   String? _deletingId;
+
+  /// B80：正在就地改字段的待办 id（标题 / 重要性 / 紧急性 / 到期共用）。
+  String? _savingId;
 
   /// 行内错误横幅文案；`null` 表示无错误。
   String? _error;
@@ -166,6 +171,14 @@ class _TodoPoolPageState extends ConsumerState<TodoPoolPage> {
             ),
           ),
           const SizedBox(height: 8),
+          // 待办池的「加入主页计划」只写 `plan_item.date`，不落 `plannedStart`
+          // （见 `_planToMain`）⇒ 没有提醒时刻。这里呈现**禁用态**并显示说明
+          // 文案，而不是悄悄丢掉用户可能想勾的提醒（B79 §3.4）。
+          const ReminderCheckboxes(
+            value: ReminderSelection.none,
+            onChanged: null,
+            enabled: false,
+          ),
           LayoutBuilder(
             builder: (BuildContext context, BoxConstraints constraints) {
               // 宽裕：到期 + 芯片在左、「确认」「取消」靠右，同一行（C5）。
@@ -351,10 +364,29 @@ class _TodoPoolPageState extends ConsumerState<TodoPoolPage> {
               planning: _planningId == rows[i].id,
               deleting: _deletingId == rows[i].id,
               completing: _completingId == rows[i].id,
+              saving: _savingId == rows[i].id,
               onPlan: () => _planToMain(rows[i]),
               onDelete: () => _delete(rows[i]),
               onDone: () => _complete(rows[i]),
               onUndone: () => _uncomplete(rows[i]),
+              onTitle: (String title) => _renameTodo(rows[i], title),
+              // 改一条轴时另一轴保持现值；空象限按「否」处理（与创建表单
+              // 「没点过 = 否」同一口径）。
+              onImportantChanged: (bool important) => _reclassify(
+                rows[i],
+                quadrantOf(
+                  important: important,
+                  urgent: rows[i].quadrant?.isUrgent ?? false,
+                ),
+              ),
+              onUrgentChanged: (bool urgent) => _reclassify(
+                rows[i],
+                quadrantOf(
+                  important: rows[i].quadrant?.isImportant ?? false,
+                  urgent: urgent,
+                ),
+              ),
+              onDue: () => _pickDueFor(rows[i]),
             ),
         ],
       ),
@@ -487,6 +519,90 @@ class _TodoPoolPageState extends ConsumerState<TodoPoolPage> {
       return;
     }
     setState(() => _due.text = picked);
+  }
+
+  /// B80：行内改标题。
+  ///
+  /// 空标题在校验层就拦下（仓储层也会抛 `ArgumentError`，但没必要让它跑一趟
+  /// 写库）；内容没变直接返回，避免一次无意义的写库 + 整表刷新。
+  Future<void> _renameTodo(Todo todo, String raw) async {
+    final String title = raw.trim();
+    if (title.isEmpty) {
+      setState(() => _error = AppLocalizations.of(context).dialogTodoTitleRequired);
+      return;
+    }
+    if (title == todo.title) {
+      return;
+    }
+    await _applyEdit(
+      todo.id,
+      () => ref.read(repositoriesProvider).todo.setTitle(todo.id, title),
+    );
+  }
+
+  /// B80：行内改一条轴的二值，另一轴保持原值。
+  ///
+  /// `quadrant` 为 null（建的时候一枚芯片都没点）时，另一轴按「否」处理 ——
+  /// 与创建表单「没点过 = 不重要 / 不紧急」的口径一致，避免凭空升成 Q1。
+  Future<void> _reclassify(Todo todo, Quadrant next) async {
+    if (todo.quadrant?.code == next.code) {
+      return;
+    }
+    await _applyEdit(
+      todo.id,
+      () => ref.read(repositoriesProvider).todo.setQuadrant(todo.id, next),
+    );
+  }
+
+  /// B80：行内改到期日（仍是纯日期 `YYYY-MM-DD`，不引时分、不迁移）。
+  ///
+  /// `DatePickerSheet` 返回 null 有「取消 / 无期限 / 遮罩 / Esc」四种来源且
+  /// 不可区分 ⇒ 一律保持原值不动。代价是界面上暂时没有「清空到期」的入口，
+  /// 属于已知限制，收口报告里如实列为未做。
+  Future<void> _pickDueFor(Todo todo) async {
+    final String? current = todo.dueDate;
+    final String initial = current != null && _isoDatePattern.hasMatch(current)
+        ? current
+        : ref.read(todayProvider);
+    final String? picked = await DatePickerSheet.show(
+      context,
+      initial: initial,
+      allowNoDeadline: true,
+    );
+    if (picked == null || !mounted || picked == current) {
+      return;
+    }
+    await _applyEdit(
+      todo.id,
+      () => ref.read(repositoriesProvider).todo.setDueDate(todo.id, picked),
+    );
+  }
+
+  /// 就地编辑的公共落库壳：只冻那一行，错误进既有行内横幅。
+  ///
+  /// 墓碑待办（已被别处软删）由仓储抛 `StateError`，`message` 就是原因；
+  /// 这里**必须**把它显示出来，不许静默吞（B80 派工书 §4）。
+  Future<void> _applyEdit(String id, Future<void> Function() action) async {
+    setState(() {
+      _savingId = id;
+      _error = null;
+    });
+    try {
+      await action();
+      ref.invalidate(todoPoolProvider);
+      ref.invalidate(todoPoolWithDoneProvider);
+      ref.invalidate(slottedTodosProvider);
+    } on StateError catch (error) {
+      setState(() => _error = error.message);
+    } on ArgumentError catch (error) {
+      setState(() => _error = '${error.message}');
+    } catch (error) {
+      setState(() => _error = '$error');
+    } finally {
+      if (mounted) {
+        setState(() => _savingId = null);
+      }
+    }
   }
 
   /// 取消完成（C13）：把 ✅ 点回勾选框。
@@ -636,7 +752,11 @@ class _PoolHead extends StatelessWidget {
 }
 
 /// 表格的一行。
-class _TodoRow extends StatelessWidget {
+///
+/// B80：标题 / 重要性 / 紧急性 / 到期四格就地可改。
+/// 标题是有状态的（要持有 `TextEditingController` + 焦点，失焦即提交），
+/// 其余三格是无状态的下拉 / 点选。
+class _TodoRow extends StatefulWidget {
   const _TodoRow({
     super.key,
     required this.todo,
@@ -644,10 +764,15 @@ class _TodoRow extends StatelessWidget {
     required this.planning,
     required this.deleting,
     required this.completing,
+    required this.saving,
     required this.onPlan,
     required this.onDelete,
     required this.onDone,
     required this.onUndone,
+    required this.onTitle,
+    required this.onImportantChanged,
+    required this.onUrgentChanged,
+    required this.onDue,
     required this.slottedLabel,
   });
 
@@ -659,21 +784,74 @@ class _TodoRow extends StatelessWidget {
   final bool planning;
   final bool deleting;
   final bool completing;
+
+  /// 这一行正在写库（就地编辑）。
+  final bool saving;
   final VoidCallback onPlan;
   final VoidCallback onDelete;
   final VoidCallback onDone;
   final VoidCallback onUndone;
+
+  /// 标题提交（回车或失焦）。传原文，由页面负责 trim / 校验。
+  final ValueChanged<String> onTitle;
+
+  /// 某条轴改成了「是 / 否」，另一轴由页面按现值合成。
+  final ValueChanged<bool>? onImportantChanged;
+  final ValueChanged<bool>? onUrgentChanged;
+
+  /// 点了到期格，弹日历盘。
+  final VoidCallback onDue;
+
+  @override
+  State<_TodoRow> createState() => _TodoRowState();
+}
+
+class _TodoRowState extends State<_TodoRow> {
+  late final TextEditingController _title = TextEditingController(
+    text: widget.todo.title,
+  );
+  late final FocusNode _focus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(_onFocusChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant _TodoRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // 外部改了标题（落库回来 / 别处改名）⇒ 没在打字就同步显示值。
+    if (!_focus.hasFocus && _title.text != widget.todo.title) {
+      _title.text = widget.todo.title;
+    }
+  }
+
+  @override
+  void dispose() {
+    _focus.removeListener(_onFocusChanged);
+    _focus.dispose();
+    _title.dispose();
+    super.dispose();
+  }
+
+  /// 失焦即提交 —— 就地编辑不该要求用户先找到「保存」。
+  void _onFocusChanged() {
+    if (!_focus.hasFocus) {
+      widget.onTitle(_title.text);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final AppLocalizations l10n = AppLocalizations.of(context);
     // 重要性 / 紧急性两个维度都从象限推导，不在页面里手写 q1..q4（C10）。
-    final Quadrant? quadrant = todo.quadrant;
+    final Quadrant? quadrant = widget.todo.quadrant;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        border: last
+        border: widget.last
             ? null
             : Border(bottom: BorderSide(color: t.hairSoft)),
       ),
@@ -686,13 +864,13 @@ class _TodoRow extends StatelessWidget {
               alignment: Alignment.centerLeft,
               // 已完成：✅ 本身可点 ⇒ 取消完成（C13）。用 `GestureDetector`
               // 而不是 `InkWell` —— 页面是内容体，不保证有 `Material` 祖先。
-              child: todo.status == TodoStatus.done
+              child: widget.todo.status == TodoStatus.done
                   ? GestureDetector(
-                      onTap: completing ? null : onUndone,
+                      onTap: widget.completing ? null : widget.onUndone,
                       behavior: HitTestBehavior.opaque,
                       child: Text(
                         '✅',
-                        key: ValueKey<String>('todo-done-mark-${todo.id}'),
+                        key: ValueKey<String>('todo-done-mark-${widget.todo.id}'),
                         style: _bodyStyle(tokens: t, size: 13, color: t.ink),
                       ),
                     )
@@ -700,9 +878,9 @@ class _TodoRow extends StatelessWidget {
                       width: 22,
                       height: 22,
                       child: Checkbox(
-                        key: ValueKey<String>('todo-done-${todo.id}'),
+                        key: ValueKey<String>('todo-done-${widget.todo.id}'),
                         value: false,
-                        onChanged: completing ? null : (_) => onDone(),
+                        onChanged: widget.completing ? null : (_) => widget.onDone(),
                         visualDensity: VisualDensity.compact,
                         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         side: BorderSide(color: t.hairStrong),
@@ -715,51 +893,76 @@ class _TodoRow extends StatelessWidget {
           Expanded(
             child: Row(
               children: <Widget>[
+                // 标题就地可改：平时长得像正文，聚焦才出现下划线与占位提示。
                 Flexible(
-                  child: Text(
-                    todo.title,
+                  child: TextField(
+                    key: ValueKey<String>('todo-title-${widget.todo.id}'),
+                    controller: _title,
+                    focusNode: _focus,
+                    readOnly: widget.saving,
+                    maxLines: 1,
                     style: _bodyStyle(tokens: t, size: 13, color: t.ink),
+                    onSubmitted: (_) => widget.onTitle(_title.text),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: UnderlineInputBorder(
+                        borderSide: BorderSide(color: t.hairStrong),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 2),
+                      hintText: l10n.dialogPoolEditTitleHint,
+                      hintStyle: _bodyStyle(
+                        tokens: t,
+                        size: 13,
+                        color: t.faint,
+                      ),
+                    ),
                   ),
                 ),
-                if (slottedLabel != null) ...<Widget>[
+                if (widget.slottedLabel != null) ...<Widget>[
                   const SizedBox(width: 8),
                   Text(
-                    slottedLabel!,
+                    widget.slottedLabel!,
                     style: _bodyStyle(tokens: t, size: 11, color: t.meta),
                   ),
                 ],
               ],
             ),
           ),
-          SizedBox(
+          // 「重要性 / 紧急性」不再读象限代码，改由既有 quadrant 推导（C10）：
+          // 空象限显示 '—'，其余二值化，避免读者自己解码 q1..q4。
+          _axisCell(
+            keyName: 'todo-important-${widget.todo.id}',
             width: _wImportant,
-            // 「重要性 / 紧急性」不再读象限代码，改由既有 quadrant 推导（C10）：
-            // 空象限显示 '—'，其余二值化，避免读者自己解码 q1..q4。
-            child: Text(
-              quadrant == null
-                  ? '—'
-                  : (quadrant.isImportant
-                        ? l10n.commonAxisImportant
-                        : l10n.commonAxisNotImportant),
-              style: _bodyStyle(tokens: t, size: 12, color: t.meta),
-            ),
+            tooltip: l10n.dialogPoolChangeImportant,
+            value: quadrant?.isImportant,
+            yesLabel: l10n.commonAxisImportant,
+            noLabel: l10n.commonAxisNotImportant,
+            onPicked: widget.onImportantChanged,
           ),
-          SizedBox(
+          _axisCell(
+            keyName: 'todo-urgent-${widget.todo.id}',
             width: _wUrgent,
-            child: Text(
-              quadrant == null
-                  ? '—'
-                  : (quadrant.isUrgent
-                        ? l10n.commonAxisUrgent
-                        : l10n.commonAxisNotUrgent),
-              style: _bodyStyle(tokens: t, size: 12, color: t.meta),
-            ),
+            tooltip: l10n.dialogPoolChangeUrgent,
+            value: quadrant?.isUrgent,
+            yesLabel: l10n.commonAxisUrgent,
+            noLabel: l10n.commonAxisNotUrgent,
+            onPicked: widget.onUrgentChanged,
           ),
           SizedBox(
             width: _wDue,
-            child: Text(
-              todo.dueDate ?? '—',
-              style: _monoStyle(tokens: t, size: 11.5, color: t.meta),
+            child: GestureDetector(
+              key: ValueKey<String>('todo-due-${widget.todo.id}'),
+              onTap: widget.saving ? null : widget.onDue,
+              behavior: HitTestBehavior.opaque,
+              child: Tooltip(
+                message: l10n.dialogPoolPickDue,
+                child: Text(
+                  widget.todo.dueDate ?? '—',
+                  style: _monoStyle(tokens: t, size: 11.5, color: t.meta),
+                ),
+              ),
             ),
           ),
           SizedBox(
@@ -774,24 +977,78 @@ class _TodoRow extends StatelessWidget {
                 children: <Widget>[
                   // 已完成行只保留「删除」（C10 / C14）：「加入计划」对已经退场的活没有
                   // 意义，也要防误点；删除则在任何状态都可用。
-                  if (todo.status != TodoStatus.done)
+                  if (widget.todo.status != TodoStatus.done)
                     _PoolButton(
-                      key: ValueKey<String>('todo-plan-${todo.id}'),
+                      key: ValueKey<String>('todo-plan-${widget.todo.id}'),
                       label: l10n.dialogPoolAddToToday,
                       dense: true,
-                      onPressed: planning ? null : onPlan,
+                      onPressed: widget.planning ? null : widget.onPlan,
                     ),
                   _PoolButton(
-                    key: ValueKey<String>('todo-delete-${todo.id}'),
+                    key: ValueKey<String>('todo-delete-${widget.todo.id}'),
                     label: l10n.commonDelete,
                     dense: true,
-                    onPressed: deleting ? null : onDelete,
+                    onPressed: widget.deleting ? null : widget.onDelete,
                   ),
                 ],
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// 一条轴的二值格：点开是真下拉（B80 明确拒绝「点一下直接翻转」）。
+  ///
+  /// 外面裹一层 `Material`：页面是内容体，不保证有 `Material` 祖先，
+  /// 而 `PopupMenuButton` 内部的 `InkWell` 必须有 —— 否则 debug 下直接断言失败。
+  Widget _axisCell({
+    required String keyName,
+    required double width,
+    required String tooltip,
+    required bool? value,
+    required String yesLabel,
+    required String noLabel,
+    required ValueChanged<bool>? onPicked,
+  }) {
+    final t = context.tokens;
+    return SizedBox(
+      width: width,
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Material(
+          type: MaterialType.transparency,
+          borderRadius: BorderRadius.circular(AppTokens.radius),
+          child: PopupMenuButton<bool>(
+            key: ValueKey<String>(keyName),
+            tooltip: tooltip,
+            enabled: onPicked != null && !widget.saving,
+            onSelected: onPicked,
+            itemBuilder: (BuildContext menuContext) => <PopupMenuEntry<bool>>[
+              PopupMenuItem<bool>(
+                value: true,
+                height: 32,
+                child: Text(
+                  yesLabel,
+                  style: _bodyStyle(tokens: t, size: 12, color: t.ink),
+                ),
+              ),
+              PopupMenuItem<bool>(
+                value: false,
+                height: 32,
+                child: Text(
+                  noLabel,
+                  style: _bodyStyle(tokens: t, size: 12, color: t.ink),
+                ),
+              ),
+            ],
+            child: Text(
+              value == null ? '—' : (value ? yesLabel : noLabel),
+              style: _bodyStyle(tokens: t, size: 12, color: t.meta),
+            ),
+          ),
+        ),
       ),
     );
   }

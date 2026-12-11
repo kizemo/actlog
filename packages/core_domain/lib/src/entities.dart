@@ -846,6 +846,8 @@ final class Reminder extends SyncEntity {
     this.lastFiredAt,
     this.deletedAt,
     this.rev = 1,
+    this.notifyPc = false,
+    this.notifyMobile = false,
   });
 
   @override
@@ -886,6 +888,12 @@ final class Reminder extends SyncEntity {
 
   @override
   final int rev;
+
+  /// PC 端是否提醒（schema v11 起；默认关闭 —— 存量行升级后取 0）。
+  final bool notifyPc;
+
+  /// 移动端是否提醒（schema v11 起；默认关闭）。
+  final bool notifyMobile;
 
   /// 校验不变量。
   Reminder validated() {

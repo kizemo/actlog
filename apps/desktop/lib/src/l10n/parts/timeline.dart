@@ -154,6 +154,12 @@ abstract class TimelineL10n {
   /// 步进按钮 tooltip：`<标签> 加一格`。
   String timelineStepUp(String label);
 
+  /// 手填弹窗里点小时数字弹出的菜单标题。
+  String get timelinePickHour;
+
+  /// 手填弹窗里点分钟数字弹出的菜单标题。
+  String get timelinePickMinute;
+
   /// 手填弹窗标题：`HH:mm 要做什么？`。
   String timelineSlotPrompt(String time);
 
@@ -351,6 +357,12 @@ mixin TimelineZhL10n implements TimelineL10n {
   @override
   String timelineStepUp(String label) => '$label 加一格';
 
+  @override
+  String get timelinePickHour => '选择小时';
+
+  @override
+  String get timelinePickMinute => '选择分钟';
+
   /// 旧代码：`widgets\timeline\day_grid.dart:1301`。
   @override
   String timelineSlotPrompt(String time) => '$time 要做什么？';
@@ -512,6 +524,12 @@ mixin TimelineEnL10n implements TimelineL10n {
 
   @override
   String timelineStepUp(String label) => 'Increase $label by one step';
+
+  @override
+  String get timelinePickHour => 'Pick hour';
+
+  @override
+  String get timelinePickMinute => 'Pick minute';
 
   @override
   String timelineSlotPrompt(String time) => 'What are you doing at $time?';

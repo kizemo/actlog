@@ -1,6 +1,7 @@
 // tools/gates/g5g8/g6_schema_parity.dart
-// G6 helper: compares the schema of a v9 fixture that was upgraded to v10
-// against a freshly created v10 database, table by table and column by column.
+// G6 helper: compares the schema of a v9 fixture that was upgraded to the
+// current schema version against a freshly created database of that same
+// version, table by table and column by column.
 //
 // Called by tools/gates/g6_schema_parity.ps1 with argv[0] = scratch work dir.
 // It only calls the public core_db / drift API; it does not modify any package.
@@ -122,7 +123,7 @@ Future<void> main(List<String> args) async {
   FluxLogDatabase? upgraded;
   FluxLogDatabase? fresh;
   try {
-    // Step 1: build the current v10 schema, then remove exactly what v10 added
+    // Step 1: build the current schema, then remove exactly what v10 added
     // so that the file is a genuine v9 fixture. Same recipe as
     // packages/core_db/test/b69_sync_schema_test.dart (read-only reference).
     final fixture = FluxLogDatabase(NativeDatabase(upgradedFile));
@@ -136,24 +137,29 @@ Future<void> main(List<String> args) async {
     _out('G6_FIXTURE_TABLES=${fixtureTables.length}');
     _out('G6_FIXTURE_USER_VERSION=$fixtureVersion');
 
-    // Step 2: reopen. drift sees user_version 9 under schemaVersion 10 and runs
-    // the real onUpgrade path (migrations.dart -> schemaV10EntityNames).
+    // Step 2: reopen. drift sees user_version 9 under currentSchemaVersion and
+    // runs the real onUpgrade path (migrations.dart -> schemaV10EntityNames).
     upgraded = FluxLogDatabase(NativeDatabase(upgradedFile));
     await _open(upgraded);
     final upgradedVersion = await _userVersion(upgraded);
 
-    // Step 3: a completely fresh v10 database (onCreate path).
+    // Step 3: a completely fresh database (onCreate path).
     fresh = FluxLogDatabase(NativeDatabase(freshFile));
     await _open(fresh);
     final freshVersion = await _userVersion(fresh);
 
     _out('G6_UPGRADED_USER_VERSION=$upgradedVersion');
     _out('G6_FRESH_USER_VERSION=$freshVersion');
-    if (upgradedVersion != 10) {
-      _violation('USER_VERSION|UPGRADED|expected=10|actual=$upgradedVersion');
+    // Both sides are compared against the exported constant, never a literal:
+    // a schema bump must not silently turn this gate red, and a stale number
+    // must not keep it green either.
+    if (upgradedVersion != currentSchemaVersion) {
+      _violation('USER_VERSION|UPGRADED|expected=$currentSchemaVersion'
+          '|actual=$upgradedVersion');
     }
-    if (freshVersion != 10) {
-      _violation('USER_VERSION|FRESH|expected=10|actual=$freshVersion');
+    if (freshVersion != currentSchemaVersion) {
+      _violation('USER_VERSION|FRESH|expected=$currentSchemaVersion'
+          '|actual=$freshVersion');
     }
 
     final upgradedTables = await _tableNames(upgraded);

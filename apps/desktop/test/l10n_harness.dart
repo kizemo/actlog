@@ -4,8 +4,8 @@
 // 为什么这些放在 test\ 而不是 lib\：它只为测试服务，进 lib 就是又造一层生产代码
 // 里的转发（本项目明令不要 `AppStrings.xxx => t.xxx` 那种壳）。
 //
-// `l10nAccessors` 是**测试数据**：把 705 条 getter 一条一条列成「键 → 取值闭包」
-// （列表型 4 条在 `l10nListAccessors`）。
+// `l10nAccessors` 是**测试数据**：把 853 条 getter 一条一条列成「键 → 取值闭包」
+// （列表型 6 条在 `l10nListAccessors`）。
 // 有了它，测试才能不看 getter 名地遍历全部文案（校验非空、校验中英不同、校验
 // 键数与条数一致）。新增 getter 时两侧都要加一行 —— 少了就会在
 // `l10n_base_test.dart` 的「条数一致」用例上红。
@@ -24,7 +24,7 @@ import 'package:fluxlog/src/l10n/l10n_scope.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// 705 条 String getter 的访问器表：键 → 在当前语言下取该条文案。
+/// 853 条 String getter 的访问器表：键 → 在当前语言下取该条文案。
 final Map<String, String Function(AppLocalizations)>
 l10nAccessors = <String, String Function(AppLocalizations)>{
   // 设置页 53 条
@@ -212,6 +212,17 @@ l10nAccessors = <String, String Function(AppLocalizations)>{
   L10nKeys.syncConflictLocal: (AppLocalizations t) => t.syncConflictLocal,
   L10nKeys.syncConflictRemote: (AppLocalizations t) => t.syncConflictRemote,
   L10nKeys.syncLoadFailed: (AppLocalizations t) => t.syncLoadFailed,
+  // B80 · 同步页概览条 8 条
+  L10nKeys.syncOverviewDevice: (AppLocalizations t) => t.syncOverviewDevice,
+  L10nKeys.syncOverviewCredential: (AppLocalizations t) =>
+      t.syncOverviewCredential,
+  L10nKeys.syncOverviewServer: (AppLocalizations t) => t.syncOverviewServer,
+  L10nKeys.syncOverviewPeers: (AppLocalizations t) => t.syncOverviewPeers,
+  L10nKeys.syncOverviewConflicts: (AppLocalizations t) =>
+      t.syncOverviewConflicts,
+  L10nKeys.syncOverviewReady: (AppLocalizations t) => t.syncOverviewReady,
+  L10nKeys.syncOverviewNotSet: (AppLocalizations t) => t.syncOverviewNotSet,
+  L10nKeys.syncOverviewLoading: (AppLocalizations t) => t.syncOverviewLoading,
   // 目标页 25 条（Task 65 UI 半批 B1：页壳 / 周视图 / 草稿滚动区）
   L10nKeys.goalsTitle: (AppLocalizations t) => t.goalsTitle,
   L10nKeys.goalsTabWeek: (AppLocalizations t) => t.goalsTabWeek,
@@ -762,6 +773,11 @@ l10nAccessors = <String, String Function(AppLocalizations)>{
   L10nKeys.commonUnitTimes: (AppLocalizations t) => t.commonUnitTimes,
   L10nKeys.commonUnitDay: (AppLocalizations t) => t.commonUnitDay,
   L10nKeys.commonUnitWeek: (AppLocalizations t) => t.commonUnitWeek,
+  // B79 · 提醒勾选 3 条
+  L10nKeys.commonReminderPc: (AppLocalizations t) => t.commonReminderPc,
+  L10nKeys.commonReminderMobile: (AppLocalizations t) => t.commonReminderMobile,
+  L10nKeys.commonReminderNoStartTime: (AppLocalizations t) =>
+      t.commonReminderNoStartTime,
   // domain 9 条（Task 63 轮二）
   L10nKeys.domainConclusionLabel: (AppLocalizations t) =>
       t.domainConclusionLabel,
@@ -841,6 +857,9 @@ l10nAccessors = <String, String Function(AppLocalizations)>{
       t.timelineSlotResizeStartHint,
   L10nKeys.timelineSlotResizeEndHint: (AppLocalizations t) =>
       t.timelineSlotResizeEndHint,
+  // B80 · 手填弹窗选时选分 2 条
+  L10nKeys.timelinePickHour: (AppLocalizations t) => t.timelinePickHour,
+  L10nKeys.timelinePickMinute: (AppLocalizations t) => t.timelinePickMinute,
   // today 44 条（Task 63 轮二）
   L10nKeys.todayReviewFutureTitle: (AppLocalizations t) =>
       t.todayReviewFutureTitle,
@@ -901,6 +920,13 @@ l10nAccessors = <String, String Function(AppLocalizations)>{
   L10nKeys.todayStandupBlockers: (AppLocalizations t) => t.todayStandupBlockers,
   L10nKeys.todayStandupBlockersEmpty: (AppLocalizations t) =>
       t.todayStandupBlockersEmpty,
+  // B80 · 复盘保存到当日 3 条
+  L10nKeys.todayReviewSaveToDay: (AppLocalizations t) =>
+      t.todayReviewSaveToDay,
+  L10nKeys.todayReviewSavedToDay: (AppLocalizations t) =>
+      t.todayReviewSavedToDay,
+  L10nKeys.todayReviewSaveToDayHint: (AppLocalizations t) =>
+      t.todayReviewSaveToDayHint,
   // habit 44 条（Task 63 轮二）
   L10nKeys.moodGroupDayTitle: (AppLocalizations t) => t.moodGroupDayTitle,
   L10nKeys.moodGroupWeekTitle: (AppLocalizations t) => t.moodGroupWeekTitle,
@@ -1048,6 +1074,14 @@ l10nAccessors = <String, String Function(AppLocalizations)>{
   L10nKeys.dialogNoteSaveProgressOnly: (AppLocalizations t) =>
       t.dialogNoteSaveProgressOnly,
   L10nKeys.dialogNoteDone: (AppLocalizations t) => t.dialogNoteDone,
+  // B80 · 待办池行内就地编辑 4 条
+  L10nKeys.dialogPoolEditTitleHint: (AppLocalizations t) =>
+      t.dialogPoolEditTitleHint,
+  L10nKeys.dialogPoolPickDue: (AppLocalizations t) => t.dialogPoolPickDue,
+  L10nKeys.dialogPoolChangeImportant: (AppLocalizations t) =>
+      t.dialogPoolChangeImportant,
+  L10nKeys.dialogPoolChangeUrgent: (AppLocalizations t) =>
+      t.dialogPoolChangeUrgent,
   // 结果撰写的三段短语 20 条（显示层；落库值本身在 outcome_composer.dart）
   L10nKeys.dialogOutcomeOnTime: (AppLocalizations t) => t.dialogOutcomeOnTime,
   L10nKeys.dialogOutcomeLate: (AppLocalizations t) => t.dialogOutcomeLate,
@@ -1248,7 +1282,7 @@ l10nAccessors = <String, String Function(AppLocalizations)>{
       t.planItemDeletedNotice,
 };
 
-/// 列表型 getter（`List<String>`）的访问器表（4 条）。
+/// 列表型 getter（`List<String>`）的访问器表（6 条）。
 ///
 /// 与 `l10nAccessors` 同一套键空间，只是取值返回 `List<String>`，所以单列一张
 /// 表，避免把 `Map<String, String Function(...)>` 撑成动态类型。

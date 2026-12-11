@@ -24,6 +24,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fluxlog/src/l10n/app_localizations.dart';
 import 'package:fluxlog/src/pages/sync_page.dart';
 import 'package:fluxlog/src/providers.dart';
+import 'package:fluxlog/src/widgets/shell/ledger_paper.dart';
 import 'package:fluxlog/src/widgets/shell/nav_rail.dart';
 
 import 'l10n_harness.dart';
@@ -55,18 +56,25 @@ void _useTallSurface(WidgetTester tester) {
   addTearDown(tester.view.resetDevicePixelRatio);
 }
 
+/// 把同步页 pump 进测试环境。
+///
+/// [wrap] 给的是**正文外层的容器**：不传 = 直接放进 `Scaffold`（页面自己管高度）；
+/// 传 `LedgerPaper` = 装进壳的账页卷（正文拿到**无界高度**，与装机态一致）。
 Future<void> _pumpPage(
   WidgetTester tester,
   ProviderContainer container, {
   AppLanguage language = AppLanguage.zh,
+  Widget Function(Widget page)? wrap,
 }) async {
   _useTallSurface(tester);
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
       child: l10nScope(
-        const MaterialApp(
-          home: Scaffold(body: SyncPage()),
+        MaterialApp(
+          home: Scaffold(
+            body: wrap == null ? const SyncPage() : wrap(const SyncPage()),
+          ),
         ),
         language: language,
       ),
@@ -86,6 +94,15 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 void main() {
+  /// 概览条五个键：设备 / 口令 / 服务端 / 对端 / 冲突。
+  const List<String> kOverviewKeys = <String>[
+    'sync-overview-device',
+    'sync-overview-credential',
+    'sync-overview-server',
+    'sync-overview-peers',
+    'sync-overview-conflicts',
+  ];
+
   group('T3 导航第 10 项「同步」', () {
     test('zh/en 末项都是 sync，标签随语言变化', () {
       final List<ShellNavItem> zh = shellNavItemsFor(AppLocalizations.zh);
@@ -137,7 +154,8 @@ void main() {
       expect(code, findsOneWidget);
       final String text = tester.widget<Text>(code).data!;
       expect(text, contains(expected));
-      expect(find.textContaining(deviceId), findsOneWidget);
+      // B80 ① 之后设备 ID 出现两处：顶部概览条 + 身份卡，说的同一个值。
+      expect(find.textContaining(deviceId), findsNWidgets(2));
       expect(tester.takeException(), isNull);
     });
   });
@@ -489,5 +507,157 @@ void main() {
       expect(find.textContaining('remote-note'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+  });
+
+  // ---------------------------------------------------------------------------
+  // B80 ①：页内可见性加固 —— 加载态也有内容 + 顶部概览条。
+  // ---------------------------------------------------------------------------
+
+  testWidgets('加载态也有内容：标题 / 副标题 / 进度条 / 概览占位，不是一个孤零零的转圈',
+      (WidgetTester tester) async {
+    final FluxLogDatabase db = _newDb();
+    final ProviderContainer container = _container(db);
+    // 不能走 _pumpPage：它多 pump 一帧就让 _load() 跑完，加载态断言必然落空。
+    // 这里只渲染首帧（pumpWidget 自身那一帧），_loading 仍是初值 true。
+    _useTallSurface(tester);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: l10nScope(
+          const MaterialApp(home: Scaffold(body: SyncPage())),
+        ),
+      ),
+    );
+
+    final AppLocalizations t = AppLocalizations.zh;
+    // 还在加载 —— 进度条在。
+    expect(find.byKey(const ValueKey<String>('sync-loading')), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    // 但加载态也说得清「这是哪一页、在等什么」。
+    expect(find.text(t.syncTitle), findsOneWidget);
+    expect(find.text(t.syncSubtitle), findsOneWidget);
+    expect(find.text(t.syncOverviewLoading), findsOneWidget);
+    // 五项全在；取值一律占位符 —— 不许把「还没读到」说成「未设置」。
+    for (final String key in <String>[
+      'sync-overview-device',
+      'sync-overview-credential',
+      'sync-overview-server',
+      'sync-overview-peers',
+      'sync-overview-conflicts',
+    ]) {
+      expect(
+        tester.widget<Text>(find.byKey(ValueKey<String>(key))).data,
+        '—',
+        reason: '加载态概览项 $key 必须是占位符',
+      );
+    }
+  });
+
+  testWidgets('加载完成后概览条排在身份卡之上，五项都取本页 state 的值',
+      (WidgetTester tester) async {
+    final FluxLogDatabase db = _newDb();
+    final ProviderContainer container = _container(db);
+    await _pumpPage(tester, container);
+    await _settle(tester);
+
+    final AppLocalizations t = AppLocalizations.zh;
+    expect(find.byKey(const ValueKey<String>('sync-loading')), findsNothing);
+
+    String valueOf(String key) =>
+        tester.widget<Text>(find.byKey(ValueKey<String>(key))).data!;
+
+    expect(valueOf('sync-overview-device'), isNot('—'));
+    expect(valueOf('sync-overview-credential'), t.syncOverviewNotSet);
+    expect(valueOf('sync-overview-server'), t.syncServerStopped);
+    expect(valueOf('sync-overview-peers'), '0');
+    expect(valueOf('sync-overview-conflicts'), '0');
+
+    // 「顶部」：概览条的 y 必须早于身份卡里的机器码。
+    expect(
+      tester
+          .getTopLeft(find.byKey(const ValueKey<String>('sync-overview-device')))
+          .dy,
+      lessThan(
+        tester
+            .getTopLeft(find.byKey(const ValueKey<String>('sync-machine-code')))
+            .dy,
+      ),
+    );
+    // 与下面卡片说同一个数 —— 同源 state，不是另开一路查询。
+    expect(
+      find.text('${t.syncDeviceIdLabel}: ${valueOf('sync-overview-device')}'),
+      findsOneWidget,
+    );
+  });
+
+  // ---------------------------------------------------------------------------
+  // 壳内无界高度回归：页面根节点不能是垂直 `ListView`。
+  //
+  // 判别性：壳的 `LedgerPaper` 把正文塞进 `SingleChildScrollView`，正文拿到的是
+  // **无界高度**；垂直 `ListView` 拿到无界高度后 viewport 布局异常，整棵子树
+  // 一个像素都不画（装机包实测：同步页整页空白，内容区全是纸面底色）。
+  // 下面两条用例把 `SyncPage` 塞进真实壳容器复现这条约束。
+  // ---------------------------------------------------------------------------
+
+  testWidgets('装进壳的账页卷（无界高度）后概览五项仍全部渲染出来，且不抛异常',
+      (WidgetTester tester) async {
+    final FluxLogDatabase db = _newDb();
+    final ProviderContainer container = _container(db);
+
+    await _pumpPage(
+      tester,
+      container,
+      wrap: (Widget page) => LedgerPaper(child: page),
+    );
+    await _settle(tester);
+
+    for (final String key in kOverviewKeys) {
+      final Finder item = find.byKey(ValueKey<String>(key));
+      expect(
+        item,
+        findsOneWidget,
+        reason: '无界高度下概览项 $key 必须仍然渲染出来（空白页的根因就在这）',
+      );
+      // 「在树里」不等于「画出来了」：宽度非零才算真的被布局。
+      expect(
+        tester.getSize(item).width,
+        greaterThan(0),
+        reason: '概览项 $key 必须真的被布局（宽度非零），不能是「在树里但没画」',
+      );
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('装进壳的账页卷（无界高度）时加载态的进度条与概览占位也在',
+      (WidgetTester tester) async {
+    final FluxLogDatabase db = _newDb();
+    final ProviderContainer container = _container(db);
+
+    // 不能走 _pumpPage：它多 pump 一帧就让 _load() 跑完，加载态断言必然落空。
+    // 这里只渲染首帧（pumpWidget 自身那一帧），_loading 仍是初值 true。
+    _useTallSurface(tester);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: l10nScope(
+          MaterialApp(
+            home: Scaffold(
+              body: const LedgerPaper(child: SyncPage()),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.byKey(const ValueKey<String>('sync-loading')), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    for (final String key in kOverviewKeys) {
+      expect(
+        find.byKey(ValueKey<String>(key)),
+        findsOneWidget,
+        reason: '无界高度下加载态概览占位 $key 必须仍然渲染出来',
+      );
+    }
+    expect(tester.takeException(), isNull);
   });
 }

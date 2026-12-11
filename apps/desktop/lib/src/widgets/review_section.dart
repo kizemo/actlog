@@ -28,6 +28,9 @@ class _ReviewField {
 ///
 /// Task 40 需求 4 删掉了「可控的事 / 不可控的事 / 下一步可控动作」三项输入框：
 /// 复盘只回答「学到了什么、哪里做得好、哪里要改」，不再要求用户当场做归因。
+///
+/// B80：新增「保存到当日」—— 立即把草稿冲刷进 `day_log`，**不建**
+/// `project_increment`。「记到项目」原样保留，两者各自独立。
 class ReviewSection extends ConsumerStatefulWidget {
   /// 创建复盘区块。
   const ReviewSection({super.key});
@@ -95,11 +98,17 @@ class _ReviewSectionState extends ConsumerState<ReviewSection> {
   /// waiting 态，按钮跟着闪）。
   Future<List<ProjectRow>>? _projects;
 
-  /// 「记到项目」正在写库。
+  /// 「记到项目」/「保存到当日」正在写库。
   bool _busy = false;
 
   /// 行内弱化提示（成功 / 失败都走这里，不弹 SnackBar）。
   String? _notice;
+
+  /// 提示语义：`true` 成功、`false` 失败、`null` 中性说明。
+  ///
+  /// 单独一个字段而不是渲染时比字符串 —— 文案随语言变，拿字符串当状态机
+  /// 一定会在切英文后失效；图标与颜色因此走这个字段判断（双通道）。
+  bool? _noticeOk;
 
   @override
   void dispose() {
@@ -140,12 +149,55 @@ class _ReviewSectionState extends ConsumerState<ReviewSection> {
     });
   }
 
+  /// 「保存到当日」：立即把草稿冲刷进 `day_log`，不建任何项目增量。
+  ///
+  /// `day_log` 表没有 `project_id` 列 ⇒ 这条记录天然没有项目归属，
+  /// 正是「只写今天的日志」的口径，无需新表、无需迁移。
+  ///
+  /// 先取消防抖任务：不取消的话 700ms 后那次 `_persist` 还会再写一遍，
+  /// 用户会看到提示后又被一次慢写覆盖（虽然内容相同，但没有意义）。
+  Future<void> _saveToDay(DayLogData log, AppLocalizations l10n) async {
+    if (_busy) {
+      return;
+    }
+    _debounce?.cancel();
+    setState(() {
+      _busy = true;
+      _notice = null;
+      _noticeOk = null;
+    });
+    try {
+      await _persistTo(ref.read(repositoriesProvider).dayLog, log.id);
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _busy = false;
+        _notice = l10n.todayReviewSavedToDay;
+        _noticeOk = true;
+      });
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _busy = false;
+        _notice = '$error';
+        _noticeOk = false;
+      });
+    }
+  }
+
+  /// 把库里的值灌进输入框；只在日志 id 变化时调用一次。
+  ///
+  /// 不能每次 build 都灌：用户正在打字时 `dayLogProvider` 会因为防抖落库而
+  /// 刷新，无条件回灌会把刚敲的字抹掉。
   void _seed(DayLogData log) {
     _seededLogId = log.id;
     // 这两列没有输入框了，但落库时仍要原样带回（见字段注释）。
     _controllable = log.controllable;
     _uncontrollable = log.uncontrollable;
-    final values = [
+    final List<String> values = <String>[
       log.learning,
       log.good,
       log.improve,
@@ -192,7 +244,10 @@ class _ReviewSectionState extends ConsumerState<ReviewSection> {
     final String progress = l10n.todayReviewJoinSegments(segments);
     final String nextStep = _excerpt(_controllers[2].text);
     if (progress.isEmpty && nextStep.isEmpty) {
-      setState(() => _notice = l10n.todayReviewEmptyNotice);
+      setState(() {
+        _notice = l10n.todayReviewEmptyNotice;
+        _noticeOk = null;
+      });
       return;
     }
 
@@ -210,6 +265,7 @@ class _ReviewSectionState extends ConsumerState<ReviewSection> {
     setState(() {
       _busy = true;
       _notice = null;
+      _noticeOk = null;
     });
     try {
       await ProjectStore(ref.read(repositoriesProvider)).appendIncrement(
@@ -224,6 +280,7 @@ class _ReviewSectionState extends ConsumerState<ReviewSection> {
       setState(() {
         _busy = false;
         _notice = l10n.todayReviewFiledTo(chosen.name);
+        _noticeOk = true;
       });
     } catch (error) {
       if (!mounted) {
@@ -232,6 +289,7 @@ class _ReviewSectionState extends ConsumerState<ReviewSection> {
       setState(() {
         _busy = false;
         _notice = '$error';
+        _noticeOk = false;
       });
     }
   }
@@ -265,6 +323,64 @@ class _ReviewSectionState extends ConsumerState<ReviewSection> {
     return null;
   }
 
+  /// 「保存到当日」：**不依赖项目是否存在**，所以放在 `_buildToProject`
+  /// 的 `FutureBuilder` 外面，没有项目时按钮照样在。
+  Widget _buildSaveToDay(
+    BuildContext context,
+    DayLogData log,
+    AppLocalizations l10n,
+  ) {
+    final t = context.tokens;
+    return Padding(
+      padding: const EdgeInsets.only(top: 2),
+      child: Wrap(
+        spacing: 10,
+        runSpacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: <Widget>[
+          TextButton(
+            key: const ValueKey<String>('review-save-to-day'),
+            onPressed: _busy ? null : () => _saveToDay(log, l10n),
+            child: Text(l10n.todayReviewSaveToDay),
+          ),
+          Text(
+            l10n.todayReviewSaveToDayHint,
+            style: TextStyle(fontSize: 12, color: t.faint),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 行内提示：图标 + 颜色双通道，不只靠文案区分成败。
+  Widget _buildNotice(BuildContext context) {
+    final String? notice = _notice;
+    if (notice == null) {
+      return const SizedBox.shrink();
+    }
+    final t = context.tokens;
+    final bool? ok = _noticeOk;
+    final IconData icon = ok == null
+        ? Icons.info_outline
+        : (ok ? Icons.check_circle_outline : Icons.error_outline);
+    final Color color = ok == false
+        ? Theme.of(context).colorScheme.error
+        : t.meta;
+    return Padding(
+      padding: const EdgeInsets.only(top: 2),
+      child: Row(
+        key: const ValueKey<String>('review-notice'),
+        children: <Widget>[
+          Icon(icon, size: 14, color: color),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(notice, style: TextStyle(fontSize: 12, color: color)),
+          ),
+        ],
+      ),
+    );
+  }
+
   /// 「→ 记到项目」：**只有存在 active 项目时才出现**，没有项目就整块不渲染。
   Widget _buildToProject(
     BuildContext context,
@@ -286,7 +402,6 @@ class _ReviewSectionState extends ConsumerState<ReviewSection> {
         if (active.isEmpty) {
           return const SizedBox.shrink();
         }
-        final String? notice = _notice;
         return Padding(
           padding: const EdgeInsets.only(top: 2),
           child: Wrap(
@@ -299,11 +414,6 @@ class _ReviewSectionState extends ConsumerState<ReviewSection> {
                 onPressed: _busy ? null : () => _toProject(active, log, l10n),
                 child: Text(l10n.todayReviewFileToProject),
               ),
-              if (notice != null)
-                Text(
-                  notice,
-                  style: TextStyle(fontSize: 11, color: context.tokens.faint),
-                ),
             ],
           ),
         );
@@ -356,6 +466,10 @@ class _ReviewSectionState extends ConsumerState<ReviewSection> {
                     ),
                   ),
                 ),
+              // 两个动作都放在 `_buildToProject` 的 FutureBuilder 之外：
+              // 没有 active 项目时，「保存到当日」与提示仍必须可见。
+              _buildSaveToDay(context, log, l10n),
+              _buildNotice(context),
               _buildToProject(context, log, l10n),
             ],
           );

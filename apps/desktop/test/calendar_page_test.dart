@@ -159,6 +159,41 @@ void main() {
     await _flushTimers(tester);
   });
 
+  testWidgets('「今天」按钮把视图拉回当前月，且不改选中日', (tester) async {
+    final harness = _Harness.create();
+    await _openCalendar(tester, harness);
+
+    Finder month(String text) => find.descendant(
+      of: find.byType(CalendarMonthView),
+      matching: find.text(text),
+    );
+
+    // 先翻走两个月，确认「今天」不是简单地把月份 -1。
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.byKey(const ValueKey<String>('calendar-next-month')));
+      await _settle(tester);
+    }
+    expect(month('2027-01'), findsOneWidget);
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('calendar-today-button')),
+    );
+    await _settle(tester);
+    expect(month('2026-11'), findsOneWidget, reason: '「今天」回到 2026-11');
+    // 只挪视图：选中日与路由都不动。
+    expect(harness.container.read(selectedDateProvider), _today);
+    expect(find.byType(CalendarPage), findsOneWidget);
+
+    // 已在当前月时再点一次：幂等，不报错也不跳月。
+    await tester.tap(
+      find.byKey(const ValueKey<String>('calendar-today-button')),
+    );
+    await _settle(tester);
+    expect(month('2026-11'), findsOneWidget);
+
+    await _flushTimers(tester);
+  });
+
   testWidgets('未来日也可进入：预排路径不被月历拦住', (tester) async {
     final harness = _Harness.create();
     await _openCalendar(tester, harness);

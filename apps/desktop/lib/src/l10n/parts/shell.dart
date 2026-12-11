@@ -193,6 +193,20 @@ abstract class ShellL10n {
   String get syncConflictLocal;
   String get syncConflictRemote;
   String get syncLoadFailed;
+
+  /// 同步页顶部概览条：五个标签。
+  String get syncOverviewDevice;
+  String get syncOverviewCredential;
+  String get syncOverviewServer;
+  String get syncOverviewPeers;
+  String get syncOverviewConflicts;
+
+  /// 概览条取值：已设置 / 未设置。
+  String get syncOverviewReady;
+  String get syncOverviewNotSet;
+
+  /// 概览条加载态。
+  String get syncOverviewLoading;
 }
 
 /// 应用外壳文案：简体中文。
@@ -412,6 +426,30 @@ mixin ShellZhL10n implements ShellL10n {
   String get syncConflictRemote => '远端';
   @override
   String get syncLoadFailed => '加载失败';
+
+  @override
+  String get syncOverviewDevice => '设备';
+
+  @override
+  String get syncOverviewCredential => '口令';
+
+  @override
+  String get syncOverviewServer => '服务端';
+
+  @override
+  String get syncOverviewPeers => '对端';
+
+  @override
+  String get syncOverviewConflicts => '冲突';
+
+  @override
+  String get syncOverviewReady => '已设置';
+
+  @override
+  String get syncOverviewNotSet => '未设置';
+
+  @override
+  String get syncOverviewLoading => '正在读取同步状态…';
 }
 
 /// 应用外壳文案：English。
@@ -633,4 +671,28 @@ mixin ShellEnL10n implements ShellL10n {
   String get syncConflictRemote => 'Remote';
   @override
   String get syncLoadFailed => 'Failed to load';
+
+  @override
+  String get syncOverviewDevice => 'Device';
+
+  @override
+  String get syncOverviewCredential => 'Passphrase';
+
+  @override
+  String get syncOverviewServer => 'Server';
+
+  @override
+  String get syncOverviewPeers => 'Peers';
+
+  @override
+  String get syncOverviewConflicts => 'Conflicts';
+
+  @override
+  String get syncOverviewReady => 'Set';
+
+  @override
+  String get syncOverviewNotSet => 'Not set';
+
+  @override
+  String get syncOverviewLoading => 'Reading sync status…';
 }

@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'desktop_shell.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/l10n_scope.dart';
-import 'pages/about_page.dart';
 import 'pages/calendar_page.dart';
 import 'pages/goals_blueprint_page.dart';
 import 'pages/goals_page.dart';
@@ -22,7 +21,6 @@ import 'pages/today_page.dart';
 import 'pages/todo_pool_page.dart';
 import 'providers.dart';
 import 'theme/app_theme.dart';
-import 'theme/app_tokens.dart';
 
 import 'widgets/date_bar.dart';
 import 'widgets/habit_quick_dialog.dart';
@@ -180,27 +178,13 @@ class _FluxLogAppState extends State<FluxLogApp> {
           '/goals': (_) => const ShellHost(initialNavId: 'goals'),
           '/blueprint': (_) => const ShellHost(initialNavId: 'blueprint'),
           '/settings': (_) => const ShellHost(initialNavId: 'settings'),
-          '/about': (_) => const _AboutRoute(),
+          // B75：关于不再是壳外路由 —— 它现在是设置页的「关于」标签，
+          // 落到壳内 ⇒ 左导航恒在，用户进去随时能退出。
+          '/about': (_) => const ShellHost(
+                initialNavId: 'settings',
+                initialSettingsTab: 'about',
+              ),
         },
-      ),
-    );
-  }
-}
-
-/// 关于页的宿主：壳外的独立路由。
-///
-/// 关于页是**内容体**（不带 `Scaffold`，与四个既有页面同一纪律），深链
-/// `/about` 需要一个给得出滚动视口、且带 `Material` 祖先的宿主。
-class _AboutRoute extends StatelessWidget {
-  const _AboutRoute();
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: context.tokens.paper,
-      body: const SingleChildScrollView(
-        padding: EdgeInsets.all(24),
-        child: AboutPage(),
       ),
     );
   }
@@ -214,15 +198,23 @@ class _AboutRoute extends StatelessWidget {
 /// 各页面（今日 / 待办池 / 蓝图 / 目标 / 项目 / 学习管理 / 日历 / 设置）都是**内容体**，不带
 /// `Scaffold`；导航点击只切本组件的 `_nav` 状态，不做路由 push —— 否则每点
 /// 一次就叠一层壳。
-/// `/todo`、`/calendar`、`/goals`、`/blueprint`、`/settings`、`/about` 保留为**深链入口**：前五个各自
-/// 创建一个带初始导航项的宿主，`/about` 走壳外的 `_AboutRoute`（关于页没有
-/// 导航项，只在设置页与深链里可达）。
+/// `/todo`、`/calendar`、`/goals`、`/blueprint`、`/settings`、`/about` 保留为**深链入口**：
+/// 前五个各自创建一个带初始导航项的宿主；`/about` 走「设置页 + 关于标签」
+/// （B75，壳内），不再有壳外无导航页。
 class ShellHost extends StatefulWidget {
   /// 创建壳宿主。
-  const ShellHost({super.key, this.initialNavId = kTodayNavId});
+  const ShellHost({
+    super.key,
+    this.initialNavId = kTodayNavId,
+    this.initialSettingsTab,
+  });
 
   /// 初始导航项 id。
   final String initialNavId;
+
+  /// 初始设置页标签 id（只对 `initialNavId == 'settings'` 有意义）。
+  /// `null` ⇒ 设置页自己的默认标签（`appearance`）。
+  final String? initialSettingsTab;
 
   /// 今日页导航 id。
   static const String kTodayNavId = 'today';
@@ -384,7 +376,9 @@ class _ShellHostState extends State<ShellHost> {
       'calendar' => CalendarPage(
         onDayPicked: () => setState(() => _nav = ShellHost.kTodayNavId),
       ),
-      'settings' => const SettingsPage(),
+      'settings' => SettingsPage(
+        initialTab: widget.initialSettingsTab ?? 'appearance',
+      ),
       'goals' => const GoalsPage(),
       'blueprint' => const GoalsBlueprintPage(),
       // 项目页内容体没有自己的宿主栈，点增量「查看原文」后由壳层回今日页。

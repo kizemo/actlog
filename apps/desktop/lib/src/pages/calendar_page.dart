@@ -7,6 +7,7 @@ import '../l10n/l10n_scope.dart';
 import '../providers.dart';
 import '../theme/app_fonts.dart';
 import '../theme/app_tokens.dart';
+import '../theme/density_profile.dart';
 import '../widgets/calendar_month_view.dart';
 import '../widgets/date_bar.dart';
 
@@ -50,7 +51,9 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
   Widget build(BuildContext context) {
     final today = ref.watch(todayProvider);
     final summary = ref.watch(calendarMonthProvider(_month));
+    final theme = Theme.of(context);
     final t = context.tokens;
+    final density = _densityOf(theme);
     final AppLocalizations l10n = _l10nOf(context);
 
     return Column(
@@ -84,8 +87,8 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                     style: TextStyle(
                       fontFamily: AppFonts.mono,
                       fontFamilyFallback: AppFonts.monoFallback,
-                      fontSize: 11.5,
-                      color: t.faint,
+                      fontSize: density.labelSize,
+                      color: t.meta,
                       fontFeatures: const <FontFeature>[
                         FontFeature.tabularFigures(),
                       ],
@@ -95,18 +98,24 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
               ),
             ),
             const SizedBox(width: AppTokens.gapCard),
-            _MonthButton(
+            _HeaderButton(
               key: const ValueKey<String>('calendar-prev-month'),
               tooltip: l10n.calendarPrevMonth,
-              glyph: '‹',
+              icon: Icons.chevron_left,
               onPressed: () => _shiftMonth(-1),
             ),
-            const SizedBox(width: 6),
-            _MonthButton(
+            SizedBox(width: density.calendarCellPadV),
+            _HeaderButton(
               key: const ValueKey<String>('calendar-next-month'),
               tooltip: l10n.calendarNextMonth,
-              glyph: '›',
+              icon: Icons.chevron_right,
               onPressed: () => _shiftMonth(1),
+            ),
+            const SizedBox(width: AppTokens.gapCard),
+            _HeaderButton(
+              key: const ValueKey<String>('calendar-today-button'),
+              label: l10n.calendarToday,
+              onPressed: _goToday,
             ),
           ],
         ),
@@ -152,6 +161,19 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
     setState(() => _month = next.substring(0, 7));
   }
 
+  /// 「今天」：把视图月份拉回今天所在月。
+  ///
+  /// 只挪视图、**不改选中日**：翻回本月通常是想看本月的完成情况，不是想
+  /// 切到某一天；真要进今天，点今天的格子即可（与壳内跳转口径一致）。
+  /// 已经在本月时什么都不做 —— 不重建、不闪一下。
+  void _goToday() {
+    final String month = ref.read(todayProvider).substring(0, 7);
+    if (month == _month) {
+      return;
+    }
+    setState(() => _month = month);
+  }
+
   /// 选中一天：写回 [selectedDateProvider]，再交给调用方。
   ///
   /// 顺序不能反：先写 provider，回调里读到的就已经是新日期。
@@ -172,6 +194,22 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
   }
 }
 
+/// 从主题反查密度档。
+///
+/// [DensityProfile] 只经 `AppTheme` 落成 `TextTheme` 字号，没有独立读取入口。
+/// 口径与 `widgets\section_card.dart` / `widgets\calendar_month_view.dart`
+/// 一致：按正文字号反查，查不到回退舒适档（测试里用的 Material 默认主题
+/// 就是这样落进舒适档的）。
+DensityProfile _densityOf(ThemeData theme) {
+  final size = theme.textTheme.bodyLarge?.fontSize;
+  for (final density in DensityProfile.values) {
+    if (density.bodySize == size) {
+      return density;
+    }
+  }
+  return DensityProfile.comfortable;
+}
+
 /// 取当前语言的文案表。
 ///
 /// 测试里单独构造本页（`test\calendar_page_test.dart` 直接把本页塞进路由）
@@ -181,70 +219,96 @@ AppLocalizations _l10nOf(BuildContext context) =>
     context.dependOnInheritedWidgetOfExactType<L10nScope>()?.localizations ??
     AppLocalizations.zh;
 
-/// 翻月按钮（替换 `IconButton` 的默认视觉）。
+/// 页头按钮：翻月（图标）与「今天」（文字）共用一套壳。
 ///
-/// `card` 底 + `hair-strong` 边（可交互边界）+ `ink2` 字；hover 只换底与字色。
-/// `tooltip` 与 `key` 全部保留：`calendar-prev-month` / `calendar-next-month`
-/// 是既有测试的锚点。
-class _MonthButton extends StatefulWidget {
-  const _MonthButton({
+/// `card` 底 + `hairStrong` 边（可交互边界）+ `ink2` 字；hover 只换底与字色。
+/// 图标不写 `size`（走 `IconTheme` 的 24），边长由密度档 `controlMinSize`
+/// 给最小可点尺寸；文字按钮按 `padH` 加横向内边距，长文案不会被压扁。
+/// 翻月的 `tooltip` 与 `key` 全部保留：`calendar-prev-month` /
+/// `calendar-next-month` 是既有测试的锚点。
+class _HeaderButton extends StatefulWidget {
+  const _HeaderButton({
     super.key,
-    required this.tooltip,
-    required this.glyph,
     required this.onPressed,
-  });
+    this.icon,
+    this.label,
+    this.tooltip,
+  }) : assert(icon != null || label != null, 'need icon or label');
 
-  final String tooltip;
-  final String glyph;
+  /// 图标按钮用（翻月）。
+  final IconData? icon;
+
+  /// 文字按钮用（今天）；文字已可见，不需要 `tooltip`。
+  final String? label;
+
+  /// 悬浮提示；同时作为无障碍标签（图标按钮没有可读文字）。
+  final String? tooltip;
+
   final VoidCallback onPressed;
 
   @override
-  State<_MonthButton> createState() => _MonthButtonState();
+  State<_HeaderButton> createState() => _HeaderButtonState();
 }
 
-class _MonthButtonState extends State<_MonthButton> {
+class _HeaderButtonState extends State<_HeaderButton> {
   bool _hovered = false;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final t = context.tokens;
-    return Tooltip(
-      message: widget.tooltip,
-      child: Semantics(
-        button: true,
-        label: widget.tooltip,
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
-          onEnter: (_) => setState(() => _hovered = true),
-          onExit: (_) => setState(() => _hovered = false),
-          child: Material(
-            color: _hovered ? t.sunken : t.card,
-            borderRadius: BorderRadius.circular(AppTokens.radius),
-            child: InkWell(
-              onTap: widget.onPressed,
-              borderRadius: BorderRadius.circular(AppTokens.radius),
-              child: Container(
-                constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(AppTokens.radius),
-                  border: Border.all(color: t.hairStrong, width: 1),
-                ),
-                child: Text(
-                  widget.glyph,
-                  style: TextStyle(
-                    fontFamily: AppFonts.mono,
-                    fontFamilyFallback: AppFonts.monoFallback,
-                    fontSize: 15,
-                    height: 1,
-                    color: _hovered ? t.ink : t.ink2,
-                  ),
-                ),
-              ),
+    final density = _densityOf(theme);
+    final Color foreground = _hovered ? t.ink : t.ink2;
+
+    final Widget child = widget.icon != null
+        ? Icon(widget.icon, color: foreground)
+        : Text(
+            widget.label ?? '',
+            style: TextStyle(
+              fontFamily: AppFonts.body,
+              fontFamilyFallback: AppFonts.bodyFallback,
+              fontSize: density.labelSize,
+              height: 1,
+              color: foreground,
             ),
+          );
+
+    Widget button = MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: Material(
+        color: _hovered ? t.sunken : t.card,
+        borderRadius: BorderRadius.circular(AppTokens.radius),
+        child: InkWell(
+          onTap: widget.onPressed,
+          borderRadius: BorderRadius.circular(AppTokens.radius),
+          child: Container(
+            constraints: BoxConstraints(
+              minWidth: density.controlMinSize,
+              minHeight: density.controlMinSize,
+            ),
+            padding: widget.icon == null
+                ? EdgeInsets.symmetric(horizontal: density.padH)
+                : null,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppTokens.radius),
+              border: Border.all(color: t.hairStrong, width: 1),
+            ),
+            child: child,
           ),
         ),
       ),
     );
+
+    final tooltip = widget.tooltip;
+    if (tooltip != null) {
+      button = Tooltip(
+        message: tooltip,
+        child: Semantics(button: true, label: tooltip, child: button),
+      );
+    }
+    return button;
   }
 }

@@ -400,6 +400,18 @@ abstract class DialogL10n {
   /// 行内只读徽标：已排期 + 起始时刻。
   String dialogPoolScheduled(String time);
 
+  /// 待办池行内：标题输入框的占位提示。
+  String get dialogPoolEditTitleHint;
+
+  /// 待办池行内：到期格 tooltip。
+  String get dialogPoolPickDue;
+
+  /// 待办池行内：重要性下拉 tooltip。
+  String get dialogPoolChangeImportant;
+
+  /// 待办池行内：紧急性下拉 tooltip。
+  String get dialogPoolChangeUrgent;
+
   /// 行内动作：加入主页计划。
   String get dialogPoolAddToToday;
 
@@ -864,6 +876,18 @@ mixin DialogZhL10n implements DialogL10n {
   @override
   String dialogPoolScheduled(String time) => '已排期 $time';
 
+  @override
+  String get dialogPoolEditTitleHint => '点此改标题';
+
+  @override
+  String get dialogPoolPickDue => '选择到期日';
+
+  @override
+  String get dialogPoolChangeImportant => '改重要性';
+
+  @override
+  String get dialogPoolChangeUrgent => '改紧急性';
+
   /// 旧代码：`pages\todo_pool_page.dart:578` —— `'加入主页计划'`。
   @override
   String get dialogPoolAddToToday => '加入主页计划';
@@ -1213,6 +1237,18 @@ mixin DialogEnL10n implements DialogL10n {
 
   @override
   String dialogPoolScheduled(String time) => 'Scheduled $time';
+
+  @override
+  String get dialogPoolEditTitleHint => 'Tap to edit title';
+
+  @override
+  String get dialogPoolPickDue => 'Pick due date';
+
+  @override
+  String get dialogPoolChangeImportant => 'Change importance';
+
+  @override
+  String get dialogPoolChangeUrgent => 'Change urgency';
 
   @override
   String get dialogPoolAddToToday => 'Add to today’s plan';

@@ -41,35 +41,31 @@ List<String> splitSqlStatements(String sql) {
 }
 
 /// 从 CREATE TABLE 语句里抽出具名约束：名字 → 约束体（空白归一化）。
+///
+/// 约束体的边界是**下一个具名约束的起点**（最后一条到表定义的右括号为止），
+/// 不能靠括号深度判断：`FOREIGN KEY (col) REFERENCES t (id)` 的括号在约束中途
+/// 就闭合了。旧实现会让每条约束体一直吞到表尾，导致表尾追加约束时前面所有
+/// 约束的 body 一起变化（v11 给 reminder 追加两条 CHECK 时就踩到了）。
 Map<String, String> parseNamedConstraints(String createSql) {
   final result = <String, String>{};
   final pattern = RegExp(r'CONSTRAINT\s+([A-Za-z_][A-Za-z0-9_]*)');
-  for (final match in pattern.allMatches(createSql)) {
+  final matches = pattern.allMatches(createSql).toList();
+  final tableEnd = createSql.lastIndexOf(')');
+  for (var i = 0; i < matches.length; i++) {
+    final match = matches[i];
     final name = match.group(1)!;
-    var index = match.end;
-    while (index < createSql.length && createSql[index].trim().isEmpty) {
-      index++;
+    var start = match.end;
+    while (start < createSql.length && createSql[start].trim().isEmpty) {
+      start++;
     }
-    final start = index;
-    var depth = 0;
-    var inString = false;
-    while (index < createSql.length) {
-      final char = createSql[index];
-      if (char == "'") {
-        inString = !inString;
-      } else if (!inString) {
-        if (char == '(') {
-          depth++;
-        } else if (char == ')') {
-          if (depth == 0) {
-            break;
-          }
-          depth--;
-        }
-      }
-      index++;
+    final end = i + 1 < matches.length
+        ? matches[i + 1].start
+        : (tableEnd > start ? tableEnd : createSql.length);
+    var body = createSql.substring(start, end).trim();
+    if (body.endsWith(',')) {
+      body = body.substring(0, body.length - 1).trimRight();
     }
-    result[name] = normalizeSql(createSql.substring(start, index));
+    result[name] = normalizeSql(body);
   }
   return result;
 }

@@ -3,6 +3,11 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <!-- B63 W4 A4：学习资料下载落盘需要联网取正文（此前清单里没有这行，下载会直接失败）。 -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- B79 W4：到点提醒走 AlarmManager。USE_EXACT_ALARM 供 Android 13+ 自动授予，
+         SCHEDULE_EXACT_ALARM 供用户在系统设置里手动授予（老路径）。两者都缺时
+         schedule 会降级为 setAndAllowWhileIdle 并如实返回 exact=false。 -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
     <application
         android:label="@string/app_name"
         android:name="${applicationName}"
@@ -29,6 +34,12 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- B79 W4：AlarmManager 到点后发本地提醒通知。不导出，只接受本应用
+             PendingIntent 触发的广播（系统代本应用投递，所以非导出也能收到）。
+             不加 RECEIVE_BOOT_COMPLETED：重排由 Dart 启动时全量 cancel+schedule。 -->
+        <receiver
+            android:name=".ReminderReceiver"
+            android:exported="false"/>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
