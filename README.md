@@ -1,15 +1,15 @@
 [![English](https://img.shields.io/badge/Language-English-0078D4?logo=github)](README.md) [![Chinese](https://img.shields.io/badge/Language-Chinese-8A6D3B?logo=github)](README.zh-CN.md)
 
-![Actlog hero poster - Log the Action. Compound the Growth. Time Grid, Learning Vault, 8D Mindset, Unified Review](docs/assets/actlog-hero.png)
+![FluxLog hero poster - Log the Action. Compound the Growth. Time Grid, Learning Vault, 8D Mindset, Unified Review](docs/assets/fluxlog-hero.png)
 
-# Actlog
+# FluxLog
 
 > Turn "goal — plan — execute — review" into **daily data you can record today and trace back later.**
 
 [![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?logo=windows&logoColor=white)](#)
 [![Flutter](https://img.shields.io/badge/Flutter-3.47.9-02569B?logo=flutter&logoColor=white)](#)
 [![Dart](https://img.shields.io/badge/Dart-3.13.7-0175C2?logo=dart&logoColor=white)](#)
-[![CI](https://github.com/kizemo/actlog/actions/workflows/ci.yml/badge.svg)](https://github.com/kizemo/actlog/actions/workflows/ci.yml)
+[![CI](https://github.com/kizemo/fluxlog/actions/workflows/ci.yml/badge.svg)](https://github.com/kizemo/fluxlog/actions/workflows/ci.yml)
 
 ---
 
@@ -27,7 +27,7 @@ One question decides whether a logbook survives:
 
 If the answer is yes, the tool is at fault, not the person. Copying a to-do into the journal, then copying the journal into the review, is the work that ends most logs on day three.
 
-Actlog's answer is **one ledger, five lines, one landing point**. The five lines are the ones named in *The Five Management Disciplines*: state of mind, goals, time, learning and action.
+FluxLog's answer is **one ledger, five lines, one landing point**. The five lines are the ones named in *The Five Management Disciplines*: state of mind, goals, time, learning and action.
 
 - **State of mind**: five 0-10 scores per week, three recorded daily and two weekly, so the week's condition becomes a number instead of a mood.
 - **Goals**: weekly, monthly and yearly targets, with the actual result entered beside the target, so the gap appears without anyone grading it.
@@ -39,7 +39,7 @@ Because the five lines write into one local SQLite ledger, an action is recorded
 
 The value of a logbook is not in the writing, it is in the looking-back. That is where the review line works: three questions at the end of the day (what I learned, what went well, what to improve), asked in that order so facts come before judgement, with the answers stored next to the day's plan and its actual record. Re-reading a month later returns the one thing a checklist never keeps: why the day went the way it did, and which rule to change instead of which resolution to renew.
 
-## What Actlog Is For
+## What FluxLog Is For
 
 | Purpose | Value | Advantage |
 |---|---|---|
@@ -57,7 +57,7 @@ All of it runs on one local SQLite file with no account system, so the ledger wo
 
 ---
 
-**Actlog** is a personal Windows desktop productivity tool, and it deliberately does **not do only one thing**. **Daily planning, learning management and state-of-mind tracking** share one data layer: the hours you scheduled today, the study material you are working through and the state-of-mind scores you recorded all land in the same review ledger. Most comparable projects are single-purpose — a to-do list, a habit tracker, a diary, or a goal dashboard. Actlog joins "what I planned → what I studied → how I felt → what came out of the review → what changes tomorrow" into **one loop**, and personal improvement needs that loop, not three unrelated lists.
+**FluxLog** is a personal Windows desktop productivity tool, and it deliberately does **not do only one thing**. **Daily planning, learning management and state-of-mind tracking** share one data layer: the hours you scheduled today, the study material you are working through and the state-of-mind scores you recorded all land in the same review ledger. Most comparable projects are single-purpose — a to-do list, a habit tracker, a diary, or a goal dashboard. FluxLog joins "what I planned → what I studied → how I felt → what came out of the review → what changes tomorrow" into **one loop**, and personal improvement needs that loop, not three unrelated lists.
 
 **Its design comes from two classics of management thinking, not from decorative citations:**
 
@@ -90,7 +90,7 @@ Theory is held to account only for what **actually ships**: every module below s
 ## Table of contents
 
 - [Why Most Logbooks Fail by Day Three](#why-most-logbooks-fail-by-day-three)
-- [What Actlog Is For](#what-actlog-is-for)
+- [What FluxLog Is For](#what-fluxlog-is-for)
 - [Core features](#core-features)
 - [Screenshots](#screenshots)
 - [Architecture](#architecture)
@@ -289,7 +289,7 @@ Four layers, dependencies pointing strictly downward:
 ## Repository layout
 
 ```
-actlog/
+fluxlog/
 ├── apps/
 │   └── desktop/                     # the shipping Windows desktop app (Flutter)
 │       ├── lib/src/pages/           # today / todo pool / habits / calendar / about / settings

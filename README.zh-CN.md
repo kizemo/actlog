@@ -1,15 +1,15 @@
 [![English](https://img.shields.io/badge/Language-English-0078D4?logo=github)](README.md) [![中文](https://img.shields.io/badge/Language-%E4%B8%AD%E6%96%87-8A6D3B?logo=github)](README.zh-CN.md)
 
-![知行留痕，日拱一卒 —— 品牌海报：今日方格 Time Grid / 学习收藏 Learning Vault / 8 维心态 8D Mindset / 统一复盘 Unified Review，右侧为日视图界面截图](docs/assets/actlog-hero-zh.jpg)
+![知行留痕，日拱一卒 —— 品牌海报：今日方格 Time Grid / 学习收藏 Learning Vault / 8 维心态 8D Mindset / 统一复盘 Unified Review，右侧为日视图界面截图](docs/assets/fluxlog-hero-zh.jpg)
 
-# 知行日志 · actlog
+# 知行日志 · FluxLog
 
 > 把「目标 — 计划 — 执行 — 复盘」变成**每天可记录、事后可追溯**的日常数据。
 
 [![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?logo=windows&logoColor=white)](#)
 [![Flutter](https://img.shields.io/badge/Flutter-3.47.9-02569B?logo=flutter&logoColor=white)](#)
 [![Dart](https://img.shields.io/badge/Dart-3.13.7-0175C2?logo=dart&logoColor=white)](#)
-[![CI](https://github.com/kizemo/actlog/actions/workflows/ci.yml/badge.svg)](https://github.com/kizemo/actlog/actions/workflows/ci.yml)
+[![CI](https://github.com/kizemo/fluxlog/actions/workflows/ci.yml/badge.svg)](https://github.com/kizemo/fluxlog/actions/workflows/ci.yml)
 
 ---
 
@@ -27,7 +27,7 @@
 
 如果答案是「要」，问题在工具，不在人。把待办抄进日志、再把日志抄进复盘，就是让多数日志停在第三天的那份工作量。
 
-actlog 的答案是**一本账、五条线、一个落点**。五条线就是《五项管理》里的那五条：心态、目标、时间、学习、行动。
+FluxLog 的答案是**一本账、五条线、一个落点**。五条线就是《五项管理》里的那五条：心态、目标、时间、学习、行动。
 
 - **心态**：每周五个 0–10 分，三项按日、两项按周，一周的状态因此变成一个数，而不是一种心情。
 - **目标**：周、月、年三级目标，实际结果就填在目标旁边，差距自己显形，不用谁来打分。
@@ -39,7 +39,7 @@ actlog 的答案是**一本账、五条线、一个落点**。五条线就是《
 
 日志的价值不在写，在回看。这就是复盘那条线在做的事：一天结束问三个问题（学到什么、哪里做得好、哪里要改），按这个顺序问，事实才排在看判断前面，答案就存在当天的计划与实际记录旁边。一个月后重读，能拿回清单永远留不住的那件东西：这一天为什么成了这样，以及该改的是哪条规则，而不是该重新下哪个决心。
 
-## Actlog 的作用、价值与优势
+## FluxLog 的作用、价值与优势
 
 | 作用 | 价值 | 优势 |
 |---|---|---|
@@ -57,7 +57,7 @@ actlog 的答案是**一本账、五条线、一个落点**。五条线就是《
 
 ---
 
-**知行日志（actlog）** 是一个面向个人的 Windows 桌面效能工具，而且刻意**不做只有一件事**的工具：**日常计划、学习管理、心态管理**共用同一套底层数据——今天排进时间格的事、正在啃的资料、这天的心态打分，最后都汇进同一份复盘口径。市面上的同类项目几乎都是单点产品：纯待办、纯打卡、纯日记、纯目标看板；actlog 把「计划什么 → 学了什么 → 心态如何 → 复盘出什么 → 明天接着改什么」接成**一个闭环**，而个人精进需要的正是这个闭环，不是三个各自为政的清单。
+**知行日志（FluxLog）** 是一个面向个人的 Windows 桌面效能工具，而且刻意**不做只有一件事**的工具：**日常计划、学习管理、心态管理**共用同一套底层数据——今天排进时间格的事、正在啃的资料、这天的心态打分，最后都汇进同一份复盘口径。市面上的同类项目几乎都是单点产品：纯待办、纯打卡、纯日记、纯目标看板；FluxLog 把「计划什么 → 学了什么 → 心态如何 → 复盘出什么 → 明天接着改什么」接成**一个闭环**，而个人精进需要的正是这个闭环，不是三个各自为政的清单。
 
 **它的设计口径来自两套经典管理学，不是装饰性引用：**
 
@@ -90,7 +90,7 @@ actlog 的答案是**一本账、五条线、一个落点**。五条线就是《
 ## 目录
 
 - [为什么多数日志活不过第三天](#为什么多数日志活不过第三天)
-- [Actlog 的作用、价值与优势](#actlog-的作用价值与优势)
+- [FluxLog 的作用、价值与优势](#fluxlog-的作用价值与优势)
 - [核心特性](#核心特性)
 - [界面截图](#界面截图)
 - [架构](#架构)
@@ -287,7 +287,7 @@ actlog 的答案是**一本账、五条线、一个落点**。五条线就是《
 ## 目录结构
 
 ```
-actlog/
+fluxlog/
 ├── apps/
 │   └── desktop/                     # 正式 Windows 桌面应用（Flutter）
 │       ├── lib/src/pages/           # 今日 / 待办池 / 习惯 / 日历 / 关于 / 设置
